@@ -432,7 +432,7 @@ function onLive(id,d){
 // Your spin on a live crawl: each follower spins on their own phone and writes it to their member entry; the host's
 // phone adds it to the card with their name. The host's own wheel stays open for anyone not following.
 function wMerge(g,d){const w=g.wild,m=w&&WMETA[w.text];if(!m||!m.multi||d.ended)return;const k=wKey(w);let ch=false;w.fu=w.fu||{};
-  Object.entries(d.members||{}).forEach(([u,x])=>{const s=x&&x.ws;if(u!==d.host&&s&&s.k===k&&s.r&&!w.fu[u]){w.fu[u]=1;w.res=(w.res||[]).concat([s.r]);ch=true}});
+  Object.entries(d.members||{}).forEach(([u,x])=>{const s=x&&x.ws;if(u!==d.host&&s&&s.k===k&&s.r&&!w.fu[u]){w.fu[u]=1;w.res=(w.res||[]).concat([s.r]);ch=true}});if(ch)wLogRes(g);
   if(ch){save();if(S.route==="play")renderPlay()}}
 const fvMine={},fvAsked={};
 const fvMyDrink=(d,k)=>{const me=ME&&ME.uid,x=me&&(d.members||{})[me];return fvMine[k]||(x&&x.ws&&x.ws.k===k?x.ws.r:"")};

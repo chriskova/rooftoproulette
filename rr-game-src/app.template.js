@@ -3176,13 +3176,13 @@ Object.assign(WIC,{spin:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12
  globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.5 5.4 3.5 8.5s-1.1 6-3.5 8.5c-2.4-2.5-3.5-5.4-3.5-8.5s1.1-6 3.5-8.5z"/>',
  book:'<path d="M12 6.5C10 5 7 4.5 4 5v13.5c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z"/><path d="M12 6.5V20"/>',
  repeat:'<path d="M17 3l3 3-3 3"/><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4"/>',
- shaker:'<path d="M7.5 9h9L15 21H9z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/><path d="M11 3h2"/>',
+ can:'<rect x="7" y="4" width="10" height="17" rx="2"/><path d="M7 8h10M9.5 4V3h5v1"/>',shaker:'<path d="M7.5 9h9L15 21H9z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/><path d="M11 3h2"/>',
  house:'<path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>',
  dspin:'<circle cx="8" cy="12" r="6.5"/><circle cx="16" cy="12" r="6.5"/><path d="M8 7.5v9M3.5 12h9"/>'});
 const DRINK_SAY=["a spritz","a margarita","a beer","a glass of wine","a vodka lime soda","an espresso martini"];
 const SPIN_DRINKS=["Spritz","Margarita","Beer","Wine","Vodka lime soda","Espresso martini"];
 const PACKS=[
- {id:"house",name:"House Rules",logo:"house",line:"Wildcards that hit the whole group.",prev:[0,1,6],cards:[
+ {id:"house",name:"House Rules",logo:"house",line:"Odd ways to pick a drink. A lock screen, a last Google search, the floor number, the song playing.",prev:[0,1,6],cards:[
   {n:"Every colour",ic:"drop",t:"Everyone orders a different colour drink."},
   {n:"First letter",ic:"letter",t:"Everyone orders a drink starting with the first letter of their name."},
   {n:"Outfit match",ic:"shirt",t:"Everyone orders a drink that matches their outfit."},
@@ -3195,7 +3195,7 @@ const PACKS=[
   {n:"Level up",ic:"build",t:"Count the floor number through the alphabet. Order a drink starting with that letter."},
   {n:"Last search",ic:"search",t:"Read out your last Google search. The group picks a drink to match it."},
   {n:"Lock screen",ic:"phone",t:"Order a drink that matches your lock screen."}]},
- {id:"spin",name:"Double Spin",logo:"dspin",line:"Wildcards that hit the whole group.",prev:[0,9,6],cards:[
+ {id:"spin",name:"Double Spin",logo:"dspin",line:"Every card has its own wheel. Spirits, colours, countries, mixers. The wheel orders the round.",prev:[0,9,6],cards:[
   {n:"Spirit spin",ic:"bottle",t:"Everyone orders something with the spirit it lands on.",spin:["Gin","Vodka","Tequila","Rum","Whisky"],lead:"Everyone orders something with"},
   {n:"Colour spin",ic:"drop",t:"Everyone orders that colour.",spin:["Red","Orange","Yellow","Pink","Clear"],lead:"Everyone orders something"},
   {n:"Flavour spin",ic:"bubbles",t:"Sweet, sour, bitter or fizzy. Everyone orders to match.",spin:["Sweet","Sour","Bitter","Fizzy"],lead:"Everyone orders something"},
@@ -3206,8 +3206,8 @@ const PACKS=[
   {n:"Passport spin",ic:"globe",t:"Spin for a country. Everyone orders a drink from it.",spin:["Mexico","Italy","Australia","Ireland","France"],lead:"Everyone orders a drink from",keep:1},
   {n:"Your spin",ic:"phone",t:"Pass the phone. Everyone spins for their own drink.",spin:SPIN_DRINKS,multi:1,lead:"Everyone spins for their own drink."},
   {n:"Story spin",ic:"book",t:"Your first drink, your holiday drink or your guilty pleasure. Everyone orders their own answer.",spin:["First drink","Holiday drink","Guilty pleasure"],lead:"Everyone orders their",say:["first ever drink","go-to holiday drink","guilty pleasure drink"]},
-  {n:"Usual spin",ic:"repeat",t:"Your usual, the opposite of your usual, or something you've never tried.",spin:["Your usual","The opposite","Never tried"],lead:"Everyone orders",say:["their usual","the opposite of their usual","something they've never tried"]},
-  {n:"Bartender spin",ic:"shaker",t:"Ask for their favourite to make, their most popular, the newest on the menu, or the one they hate making.",spin:["Their favourite","Most popular","Newest one","One they hate"],lead:"Ask the bartender for",say:["their favourite to make","their most popular drink","the newest drink on the menu","the one they hate making"]}]}];
+  {n:"Usual spin",ic:"repeat",t:"Your usual, the opposite of your usual, or something you've never tried.",spin:["Your usual","The opposite","Something new"],lead:"Everyone orders",say:["their usual","the opposite of their usual","something they've never tried"]},
+  {n:"Mixer spin",ic:"can",t:"Spin for a mixer. Everyone orders something with it.",spin:["Soda","Tonic","Ginger beer","Lemonade","Cola","Juice"],lead:"Everyone orders something with"}]}];
 const WMETA={};PACKS.forEach(p=>p.cards.forEach(c=>{c.p=p.id;WMETA[c.t]=c;WNAME[c.t]=[c.n,c.ic]}));
 const ALLW=WILDS.concat(...PACKS.map(p=>p.cards.map(c=>c.t)));   // free deck first, so the recent-cards list keeps its numbers
 const packById=id=>PACKS.find(p=>p.id===id);
@@ -3242,14 +3242,19 @@ function wildInner(g,w,o){o=o||{};const m=WMETA[w.text];
   if(!o.follow&&g&&!g.demo)markPlayed(w.text);
   // Your spin on a live crawl: anyone following who hasn't spun yet is named, so the host knows it came up on their phones
   const pend=m.multi&&g&&g.live&&!o.follow?yourSpinPending(w):[];
-  const fi=a=>a.map(x=>`<span class="wfi">${esc(x)}</span>`).join(" · ");
-  const res=m.multi&&((w.res||[]).length||pend.length)?`${(w.res||[]).length?`<span class="wfill wbig wmulti">${fi(w.res)}</span>`:""}${pend.length?`<small class="wpend">Waiting on ${esc(andList(pend))}</small>`:""}`
-    :(w.res||[]).length?(m.spin?`<span class="wfill wbig">${fi(w.res.slice(-1))}</span>`:`<small class="wres">${w.res.map(esc).join(" · ")}</small>`):"";
+  const fi=a=>a.map(x=>`<span class="wamb wfi">${esc(x)}</span>`).join(" · "),spun=m.spin&&!m.multi&&(w.res||[]).length;
+  const res=m.multi&&((w.res||[]).length||pend.length)?`${(w.res||[]).length?`<span class="wfill">${fi(w.res)}</span>`:""}${pend.length?`<small class="wpend">Waiting on ${esc(andList(pend))}</small>`:""}`
+    :(w.res||[]).length&&!m.spin?`<small class="wres">${w.res.map(esc).join(" · ")}</small>`:"";
   let walk="";if(m.walk&&here&&w.t0){const a=g.visits.find(v=>v.id===w.id&&v.leftAt==null);if(a&&a.arrivedAt>w.t0)walk=`<small class="wres">The walk took ${Math.max(1,Math.round((a.arrivedAt-w.t0)/60000))} min</small>`}
   // a spin card waiting to be spun: its own button, named for the wildcard so it can't be mistaken for the rooftop spin
   const btn=m.spin&&(here||!m.seal)&&!o.follow&&(m.multi||!(w.res||[]).length)?`<button class="wsbtn" type="button" data-wspin="1">${WHEEL}${m.multi&&g&&g.live&&liveFollowing()?"Spin for anyone not following":m.multi&&(w.res||[]).length?"Spin for the next person":"Spin the wildcard"}</button>`:"";
-  return `${ic}<span><b>${esc(m.n)}</b>${esc(wLead(m))}${res}${walk}${lastLine(w)}${btn}</span>`}
+  return `${ic}<span><b>${esc(m.n)}</b>${esc(wLead(m))}${spun?`<span class="wfill wbig"><span class="wamb wfi">${esc(w.res[w.res.length-1])}</span></span>`:""}${res}${walk}${lastLine(w)}${btn}</span>`}
 const WHEEL=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M12 14v7M4.2 7.5l6 3.5M13.8 13l6 3.5M4.2 16.5l6-3.5M13.8 11l6-3.5"/></svg>`;
+// A spin wildcard's answer as people read it: the finished sentence with the spun part in amber (Your spin: the drinks)
+const wSent=(m,res,mine)=>m.multi||mine?`<p class="wsent">${mine?"Your drink: ":""}${res.map(x=>`<span class="wamb wfi">${esc(x)}</span>`).join(" · ")}</p>`
+  :`<p class="wsent">${esc(m.lead)} <span class="wamb wfi">${esc(wSay(m,res[res.length-1]))}</span>.</p>`;
+// what a spin wildcard landed on is kept with that deal, so the Wildcards page can show it later
+const wLogRes=g=>{const w=g&&g.wild;if(!w)return;const e=(g.wlog||[]).filter(x=>x&&typeof x==="object"&&x.t===w.text).pop();if(e)e.res=(w.res||[]).slice()};
 const andList=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
 const yourSpinPending=w=>{try{const d=liveDoc;if(!d||d.ended)return[];return Object.entries(d.members||{}).filter(([u])=>u!==d.host&&!(w.fu||{})[u]).map(([,x])=>nFirst(x&&x.n)||"Friend")}catch(e){return[]}};   // cloud code loads after this
 const lastLine=w=>w&&w.last?`<small class="wres">Last new Rooftop Originals card</small>`:"";
@@ -3268,37 +3273,42 @@ function wildSpin(t,trial,back,mine){const m=WMETA[t];if(!m||!m.spin)return;cons
       const go_=vel=>{const pick=m.spin[Math.floor(Math.random()*m.spin.length)];
         R.spinTo(pick,vel===undefined?-(30+Math.random()*20):vel,info=>{buzz(20);
           // the landed answer comes off the wheel onto its card, same as a rooftop landing
-          // just the answer: the card's name and its line are already right above. It lands at the wheel's size, then
-          // settles down to fit the answer so it sits under the line it finishes
-          const hb=Math.round(box.getBoundingClientRect().height);
-          box.innerHTML=`<div class="wsc" style="height:${hb}px"><i class="wsc-bg"></i><h2>${esc(pick)}</h2></div>`;
-          reveal(info,box);
-          // then the tile goes: its box fades and closes up, and the answer glides up under the line it finishes
-          {const cd=box.firstChild;setTimeout(()=>{if(!cd.isConnected)return;const h2=cd.querySelector("h2"),cs=getComputedStyle(cd),hh=Math.ceil(h2.getBoundingClientRect().height),
-              rg=document.createRange();rg.selectNodeContents(h2);const dx=cd.getBoundingClientRect().left-rg.getBoundingClientRect().left,E={duration:460,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"};
-            cd.querySelector(".wsc-bg").animate([{opacity:1},{opacity:0}],{duration:300,easing:"ease-out",fill:"forwards"});
-            // the panel eases down with it in the same motion (the one place a panel gets smaller), then holds again
-            const sd=$("sheet");sd._noHold=1;sd.style.minHeight="";
-            cd.animate([{height:hb+"px",paddingTop:cs.paddingTop,paddingBottom:cs.paddingBottom},{height:hh+"px",paddingTop:"0px",paddingBottom:"0px"}],E).onfinish=()=>{sd._noHold=0;sd._hmax=0;sheetHold()};
-            h2.animate([{transform:"none"},{transform:`translateX(${dx}px)`}],E)},720)}
-          if(mine)mine(pick);else if(!trial&&G()&&G().wild&&G().wild.text===t){const ww=G().wild;ww.res=m.multi?(ww.res||[]).concat([pick]):[pick];save();if(S.route==="play")renderPlay()}
+          if(mine)mine(pick);else if(!trial&&G()&&G().wild&&G().wild.text===t){const ww=G().wild;ww.res=m.multi?(ww.res||[]).concat([pick]):[pick];wLogRes(G());save();if(S.route==="play")renderPlay()}
           const more=!mine&&(m.multi||trial);
           $("wsOut").innerHTML=`<div class="acts">${more?`<button class="btn" type="button" id="wsAgain">${trial?"Spin again":"Next person"}</button>`:""}<button class="btn ${more?"line":""}" type="button" id="wsDone">${trial&&back?"Back to the deck":"Done"}</button></div>`;
           {const o=$("wsOut");if(o.animate)o.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:280,delay:480,easing:"ease-out",fill:"backwards"})}
+          // One motion, like a rooftop landing: the answer flies straight from the wheel to its spot, big, and stays big
+          // until the panel closes. It sits under the "…" line it finishes.
+          {const old=$("wsReel"),hb=Math.round(box.getBoundingClientRect().height),sd=$("sheet"),note=sd.querySelector("#sheetBody > .note");
+            sd._noHold=1;sd.style.minHeight="";box.style.position="relative";box.style.overflow="hidden";
+            if(old){Object.assign(old.style,{position:"absolute",left:"0",right:"0",top:"0"});old.removeAttribute("id")}
+            box.insertAdjacentHTML("beforeend",`<div class="wsans"><h2 class="wfi">${esc(pick)}</h2></div>`);
+            const ans=box.querySelector(".wsans"),h2=ans.querySelector("h2");
+            {const r0=document.createRange();r0.selectNodeContents(h2);const tw=r0.getBoundingClientRect().width,aw=ans.clientWidth;if(tw>aw)h2.style.fontSize=(parseFloat(getComputedStyle(h2).fontSize)*aw/tw*.98)+"px"}   // a long answer shrinks just enough to fit
+            if(old)old.style.display="none";
+            const hf=Math.round(ans.getBoundingClientRect().height),fin=h2.getBoundingClientRect(),rg=document.createRange();rg.selectNodeContents(h2);const tr=rg.getBoundingClientRect(),hs=getComputedStyle(h2);
+            if(old)old.style.display="";
+            const E={duration:520,easing:"cubic-bezier(.3,.75,.2,1)"};
+            box.animate([{height:hb+"px"},{height:hf+"px"}],E).onfinish=()=>{box.style.overflow="";sd._noHold=0;sd._hmax=0;sheetHold()};
+            if(old)old.animate([{opacity:1},{opacity:0}],{duration:220,fill:"forwards"}).onfinish=()=>old.remove();
+            const nr=info&&info.nr;
+            if(nr&&h2.animate){const gh=document.createElement("div");gh.className="wsghost";gh.textContent=pick;
+              Object.assign(gh.style,{left:tr.left+"px",top:tr.top+"px",font:hs.font,letterSpacing:hs.letterSpacing,transformOrigin:"0 0",color:hs.color});
+              (box.closest("dialog")||document.body).appendChild(gh);const gr=gh.getBoundingClientRect(),sc=(info.fs||parseFloat(hs.fontSize))/parseFloat(hs.fontSize);
+              h2.style.visibility="hidden";
+              gh.animate([{transform:`translate(${nr.left+nr.width/2-gr.width*sc/2-tr.left}px,${nr.top+nr.height/2-gr.height*sc/2-tr.top}px) scale(${sc})`,color:info.ink||hs.color},{transform:"none",color:hs.color}],E).onfinish=()=>{h2.style.visibility="";gh.remove()}}}
           if($("wsAgain"))$("wsAgain").onclick=draw;$("wsDone").onclick=()=>{if(trial&&back){back();return}
-            const h2=box.querySelector("h2"),rg=h2&&document.createRange();if(rg)rg.selectNodeContents(h2);const fr=rg&&rg.getBoundingClientRect(),fs=h2&&parseFloat(getComputedStyle(h2).fontSize);
-            closeSheet();if(!trial&&!mine&&fr&&fr.width&&S.route==="play")requestAnimationFrame(()=>flyToStrip(fr,fs))}})};
+            const el=box.querySelector(".wsans .wfi");let src=null;if(el){const rg=document.createRange();rg.selectNodeContents(el);const cs=getComputedStyle(el);src={r:rg.getBoundingClientRect(),text:el.textContent,font:cs.font,ls:cs.letterSpacing,color:cs.color}}
+            closeSheet();if(!trial&&!mine&&src&&src.r.width&&S.route==="play")requestAnimationFrame(()=>flyToStrip(src))}})};
       $("wsOut").innerHTML=`<button class="btn" type="button" id="wsGo">Spin the wildcard</button>`;$("wsGo").onclick=()=>{$("wsOut").innerHTML="";go_()};
     })};
   draw()}
 // The wildcard's answer lands on the bar card: from where it sat in the wheel panel to its spot on the card, scaling down
-function flyToStrip(fr,fs){const t=[...document.querySelectorAll("#v-play .wild .wfi")].pop();if(!t||!t.animate)return;const tr=t.getBoundingClientRect(),tc=getComputedStyle(t);if(!tr.width)return;
-  const gh=document.createElement("div");gh.textContent=t.textContent;
-  Object.assign(gh.style,{position:"fixed",left:tr.left+"px",top:tr.top+"px",margin:"0",font:tc.font,letterSpacing:tc.letterSpacing,textTransform:"uppercase",color:tc.color,whiteSpace:"nowrap",zIndex:2600,pointerEvents:"none",transformOrigin:"0 0"});
-  document.body.appendChild(gh);const sc=fs/parseFloat(tc.fontSize),gr=gh.getBoundingClientRect();
-  t.style.opacity="0";
-  gh.animate([{transform:`translate(${fr.left-tr.left}px,${fr.top+(fr.height-gr.height*sc)/2-tr.top}px) scale(${sc})`},{transform:"none"}],{duration:520,easing:"cubic-bezier(.2,.8,.2,1)"}).onfinish=()=>{
-    gh.remove();t.style.opacity="";t.animate([{transform:"scale(1.12)"},{transform:"none"}],{duration:220,easing:"ease-out"});buzz(15)}}
+function flyToStrip(src){const t=[...document.querySelectorAll("#v-play .wild .wfi")].pop();if(!t||!t.animate||!src)return;const to=t.getClientRects()[0]||t.getBoundingClientRect();if(!to.width)return;
+  const gh=document.createElement("div");gh.className="wsghost";gh.textContent=src.text;Object.assign(gh.style,{left:src.r.left+"px",top:src.r.top+"px",font:src.font,letterSpacing:src.ls,color:src.color,transformOrigin:"0 0"});
+  document.body.appendChild(gh);const gr=gh.getBoundingClientRect(),sc=Math.min(1,to.height/gr.height);
+  gh.animate([{transform:"none",opacity:1},{offset:.6,opacity:1},{transform:`translate(${to.left-src.r.left}px,${to.top+to.height/2-gr.height*sc/2-src.r.top}px) scale(${sc})`,opacity:0}],{duration:560,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"}).onfinish=()=>gh.remove();
+  t.animate([{opacity:0},{opacity:0,offset:.55},{opacity:1}],{duration:560,easing:"ease-out"});setTimeout(()=>{buzz(15);t.animate([{transform:"scale(1.08)"},{transform:"none"}],{duration:220,easing:"ease-out"})},560)}
 // What's in play: the free deck, packs you own (switch them on or off) and packs you could add
 function packsSheet(mid){const g=G();
   const row=p=>packOwned(p.id)?`<button class="toggle pkrow" type="button" role="switch" data-pkt="${p.id}" aria-checked="${packOn(p.id)}"><span class="t"><b>${esc(p.name)}</b><small>${p.cards.length} wildcards · See the cards ›</small></span><span class="sw"></span></button>`
@@ -3389,7 +3399,9 @@ function packToPile(){S[WK("wbag")]=[]}   // a new deck joins the turns straight
 // My Tab: under the headline stats
 function deckCardHTML(){const pl=WP(),own=PACKS.filter(p=>packOwned(p.id)),cards=WILDS.concat(...own.map(p=>p.cards.map(c=>c.t))),n=cards.filter(t=>pl[t]).length,tot=cards.length,done=n>=tot;
   return `<button class="deckcard" type="button" id="hDeck"><span class="dk-l"><small>Wildcards</small><b>${done?(own.length?"All decks":BASE_DECK)+" · Complete":n+" of "+tot+" played"}</b>${done?"":`<span class="dk-bar"><i style="width:${Math.round(n/tot*100)}%"></i></span>`}</span><span class="dk-fan">${[0,1,2].map(()=>`<span class="dk-back">${I.sparkle}</span>`).join("")}</span><span class="chev">›</span></button>`}
-const PACK_PITCH={house:"Rules that hit the whole table",spin:"A second spin decides the round"};
+const PACK_PITCH={house:"Odd ways to pick a drink",spin:"Every card has its own wheel"};
+const BASE_LINE="The classic challenges every crawl starts with.";
+const deckLine=k=>k==="free"?BASE_LINE:(packById(k)||{}).line||"";
 // The deck screen: your free deck, then the packs and what each one adds
 function wFace(t){const ic=WMETA[t]?WMETA[t].ic:(WNAME[t]||["Wildcard","star"])[1];return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${WIC[ic]||WIC.star}</svg>`}
 const wNm=t=>WMETA[t]?WMETA[t].n:(WNAME[t]||["Wildcard"])[0];
@@ -3397,7 +3409,7 @@ const wNm=t=>WMETA[t]?WMETA[t].n:(WNAME[t]||["Wildcard"])[0];
 // placed at the rooftop it was dealt for.
 function wWhere(t){const out=[],L=H.slice(),g=S.game;if(g&&!g.demo&&!g.follow)L.unshift(g);
   L.forEach(r=>{const log=(r.wlog||[]).filter(e=>e&&typeof e==="object");
-    if(log.length){log.forEach(e=>{if(e.t===t)out.push({id:e.id,at:e.at||r.startedAt})});return}
+    if(log.length){log.forEach(e=>{if(e.t===t)out.push({id:e.id,at:e.at||r.startedAt,res:e.res})});return}
     if(r.lastWild!==t)return;let id=r.wild&&r.wild.text===t?r.wild.id:null;
     if(!id&&(r.wplan||[]).length){const leg=Math.max(...r.wplan.filter(x=>x<(r.visits||[]).length));if(leg>=0&&r.visits[leg])id=r.visits[leg].id}
     out.push({id,at:r.startedAt})});
@@ -3423,7 +3435,7 @@ function deckView(id,back){const pl=WP(),ts=deckCardsOf(id),k=ts.filter(t=>pl[t]
 // a card's details: the card itself (its mark and name, as it's dealt) with the rule beside it, then where it was played
 function cardSheet(t,back,title){const m=WMETA[t],wh=wWhere(t),rule=m?(m.lead?m.t:wLead(m)):t;   // spin cards: the whole rule, not the half-sentence the spin finishes
   sheet(`${back?shBack("cdBack",esc(title||"")):""}<div class="wcd"><div class="wcd-card">${wFace(t)}<b>${esc(wNm(t))}</b></div><div class="wcd-t"><p class="wcd-r">${esc(rule)}</p></div></div>
-    ${wh.length?`<div class="sgh">Played</div><div class="wwhere">${wh.map(x=>{const v=x.id&&byId(x.id);return `<div><b>${esc(v?v.name:"Rooftop not recorded")}</b><span>${esc(dateTxt(x.at))}</span></div>`}).join("")}</div>`:""}`,()=>{if($("cdBack"))$("cdBack").onclick=back})}
+    ${wh.length?`<div class="sgh">Played</div><div class="wwhere">${wh.map(x=>{const v=x.id&&byId(x.id);return `<div><b>${esc(v?v.name:"Rooftop not recorded")}${(x.res||[]).length?`<em class="wwres">${esc(x.res.join(" · "))}</em>`:""}</b><span>${esc(dateTxt(x.at))}</span></div>`}).join("")}</div>`:""}`,()=>{if($("cdBack"))$("cdBack").onclick=back})}
 // your decks as rows: the deck's mark, name and how much you've played; a switch on the right once you own a pack
 function deckSwHTML(panel){const pl=WP(),own=anyOwned();
   const row=(k,on)=>{const ts=deckCardsOf(k),n=ts.filter(t=>pl[t]).length;
@@ -3442,8 +3454,8 @@ const deckProg=k=>{const ts=deckCardsOf(k),n=ts.filter(t=>WP()[t]).length;return
 function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.spin||m.lead?wLead(m):m.t):t),ans=!o.shown&&m&&m.spin&&(o.res||[]).length?(m.multi?o.res:o.res.slice(-1)):[],wh=o.demo||o.prev||o.link?[]:wWhere(t).slice(0,3);
   let d=$("cpop");if(!d){d=document.createElement("dialog");d.id="cpop";d.className="wcpop";document.body.appendChild(d);// a tap anywhere off the card closes it (the backdrop's taps can land on the page itself)
     document.addEventListener("click",e=>{const r=d.getBoundingClientRect();if(d.open&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))cpClose()},true)}
-  d.innerHTML=`<div class="cp-card">${wFace(t)}<b>${esc(wNm(t))}</b></div><p class="cp-r">${esc(rule)}</p>${ans.length?`<p class="cp-ans">${ans.map(esc).join(" · ")}</p>`:""}${o.demo?"":`<div class="cp-dk">${esc(deckName(dk))}</div>`}
-    ${wh.length?`<div class="sgh cp-h">Played</div><div class="wwhere cp-wh">${wh.map(x=>{const v=x.id&&byId(x.id);return `<div><b>${esc(v?v.name:"Rooftop not recorded")}</b><span>${esc(dateTxt(x.at))}</span></div>`}).join("")}</div>`:""}
+  d.innerHTML=`<div class="cp-card">${wFace(t)}<b>${esc(wNm(t))}</b></div><p class="cp-r">${esc(rule)}</p>${!o.link&&!o.prev&&m&&m.spin&&WP()[t]?`<p class="cp-opts">${m.spin.map(esc).join(" · ")}</p>`:""}${ans.length?`<p class="cp-ans${m.multi?" sm":""}">${ans.map(esc).join(" · ")}</p>`:""}${o.demo?"":`<div class="cp-dk">${esc(deckName(dk))}</div>`}
+    ${wh.length?`<div class="sgh cp-h">Played</div><div class="wwhere cp-wh">${wh.map(x=>{const v=x.id&&byId(x.id);return `<div><b>${esc(v?v.name:"Rooftop not recorded")}${(x.res||[]).length?`<em class="wwres">${esc(x.res.join(" · "))}</em>`:""}</b><span>${esc(dateTxt(x.at))}</span></div>`}).join("")}</div>`:""}
     ${o.link?`<button class="btn line cp-more" type="button" id="cpMore">See all decks</button>`:""}${o.prev&&m&&m.spin?`<button class="btn line cp-more" type="button" id="cpTry">Try a spin</button>`:""}`;
   if(!d.open)d.showModal();buzz(10);
   if($("cpMore"))$("cpMore").onclick=()=>{cpClose();closeSheet();wcPage()};
@@ -3459,12 +3471,12 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
   const addRow=p=>`<button class="strow dkp" type="button" data-wp="${p.id}"><span class="dk-ic">${deckLogo(p.id)}</span><span class="t"><b>${esc(p.name)}</b><small>${esc(PACK_PITCH[p.id]||p.line)}</small></span><span class="sval">${price(p)}</span><i class="chev">›</i></button>`;
   let title="Wildcards",body="";
   if(v.deck&&v.deck!=="free"&&!packOwned(v.deck)){const p=packById(v.deck),pv=p.prev.map(i=>p.cards[i]),rest=p.cards.length-pv.length;title=esc(p.name);
-    body=`<p class="note wp-line">${esc(p.line)}</p><div class="dk-head"><span class="sgh">Cards</span><span class="dk-n">${pv.length} to preview</span></div>
-      <div class="dk-grid">${p.cards.map((c,i)=>p.prev.includes(i)?`<button class="dk-card up" type="button" data-pv="${esc(c.t)}">${wFace(c.t)}<span>${esc(c.n)}</span></button>`:`<span class="dk-card down">${deckLogo(p.id)}</span>`).join("")}</div>
-      <p class="note pkgroup">Your whole group plays it.</p>
+    // a preview reads differently to a deck you own: a few cards with their rules out in the open, the rest face down
+    body=`<p class="note wp-line">${esc(p.line)}</p><div class="pkprev">${pv.map((c,k)=>`<div class="wild wexplain"><i class="wmini">${wFace(c.t)}</i><span><b>${esc(c.n)}</b>${esc(wLead(c))}${c.spin&&k===pv.findIndex(x=>x.spin)?`<button class="wsbtn" type="button" id="pkTry">${WHEEL}Try a spin</button>`:""}</span></div>`).join("")}
+      <div class="pkbacks">${Array.from({length:rest},()=>`<span class="pkback">${deckLogo(p.id)}</span>`).join("")}</div></div>
       <div class="acts"><button class="btn" type="button" id="pkBuy"${S.test||DEVAPP||canBuy()?"":" disabled"}>${S.test?"Unlock (test mode)":DEVAPP?"Unlock (RR Dev)":canBuy()?(rcPrice[PK_PRODUCT[p.id]]?"Get it · "+esc(rcPrice[PK_PRODUCT[p.id]]):"Get it"):NATIVE?"Coming soon":"In the app"}</button></div>`}
   else if(v.deck){const k=v.deck,ts=deckCardsOf(k),pl=WP(),n=ts.filter(t=>pl[t]).length,on=k==="free"?freeOn():packOn(k);title=esc(deckName(k));
-    body=`${anyOwned()?`<div class="sgrp wp-sw"><button class="strow tgl" type="button" role="switch" id="wpOn" aria-checked="${on}"><span class="t"><b>In play</b></span><span class="sw"></span></button></div>`:""}
+    body=`<p class="note wp-line">${esc(deckLine(k))}</p>${anyOwned()?`<div class="sgrp wp-sw"><button class="strow tgl" type="button" role="switch" id="wpOn" aria-checked="${on}"><span class="t"><b>In play</b></span><span class="sw"></span></button></div>`:""}
       <div class="dk-head"><span class="sgh">Cards</span><span class="dk-n">${deckProg(k)}</span></div>${n>=ts.length?"":`<div class="dk-bar wide"><i style="width:${Math.round(n/ts.length*100)}%"></i></div>`}
       <div class="dk-grid">${ts.map(t=>pl[t]?`<button class="dk-card up" type="button" data-dt="${esc(t)}">${wFace(t)}<span>${esc(wNm(t))}</span></button>`:`<span class="dk-card down">${deckLogo(k)}</span>`).join("")}</div>`}
   else if(v.store){title="More decks";body=toAdd.length?`<div class="sgrp wp-top">${toAdd.map(addRow).join("")}</div>`:`<p class="note">You've got every deck.</p>`}
@@ -3485,7 +3497,7 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
     const nOn=(freeOn()?1:0)+PACKS.filter(p=>packOn(p.id)).length;if(on&&nOn<2){toast("Keep one deck on",1600);return}
     if(k==="free"){if(on)S.freeOff=true;else delete S.freeOff}else{S.packOff=S.packOff||{};if(on)S.packOff[k]=true;else delete S.packOff[k]}
     const g=G();if(g)g.wdeck=null;save();$("wpOn").setAttribute("aria-checked",String(!on));refreshDeckLbl()};
-  B.querySelectorAll("[data-pv]").forEach(b=>b.onclick=()=>cardPop(b.dataset.pv,{prev:1}));
+  if($("pkTry")){const p=packById(v.deck),c=p.prev.map(i=>p.cards[i]).find(x=>x.spin);$("pkTry").onclick=()=>wildSpin(c.t,true,closeSheet)}
   if($("pkBuy")){const id=v.deck,g=G(),done=()=>wcPage({deck:id,from:v.from,root:v.root});
     if(!S.test&&!DEVAPP&&canBuy()){if(!rcPrice[PK_PRODUCT[id]])rcInit().then(()=>{const b=$("pkBuy"),pr=rcPrice[PK_PRODUCT[id]];if(b&&pr&&!b.disabled)b.textContent="Get it · "+pr});
       $("pkBuy").onclick=async()=>{const b=$("pkBuy");b.disabled=true;

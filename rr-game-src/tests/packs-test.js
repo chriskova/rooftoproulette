@@ -42,7 +42,7 @@ await p.evaluate(()=>{closeSheet();S.game=null;save();go('hist')});await p.waitF
 console.log('my tab rows:',await p.evaluate(()=>[...document.querySelectorAll('[data-tpk]')].map(x=>x.innerText.replace(/\n/g,' '))));
 // try a spin from a locked preview, unlock in test mode
 await p.evaluate(()=>{delete S.tpacks.spin;save();wcPage({deck:'spin'})});await p.waitForTimeout(500);await shot('11-locked-spin');
-await p.click('[data-pv]');await p.waitForTimeout(400);await p.click('#cpTry');await p.waitForTimeout(400);await p.click('#wsGo');await p.waitForTimeout(4500);await shot('12-try');
+await p.click('#pkTry');await p.waitForTimeout(400);await p.click('#wsGo');await p.waitForTimeout(4500);await shot('12-try');
 await p.click('#wsDone');await p.waitForTimeout(400);await p.click('#pkBuy');await p.waitForTimeout(600);console.log('unlocked:',await p.evaluate(()=>packOwned('spin')));await shot('12b-afterbuy');
 await p.click('#abOnly');await p.waitForTimeout(500);console.log('only-pack deck size',await p.evaluate(()=>deckIdx().length),await p.evaluate(()=>deckLbl()));
 await p.evaluate(()=>{closeWc();closeSheet();deckSheet()});await p.waitForTimeout(500);await shot('12c-decks');
