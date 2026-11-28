@@ -1329,7 +1329,7 @@ function renderWiz(){
     const toAdd=PACKS.filter(p=>!packOwned(p.id));
     body.innerHTML=`<div><h1 class="q">Pick your decks</h1><p class="sub" style="margin:6px 0 0">Wildcards land at random along the way.</p></div>${deckSwHTML()}
       ${toAdd.length?`<div><div class="eyebrow dk-ph">More wildcard decks</div><div class="dk-packs">${toAdd.map(p=>`<button class="dk-pack" type="button" data-dp="${p.id}"><span class="dk-logo">${deckLogo(p.id)}</span><span class="t"><b>${esc(p.name)}</b><small>${esc(PACK_PITCH[p.id]||p.line)}</small></span><span class="dk-pr">${canBuy()&&rcPrice[PK_PRODUCT[p.id]]?esc(rcPrice[PK_PRODUCT[p.id]]):"Preview"}</span><span class="chev">›</span></button>`).join("")}</div></div>`:""}`;
-    bindDeckSw(body);body.querySelectorAll("[data-dp]").forEach(b=>b.onclick=()=>packSheet(b.dataset.dp,closeSheet));
+    bindDeckSw(body);body.querySelectorAll("[data-dp]").forEach(b=>b.onclick=()=>wcPage({deck:b.dataset.dp,root:1}));
     cta(`<button class="btn" id="wNext" type="button">Next</button>`,()=>{$("wNext").onclick=()=>{w.step=1;save();renderWiz()}});
   }
 }
@@ -1935,7 +1935,7 @@ const afterReveal=fn=>setTimeout(fn,Math.max(0,revealEnd-Date.now()));
 function reveal(info,scope){
   /* Landing → card: the slot (as it looks, dark with the yellow outline) grows to the card's size and spot,
      the landed name rides along into the title position, then the card fades in over the top. */
-  const card=scope.querySelector(".bar,.camtgt");if(!card||!card.animate)return;
+  const card=scope.querySelector(".bar,.camtgt,.wsc");if(!card||!card.animate)return;
   if(!info){card.animate([{opacity:0},{opacity:1}],{duration:220});return}
   revealEnd=Date.now()+960;
   const h2=card.querySelector("h2,.ct-n"),cr=card.getBoundingClientRect(),hr=h2.getBoundingClientRect(),fr=info.fr,nr=info.nr;
@@ -2724,12 +2724,21 @@ function tip(k,text,arrow){if(S.tips[k])return "";return `<div class="tip${arrow
 document.addEventListener("click",e=>{const b=e.target.closest(".tip button");if(!b)return;const t=b.closest(".tip");seen(t.dataset.tip);t.remove()});
 
 /* ---------- sheets ---------- */
-function sheet(html,bind){backArm();{const d_=$("sheet");if(!d_.open){d_.classList.add("fresh");clearTimeout(d_._fr);d_._fr=setTimeout(()=>d_.classList.remove("fresh"),380)}}
+function sheet(html,bind){backArm();{const d_=$("sheet");if(!d_.open){d_.classList.add("fresh");clearTimeout(d_._fr);d_._fr=setTimeout(()=>d_.classList.remove("fresh"),380);sheetFree()}}
   const d=$("sheet"),h0=d.open?d.getBoundingClientRect().height:0;
   d.classList.remove("full","tq");$("sheetBody").innerHTML=html;fillPhotos($("sheetBody"));if(bind)bind();if(!d.open)d.showModal();
   // already open: ease from the old height to the new one (one pop-up leading to the next shouldn't jump)
   if(h0&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const h1=d.getBoundingClientRect().height;if(Math.abs(h1-h0)>6)try{d.animate([{height:h0+"px",overflow:"hidden"},{height:h1+"px",overflow:"hidden"}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"})}catch(e){}}}
 const closeSheet=()=>{const d=$("sheet");if(d.open)d.close()};
+// A pop-up never shrinks while it's open: tapping an option, opening a deck or a card, a button going away, the wheel
+// landing. It grows when it needs to and holds its tallest size (within the screen) until it closes.
+function sheetHold(){const d=$("sheet");if(!d.open)return;const cs=getComputedStyle(d),pad=cs.boxSizing==="border-box"?0:parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
+  const cap=parseFloat(cs.maxHeight)||innerHeight,h=Math.min(d.getBoundingClientRect().height,cap);if(h>(d._hmax||0)+.5){d._hmax=h;d.style.minHeight=Math.max(0,h-pad)+"px"}}
+function sheetFree(){const d=$("sheet");d._hmax=0;d.style.minHeight=""}
+(()=>{const d=$("sheet");$("sheet").addEventListener("close",sheetFree);
+  if(window.ResizeObserver)new ResizeObserver(()=>sheetHold()).observe($("sheetBody"));
+  // the screen changed size (keyboard, rotation): start again from what fits now
+  addEventListener("resize",()=>{if(!d.open)return;sheetFree();requestAnimationFrame(sheetHold)})})();
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
 (()=>{const d=$("sheet");let y0=null,dy=0;
   d.addEventListener("touchstart",e=>{if(d.scrollTop>0||e.target.closest&&e.target.closest(".rrmap,.rrslide,.map,input")){y0=null;return}y0=e.touches[0].clientY;dy=0;d.style.transition="none"},{passive:true});
@@ -3067,14 +3076,8 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
   st.querySelectorAll(".wild").forEach(w=>w.onclick=e=>{e.stopPropagation();const txt=w.dataset.t||"",m=WMETA[txt];
     if(w.querySelector("[data-wspin]")){wildSpin(txt);return}
     const shown=m&&m.seal&&!wOpenNow(g,g.wild)?"Opens at the rooftop":m&&m.spin?((g.wild&&g.wild.res||[]).length?wFull(m,g.wild.res):wLead(m)):txt;
-    // the deck this card came from, with how much of it you've played (tap for its cards); other packs as their own link underneath
-    const pl=WP(),dk=WILDS.includes(txt)?"free":(PACKS.find(p=>p.cards.some(c=>c.t===txt))||{}).id||"free";
-    const ts=deckCardsOf(dk),nP=ts.filter(t=>pl[t]).length,more=PACKS.some(p=>!packOwned(p.id));
-    const reopen=()=>w.click();
-    sheet(`<h3>Wildcards</h3><p class="note">Mini challenges. Completely optional…</p><div class="wild wexplain">${wFace(txt)}<span><b>${esc(wNm(txt))}</b>${esc(shown)}</span></div>
-      ${g.demo?"":`<div class="sgrp wxdeck"><button class="strow" type="button" id="wDeckRow"><span class="dk-ic">${deckLogo(dk)}</span><span class="t"><b>${esc(deckName(dk))}</b><small>${nP>=ts.length?"Complete":nP+" of "+ts.length+" played"}</small></span><i class="chev">›</i></button>${more?`<button class="strow" type="button" id="wMorePk"><span class="t"><b>More wildcard decks</b></span><i class="chev">›</i></button>`:""}</div>`}
-      <div class="sfoot"><button class="btn" type="button" id="wOk" autofocus>Done</button></div>`,()=>{
-      $("wOk").onclick=closeSheet;if($("wDeckRow"))$("wDeckRow").onclick=()=>deckView(dk,reopen);if($("wMorePk"))$("wMorePk").onclick=()=>deckSheet(reopen)})});
+    // the card on its own, centred over the crawl: tap outside and you're back on the rooftop
+    cardPop(txt,{shown,demo:g.demo,link:!g.demo})});
   st.querySelectorAll(".bar.tapmaps,.camtgt").forEach(c=>c.onclick=e=>{if(e.target.closest("a,button,.wild"))return;window.open(c.dataset.gm,"_blank","noopener")});
   const sb=$("spinBtn");if(sb)sb.onclick=()=>{if(!CR(g)&&g.started&&!basePool().length){openMove(true);return}const open_=()=>{g.reelOpen=true;save();renderPlay()};
     if(a&&a._ans===undefined&&now()-a.arrivedAt<DWELL())askDrink(a,open_);else open_()};
@@ -3256,10 +3259,15 @@ function wildSpin(t,trial,back,mine){const m=WMETA[t];if(!m||!m.spin)return;cons
       const box=$("wsBox");box.addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});
       const R=makeReel($("wsReel"),m.spin,{hint:true,onRelease:vel=>{if(R.busy)return false;go_(vel)}});
       const go_=vel=>{const pick=m.spin[Math.floor(Math.random()*m.spin.length)];
-        R.spinTo(pick,vel===undefined?-(30+Math.random()*20):vel,()=>{buzz(20);box.innerHTML=`<div class="wsres">${esc(pick)}</div>`;
+        R.spinTo(pick,vel===undefined?-(30+Math.random()*20):vel,info=>{buzz(20);
+          // the landed answer comes off the wheel onto its card, same as a rooftop landing
+          const hb=Math.round(box.getBoundingClientRect().height),line=mine||m.multi?"":m.lead+" "+wSay(m,pick)+".";
+          box.innerHTML=`<div class="wsc" style="min-height:${hb}px"><span class="eyebrow">${mine?"Your drink":esc(m.n)}</span><h2>${esc(pick)}</h2>${line?`<p>${esc(line)}</p>`:""}</div>`;
+          reveal(info,box);
           if(mine)mine(pick);else if(!trial&&G()&&G().wild&&G().wild.text===t){const ww=G().wild;ww.res=m.multi?(ww.res||[]).concat([pick]):[pick];save();if(S.route==="play")renderPlay()}
           const more=!mine&&(m.multi||trial);
-          $("wsOut").innerHTML=`${m.multi?(mine?`<p class="wsfull">Your drink: <span>${esc(pick)}</span></p>`:""):`<p class="wsfull">${esc(m.lead)} <span>${esc(wSay(m,pick))}.</span></p>`}<div class="acts">${more?`<button class="btn" type="button" id="wsAgain">${trial?"Spin again":"Next person"}</button>`:""}<button class="btn ${more?"line":""}" type="button" id="wsDone">${trial&&back?"Back to the deck":"Done"}</button></div>`;
+          $("wsOut").innerHTML=`<div class="acts">${more?`<button class="btn" type="button" id="wsAgain">${trial?"Spin again":"Next person"}</button>`:""}<button class="btn ${more?"line":""}" type="button" id="wsDone">${trial&&back?"Back to the deck":"Done"}</button></div>`;
+          {const o=$("wsOut");if(o.animate)o.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:280,delay:480,easing:"ease-out",fill:"backwards"})}
           if($("wsAgain"))$("wsAgain").onclick=draw;$("wsDone").onclick=()=>{if(trial&&back)back();else closeSheet()}})};
       $("wsOut").innerHTML=`<button class="btn" type="button" id="wsGo">Spin the wildcard</button>`;$("wsGo").onclick=()=>{$("wsOut").innerHTML="";go_()};
     })};
@@ -3371,18 +3379,10 @@ function wWhere(t){const out=[],L=H.slice(),g=S.game;if(g&&!g.demo&&!g.follow)L.
 // Wildcards: a pop-up laid out like Settings (grouped rows, a deck's switch behind a short line, no buttons at the bottom).
 // Opening a deck swaps the pop-up to that deck, with a back arrow by its name; a card opens the same way from there.
 function shBack(id,title){return `<div class="shback"><button class="spback" type="button" id="${id}" aria-label="Back">${I.back}</button><h3>${title}</h3></div>`}
-function deckSheet(back){if(typeof back!=="function")back=null;
-  const toAdd=PACKS.filter(p=>!packOwned(p.id)),owned=PACKS.filter(p=>packOwned(p.id));
-  const pack=p=>`<button class="strow dkp" type="button" data-dp="${p.id}"><span class="dk-ic">${deckLogo(p.id)}</span><span class="t"><b>${esc(p.name)}</b><small>${esc(PACK_PITCH[p.id]||p.line)}</small></span><span class="sval">${canBuy()&&rcPrice[PK_PRODUCT[p.id]]?esc(rcPrice[PK_PRODUCT[p.id]]):"Preview"}</span><i class="chev">›</i></button>`;
-  sheet(`${back?shBack("dsBack","Wildcards"):"<h3>Wildcards</h3>"}
-    <div class="sgh first">${owned.length?"Your decks":"Your deck"}</div>${deckSwHTML()}
-    ${toAdd.length?`<div class="sgh">More wildcard decks</div><div class="sgrp">${toAdd.map(pack).join("")}</div>`:""}
-    ${canBuy()?`<div class="sgh">Purchases</div><div class="sgrp"><button class="strow" type="button" id="dkRestore"><span class="t"><b>Restore purchases</b></span><i class="chev">›</i></button></div>`:""}`,()=>{
-    const me=()=>deckSheet(back);if($("dsBack"))$("dsBack").onclick=back;
-    $("sheetBody").querySelectorAll("[data-dp]").forEach(b=>b.onclick=()=>packSheet(b.dataset.dp,me));
-    bindDeckSw($("sheetBody"),null,me);
-    if($("dkRestore"))$("dkRestore").onclick=()=>restorePacks().then(me);
-    if(canBuy()&&PACKS.some(p=>!rcPrice[PK_PRODUCT[p.id]]))rcInit().then(()=>{if(PACKS.some(p=>rcPrice[PK_PRODUCT[p.id]])&&$("sheet").open&&$("sheetBody").querySelector(".dkp"))me()})})}
+function deckSheet(){const toAdd=PACKS.filter(p=>!packOwned(p.id));
+  sheet(`<h3>Wildcards</h3>${deckSwHTML(true)}${toAdd.length?`<div class="sgrp dk-more"><button class="strow" type="button" id="dsMore"><span class="dk-ic">${I.sparkle}</span><span class="t"><b>More decks</b><small>${toAdd.length} ${toAdd.length===1?"deck":"decks"} to add</small></span><i class="chev">›</i></button></div>`:""}`,()=>{
+    bindDeckSw($("sheetBody"),null,null,true);
+    if($("dsMore"))$("dsMore").onclick=()=>{closeSheet();wcPage({store:1,root:1})}})}
 const deckCardsOf=id=>id==="free"?WILDS:packById(id).cards.map(c=>c.t);
 const deckName=id=>id==="free"?BASE_DECK:packById(id).name;
 // one deck opened up: played cards face up, the rest face down with the deck's mark
@@ -3398,22 +3398,87 @@ function cardSheet(t,back,title){const m=WMETA[t],wh=wWhere(t),rule=m?(m.lead?m.
   sheet(`${back?shBack("cdBack",esc(title||"")):""}<div class="wcd"><div class="wcd-card">${wFace(t)}<b>${esc(wNm(t))}</b></div><div class="wcd-t"><p class="wcd-r">${esc(rule)}</p></div></div>
     ${wh.length?`<div class="sgh">Played</div><div class="wwhere">${wh.map(x=>{const v=x.id&&byId(x.id);return `<div><b>${esc(v?v.name:"Rooftop not recorded")}</b><span>${esc(dateTxt(x.at))}</span></div>`}).join("")}</div>`:""}`,()=>{if($("cdBack"))$("cdBack").onclick=back})}
 // your decks as rows: the deck's mark, name and how much you've played; a switch on the right once you own a pack
-function deckSwHTML(){const pl=WP(),own=anyOwned();
+function deckSwHTML(panel){const pl=WP(),own=anyOwned();
   const row=(k,on)=>{const ts=deckCardsOf(k),n=ts.filter(t=>pl[t]).length;
-    return `<div class="dkr${own&&on?" on":""}"><button class="strow dk-open" type="button" data-dv="${k}"><span class="dk-ic">${deckLogo(k)}</span><span class="t"><b>${esc(deckName(k))}</b><small>${n>=ts.length?"Complete":n+" of "+ts.length+" played"}</small></span>${own?"":`<i class="chev">›</i>`}</button>${own?`<button class="dk-sw" type="button" role="switch" data-dk="${k}" aria-checked="${on}" aria-label="${esc(deckName(k))} in play"><span class="sw"></span></button>`:""}</div>`};
+    return `<div class="dkr${own&&on?" on":""}"><button class="strow dk-open" type="button" data-dv="${k}"><span class="dk-ic">${deckLogo(k)}</span><span class="t"><b>${esc(deckName(k))}</b><small>${n>=ts.length?"Complete":n+" of "+ts.length+" played"}</small></span>${own||panel?"":`<i class="chev">›</i>`}</button>${own?`<button class="dk-sw" type="button" role="switch" data-dk="${k}" aria-checked="${on}" aria-label="${esc(deckName(k))} in play"><span class="sw"></span></button>`:""}</div>`};
   return `<div class="sgrp dk-on">${row("free",freeOn())}${PACKS.filter(p=>packOwned(p.id)).map(p=>row(p.id,packOn(p.id))).join("")}</div>`}
-function bindDeckSw(root,after,back){root.querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>deckView(b.dataset.dv,back));
+function bindDeckSw(root,after,back,panel){root.querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>{if(panel){const sw=b.parentNode.querySelector("[data-dk]");if(sw)sw.click();return}wcPage({deck:b.dataset.dv})});
   root.querySelectorAll("[data-dk]").forEach(b=>b.onclick=()=>{const k=b.dataset.dk,on=b.getAttribute("aria-checked")==="true";
   if(on&&root.querySelectorAll('[data-dk][aria-checked="true"]').length<2){toast("Keep one deck on",1600);return}
   if(k==="free"){if(on)S.freeOff=true;else delete S.freeOff}else{S.packOff=S.packOff||{};if(on)S.packOff[k]=true;else delete S.packOff[k]}
   const g=G();if(g)g.wdeck=null;save();b.setAttribute("aria-checked",String(!on));const r=b.closest(".dk-row");if(r)r.classList.toggle("on",!on);refreshDeckLbl();after&&after()})}
 const anyOwned=()=>PACKS.some(p=>packOwned(p.id));
+const deckOf=t=>WILDS.includes(t)?"free":(PACKS.find(p=>p.cards.some(c=>c.t===t))||{}).id||"free";
+const deckProg=k=>{const ts=deckCardsOf(k),n=ts.filter(t=>WP()[t]).length;return n>=ts.length?"Complete":n+" of "+ts.length+" played"};
+// A card, centred over whatever you're on (the crawl, a deck): its mark and name, the rule, its deck and where it was played.
+// Tap outside to close. Mid-crawl it carries one way into the full Wildcards page.
+function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.lead?m.t:wLead(m)):t),wh=o.demo?[]:wWhere(t).slice(0,3);
+  let d=$("cpop");if(!d){d=document.createElement("dialog");d.id="cpop";d.className="wcpop";document.body.appendChild(d);// a tap anywhere off the card closes it (the backdrop's taps can land on the page itself)
+    document.addEventListener("click",e=>{const r=d.getBoundingClientRect();if(d.open&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))cpClose()},true)}
+  d.innerHTML=`<div class="cp-card">${wFace(t)}<b>${esc(wNm(t))}</b></div><p class="cp-r">${esc(rule)}</p>${o.demo?"":`<div class="cp-dk">${esc(deckName(dk))} · ${deckProg(dk)}</div>`}
+    ${wh.length?`<div class="sgh cp-h">Played</div><div class="wwhere cp-wh">${wh.map(x=>{const v=x.id&&byId(x.id);return `<div><b>${esc(v?v.name:"Rooftop not recorded")}</b><span>${esc(dateTxt(x.at))}</span></div>`}).join("")}</div>`:""}
+    ${o.link?`<button class="btn line cp-more" type="button" id="cpMore">See all decks</button>`:""}`;
+  if(!d.open)d.showModal();buzz(10);
+  if($("cpMore"))$("cpMore").onclick=()=>{cpClose();closeSheet();wcPage()}}
+const cpClose=()=>{const d=$("cpop");if(d&&d.open)d.close()};
+// The Wildcards page, a full page like Settings: your decks (switch on the right, tap for its cards), then decks to add.
+// Once you own a few, the decks to add shrink to one line at the top. A deck opens on the page; a card opens centred over it.
+// v: {} the list · {deck} one deck · {store} decks to add. root: opened straight from the crawl, so back closes the page.
+function wcPage(v){v=v||{};let pg=$("wcPage");
+  if(!pg){pg=document.createElement("div");pg.id="wcPage";pg.className="setpage";document.body.appendChild(pg);try{history.pushState({wcPage:1},"")}catch(e){}requestAnimationFrame(()=>requestAnimationFrame(()=>pg.classList.add("on")))}
+  if($("sheet").open)closeSheet();cpClose();pg._v=v;
+  const toAdd=PACKS.filter(p=>!packOwned(p.id)),own=PACKS.filter(p=>packOwned(p.id)).length,price=p=>canBuy()&&rcPrice[PK_PRODUCT[p.id]]?esc(rcPrice[PK_PRODUCT[p.id]]):"Preview";
+  const addRow=p=>`<button class="strow dkp" type="button" data-wp="${p.id}"><span class="dk-ic">${deckLogo(p.id)}</span><span class="t"><b>${esc(p.name)}</b><small>${esc(PACK_PITCH[p.id]||p.line)}</small></span><span class="sval">${price(p)}</span><i class="chev">›</i></button>`;
+  let title="Wildcards",body="";
+  if(v.deck&&v.deck!=="free"&&!packOwned(v.deck)){const p=packById(v.deck),pv=p.prev.map(i=>p.cards[i]),rest=p.cards.length-pv.length;title=esc(p.name);
+    body=`<p class="note wp-line">${esc(p.line)}</p><div class="pkprev">${pv.map((c,k)=>`<div class="wild wexplain">${wFace(c.t)}<span><b>${esc(c.n)}</b>${esc(wLead(c))}${c.spin&&k===0?`<button class="btn sm line wspin" type="button" id="pkTry">Try a spin</button>`:""}</span></div>`).join("")}
+      <div class="pkbacks">${Array.from({length:rest},()=>`<span class="pkback">${deckLogo(p.id)}</span>`).join("")}</div></div><p class="note pkgroup">Your whole group plays it.</p>
+      <div class="acts"><button class="btn" type="button" id="pkBuy"${S.test||DEVAPP||canBuy()?"":" disabled"}>${S.test?"Unlock (test mode)":DEVAPP?"Unlock (RR Dev)":canBuy()?(rcPrice[PK_PRODUCT[p.id]]?"Get it · "+esc(rcPrice[PK_PRODUCT[p.id]]):"Get it"):NATIVE?"Coming soon":"In the app"}</button></div>`}
+  else if(v.deck){const k=v.deck,ts=deckCardsOf(k),pl=WP(),n=ts.filter(t=>pl[t]).length,on=k==="free"?freeOn():packOn(k);title=esc(deckName(k));
+    body=`${anyOwned()?`<div class="sgrp wp-sw"><button class="strow tgl" type="button" role="switch" id="wpOn" aria-checked="${on}"><span class="t"><b>In play</b></span><span class="sw"></span></button></div>`:""}
+      <div class="dk-head"><span class="sgh">Cards</span><span class="dk-n">${deckProg(k)}</span></div>${n>=ts.length?"":`<div class="dk-bar wide"><i style="width:${Math.round(n/ts.length*100)}%"></i></div>`}
+      <div class="dk-grid">${ts.map(t=>pl[t]?`<button class="dk-card up" type="button" data-dt="${esc(t)}">${wFace(t)}<span>${esc(wNm(t))}</span></button>`:`<span class="dk-card down">${deckLogo(k)}</span>`).join("")}</div>`}
+  else if(v.store){title="More decks";body=toAdd.length?`<div class="sgrp wp-top">${toAdd.map(addRow).join("")}</div>`:`<p class="note">You've got every deck.</p>`}
+  else{const top=own>=3&&toAdd.length;
+    body=`${top?`<div class="sgrp wp-top"><button class="strow" type="button" id="wpStore"><span class="dk-ic">${I.sparkle}</span><span class="t"><b>More decks</b><small>${toAdd.length} ${toAdd.length===1?"deck":"decks"} to add</small></span><i class="chev">›</i></button></div>`:""}
+      <div class="sgh${top?"":" first"}">${own?"Your decks":"Your deck"}</div>${deckSwHTML()}
+      ${toAdd.length&&!top?`<div class="sgh">More decks</div><div class="sgrp">${toAdd.map(addRow).join("")}</div>`:""}
+      ${canBuy()?`<div class="sgh">Purchases</div><div class="sgrp"><button class="strow" type="button" id="dkRestore"><span class="t"><b>Restore purchases</b></span><i class="chev">›</i></button></div>`:""}`}
+  pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="wpBack" aria-label="Back">${I.back}</button><b>${title}</b></div><div class="spbody">${body}</div>`;
+  $("wpBack").onclick=wcBack;
+  const B=pg.querySelector(".spbody"),me=()=>wcPage(v);
+  bindDeckSw(B,null,null);
+  B.querySelectorAll("[data-wp]").forEach(b=>b.onclick=()=>wcPage({deck:b.dataset.wp,from:v.store?"store":"home",root:v.root}));
+  B.querySelectorAll("[data-dt]").forEach(b=>b.onclick=()=>cardPop(b.dataset.dt));
+  if($("wpStore"))$("wpStore").onclick=()=>wcPage({store:1});
+  if($("dkRestore"))$("dkRestore").onclick=()=>restorePacks().then(me);
+  if($("wpOn"))$("wpOn").onclick=()=>{const k=v.deck,on=$("wpOn").getAttribute("aria-checked")==="true";
+    const nOn=(freeOn()?1:0)+PACKS.filter(p=>packOn(p.id)).length;if(on&&nOn<2){toast("Keep one deck on",1600);return}
+    if(k==="free"){if(on)S.freeOff=true;else delete S.freeOff}else{S.packOff=S.packOff||{};if(on)S.packOff[k]=true;else delete S.packOff[k]}
+    const g=G();if(g)g.wdeck=null;save();$("wpOn").setAttribute("aria-checked",String(!on));refreshDeckLbl()};
+  if($("pkTry")){const p=packById(v.deck);$("pkTry").onclick=()=>wildSpin(p.cards[p.prev[0]].t,true,closeSheet)}
+  if($("pkBuy")){const id=v.deck,g=G(),done=()=>wcPage({deck:id,from:v.from,root:v.root});
+    if(!S.test&&!DEVAPP&&canBuy()){if(!rcPrice[PK_PRODUCT[id]])rcInit().then(()=>{const b=$("pkBuy"),pr=rcPrice[PK_PRODUCT[id]];if(b&&pr&&!b.disabled)b.textContent="Get it · "+pr});
+      $("pkBuy").onclick=async()=>{const b=$("pkBuy");b.disabled=true;
+        try{if(await buyPack(id)){packToPile(id);if(g)g.wdeck=null;track("pack_buy",{pack:id});refreshDeckLbl();afterBuy(id,done);return}}
+        catch(e){const c=e&&(e.userCancelled||e.code==="1"||/cancel/i.test(e.message||""));if(!c)toast("Couldn't finish that. You haven't been charged.",2600)}
+        b.disabled=false}}
+    else if(S.test||DEVAPP)$("pkBuy").onclick=()=>{packStore()[id]=true;packToPile(id);if(g)g.wdeck=null;save();track("pack_unlock",{pack:id});refreshDeckLbl();afterBuy(id,done)}}
+  if(!v.deck&&canBuy()&&PACKS.some(p=>!packOwned(p.id)&&!rcPrice[PK_PRODUCT[p.id]]))rcInit().then(()=>{const p2=$("wcPage");if(p2&&p2._v===v&&PACKS.some(p=>rcPrice[PK_PRODUCT[p.id]]))me()})}
+// back on the page: a deck goes back to the list it was opened from; the list (or decks to add opened straight from
+// the crawl) closes the page
+const wcInner=v=>v.deck?!(v.root&&v.from!=="store"):!!(v.store&&!v.root);   // back stays on the page (true) or closes it
+function wcBack(){const pg=$("wcPage");if(!pg)return;const v=pg._v||{};
+  if(wcInner(v)){wcPage(v.deck?(v.from==="store"?{store:1,root:v.root}:{}):{});return}
+  try{if(history.state&&history.state.wcPage)history.back();else closeWc()}catch(e){closeWc()}}
+function closeWc(){const pg=$("wcPage");if(!pg)return;pg.id="";pg.classList.remove("on");setTimeout(()=>pg.remove(),260);cpClose();refreshDeckLbl();if(S.route==="hist")render()}
+
 // just bought a pack: play it on its own, or mix it in
 function afterBuy(id,back){const p=packById(id),g=G();
   sheet(`<h3>${esc(p.name)} is in</h3><p class="note" style="margin:6px 0 14px">How do you want to play it?</p>
     <div class="acts"><button class="btn" type="button" id="abMix">With ${BASE_DECK}</button><button class="btn line" type="button" id="abOnly">Only this deck</button></div>`,()=>{
-    $("abMix").onclick=()=>{delete S.freeOff;if(S.packOff)delete S.packOff[id];if(g)g.wdeck=null;save();refreshDeckLbl();packSheet(id,back)};
-    $("abOnly").onclick=()=>{S.freeOff=true;S.packOff={};PACKS.forEach(q=>{if(q.id!==id)S.packOff[q.id]=true});if(g)g.wdeck=null;save();refreshDeckLbl();packSheet(id,back)}})}
+    $("abMix").onclick=()=>{delete S.freeOff;if(S.packOff)delete S.packOff[id];if(g)g.wdeck=null;save();refreshDeckLbl();closeSheet();back&&back()};
+    $("abOnly").onclick=()=>{S.freeOff=true;S.packOff={};PACKS.forEach(q=>{if(q.id!==id)S.packOff[q.id]=true});if(g)g.wdeck=null;save();refreshDeckLbl();closeSheet();back&&back()}})}
 // the day after, on the recap: where your deck's at, once per crawl
 function recapDeck(r){if(r.demo||r.deckAsked||!H.length)return "";const n=freePlayed(),tot=WILDS.length;if(n>=tot)return "";
   return `<button class="sinudge" type="button" id="rcDeck">${I.sparkle}<span><b>${"Wildcards: "+n+" of "+tot+" played"}</b><small>${(tot-n)+" you haven't had yet"}</small></span></button>`}
@@ -3711,7 +3776,7 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
   $("doneBtn").onclick=()=>{SHARED=null;const to=["hist","bars"].includes(S.endBack)?S.endBack:"home";go(to)};
   fitLine(box.querySelector(".scttl"),9);
   // an old crawl: no "Play again", Share takes the row
-  if(S.endBack!=="play"&&!r.demo){const rb=$("runBack");if(rb)rb.remove()}if($("addTab"))$("addTab").onclick=addSharedToTab;endSignInBind();if($("rcDeck"))$("rcDeck").onclick=()=>{r.deckAsked=true;saveH();$("rcDeck").remove();deckSheet()};if($("rcIn"))$("rcIn").onclick=()=>{r.recapAsked=true;saveH();signInSheet("Keep your crawls and saved lists across devices.","recap","Save your crawls")};if(S.recapOpen===r.id&&$("rcIn")){r.recapAsked=true;saveH()}delete S.recapOpen;if($("openApp"))$("openApp").onclick=openInApp;
+  if(S.endBack!=="play"&&!r.demo){const rb=$("runBack");if(rb)rb.remove()}if($("addTab"))$("addTab").onclick=addSharedToTab;endSignInBind();if($("rcDeck"))$("rcDeck").onclick=()=>{r.deckAsked=true;saveH();$("rcDeck").remove();wcPage()};if($("rcIn"))$("rcIn").onclick=()=>{r.recapAsked=true;saveH();signInSheet("Keep your crawls and saved lists across devices.","recap","Save your crawls")};if(S.recapOpen===r.id&&$("rcIn")){r.recapAsked=true;saveH()}delete S.recapOpen;if($("openApp"))$("openApp").onclick=openInApp;
   if(r.demo){const nm=$("scName");if(nm)nm.outerHTML=`<span class="scname scdemo">Practice crawl · not saved</span>`;const mo=$("scMore");if(mo)mo.remove();
     const rb=$("runBack");if(rb){rb.innerHTML=`${I.back} Done`;rb.id="demoDone";rb.onclick=()=>{DEMO_REC=null;S.lastEnd=null;save();go("home")}}}
   if(isShared||r.followed){const nm=$("scName");if(nm&&!r.title)nm.remove();else if(nm){nm.onclick=null;const ic=nm.querySelector("span");if(ic)ic.remove()}const mo=$("scMore");if(mo&&isShared)mo.remove()}   // someone else's crawl: look, add, save the card
@@ -4443,7 +4508,7 @@ function renderHist(){
     ${deckCardHTML()}
     ${recs.length?`<div class="eyebrow hsec">Personal bests</div><div class="recs">${recs.map((x,ri)=>`<button class="rec" type="button" ${x.bar?`data-bar="${x.bar}"`:`data-id="${x.id}" data-ri="${ri}"`}><span class="t"><small>${x.lbl}</small><span>${x.sub}</span></span><b>${x.v}</b><span class="chev">›</span></button>`).join("")}</div>`:""}
 `;
-  if($("hDeck"))$("hDeck").onclick=deckSheet;
+  if($("hDeck"))$("hDeck").onclick=()=>wcPage();
   b.querySelectorAll(".rec[data-id]").forEach(x=>x.onclick=()=>{const rc=recs[+x.dataset.ri];if(rc&&rc.open){rc.open();return}S.lastEnd=x.dataset.id;go("end")});
   b.querySelectorAll(".rec[data-bar]").forEach(x=>x.onclick=()=>{const v=byId(x.dataset.bar);if(v)barSheet(v)});
   if($("tabIn"))$("tabIn").onclick=()=>signInSheet("Keep your crawls and saved lists across devices.","my_tab","Save your crawls");
@@ -4658,9 +4723,11 @@ function closeSettings(now_){const pg=$("setPage");if(!pg)return;pg.classList.re
 /* Back: the phone's back gesture or button (and the browser's back) steps back one screen instead of closing the app.
    Order: a page over the app, then a panel, then the screen's own back button, then home. At home it leaves. */
 function appBack(){
+  {const cp=$("cpop");if(cp&&cp.open){cpClose();return true}}
   if($("docPage")){closeDoc();return true}
   if($("acctPage")){closeAcct();return true}
   if($("setPage")){closeSettings();return true}
+  if($("wcPage")){if($("sheet").open){closeSheet();return true}wcBack();return true}
   if(document.querySelector(".jpx")||spinning)return true;   // a spin or the jackpot plays out
   const d=$("sheet");if(d&&d.open){closeSheet();return true}
   if(document.body.classList.contains("camon")&&CAM.once&&!CAM.rec){CAM.once=false;camSync();renderPlay();return true}
@@ -4675,7 +4742,9 @@ function appBack(){
 // In a browser there's nothing to catch the back gesture with, so the app keeps one spare history entry while you're away from home
 function backArm(){const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())return;try{if(!(history.state&&history.state.rrBack))history.pushState({rrBack:1},"")}catch(e){}}
 function backNeeded(){return S.route!=="home"||!!($("sheet")&&$("sheet").open)}
-addEventListener("popstate",()=>{if($("docPage")){closeDoc();return}if($("acctPage")){closeAcct();return}if($("setPage")){closeSettings();return}
+addEventListener("popstate",()=>{{const cp=$("cpop");if(cp&&cp.open){cpClose();if($("wcPage"))try{history.pushState({wcPage:1},"")}catch(e){}return}}
+  if($("wcPage")){const v=$("wcPage")._v||{};if($("sheet").open){closeSheet();try{history.pushState({wcPage:1},"")}catch(e){}return}if(wcInner(v)){wcBack();try{history.pushState({wcPage:1},"")}catch(e){}}else closeWc();return}
+  if($("docPage")){closeDoc();return}if($("acctPage")){closeAcct();return}if($("setPage")){closeSettings();return}
   if(NATIVE)return;if(appBack()&&backNeeded())backArm()});
 if(NATIVE&&CAPX.Plugins&&CAPX.Plugins.App&&CAPX.Plugins.App.addListener)
   CAPX.Plugins.App.addListener("backButton",()=>{minWhy="the back gesture";if(!appBack())CAPX.Plugins.App.minimizeApp()});
