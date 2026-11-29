@@ -4721,17 +4721,36 @@ function crawlStatSheet(kind,id,rec){
   const isD=kind==="dist",isB=kind==="bars",N=H.filter(r=>isB||!r.noLoc).map(r=>({r,st:stats(r)})),val=x=>isD?x.st.total:x.st.counted.reduce((s,v)=>s+Math.max(0,(v.leftAt||x.r.endedAt)-v.arrivedAt),0),fmt=isD?km:hmm,lbl=isD?"Distance":"Time at rooftops";
   const name=r=>r.title?esc(r.title):dateTxt(rt(r,r.startedAt));
   if(id){const x=N.find(o=>o.r.id===id);if(!x){crawlStatSheet(kind);return}const r=x.r,st=x.st;
-    let rows;
-    if(isD){rows=st.arrived.slice(1).map((v,i)=>{const a=byId(st.arrived[i].id),d=dist(a,byId(v.id))*1.3;
-        return `<div class="srow"><span class="t"><small>${esc(a.name)} →</small><b>${esc(byId(v.id).name)}</b></span><span class="d">${mOrKm(d)}</span></div>`}).join("")||`<div class="srow"><span class="t"><b>Just the one rooftop, no walking yet</b></span></div>`}
-    else if(isB)rows=st.arrived.map((v,i)=>{const b_=byId(v.id),ms=Math.max(0,(v.leftAt||r.endedAt)-v.arrivedAt);
-        return `<div class="srow${v.counted===true?"":" x"}"><span class="t"><small>Rooftop ${i+1}${v.counted===true?"":" · didn't count"}</small><b>${esc(b_.name)}</b></span><span class="d">${r.noLoc?"":hmm(ms)}</span></div>`}).join("");
-    else rows=st.arrived.map((v,i)=>{const ms=Math.max(0,(v.leftAt||r.endedAt)-v.arrivedAt),b_=byId(v.id);
-        return `<div class="srow${v.counted===true?"":" x"}"><span class="t"><small>Rooftop ${i+1}${v.counted===true?"":" · didn't count"}</small><b>${esc(b_.name)}</b></span><span class="d">${hmm(ms)}</span></div>`}).join("");
-    const sub=isB?`${r.title?dateTxt(rt(r,r.startedAt))+" · ":""}${modeTxt(r)} · ${st.counted.length} rooftop${st.counted.length===1?"":"s"}`:`${rec&&r.title?dateTxt(rt(r,r.startedAt))+" · ":""}${modeTxt(r)} · ${fmt(val(x))}${isD?"":" at "+st.counted.length+" rooftop"+(st.counted.length===1?"":"s")}`;
-    sheet(`${rec?`<div class="eyebrow">${rec}</div>`:`<button class="txtbtn bsback" type="button" id="csBack">‹ ${lbl}</button>`}<h3>${name(r)}</h3><p class="note vsum">${sub}</p>
-      <div class="slist">${rows||'<p class="note">No rooftops on this one.</p>'}</div><button class="btn line" type="button" id="csOpen" style="margin-top:14px">See the whole crawl</button>`,()=>{
-      if($("csBack"))$("csBack").onclick=()=>crawlStatSheet(kind);$("csOpen").onclick=()=>{closeSheet();S.lastEnd=r.id;go("end")}});
+    // One crawl's stat: the number big, a picture that explains it, then the rooftops.
+    // Photos only if every one is already loaded (free to show); otherwise no thumbnails, so rows stay lined up.
+    const stay=v=>Math.max(0,(v.leftAt||r.endedAt||r.endsAt)-v.arrivedAt),allPh=st.arrived.length>0&&st.arrived.every(v=>phMem[v.id]);
+    const th=b_=>allPh&&phMem[b_.id]?`<span class="vth ph" style="background-image:url('${phMem[b_.id].url}')"></span>`:"";
+    const nm=(i,v)=>`<i class="num csn${v.counted===true?"":" x"}">${i+1}</i>`;
+    const big=isB?String(st.counted.length):fmt(val(x));
+    const long=!isD&&!isB&&!r.noLoc&&st.counted.length>1?st.counted.reduce((m,v)=>stay(v)>stay(m)?v:m,st.counted[0]):null;
+    let rows,vis="";
+    if(isD){rows=st.arrived.slice(1).map((v,i)=>{const a=byId(st.arrived[i].id),b_=byId(v.id),d=dist(a,b_)*1.3;
+        return `<div class="srow">${nm(i+1,v)}${th(b_)}<span class="t"><small>From ${esc(a.name)}</small><b>${esc(b_.name)}</b></span><span class="d">${mOrKm(d)}</span></div>`}).join("")||`<div class="srow"><span class="t"><b>Just the one rooftop, no walking yet</b></span></div>`}
+    else rows=st.arrived.map((v,i)=>{const b_=byId(v.id);
+        return `<div class="srow${v.counted===true?"":" x"}">${nm(i,v)}${th(b_)}<span class="t"><b>${esc(b_.name)}</b>${v.counted===true?"":"<small>Didn't count</small>"}</span><span class="d${long===v?" amb":""}">${r.noLoc?"":hmm(stay(v))}</span></div>`}).join("");
+    if(isD||isB)vis=`<div class="lgmap csmap"><div id="csMap"></div></div>`;
+    else if(st.counted.length){const tot_=st.counted.reduce((s_,v)=>s_+stay(v),0)||1;
+      vis=`<div class="tbar">${st.counted.map(v=>`<i class="${v===long?"on":""}" style="flex:${Math.max(stay(v)/tot_,.012)}"></i>`).join("")}</div>`;
+      if(long){const lb=byId(long.id),li=st.arrived.indexOf(long),ph=phMem[lb.id];
+        vis+=`<button class="cslong" type="button" id="csLong"><span class="vth${ph?" ph":""}" id="csLongPh"${ph?` style="background-image:url('${ph.url}')"`:""}>${ph?"":li+1}</span><span class="t"><small>Longest stay</small><b>${esc(lb.name)}</b></span><span class="d">${hmm(stay(long))}</span></button>`}}
+    const sub=[rec&&r.title?esc(r.title):"",rec?dateTxt(rt(r,r.startedAt)):r.title?dateTxt(rt(r,r.startedAt)):"",modeTxt(r),isB?"":st.counted.length+" rooftop"+(st.counted.length===1?"":"s")].filter(Boolean).join(" · ");
+    sheet(`${rec?"":`<button class="txtbtn bsback" type="button" id="csBack">‹ ${lbl}</button>`}<div class="eyebrow">${rec||(r.title?esc(r.title):dateTxt(rt(r,r.startedAt)))}</div><h3 class="lgv">${big}</h3><p class="note vsum">${sub}</p>
+      ${vis}<div class="slist">${rows||'<p class="note">No rooftops on this one.</p>'}</div><button class="btn line" type="button" id="csOpen" style="margin-top:14px">See the whole crawl</button>`,async()=>{
+      if($("csBack"))$("csBack").onclick=()=>crawlStatSheet(kind);$("csOpen").onclick=()=>{closeSheet();S.lastEnd=r.id;go("end")};
+      if(long){const lb=byId(long.id);$("csLong").onclick=()=>staySheet(r,long,"Longest stay",hmm(stay(long)),{t:rec||lbl,fn:()=>crawlStatSheet(kind,id,rec)});
+        // the one photo this sheet pays for
+        if(phMem[lb.id]===undefined&&phAllowed(lb.id,"browse"))barPhoto(lb,"browse").then(ph=>{const e=$("csLongPh");if(e&&ph){e.classList.add("ph");e.textContent="";e.style.backgroundImage=`url('${ph.url}')`}}).catch(()=>{})}
+      if(!vis.includes("csMap"))return;
+      const m=await makeMap("csMap",{noMe:true});if(!m||!$("csMap"))return;
+      const {stops:pts,trail:tr}=crawlPath(r,st);
+      if(!r.noLoc&&pts.length>1){if(tr.length>1)m.route(tr);else m.route(pts,true)}
+      st.arrived.forEach((v,i)=>{const b_=byId(v.id);if(b_)m.num(b_,i+1,v.counted!==true,b_.name)});
+      const all=pts.concat(tr);if(!all.length&&r.center)all.push(r.center);setTimeout(()=>m.fitPts(all,17,{top:36,left:36,right:36,bottom:36}),80)});
     return}
   const tot=N.reduce((s,x)=>s+val(x),0);
   sheet(`<h3>${lbl}</h3><p class="note vsum">${fmt(tot)} across ${N.length} crawl${N.length===1?"":"s"} · ${fmt(tot/Math.max(1,N.length))} a crawl</p>
@@ -4773,11 +4792,11 @@ function legSheet(r,fromId,toId,lbl,val,back){
   const a=byId(fromId),b=byId(toId),st=stats(r);if(!a||!b){S.lastEnd=r.id;go("end");return}
   const ia=st.arrived.findIndex(v=>v.id===fromId),ib=st.arrived.findIndex((v,i)=>i>ia&&v.id===toId);
   const va=st.arrived[ia],vb=st.arrived[ib],walk=va&&vb&&va.leftAt!=null?Math.max(0,vb.arrivedAt-va.leftAt):null,d=dist(a,b)*1.3;
-  sheet(`${back?`<button class="txtbtn bsback" type="button" id="lgBack">‹ ${back.t}</button>`:""}<div class="eyebrow">${lbl}</div><h3 class="lgv">${val}</h3>
+  const sub=[r.title?esc(r.title):"",dateTxt(rt(r,r.startedAt)),modeTxt(r),mOrKm(d)!==val?mOrKm(d):"",walk!=null&&hmm(walk)!==val?hmm(walk)+" door to door":""].filter(Boolean).join(" · ");
+  const both=phMem[a.id]&&phMem[b.id],th=v=>both?`<span class="vth ph" style="background-image:url('${phMem[v.id].url}')"></span>`:"";
+  sheet(`${back?`<button class="txtbtn bsback" type="button" id="lgBack">‹ ${back.t}</button>`:""}<div class="eyebrow">${lbl}</div><h3 class="lgv">${val}</h3><p class="note vsum">${sub}</p>
     <div class="lgmap"><div id="lgMap"></div></div>
-    <div class="lgleg"><div class="lgstop"><i class="num sm">${ia+1}</i><span><small>From</small><b>${esc(a.name)}</b></span></div><div class="lgstop"><i class="num sm">${ib+1}</i><span><small>To</small><b>${esc(b.name)}</b></span></div></div>
-    <p class="note vsum">${mOrKm(d)}${walk!=null?" · "+hmm(walk)+" door to door":""}</p>
-    <p class="note vsum" style="margin-top:2px">${r.title?esc(r.title)+" · ":""}${dateTxt(rt(r,r.startedAt))} · ${modeTxt(r)}</p>
+    <div class="slist lgrows"><div class="srow"><i class="num csn">${ia+1}</i>${th(a)}<span class="t"><small>From</small><b>${esc(a.name)}</b></span></div><div class="srow"><i class="num csn">${ib+1}</i>${th(b)}<span class="t"><small>To</small><b>${esc(b.name)}</b></span></div></div>
     <button class="btn line" type="button" id="lgOpen" style="margin-top:14px">See the whole crawl</button>`,async()=>{
     if($("lgBack"))$("lgBack").onclick=back.fn;
     $("lgOpen").onclick=()=>{closeSheet();S.lastEnd=r.id;go("end")};
