@@ -3605,8 +3605,9 @@ function wcFit(pg){const B=pg&&pg.querySelector(".spbody");if(!B||!pg.classList.
 addEventListener("resize",()=>{const pg=$("wcPage");if(pg)wcFit(pg)});
 // Full pages stop above the tab bar and the minimised crawl, so the crawl's timer is always on screen
 function pageAbove(pg){if(!pg)return;const t=$("tabs"),m=$("mini");   // measured by layout (not mid-animation positions)
-  if(!t||t.offsetParent===null){pg.style.bottom="";return}
-  let b=t.offsetHeight;if(m&&!m.hidden&&m.offsetParent!==null)b+=m.offsetHeight+16;pg.style.bottom=b+"px"}
+  // the page runs full height; the tabs and the minimised crawl float on top of it, and the page's content just scrolls clear of them
+  pg.style.bottom="";if(!t||t.offsetParent===null){pg.style.removeProperty("--pgb");return}
+  let b=t.offsetHeight;if(m&&!m.hidden&&m.offsetParent!==null)b+=m.offsetHeight+16;pg.style.setProperty("--pgb",b+"px")}
 setInterval(()=>document.querySelectorAll(".setpage").forEach(pageAbove),600);   // the crawl bar can appear or go while a page is open
 addEventListener("resize",()=>document.querySelectorAll(".setpage").forEach(pageAbove));
 // every full page (account, docs, any added later) stops above the crawl bar and tabs too

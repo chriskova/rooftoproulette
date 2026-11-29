@@ -723,6 +723,12 @@ body.camon .jpx-bg{background:radial-gradient(ellipse at 50% 50%,rgba(40,28,6,.2
 .dkh-t{min-width:0}.dkh-t small{display:block;margin-top:6px;font-size:15px;color:var(--muted)}
 .dkh-line{margin:var(--gap-section) 2px var(--gap-section);font-size:16px;line-height:1.45;color:var(--text)}
 .spbody{flex:1;overflow-y:auto;padding:4px 16px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 28px);-webkit-overflow-scrolling:touch}
+/* full pages: the tab bar and minimised crawl stay on top, floating over the page like everywhere else; content scrolls clear of them */
+.setpage .spbody{padding-bottom:calc(var(--pgb,0px) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 28px)}
+body:has(.setpage.on) #tabs,body:has(.setpage.on) #mini{z-index:2600}
+/* the deck's In play row: frosted over the colour wash (like iOS rows over a tinted background), not a flat white cut-out */
+#wcPage.dkpage .wp-sw.sgrp{background:rgba(255,255,255,.42)!important;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-color:rgba(255,255,255,.55)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+html.dark #wcPage.dkpage .wp-sw.sgrp{background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.1)!important;box-shadow:none}
 .sgh{margin:22px 4px 8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .sgrp{background:var(--s1);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .strow{appearance:none;width:100%;display:flex;align-items:center;gap:12px;padding:13px 14px;background:none;border:0;border-top:1px solid var(--line);color:var(--text);font:inherit;text-align:left;cursor:pointer}
@@ -2265,9 +2271,6 @@ dialog.wcpop::backdrop{background:rgba(0,0,0,.12)!important}
 .cp-big{background:color-mix(in srgb,var(--dkc) 62%,rgba(255,255,255,.12))!important;-webkit-backdrop-filter:blur(24px) saturate(1.4) brightness(1.15);backdrop-filter:blur(24px) saturate(1.4) brightness(1.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 40px -12px rgba(0,0,0,.45)!important}
 /* card icons are white on the deck colour at every size */
 .wild>.wmini:first-child,.wild>.wmini:first-child svg,.bar .wild>.wmini svg{color:#fff!important}
-/* on a deck page there's nothing behind worth showing through: the same card, in a soft solid deck colour */
-dialog.wcpop.indeck .cp-big{background:color-mix(in srgb,var(--dkc) 78%,#fff)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
-html.dark dialog.wcpop.indeck .cp-big{background:color-mix(in srgb,var(--dkc) 80%,#000)!important}
 
 /* The slot under the slider is only as tall as Skip visited; with nothing open the note takes Skip visited's place
    (same height, no button in it), and the way out is a solid pill on the map where the open count normally sits */
