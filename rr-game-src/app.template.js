@@ -4628,8 +4628,9 @@ function listSheet(k,msg,after){
     function paintHero(){const L_=VENUES.filter(v=>cityOf(v)===city&&has(v.id)).sort((a,b)=>(phMem[b.id]?1:0)-(phMem[a.id]?1:0)||a.name.localeCompare(b.name)),n=L_.length;
       $("lsN").textContent=n?`${n} rooftop${n===1?"":"s"}`:k==="want"?"Add rooftops you want to try":"Add rooftops you love";
       $("lsSpin").hidden=n<2;
-      const four=n>=4?L_.slice(0,4):L_.slice(0,1),mos=$("lsMos");mos.className="lsmos"+(four.length===4?" four":"")+(n?"":" none");
-      mos.innerHTML=n?four.map(v=>{const ph=phMem[v.id];return `<i data-mp="${v.id}"${ph?` style="background-image:url('${ph.url}')"`:""}>${ph?"":esc(v.name.replace(/^the\s+/i,"")[0]||"")}</i>`}).join(""):`<i>${k==="want"?HEART:HRT}</i>`;
+      // fanned like the wildcard deck: up to three photo cards, the first one on top in the middle
+      const four=L_.slice(0,3),mos=$("lsMos");mos.className="lsmos fan f"+four.length+(n?"":" none");
+      mos.innerHTML=n?four.map(v=>{const ph=phMem[v.id];return `<i data-mp="${v.id}"${ph?` style="background-image:url('${ph.url}')"`:""}>${ph?"":esc(v.name.replace(/^the\s+/i,"")[0]||"")}</i>`}).reverse().join(""):`<i>${k==="want"?HEART:HRT}</i>`;
       four.forEach(v=>{if(phMem[v.id]===undefined&&phAllowed(v.id,"browse"))barPhoto(v,"browse").then(ph=>{const e=mos.querySelector(`[data-mp="${v.id}"]`);if(e&&ph){e.style.backgroundImage=`url('${ph.url}')`;e.textContent=""}}).catch(()=>{})})}
     if(hero)$("lsSpin").onclick=()=>{const op=listOf(k).filter(v=>openOK(v,now())).length;
       if(op<2){toast(op?"Only one rooftop on this list is open right now.":"Nothing on this list is open right now.",3000);return}

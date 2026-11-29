@@ -3022,6 +3022,11 @@ dialog.sheet:has(.ssx)>#sheetBody{flex:1 1 auto;min-height:0;display:flex;flex-d
 /* Hit list and Favourites: a Spotify-style header, four rooftop photos in a square, the name, the count and Spin */
 .lshero{display:flex;align-items:flex-end;gap:16px;margin:2px 0 var(--gap-section)}
 .lsmos{flex:none;width:124px;height:124px;border-radius:16px;overflow:hidden;display:grid;background:var(--s2)}
+.lsmos.fan{position:relative;width:128px;height:124px;border-radius:0;overflow:visible;background:none;display:block}
+.lsmos.fan i{position:absolute;top:12px;left:29px;width:70px;height:96px;border-radius:12px;border:3px solid var(--s1);box-shadow:0 4px 10px var(--sh)}
+.lsmos.fan.f3 i:nth-child(1){left:4px;transform:rotate(-12deg)}.lsmos.fan.f3 i:nth-child(2){left:54px;transform:rotate(10deg)}.lsmos.fan.f3 i:nth-child(3){top:6px;box-shadow:0 6px 14px var(--sh)}
+.lsmos.fan.f2 i:nth-child(1){left:12px;transform:rotate(-9deg)}.lsmos.fan.f2 i:nth-child(2){left:44px;top:8px;transform:rotate(6deg);box-shadow:0 6px 14px var(--sh)}
+.lsmos.fan.f1 i,.lsmos.fan.none i{top:8px;transform:rotate(-4deg);font-size:40px}.lsmos.fan.none i{border:1.5px solid var(--line);box-shadow:none}
 .lsmos.four{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px}
 .lsmos i{display:grid;place-items:center;background:var(--s2) center/cover no-repeat;font:800 28px/1 var(--display);font-style:normal;color:var(--amber-display);text-transform:uppercase}
 .lsmos:not(.four) i{font-size:48px}.lsmos.none i svg{width:44px;height:44px;color:var(--amber-text)}
