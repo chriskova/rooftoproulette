@@ -990,10 +990,12 @@ const ZPAD=()=>{const fv=document.querySelector(".fsv .rrmap");if(fv){const m=fv
 function rrZoneBind(z,me,newOnly,onPaint,o){const Z=zRange(o),pool=o&&o.pool||rrPool;
   $("rrR").value=Z.toX(z.r);
   const moved=()=>!!me&&dist(z,me)>150;
+  const P0=P=>newOnly()?pool(z,now(),false):P;
   const paint=full=>{if(!$("rrLbl"))return;const P=pool(z,now(),newOnly());
     {const rr=$("rrR");if(rr)rr.style.setProperty("--p",((rr.value-rr.min)/((rr.max-rr.min)||1)*100)+"%")}   // amber fill up to the thumb
     $("rrLbl").innerHTML=z.r?`Within <strong>${kmTxt(Z.toR(Z.toX(z.r))||z.r)}</strong> of ${esc(moved()||!me?nearestSuburb(z):"you")}`:esc((o&&(typeof o.allLbl==="function"?o.allLbl():o.allLbl))||`All of ${S.city}`);
-    $("rrN").textContent=P.open.length?`${P.open.length} open`:"None open";
+    // skipping visited: the count stays honest (everything open) and says how many are skipped, e.g. "3 open · 3 skipped"
+    {const sk=newOnly()?P0(P).open.length-P.open.length:0,n0=P.open.length+sk;$("rrN").textContent=n0?`${n0} open${sk>0?` · ${sk} skipped`:""}`:"None open"}
     $("rrHome").hidden=!z.r||(!me&&!(o&&o.locate));$("rrHome").classList.toggle("on",!!me&&!moved());$("rrPin").hidden=!z.r;
     lastP=P;onPaint(P,z,moved(),full);
     if(!rrMap)return;
@@ -1013,6 +1015,8 @@ function rrZoneBind(z,me,newOnly,onPaint,o){const Z=zRange(o),pool=o&&o.pool||rr
   $("rrR").oninput=()=>{cancelAnimationFrame(tw);const r0=z.r;if(!base&&r0)setBase();const x=+$("rrR").value;z.r=Z.raw?Z.raw(x):Z.toR(x);
     if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint(true)});
     if(rrMap&&rrMap.setMpp&&z.r&&r0&&base&&base.r){const want=base.mpp*z.r/base.r;if(want>rrMap.mpp()*1.001){prog=Date.now()+400;rrMap.setMpp(want)}}};
+  // while a finger's on the slider, setup keeps the panel's rows as they are (see wizSlot); they settle when it lifts
+  {const el=$("rrR"),up=()=>{if(!zSliding)return;zSliding=false;setTimeout(()=>paint(true),0)};el.addEventListener("pointerdown",()=>{zSliding=true});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>el.addEventListener(ev,up));el.addEventListener("touchend",up,{passive:true})}
   $("rrR").onchange=()=>{const el=$("rrR"),x0=+el.value,r1=Z.toR(x0),x1=Z.toX(r1),r0=z.r,t0=performance.now(),D=140;
     const done=()=>{el.value=x1;z.r=r1;save();paint(true);fit()};
     if(x0===x1||!r0||!r1){done();return}
@@ -1162,16 +1166,16 @@ function renderQuick(){
       nm=a=>esc(a[0].name)+(a.length>1?` + ${a.length-1} other${a.length>2?"s":""}`:"");
     const vis=q.list?[]:byD(rrPool(z,t,false).open.filter(v=>!isNew(v.id))),
       pas=[];   // the Pass list is a standing choice, not a per-crawl one: it's set on the rooftop or when skipping, not here
-    o.innerHTML=(vis.length?`<button class="fsopt" id="rrSkip" type="button" role="switch" aria-checked="${!!q.newOnly}" aria-pressed="${!!q.newOnly}"><span class="l"><span class="lt">Skip visited rooftops</span><span class="ln">${nm(vis)}</span></span><i class="dv" aria-hidden="true"></i><span class="sw"></span></button>`:"")
+    // Skip visited is always there with all rooftops in play (so the slider never jumps), greyed when there's none to skip
+    o.innerHTML=(!q.list?`<button class="fsopt${vis.length?"":" dis"}" id="rrSkip" type="button" role="switch" aria-checked="${!!q.newOnly}" aria-pressed="${!!q.newOnly}" aria-disabled="${!vis.length}"><span class="l"><span class="lt">Skip visited rooftops</span><span class="ln">${vis.length?nm(vis):"None to skip"}</span></span><i class="dv" aria-hidden="true"></i><span class="sw"></span></button>`:"")
       +(pas.length?`<button class="fsopt fspass" id="rrPass" type="button"><span class="l"><span class="lt">Pass list</span><span class="ln">${nm(pas)}</span></span><i class="dv" aria-hidden="true"></i><svg class="cr chv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`:"");
     o.hidden=!o.innerHTML;
-    if($("rrSkip"))$("rrSkip").onclick=()=>{q.newOnly=!q.newOnly;S.last.rrNew=q.newOnly;save();if(qZB)qZB.paint(true)};
+    if($("rrSkip"))$("rrSkip").onclick=()=>{if($("rrSkip").classList.contains("dis"))return;q.newOnly=!q.newOnly;S.last.rrNew=q.newOnly;save();if(qZB)qZB.paint(true)};
     if($("rrPass"))$("rrPass").onclick=()=>listSheet("nfu",null,()=>{if(qZB)qZB.paint(true)})}
   qZB=rrZoneBind(q.z,me,()=>!q.list&&!!q.newOnly,(P,z,moved)=>{
     q.z.all=!z.r;   // remember a deliberate "All" so a redraw doesn't put the circle back
-    if(!visN(z)&&q.newOnly&&!q.list)q.newOnly=false;
     {const tb=document.querySelector('.fstabs [data-k=""] span');if(tb)tb.textContent=rrPool(z,now(),!!q.newOnly).open.length}
-    $("rrNB").hidden=!P.open.length;rrOpts(z);
+    $("rrNB").hidden=!(q.newOnly&&!q.list?rrPool(z,now(),false):P).open.length;rrOpts(z);
     cta(`<button class="btn" id="qGo" type="button" ${P.open.length?"":"disabled"}>Start the crawl</button>`,()=>$("qGo").onclick=()=>{
       if(q.list){q.from={type:"list",list:q.list,name:listName(q.list),lat:z.lat,lng:z.lng};q.newOnly=false}
       else q.from=z.r?(moved||pick?{type:"spot",name:"Around "+nearestSuburb(z),lat:z.lat,lng:z.lng}:Object.assign({},q.from)):{type:"all",name:"Anywhere"};
@@ -1288,40 +1292,45 @@ function renderWiz(){
     w.z.r=Math.round(w.z.r*10)/10;
     const excl=w.excl||(w.excl=[]);
     body.innerHTML=`<div><h1 class="q qmap">Set your zone</h1><p class="sub zmove">You can move it once mid-crawl.</p></div>${rrZoneHTML(R1).replace('<button class="mcard"',`<button class="mchip" type="button" id="zSkipC" aria-pressed="${!!w.newOnly}" hidden><i class="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l9 7-9 7z"/><path d="M18 5v14"/></svg></i><i class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Skip visited <span id="zSkipN"></span></button><button class="mcard"`)}
-      <div class="zwarn" id="zWarn" hidden><b id="zWarnT"></b><small id="zWarnS"></small><button class="btn line sm" type="button" id="zoneSuggest" hidden></button></div>
+      <div class="zwarn off" id="zWarn" aria-hidden="true"><b id="zWarnT">Nothing open here today</b><small id="zWarnS">Move the circle, or try a practice crawl.</small><button class="btn line sm off" type="button" id="zoneSuggest">${I.move}<span>&nbsp;</span><small>0 open</small></button></div>
 `;
-    const pool=(z,t)=>{const all=playable(inCircle(z,z.r),!!w.newOnly).filter(v=>!excl.includes(v.id));return {all,open:all.filter(v=>openOK(v,t))}};
+    const pool=(z,t,n)=>{const all=playable(inCircle(z,z.r),n===undefined?!!w.newOnly:!!n).filter(v=>!excl.includes(v.id));return {all,open:all.filter(v=>openOK(v,t))}};
     const zb=rrZoneBind(w.z,me,()=>!!w.newOnly,(P,z,moved,settled)=>{
       const t=now(),location=me||you(),far=!location||dist(location,z)>Math.max(2000,z.r*1000+1000);
-      const ok=P.open.length>=2,options=P.open.length?P.open:P.all;
+      const ok=P.open.length>=2;
+      // open before skipping visited: if skipping is what leaves too few, the Skip row stays (that's the fix), not the note
+      const P0=w.newOnly?pool(z,t,false):P,skipBlock=!ok&&P0.open.length>=2;
       // not enough open: say so, offer the nearest area that works, and put the demo front and centre
       const op=!ok&&P.all.length?nextOpen(P.all,t):null,sug=$("zoneSuggest");
-      $("rrNB").hidden=!P.open.length;
-      $("zWarn").hidden=ok;sug.hidden=true;
-      if(!ok&&!P.open.length)$("rrNB").hidden=true;   // the warning says it all (and the setup screen has to fit without scrolling)
-      if(!ok){$("zWarnT").textContent=P.open.length===1?"Only 1 open here right now":!P.all.length?"No rooftops here":op?`Nothing open here till ${op}`:"Nothing open here today";
+      $("rrNB").hidden=!P0.open.length;   // the warning says it all (and the setup screen has to fit without scrolling)
+      // the note and Skip visited share one slot; while you're sliding, whichever's showing stays till you let go
+      const warn=!ok&&!skipBlock,mode=zSliding&&wizSlot?wizSlot:(warn?"warn":"skip");wizSlot=mode;
+      $("zWarn").hidden=false;$("zWarn").classList.toggle("off",mode!=="warn");$("zWarn").setAttribute("aria-hidden",String(mode!=="warn"));{const fo=$("zSkipC")&&$("zSkipC").parentElement;if(fo&&fo.classList.contains("fsopts"))fo.classList.toggle("off",mode==="warn")}
+      sug.hidden=false;if(warn){sug.classList.add("off");$("zWarnT").textContent=P.open.length===1?"Only 1 open here right now":!P.all.length?"No rooftops here":op?`Nothing open here till ${op}`:"Nothing open here today";
         $("zWarnS").textContent="Move the circle, or try a practice crawl.";
         const c_=GAME_AREAS().map(area=>({area,open:pool({...area,r:z.r},t).open.length})).filter(x=>x.open>=2).sort((a,b)=>dist(z,a.area)-dist(z,b.area));
-        if(c_.length){const {area,open}=c_[0];sug.hidden=false;sug.innerHTML=`${I.move}<span>${esc(area.name)}</span><small>${open} open</small>`;sug.setAttribute("aria-label",`Move to ${area.name}, ${open} open`);sug.onclick=()=>{w.z={lat:area.lat,lng:area.lng,r:z.r};save();renderWiz()}}}
-      // Skip visited: a filter chip on the map, only when you've been to some bars in this zone
+        if(c_.length){const {area,open}=c_[0];sug.classList.remove("off");sug.innerHTML=`${I.move}<span>${esc(area.name)}</span><small>${open} open</small>`;sug.setAttribute("aria-label",`Move to ${area.name}, ${open} open`);sug.onclick=()=>{w.z={lat:area.lat,lng:area.lng,r:z.r};save();renderWiz()}}
+        else if(!sug.innerHTML)sug.innerHTML=`${I.move}<span>&nbsp;</span>`}   // nothing to suggest: the button keeps its room, unseen
+      else if(!sug.innerHTML)sug.innerHTML=`${I.move}<span>&nbsp;</span><small>0 open</small>`;
+      // Skip visited: always on the panel, greyed when none of the open rooftops here are ones you've been to
       {const c=collectedMap(),bl=playable(inCircle(z,z.r),false).filter(v=>c[v.id]);
-        if(!bl.length&&w.newOnly)w.newOnly=false;
-        const ch=$("zSkipC"),bop=bl.filter(v=>openOK(v,now())).sort((x,y)=>dist(z,x)-dist(z,y)),bo=bop.length;ch.hidden=!bl.length;ch.setAttribute("aria-pressed",String(!!w.newOnly));
+        const ch=$("zSkipC"),bop=bl.filter(v=>openOK(v,now())).sort((x,y)=>dist(z,x)-dist(z,y)),bo=bop.length;ch.hidden=false;ch.setAttribute("aria-pressed",String(!!w.newOnly));
+        ch.classList.toggle("dis",!bo);ch.setAttribute("aria-disabled",String(!bo));
         // the visited rooftops by name, in yellow: tap the words to see them all (no spoiler: you've been)
-        const lt=bo?esc(bop[0].name)+(bo>1?` + ${bo-1} other${bo>2?"s":""}`:""):"None open right now";if($("zSkipL"))$("zSkipL").innerHTML=lt;if($("zSkipN")){$("zSkipN").textContent=bo;$("zSkipN").hidden=!bo}}
+        const lt=bo?esc(bop[0].name)+(bo>1?` + ${bo-1} other${bo>2?"s":""}`:""):"None to skip";if($("zSkipL"))$("zSkipL").innerHTML=lt;if($("zSkipN")){$("zSkipN").textContent=bo;$("zSkipN").hidden=!bo}}
       w.start={type:me&&!moved?"me":"area",name:me&&!moved?"you":nearestSuburb(z),lat:z.lat,lng:z.lng};
       w.radius=z.r;w.zN={open:P.open.length,all:P.all.length};
-      {
-        cta(ok?`<button class="btn" id="wNext" type="button">${whoOn()?"Next":"Start the crawl"}</button>`:`<button class="btn" id="wDemo" type="button">Try a practice crawl</button>`,()=>{
+      if(!(zSliding&&mode!==(warn?"warn":"skip"))){   // the button waits with the slot
+        cta(ok||skipBlock?`<button class="btn" id="wNext" type="button"${ok?"":" disabled"}>${whoOn()?"Next":"Start the crawl"}</button>`:`<button class="btn" id="wDemo" type="button">Try a practice crawl</button>`,()=>{
           if($("wNext"))$("wNext").onclick=()=>{w.radius=w.z.r;w.excl=excl.filter(id=>{const v=byId(id);return v&&dist(w.z,v)<=w.z.r*1000});save();sawHow("rush");if(whoOn()){w.step=2;save();renderWiz()}else tryStart()};
           if($("wDemo"))$("wDemo").onclick=()=>askDemo(()=>{S.wiz=null})})}},
       Object.assign({pool,listSheet:()=>wizSpoiler(),locate:me?null:async()=>{const st=await permState();if(st!=="granted"){S.permNext="wiz-me";go("perm");return}useMe()}},R1));
     wizRepaint=()=>{if(zb&&S.route==="wiz")zb.paint(true)};
-    $("zSkipC").onclick=e=>{if(e&&e.target.closest&&e.target.closest(".l")&&$("zSkipC").querySelector(".dv")){visitedSheet(w.z);return}w.newOnly=!w.newOnly;save();if(zb)zb.paint(true)};
+    $("zSkipC").onclick=e=>{if($("zSkipC").classList.contains("dis"))return;if(e&&e.target.closest&&e.target.closest(".l")&&$("zSkipC").querySelector(".dv")){visitedSheet(w.z);return}w.newOnly=!w.newOnly;save();if(zb)zb.paint(true)};
     // full screen: Skip visited up top under search, the open count as the See list pill above the panel
     {const cv=$("rrMap").parentElement,row=document.createElement("div");row.className="mchips";row.append($("zSkipC"));cv.append(row)}
     $("v-wiz")._fsList=()=>{const r=wizRows();return {title:(n=>`${n} rooftop${n===1?"":"s"} open in your zone`)(parseInt($("rrN").textContent)||0),top:`<p class="note fsln">${r.note}</p>`,html:`<div class="card zlist">${r.html}</div>`,bind:r.bind,gate:()=>!w.spoiled,ungate:()=>{w.spoiled=1;save()}}};
-    fsLayout($("v-wiz"),body);fsOpts();
+    fsLayout($("v-wiz"),body);fsOpts();if(wizRepaint)wizRepaint();
     fitMap($("v-wiz"));
   }
   if(w.step===2){body.classList.remove("fsv");whoStep(body,w,()=>tryStart())}
@@ -1333,7 +1342,7 @@ function renderWiz(){
     cta(`<button class="btn" id="wNext" type="button">Next</button>`,()=>{$("wNext").onclick=()=>{w.step=1;save();renderWiz()}});
   }
 }
-let wizRepaint=null,wMapRef=null;
+let wizRepaint=null,wMapRef=null,wizSlot=null,zSliding=false;
 // Setup maps, full screen like Google Maps and Uber: back, search and locate across the top with the filters under them,
 // the open count as a "See list" pill above a fixed panel (title, line, distance, slider), Start the crawl below.
 function fsLayout(view,host,opt){opt=opt||{};const noList=opt.list===false;view.classList.add("fsv");const box=host.querySelector(".rrmap");if(!box)return;
@@ -1486,7 +1495,13 @@ function zonePanel(ov,o){
 function fsOpts(){const panel=document.querySelector(".fsv .fspanel");if(!panel)return;const o=document.createElement("div");o.className="fsopts";
   const hl=$("qHL");if(hl){const v=hl.firstChild&&hl.firstChild.nodeType===3?hl.firstChild.textContent:"";hl.className="fsopt fsdrop";hl.innerHTML=`<span class="l">Spin from</span><b>${esc(v)}</b><svg class="cr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;o.append(hl)}
   const sk=$("zSkipC");if(sk){sk.className="fsopt";const n0=$("zSkipN")?$("zSkipN").textContent:"";const l0=$("zSkipL")?$("zSkipL").textContent:"";sk.innerHTML=`<span class="l"><span class="lt">Skip visited rooftops</span><span class="ln" id="zSkipL">${esc(l0)}</span></span><i class="dv" aria-hidden="true"></i><span class="sw"></span>`;o.append(sk)}
-  const sl=panel.querySelector(".rrslide");(sl||panel.lastChild).after(o)}
+  const sl=panel.querySelector(".rrslide");
+  // Skip visited and the nothing-open note share one slot under the slider, the height of the taller one,
+  // so the slider never moves under your finger when one swaps for the other
+  const zw=$("zWarn");if(zw&&sk){const slot=document.createElement("div");slot.className="fsslot";slot.append(o,zw);
+    // an unseen copy of the note at its tallest (with its Move to button) holds the slot's height, whatever's showing
+    const gh=zw.cloneNode(true);gh.removeAttribute("id");gh.className="zwarn zghost";gh.setAttribute("aria-hidden","true");gh.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id"));gh.querySelectorAll(".off").forEach(x=>x.classList.remove("off"));gh.querySelectorAll("button").forEach(x=>x.tabIndex=-1);slot.append(gh);(sl||panel.lastChild).after(slot)}
+  else (sl||panel.lastChild).after(o)}
 const fsOff=()=>document.querySelectorAll(".view.fsv").forEach(v=>v.classList.remove("fsv"));
 // The bars in the circle. Everything ticked is in; up to 3 vetoes. Tap a name for its page.
 // The bars are a surprise by default: a spoiler warning first, then the list (with vetoes) for anyone who wants it.

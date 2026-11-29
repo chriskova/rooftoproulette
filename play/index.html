@@ -2533,6 +2533,13 @@ html,body{overflow-x:hidden;max-width:100%}
 .fsopt .dv{flex:none;width:1px;align-self:stretch;margin:2px 14px 2px 10px;background:var(--line)}.fsopt .l .n,.skn{color:var(--muted);font-weight:600;margin-left:2px}
 .fsopt b{font-size:15px;color:var(--amber-text)}.fsopt .cr{width:16px;height:16px;color:var(--amber-text)}
 .fsopt[aria-pressed="true"] .sw{background:var(--amber)}.fsopt[aria-pressed="true"] .sw::after{transform:translateX(20px)}
+/* Skip visited stays put when there's nothing to skip: greyed, not gone */
+.fsopt.dis{cursor:default}.fsopt.dis .l,.fsopt.dis .sw{opacity:.4}.fsopt.dis .l .ln{color:var(--muted)}
+/* under the slider, one slot that never changes height: Skip visited or the nothing-open note, stacked in the same space */
+.fsslot{display:grid}.fsslot>*{grid-area:1/1;align-self:start;min-width:0}
+.fsslot>.fsopts.off{visibility:hidden;pointer-events:none}
+.zwarn.off{display:none}.fsslot>.zwarn.off{display:flex}
+.fsslot>.zwarn.off,.fsslot>.zghost{visibility:hidden;pointer-events:none}.fsslot>.zghost{display:flex}.zwarn .btn.off{display:none}
 .fsv .rrmap:has(.rrme[hidden]) .msearch{right:14px}
 .fsv .rrmap:not(:has(.mchips .mchip:not([hidden]))) .fsbanner{top:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 70px)}
 
