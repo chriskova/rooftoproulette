@@ -2899,6 +2899,19 @@ html.dark .dk-card.down,html.dark .pkback{background:color-mix(in srgb,var(--dkc
 /* on the bar card the wildcard strip is edged in its deck's colour, with its card sitting large on the left */
 .bar .wild,.bar.photo .wild{border:2px solid var(--dkc,#C28716)!important}
 .bar .wild>.wmini:first-child{width:38px;height:50px;border-radius:8px;top:11px;left:11px;box-shadow:0 4px 10px -3px rgba(0,0,0,.5)}.bar .wild>.wmini svg{width:20px!important;height:20px!important}.bar .wild:has(>.wmini)>span{padding-left:52px;min-height:50px}
+
+/* deck pages fit one screen: cards size to the room left (--cw), the header tightens on short screens */
+#wcPage.dkpage .dk-grid{grid-template-columns:repeat(5,var(--cw,minmax(0,1fr)));justify-content:center}
+#wcPage.tight .dkhero{gap:8px;margin-top:0}#wcPage.tight .dkhero .dkstack{width:50px}#wcPage.tight .dkhero .sptitle{font-size:23px}#wcPage.tight .dkhero .dkseal svg{width:24px!important;height:24px!important}
+#wcPage.tight .dkh-line{margin:10px 2px;font-size:14.5px}#wcPage.tight .wp-sw{margin:4px 0 14px}#wcPage.tight .pkprev .wild{margin-top:7px;padding:8px 11px}#wcPage.tight .pkbacks{margin-top:8px}
+#wcPage.tight .dkh-t small{display:none}#wcPage.tight .pkprev .wild{font-size:13.5px}#wcPage.tight .pkprev .wsbtn{margin-top:6px;padding:5px 11px 5px 9px;font-size:13px}#wcPage.tight .pkprev .wsbtn svg{width:14px!important;height:14px!important}#wcPage.tight .pkprev+.acts{margin-top:14px}
+dialog.wcpop.zoom{animation:none}dialog.wcpop::backdrop{transition:opacity .3s}
+
+/* cards are lit from above: a gradient on every face; the big card also carries its deck's emblem, faded, in the corner */
+.dk-card.up,.dkh-card,.wild>.wmini:first-child{background:linear-gradient(165deg,color-mix(in srgb,var(--dkc,#C28716) 72%,#fff) 0%,var(--dkc,#C28716) 48%,color-mix(in srgb,var(--dkc,#C28716) 78%,#000) 100%)!important}
+.dkstack>i{background:color-mix(in srgb,var(--dkc,#C28716) 70%,#000)}
+.cp-big{background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--dkc) 70%,#fff) 0%,var(--dkc) 55%,color-mix(in srgb,var(--dkc) 70%,#000) 100%)!important;overflow:hidden}
+.cp-big>*:not(.cp-deck):not(.cp-wm){position:relative}.cp-wm{position:absolute!important;width:250px;height:250px;right:-80px;bottom:-80px;opacity:.1;pointer-events:none;color:#fff}.cp-wm svg{width:100%!important;height:100%!important;color:#fff!important}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};

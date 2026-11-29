@@ -3122,7 +3122,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
     if(w.querySelector("[data-wspin]")){wildSpin(txt);return}
     const shown=m&&m.seal&&!wOpenNow(g,g.wild)?"Opens at the rooftop":"";
     // the card on its own, centred over the crawl: tap outside and you're back on the rooftop
-    cardPop(txt,{shown,res:g.wild&&g.wild.res,demo:g.demo,link:!g.demo})});
+    cardPop(txt,{shown,res:g.wild&&g.wild.res,demo:g.demo,link:!g.demo,from:w.querySelector(".wmini")})});
   st.querySelectorAll(".bar.tapmaps,.camtgt").forEach(c=>c.onclick=e=>{if(e.target.closest("a,button,.wild"))return;window.open(c.dataset.gm,"_blank","noopener")});
   const sb=$("spinBtn");if(sb)sb.onclick=()=>{if(!CR(g)&&g.started&&!basePool().length){openMove(true);return}const open_=()=>{g.reelOpen=true;save();renderPlay()};
     if(a&&a._ans===undefined&&now()-a.arrivedAt<DWELL())askDrink(a,open_);else open_()};
@@ -3522,7 +3522,9 @@ function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.
     ${!o.link&&!o.prev&&m&&m.spin&&WP()[t]?`<div class="cp-chips">${m.spin.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:""}</div>
     <div class="cp-links">${last?`<button class="cp-link" type="button" id="cpHist">View history</button>`:""}
     ${o.link?`<button class="cp-link" type="button" id="cpMore">See all decks</button>`:""}${o.prev&&m&&m.spin?`<button class="cp-link" type="button" id="cpTry">Try a spin</button>`:""}</div></div>`;
-  d.style.setProperty("--dkc",deckCol(dk));d.tabIndex=-1;if(!d.open)d.showModal();d.focus({preventScroll:true});buzz(10);   // focus the card, not its first button
+  d.style.setProperty("--dkc",deckCol(dk));d.tabIndex=-1;const was=d.open;if(!d.open)d.showModal();d.focus({preventScroll:true});buzz(10);   // focus the card, not its first button
+  // the small card it was tapped from grows into the big one (and shrinks back into it on close)
+  d._from=o.from&&o.from.isConnected?o.from:null;d.classList.toggle("zoom",!!d._from&&!was);if(d._from&&!was)cardZoom(d,d._from,false);
   if($("cpMore"))$("cpMore").onclick=()=>{cpClose();closeSheet();wcPage()};
   if($("cpTry"))$("cpTry").onclick=()=>{cpClose();wildSpin(t,true,closeSheet)};
   // history is on the back of the card: it flips over, and flips back
@@ -3531,7 +3533,14 @@ function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.
     const flip=(html,after)=>{if(!c.animate){c.innerHTML=html;after&&after();return}c.animate([{transform:"rotateY(0)"},{transform:"rotateY(90deg)"}],{duration:160,easing:"ease-in"}).onfinish=()=>{c.innerHTML=html;after&&after();c.animate([{transform:"rotateY(-90deg)"},{transform:"rotateY(0)"}],{duration:180,easing:"ease-out"})}};
     const toBack=()=>flip(back,()=>{c.classList.add("back");$("cpFront").onclick=()=>flip(front,()=>{c.classList.remove("back");$("cpHist").onclick=toBack;if($("cpMore"))$("cpMore").onclick=()=>{cpClose();closeSheet();wcPage()}})});
     toBack()}}
-const cpClose=()=>{const d=$("cpop");if(d&&d.open)d.close()};
+const cpClose=()=>{const d=$("cpop");if(!d||!d.open)return;const f=d._from;d._from=null;if(f&&f.isConnected&&!d._closing){d._closing=1;cardZoom(d,f,true,()=>{d._closing=0;d.close()})}else d.close()};
+function cardZoom(d,from,back,done){const c=d.querySelector(".cp-big");if(!c||!c.animate){done&&done();return}
+  const a=from.getBoundingClientRect(),b=c.getBoundingClientRect();if(!a.width||!b.width){done&&done();return}
+  const tf=`translate(${a.left+a.width/2-(b.left+b.width/2)}px,${a.top+a.height/2-(b.top+b.height/2)}px) scale(${a.width/b.width},${a.height/b.height})`,E={duration:back?260:380,easing:back?"cubic-bezier(.4,0,.6,1)":"cubic-bezier(.2,.85,.25,1)",fill:"forwards"};
+  const kids=[...c.children].filter(k=>!k.classList.contains("cp-wm"));
+  c.animate(back?[{transform:"none"},{transform:tf}]:[{transform:tf},{transform:"none"}],E).onfinish=()=>{if(!back)c.getAnimations().forEach(x=>x.cancel());done&&done()};
+  kids.forEach(k=>k.animate(back?[{opacity:1},{opacity:0,offset:.5},{opacity:0}]:[{opacity:0},{opacity:0,offset:.45},{opacity:1}],{duration:E.duration,fill:back?"forwards":"none"}));
+}
 // The Wildcards page, a full page like Settings: your decks (switch on the right, tap for its cards), then decks to add.
 // Once you own a few, the decks to add shrink to one line at the top. A deck opens on the page; a card opens centred over it.
 // v: {} the list · {deck} one deck · {store} decks to add. root: opened straight from the crawl, so back closes the page.
@@ -3558,11 +3567,11 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
       ${canBuy()?`<div class="sgh">Purchases</div><div class="sgrp"><button class="strow" type="button" id="dkRestore"><span class="t"><b>Restore purchases</b></span><i class="chev">›</i></button></div>`:""}`}
   const dk=v.deck,hero=dk?`<div class="dkhero"><span class="dkstack"><i></i><i></i><span class="dk-card up dkh-card"><span class="dkseal">${deckLogo(dk)}</span></span></span><div class="dkh-t"><h1 class="sptitle">${title}</h1><small>${deckCardsOf(dk).length} cards</small></div></div><p class="dkh-line">${esc(deckLine(dk))}</p>`:`<h1 class="sptitle">${title}</h1>`;
   pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="wpBack" aria-label="Back">${I.back}</button><b>${title}</b></div><div class="spbody">${hero}${body}</div>`;pg.style.setProperty("--dkc",dk?deckCol(dk):"");pg.classList.toggle("dkpage",!!dk);   // a deck page takes on its deck's colour at the top
-  $("wpBack").onclick=wcBack;lgTitle(pg);
+  $("wpBack").onclick=wcBack;lgTitle(pg);wcFit(pg);
   const B=pg.querySelector(".spbody"),me=()=>wcPage(v);
   bindDeckSw(B,null,null);
   B.querySelectorAll("[data-wp]").forEach(b=>b.onclick=()=>wcPage({deck:b.dataset.wp,from:v.store?"store":"home",root:v.root}));
-  B.querySelectorAll("[data-dt]").forEach(b=>b.onclick=()=>cardPop(b.dataset.dt,{inDeck:1}));
+  B.querySelectorAll("[data-dt]").forEach(b=>b.onclick=()=>cardPop(b.dataset.dt,{inDeck:1,from:b}));
   B.querySelectorAll(".dk-card.down").forEach(c=>c.onclick=()=>{buzz(15);c.animate&&c.animate([{transform:"none"},{transform:"rotate(-5deg)"},{transform:"rotate(4deg)"},{transform:"rotate(-2deg)"},{transform:"none"}],{duration:380,easing:"ease-out"});toast("Not played yet",1400)});
   if($("wpStore"))$("wpStore").onclick=()=>wcPage({store:1});
   if($("dkRestore"))$("dkRestore").onclick=()=>restorePacks().then(me);
@@ -3587,6 +3596,12 @@ function wcBack(){const pg=$("wcPage");if(!pg)return;const v=pg._v||{};
   try{if(history.state&&history.state.wcPage)history.back();else closeWc()}catch(e){closeWc()}}
 // Large-title pages: the page name sits big at the top; scrolled past, it moves into the bar
 function lgTitle(pg){pg.classList.add("lgt");const b=pg.querySelector(".spbody"),h=pg.querySelector(".sptitle");if(!b||!h)return;const f=()=>pg.classList.toggle("lgt-up",b.scrollTop>h.offsetTop+h.offsetHeight-8);b.addEventListener("scroll",f,{passive:true});f()}
+// A deck page fits one screen on any phone: cards shrink to fit what's left, and on short screens the header tightens too
+function wcFit(pg){const B=pg&&pg.querySelector(".spbody");if(!B||!pg.classList.contains("dkpage"))return;pg.classList.remove("tight");B.style.removeProperty("--cw");
+  const over=()=>B.scrollHeight-B.clientHeight,grid=B.querySelector(".dk-grid");
+  const shrink=()=>{if(!grid||over()<=0)return;const c=grid.firstElementChild;if(!c)return;const rows=Math.ceil(grid.children.length/5),h=c.getBoundingClientRect().height,nh=Math.max(44,Math.floor(h-(over()+2)/rows));B.style.setProperty("--cw",Math.floor(nh*.75)+"px")};
+  B.style.overflowY="";requestAnimationFrame(()=>{if(over()>0)pg.classList.add("tight");shrink();if(over()>0)shrink();if(over()<=1)B.style.overflowY="hidden"})}
+addEventListener("resize",()=>{const pg=$("wcPage");if(pg)wcFit(pg)});
 function closeWc(){const pg=$("wcPage");if(!pg)return;pg.id="";pg.classList.remove("on");setTimeout(()=>pg.remove(),260);cpClose();refreshDeckLbl();if(S.route==="hist")render()}
 
 // just bought a pack: play it on its own, or mix it in
