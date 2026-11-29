@@ -4588,6 +4588,10 @@ function skipToast(id){const v=byId(id);if(!v||S.nfu[id])return;
     toast(`<span><b>${esc(v.name)}</b> added to Pass list</span><button type="button" id="tUndo">Undo</button>`,4500,()=>$("tUndo").onclick=()=>{delete S.nfu[id];if(w)S.want[id]=Date.now();save();hideToast()})})}
 /* One of your lists: search to add (suggests as you type), ✕ to take one off */
 const fold=x=>x.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+// Going between your list and the add picker: the sheet drops away and the other one pulls up, so it reads as its own step
+function lsSlide(swap){const d=$("sheet");if(!d.animate||matchMedia("(prefers-reduced-motion: reduce)").matches){swap();return}
+  const out=d.animate([{transform:"none"},{transform:"translateY(100%)"}],{duration:160,easing:"cubic-bezier(.4,0,1,1)",fill:"forwards"});
+  out.onfinish=()=>{swap();out.cancel();d.animate([{transform:"translateY(100%)"},{transform:"none"}],{duration:250,easing:"cubic-bezier(.2,.8,.2,1)"})}}
 function listSheet(k,msg,after){
   const c=collectedMap();
   const L={want:{t:"Hit list",d:"Rooftops you want to try. Spin from this list in R&amp;R."},
@@ -4654,13 +4658,13 @@ function listSheet(k,msg,after){
         +mine.map(v=>`<div class="lsrow lsmine${openOK(v,t_)?" on":" shut"}" role="button" tabindex="0" data-m="${v.id}"${k==="been"&&c[v.id]&&!S.been[v.id]?' data-fixed="1"':""}><span class="t"><b>${esc(v.name)}</b><small>${subM(v)}</small></span><span class="d">${y&&dk(v)<50000?mOrKm(dk(v)):""}</span></div>`).join("")
         :`<button class="btn lsaddbig" type="button" id="lsAdd">${I.plus} Add rooftops</button>`;
       if($("lsSort"))$("lsSort").onchange=e=>{S.lsSort=S.lsSort||{};S.lsSort[k]=e.target.value;save();paint()};
-      $("lsAdd").onclick=()=>{pick=true;q.value="";sortNow();paint();$("sheet").scrollTop=0};
+      $("lsAdd").onclick=()=>lsSlide(()=>{pick=true;q.value="";sortNow();paint();$("sheet").scrollTop=0});
       $("lsItems").querySelectorAll("[data-m]").forEach(r=>{const v=byId(r.dataset.m);
         r.onclick=()=>barSheet(v,null,{back:()=>listSheet(k,null,after),backTxt:L.t});
         if(!r.dataset.fixed)swipeRow(r,()=>{const was=S[k][v.id];del(v.id);paint();renderBars();
           toast(`<span><b>${esc(v.name)}</b> removed</span><button type="button" class="tundo">Undo</button>`,4500,t=>{t.querySelector(".tundo").onclick=()=>{S[k][v.id]=was||1;save();hideToast();if($("lsItems"))paint();renderBars()}})})})}
     sortNow();paint();
-    $("lsDone").onclick=()=>{if(hero&&pick){pick=false;q.value="";q.blur&&q.blur();paint();$("sheet").scrollTop=0;return}closeSheet();if(after)after()};
+    $("lsDone").onclick=()=>{if(hero&&pick){q.blur&&q.blur();lsSlide(()=>{pick=false;q.value="";paint();$("sheet").scrollTop=0});return}closeSheet();if(after)after()};
   });
 }
 
