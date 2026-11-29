@@ -2258,6 +2258,11 @@ dialog.wcpop.zoom{animation:none}dialog.wcpop::backdrop{transition:opacity .3s}
 .dk-card.up,.dkh-card,.wild>.wmini:first-child{background:linear-gradient(165deg,color-mix(in srgb,var(--dkc,#C28716) 72%,#fff) 0%,var(--dkc,#C28716) 48%,color-mix(in srgb,var(--dkc,#C28716) 78%,#000) 100%)!important}
 .dkstack>i{background:color-mix(in srgb,var(--dkc,#C28716) 70%,#000)}
 .cp-big{background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--dkc) 70%,#fff) 0%,var(--dkc) 55%,color-mix(in srgb,var(--dkc) 70%,#000) 100%)!important;overflow:hidden}
+/* the card's icon, name and deck label in a deep shade of its own deck colour: a two-tone pop against the white rule */
+dialog.wcpop .cp-mid>svg,dialog.wcpop .cp-big>svg,dialog.wcpop .cp-n,dialog.wcpop .cp-deck{color:color-mix(in srgb,var(--dkc) 45%,#000)!important;opacity:1!important}
+/* the deck page's fan: every card in it solid (see-through back cards read as a glitch); the back ones a shade darker */
+.dkstack>i:first-child,.dkstack>i:nth-child(2){opacity:1!important}
+.dkstack>i:first-child{background:color-mix(in srgb,var(--dkc,#C28716) 55%,#000)!important}.dkstack>i:nth-child(2){background:color-mix(in srgb,var(--dkc,#C28716) 75%,#000)!important}
 .cp-big>*:not(.cp-deck):not(.cp-wm){position:relative}.cp-wm{position:absolute!important;width:250px;height:250px;right:-80px;bottom:-80px;opacity:.1;pointer-events:none;color:#fff}.cp-wm svg{width:100%!important;height:100%!important;color:#fff!important}
 
 /* the card pop-up is card-sized (3:4), not a panel: it reads as a card held up over the screen */
