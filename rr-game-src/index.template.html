@@ -2409,6 +2409,13 @@ dialog.sheet:has(.ssx)>#sheetBody{flex:1 1 auto;min-height:0;display:flex;flex-d
 dialog.sheet:has(.mgrps),dialog.sheet:has(#sheetBody>.sgrp){background:var(--bg)}
 .ngtags{flex:none;display:flex;align-items:center;gap:6px}
 .ssx .nglist{margin-top:0}.ssx .ngtip{margin-bottom:2px}
+
+/* the small yes-or-no dialog, centred */
+dialog.askdlg{border:0;border-radius:26px;padding:22px 20px 16px;width:min(340px,calc(100% - 48px));background:var(--s1);color:var(--text);box-shadow:0 18px 50px rgba(0,0,0,.25)}
+dialog.askdlg::backdrop{background:rgba(20,15,10,.45)}dialog.askdlg[open]{animation:adIn .22s cubic-bezier(.2,.8,.2,1)}@keyframes adIn{from{opacity:0;transform:scale(.94)}}
+dialog.askdlg h3{font-size:21px;margin:0 0 8px}dialog.askdlg p{margin:0 0 18px;color:var(--muted);font-size:15px;line-height:1.45}
+dialog.askdlg .acts{display:flex;flex-direction:column;gap:10px}dialog.askdlg .btn{height:50px}dialog.askdlg .btn.red{background:var(--red);color:#fff}
+@media (prefers-reduced-motion:reduce){dialog.askdlg[open]{animation:none}}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};

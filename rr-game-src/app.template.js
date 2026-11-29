@@ -1706,7 +1706,7 @@ function fitZt(root){(root||document).querySelectorAll(".mixp .zt[data-s]").forE
 new MutationObserver(rs=>{if(rs.every(r=>r.target.closest&&r.target.closest(".zt")))return;if(document.querySelector(".mixp .zt[data-s]"))requestAnimationFrame(()=>fitZt())}).observe(document.body,{childList:true,subtree:true});
 addEventListener("resize",()=>fitZt());
 const mixZoneHTML=g=>CR(g)||!mixPre(g)?"":`<div class="mixzone"><button class="mixp" type="button" data-mx="zone">${I.pin}<span class="zt">${esc(g.areas[g.areas.length-1])} · ${rLabel(g.radius)}</span>${MIX_CV}</button></div>`;
-const mixDeckLbl=()=>{if(!anyOwned())return "Wildcards";const on=(freeOn()?["free"]:[]).concat(PACKS.filter(p=>packOn(p.id)).map(p=>p.id));return on.length===1?esc(deckName(on[0])):on.length+" decks"};
+const mixDeckLbl=()=>{if(!anyOwned())return "Originals";const on=(freeOn()?["free"]:[]).concat(PACKS.filter(p=>packOn(p.id)).map(p=>p.id));return on.length===1?(on[0]==="free"?"Originals":esc(deckName(on[0]))):on.length+" decks"};
 // R&R's zone pill: where (or Anywhere) and how far
 const crZone=g=>{const cz=g.cz;if(cz.type==="all"||(cz.type==="list"&&!(cz.r&&cz.lat!=null)))return {a:"Anywhere",r:""};
   return {a:cz.type==="me"?"Near you":esc(nearestSuburb(cz.lat!=null?cz:fromPoint())),r:rLabel(cz.r||g.radius||2)}};
@@ -2786,10 +2786,12 @@ document.addEventListener("click",e=>{const b=e.target.closest(".tip button");if
 
 /* ---------- sheets ---------- */
 function sheet(html,bind){backArm();{const d_=$("sheet");if(!d_.open){d_.classList.add("fresh");clearTimeout(d_._fr);d_._fr=setTimeout(()=>d_.classList.remove("fresh"),380);sheetFree()}}
-  const d=$("sheet"),h0=d.open?d.getBoundingClientRect().height:0;
+  const d=$("sheet"),h0=d.open?d.getBoundingClientRect().height:0;if(d.open)sheetFree();
   d.classList.remove("full","tq");$("sheetBody").innerHTML=html;fillPhotos($("sheetBody"));if(bind)bind();if(!d.open)d.showModal();
   // already open: ease from the old height to the new one (one pop-up leading to the next shouldn't jump)
-  if(h0&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const h1=d.getBoundingClientRect().height;if(Math.abs(h1-h0)>6)try{d.animate([{height:h0+"px",overflow:"hidden"},{height:h1+"px",overflow:"hidden"}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"})}catch(e){}}}
+  if(h0&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const h1=d.getBoundingClientRect().height;if(Math.abs(h1-h0)>6)try{d._noHold=(d._noHold||0)+1;const an=d.animate([{height:h0+"px",overflow:"hidden"},{height:h1+"px",overflow:"hidden"}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});
+    // while it eases, the hold mustn't lock in the in-between height
+    const done=()=>{d._noHold=Math.max(0,(d._noHold||1)-1);sheetHold()};an.onfinish=done;an.oncancel=done}catch(e){}}}
 const closeSheet=()=>{const d=$("sheet");if(d.open)d.close()};
 // A pop-up never shrinks while it's open: tapping an option, opening a deck or a card, a button going away, the wheel
 // landing. It grows when it needs to and holds its tallest size (within the screen) until it closes.
@@ -2922,9 +2924,7 @@ function openMenu(){
     $("mHow").onclick=cr?cruiseHow:howSheet;if($("mWild"))$("mWild").onclick=deckSheet;
     $("mSound").onclick=()=>{S.sound=!S.sound;save();$("mSound").setAttribute("aria-checked",String(!!S.sound))};
     if($("mClips"))$("mClips").onclick=()=>clipsSheet(g.id);liveMenuBind();
-    $("mEnd").onclick=()=>!g.started?sheet(`<h3>Cancel the crawl?</h3><p class="note">It hasn't started yet, so there's nothing to save.</p>
-      <div class="acts"><button class="btn" type="button" id="eY" style="background:var(--red);color:#fff">Cancel crawl</button><button class="btn dark" type="button" id="eN">Keep it</button></div>`,()=>{$("eN").onclick=closeSheet;$("eY").onclick=()=>{closeSheet();endGame(now())}}):sheet(`<h3>End the crawl?</h3><p class="note">${g.started?(cr?"Your night is saved, with the time you spent at each rooftop.":"Your crawl card is saved. The rooftop you're at counts if your visit's been logged."):"You haven't spun yet, so nothing will be saved."}</p>
-      <div class="acts"><button class="btn" type="button" id="eY" style="background:var(--red);color:#fff">End crawl</button><button class="btn dark" type="button" id="eN">${cr?"Keep going":"Keep playing"}</button></div>`,()=>{$("eN").onclick=closeSheet;$("eY").onclick=()=>{closeSheet();endGame(now())}});
+    $("mEnd").onclick=()=>{closeSheet();!g.started?askDlg("Cancel the crawl?","It hasn't started yet, so there's nothing to save.","Cancel crawl","Keep it",()=>endGame(now())):askDlg("End the crawl?",`${g.started?(cr?"Your night is saved, with the time you spent at each rooftop.":"Your crawl card is saved. The rooftop you're at counts if your visit's been logged."):"You haven't spun yet, so nothing will be saved."}`,"End crawl",cr?"Keep going":"Keep playing",()=>endGame(now()))};
   });
 }
 $("pMenu").onclick=openMenu;$("pMap").onclick=()=>crawlMap();
@@ -3008,8 +3008,9 @@ function celebrate(id){
   setTimeout(confetti,60);
 }
 // One-time pointer at the camera button, from the second spin on (the first one is just about the game)
-const mapHintDue=g=>{S.tips=S.tips||{};if(!g||S.tips.mapOpened)return false;const n=g.visits.filter(v=>v._inCount||v.counted===true).length;return n>=2||(n>=1&&!!S.tips.night)};
-function mapTip(){S.tips=S.tips||{};const g=G();if(S.tips.map2||!mapHintDue(g)||$("sheet").open||document.querySelector(".camtip,.cnudge"))return;const btn=$("pMap");if(!btn||!btn.offsetParent)return;
+// the dot on the map button: every crawl, from your first rooftop until you open the map that crawl
+const mapHintDue=g=>{if(!g||g.mapSeen||g.follow)return false;return g.visits.some(v=>v._inCount||v.counted===true)};
+function mapTip(){S.tips=S.tips||{};const g=G();if(S.tips.map2||S.tips.mapOpened||!mapHintDue(g)||$("sheet").open||document.querySelector(".camtip,.cnudge"))return;const btn=$("pMap");if(!btn||!btn.offsetParent)return;
   const r=btn.getBoundingClientRect(),tip=document.createElement("button");tip.type="button";tip.className="camtip maptip below";tip.style.top=Math.round(Math.max(r.bottom,r.top+btn.offsetHeight,(btn.closest(".ptop")||btn).getBoundingClientRect().bottom)+8)+"px";tip.style.setProperty("--ax",Math.max(10,Math.round(innerWidth-12-(r.left+r.width/2)-8))+"px");
   tip.innerHTML=`<i class="camtipx" aria-hidden="true">${I.x}</i><b>Your crawl map</b><span>Every rooftop you've hit, and what's left.</span>`;document.body.appendChild(tip);S.tips.map2=1;save();
   const t0=Date.now(),off=()=>{tip.remove();document.removeEventListener("pointerdown",away,true)},away=e=>{if(!tip.contains(e.target)&&Date.now()-t0>1500)off()};   // a tap already on its way doesn't close it before it's read
@@ -3490,7 +3491,7 @@ function wWhere(t){const out=[],L=H.slice(),g=S.game;if(g&&!g.demo&&!g.follow)L.
 // Opening a deck swaps the pop-up to that deck, with a back arrow by its name; a card opens the same way from there.
 function shBack(id,title){return `<div class="shback"><button class="spback" type="button" id="${id}" aria-label="Back">${I.back}</button><h3>${title}</h3></div>`}
 function deckSheet(){const toAdd=PACKS.filter(p=>!packOwned(p.id));
-  sheet(`<h3>Wildcards</h3>${deckSwHTML(true)}${toAdd.length?`<div class="sgrp dk-more"><button class="strow" type="button" id="dsMore"><span class="dk-ic">${I.sparkle}</span><span class="t"><b>More decks</b><small>${toAdd.length} ${toAdd.length===1?"deck":"decks"} to add</small></span><i class="chev">›</i></button></div>`:""}`,()=>{
+  sheet(`<h3>Wildcards</h3>${deckSwHTML(true)}${toAdd.length?`<div class="sgrp dk-more"><button class="strow" type="button" id="dsMore"><span class="dk-ic">${I.sparkle}</span><span class="t"><b>Get more decks</b><small>${toAdd.map(p=>esc(p.name)).join(", ")}</small></span><i class="chev">›</i></button></div>`:""}`,()=>{
     bindDeckSw($("sheetBody"),null,null,true);
     if($("dsMore"))$("dsMore").onclick=()=>{closeSheet();wcPage({store:1,root:1})}})}
 const deckCardsOf=id=>id==="free"?WILDS:packById(id).cards.map(c=>c.t);
@@ -3582,11 +3583,11 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
     body=`${anyOwned()?`<div class="sgrp wp-sw"><button class="strow tgl" type="button" role="switch" id="wpOn" aria-checked="${on}"><span class="t"><b>Play in crawls</b></span><span class="sw"></span></button></div>`:""}
       <div class="dk-head"><span class="sgh">Cards</span><span class="dk-n">${deckProg(k)}</span></div>${n>=ts.length?"":`<div class="dk-bar wide"><i style="width:${Math.round(n/ts.length*100)}%"></i></div>`}
       <div class="dk-grid" style="--cols:${deckCols(ts.length)}">${ts.map(t=>pl[t]?`<button class="dk-card up" type="button" data-dt="${esc(t)}">${wFace(t)}<span>${esc(wNm(t))}</span></button>`:`<span class="dk-card down">${deckLogo(k)}</span>`).join("")}</div>`}
-  else if(v.store){title="More decks";body=toAdd.length?`<div class="sgrp wp-top">${toAdd.map(addRow).join("")}</div>`:`<p class="note">You've got every deck.</p>`}
+  else if(v.store){title="Get more decks";body=toAdd.length?`<div class="sgrp wp-top">${toAdd.map(addRow).join("")}</div>`:`<p class="note">You've got every deck.</p>`}
   else{const top=own>=3&&toAdd.length;
-    body=`${top?`<div class="sgrp wp-top"><button class="strow" type="button" id="wpStore"><span class="dk-ic">${I.sparkle}</span><span class="t"><b>More decks</b><small>${toAdd.length} ${toAdd.length===1?"deck":"decks"} to add</small></span><i class="chev">›</i></button></div>`:""}
+    body=`${top?`<div class="sgrp wp-top"><button class="strow" type="button" id="wpStore"><span class="dk-ic">${I.sparkle}</span><span class="t"><b>Get more decks</b><small>${toAdd.map(p=>esc(p.name)).join(", ")}</small></span><i class="chev">›</i></button></div>`:""}
       <div class="sgh${top?"":" first"}">${own?"Your decks":"Your deck"}</div>${deckSwHTML()}
-      ${toAdd.length&&!top?`<div class="sgh">More decks</div><div class="sgrp">${toAdd.map(addRow).join("")}</div>`:""}
+      ${toAdd.length&&!top?`<div class="sgh">Get more decks</div><div class="sgrp">${toAdd.map(addRow).join("")}</div>`:""}
       ${canBuy()?`<div class="sgh">Purchases</div><div class="sgrp"><button class="strow" type="button" id="dkRestore"><span class="t"><b>Restore purchases</b></span><i class="chev">›</i></button></div>`:""}`}
   const dk=v.deck,hero=dk?`<div class="dkhero"><span class="dkstack"><i></i><i></i><span class="dk-card up dkh-card"><span class="dkseal">${deckLogo(dk)}</span></span></span><div class="dkh-t"><h1 class="sptitle">${title}</h1><small>${deckCardsOf(dk).length} cards</small></div></div><p class="dkh-line">${esc(deckLine(dk))}</p>`:`<h1 class="sptitle">${title}</h1>`;
   pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="wpBack" aria-label="Back">${I.back}</button><b>${title}</b></div><div class="spbody">${hero}${body}</div>`;pg.style.setProperty("--dkc",dk?deckCol(dk):"");pg.classList.toggle("dkpage",!!dk);   // a deck page takes on its deck's colour at the top
@@ -3765,7 +3766,7 @@ function resumeNight(r){
 }
 // shrink text until it sits on one line (never cut off)
 // The live crawl map, full screen from Play. No route line: the path is the reveal on the scorecard.
-async function crawlMap(o){o=o||{};const g=G();if(!g)return;S.tips=S.tips||{};if(!S.tips.mapOpened){S.tips.mapOpened=1;S.tips.map2=1;save();const t_=document.querySelector(".maptip");if(t_)t_.remove();if($("pMap"))$("pMap").classList.remove("hasdot")}
+async function crawlMap(o){o=o||{};const g=G();if(!g)return;S.tips=S.tips||{};if(!g.mapSeen){g.mapSeen=1;save();if($("pMap"))$("pMap").classList.remove("hasdot")}if(!S.tips.mapOpened){S.tips.mapOpened=1;S.tips.map2=1;save();const t_=document.querySelector(".maptip");if(t_)t_.remove();if($("pMap"))$("pMap").classList.remove("hasdot")}
   clearInactiveZoneSetup();closeSheet();document.querySelectorAll(".mapfull.crawlmf").forEach(x=>x.remove());
   const ov=document.createElement("div");ov.className="mapfull crawlmf";document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add("on"));
   let m=null,gen=0;
@@ -3920,7 +3921,7 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
           return mapblk+`<div class="bstrip">${arr.map((v,i)=>row(v,i,"strip")).join("")}</div>${pick}`})()}`})()}
     </div>
     ${isShared?`<div class="row2"><button class="btn" type="button" id="addTab">${IC.tab||I.check} Add to My Tab</button><button class="btn dark" type="button" id="shareBtn">${I.share} Save card</button></div>${ANDROID_WEB&&SHARED_CODE?`<button class="txtbtn amber openapp" type="button" id="openApp">Open in the app</button>`:""}`
-      :`<div class="row2"><button class="btn" type="button" id="shareBtn">${I.share} Share crawl</button><button class="btn dark" type="button" id="runBack">${I.redo} Play again</button></div>${S.recapOpen===r.id?recapDeck(r)+recapSignIn(r):r.followed?"":endSignInNudge(r)}`}
+      :`<div class="row2"><button class="btn" type="button" id="shareBtn">${I.share} Share crawl</button><button class="btn dark" type="button" id="runBack">${I.redo} Play again</button></div>${S.recapOpen===r.id?recapDeck(r)+recapSignIn(r):""}`}
     `;
   box.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{const v=r.visits[+b.dataset.q];v.counted=b.dataset.a==="1";
     const prev={};H.forEach(x=>{if(x.id!==r.id)x.visits.forEach(y=>{if(y.counted===true&&x.startedAt<r.startedAt)prev[y.id]=1})});
@@ -4691,6 +4692,11 @@ function lsPage(k){const c=collectedMap(),T={want:"Hit list",fav:"Favourites",be
         toast(`<span><b>${esc(v.name)}</b> removed</span><button type="button" class="tundo">Undo</button>`,4500,t=>{t.querySelector(".tundo").onclick=()=>{S[k][v.id]=was||Date.now();save();hideToast();if($("lsPage"))paint();renderBars()}})})})};
   pg._paint=paint;paint()}
 $("sheet").addEventListener("close",()=>{const pg=$("lsPage");if(pg&&pg._paint)pg._paint()});   // a change made in a rooftop's card shows on the list straight away
+// a small yes-or-no dialog in the middle of the screen (ending a crawl): the red button does it, the other keeps you where you were
+function askDlg(title,text,yes,no,onYes){let d=$("askDlg");if(!d){d=document.createElement("dialog");d.id="askDlg";d.className="askdlg";document.body.appendChild(d);
+    d.addEventListener("click",e=>{if(e.target===d)d.close()})}
+  d.innerHTML=`<h3>${title}</h3><p>${text}</p><div class="acts"><button class="btn red" type="button" id="adY">${yes}</button><button class="btn line" type="button" id="adN">${no}</button></div>`;
+  $("adN").onclick=()=>d.close();$("adY").onclick=()=>{d.close();onYes()};d.showModal()}
 function closeLs(now_){const pg=$("lsPage");if(!pg)return;pg.classList.remove("on");setTimeout(()=>pg.remove(),now_?0:260)}
 
 /* ---------- history tab ---------- */
