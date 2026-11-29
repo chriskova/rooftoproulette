@@ -37,6 +37,7 @@ public class MainActivity extends BridgeActivity {
 
         registerPlugin(CrawlNotifyPlugin.class);   // our own: the live crawl notification
         registerPlugin(ShareToPlugin.class);
+        registerPlugin(GalleryPlugin.class);       // our own: saves clips/photos to the shared Movies/Pictures album (survives uninstall)
         registerPlugin(GoogleAuthPlugin.class);    // our own: "Continue with Google" for the optional account       // our own: the crawl card share row (Stories, WhatsApp, Messages)
         super.onCreate(savedInstanceState);
 

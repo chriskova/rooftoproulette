@@ -2549,15 +2549,27 @@ const b64of=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()
 async function nativeFile(blob,name){const r=await PLG.Filesystem.writeFile({path:name,data:await b64of(blob),directory:"CACHE"});return r.uri}
 async function nativeShare(blob,name,title,text){const uri=await nativeFile(blob,name),o={files:[uri],title:title||"Rooftop Roulette"};if(text)o.text=text;await PLG.Share.share(o)}
 let galleryAlbum=null;
-async function nativeSaveVideo(blob,name){const uri=await nativeFile(blob,name),opt={path:uri};
+/* once per launch on Android: move anything an older build left in the app-owned Android/media album into the real gallery album */
+if(NATIVE&&CAPX.getPlatform()==="android")setTimeout(()=>{PLG.Gallery.rescue().then(r=>{if(r&&r.moved)toast(`Moved ${r.moved} saved ${r.moved===1?"clip or photo":"clips and photos"} to your gallery.`,4000)}).catch(()=>{})},5000);
+/* Android: save into the phone's shared Movies/Pictures "Rooftop Roulette" album via our Gallery plugin, so files
+   belong to the phone and survive the app being deleted. (The Media plugin's Android albums live in Android/media/<app>,
+   which Android wipes on uninstall: that's how clips from earlier builds were lost.) Older APKs without the Gallery
+   plugin fall back to the Media plugin. iPhone: the Media plugin saves to Photos, which already survives. */
+async function galleryPut(blob,name,kind){const uri=await nativeFile(blob,name);
+  try{return await PLG.Gallery.save({path:uri,name,kind})}catch(e){if(/not implemented|no bridge|UNIMPLEMENTED/i.test(String(e&&(e.code||e.message)||e)))return null;throw e}}
+async function nativeSaveVideo(blob,name){
+  if(CAPX.getPlatform()==="android"){const r=await galleryPut(blob,name,"video");if(r)return r}
+  const uri=await nativeFile(blob,name),opt={path:uri};
   if(CAPX.getPlatform()==="android"){if(!galleryAlbum){const find=async()=>((await PLG.Media.getAlbums()).albums||[]).find(a=>a.name==="Rooftop Roulette");let a=await find();if(!a){await PLG.Media.createAlbum({name:"Rooftop Roulette"});a=await find()}galleryAlbum=a&&a.identifier}
     if(galleryAlbum)opt.albumIdentifier=galleryAlbum;opt.fileName=name.replace(/\.\w+$/,"")}
   return PLG.Media.saveVideo(opt)}
-async function nativeSavePhoto(blob,name){const uri=await nativeFile(blob,name),opt={path:uri};
+async function nativeSavePhoto(blob,name){
+  if(CAPX.getPlatform()==="android"){const r=await galleryPut(blob,name,"photo");if(r)return r}
+  const uri=await nativeFile(blob,name),opt={path:uri};
   if(CAPX.getPlatform()==="android"){await nativeAlbum();if(galleryAlbum)opt.albumIdentifier=galleryAlbum;opt.fileName=name.replace(/\.\w+$/,"")}
   return PLG.Media.savePhoto(opt)}
 async function nativeAlbum(){if(galleryAlbum)return galleryAlbum;const find=async()=>((await PLG.Media.getAlbums()).albums||[]).find(a=>a.name==="Rooftop Roulette");let a=await find();if(!a){await PLG.Media.createAlbum({name:"Rooftop Roulette"});a=await find()}galleryAlbum=a&&a.identifier;return galleryAlbum}
-function clipFile(blob,type,at){const ext=/mp4/.test(type)?"mp4":"webm",d=new Date(at||Date.now());return new File([blob],`rooftop-roulette-${d.getHours()}${String(d.getMinutes()).padStart(2,"0")}${String(d.getSeconds()).padStart(2,"0")}.${ext}`,{type:type.split(";")[0]})}
+function clipFile(blob,type,at){const ext=/mp4/.test(type)?"mp4":"webm",d=new Date(at||Date.now()),z=n=>String(n).padStart(2,"0");return new File([blob],`rooftop-roulette-${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.${ext}`,{type:type.split(";")[0]})}
 function clipSave(blob,type,at){if(NATIVE){const f=clipFile(blob,type,at);return nativeSaveVideo(blob,f.name).then(()=>toast("Saved to your gallery.",2500)).catch(e=>{console.warn(e);toast("Couldn't save to your gallery.",3500)})}
   const f=clipFile(blob,type,at),u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function clipShare(blob,type,at,text){const f=clipFile(blob,type,at);if(NATIVE){nativeShare(blob,f.name,"Rooftop Roulette",text).catch(e=>console.warn(e));return}const o=text?{files:[f],text}:{files:[f]};if(navigator.canShare&&navigator.canShare(o))navigator.share(o).catch(()=>{});else clipSave(blob,type,at)}
