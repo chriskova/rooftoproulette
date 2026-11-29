@@ -2260,7 +2260,12 @@ dialog.wcpop.zoom{animation:none}dialog.wcpop::backdrop{transition:opacity .3s}
 .dkstack>i{background:color-mix(in srgb,var(--dkc,#C28716) 70%,#000)}
 .cp-big{background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--dkc) 70%,#fff) 0%,var(--dkc) 55%,color-mix(in srgb,var(--dkc) 70%,#000) 100%)!important;overflow:hidden}
 /* the card's icon, name and deck label in a deep shade of its own deck colour: a two-tone pop against the white rule */
-dialog.wcpop .cp-mid>svg,dialog.wcpop .cp-big>svg,dialog.wcpop .cp-n,dialog.wcpop .cp-deck{color:color-mix(in srgb,var(--dkc) 45%,#000)!important;opacity:1!important}
+/* hierarchy on the card: the icon and card name are the heading (white, bigger), the rule is the detail under it (white, lighter),
+   and only the small deck label up top keeps the deep shade of the deck colour as its accent */
+dialog.wcpop .cp-deck{color:color-mix(in srgb,var(--dkc) 45%,#000)!important;opacity:1!important}
+dialog.wcpop .cp-mid>svg,dialog.wcpop .cp-big>svg{color:#fff!important;opacity:1!important;width:38px!important;height:38px!important}
+dialog.wcpop .cp-n{color:#fff!important;opacity:1!important;font-size:17px!important;letter-spacing:.08em!important;margin-top:12px!important}
+dialog.wcpop .cp-rule{font-size:15.5px!important;font-weight:600!important;opacity:.88;margin-top:8px!important}
 /* the deck page's fan: a solid front card with the icon, and one card under it in a lighter shade of the same colour, fanned out to the right */
 .dkhero .dkstack>i:first-child{display:none!important}
 .dkhero .dkstack>i:nth-child(2){opacity:1!important;background:color-mix(in srgb,var(--dkc,#C28716) 55%,#fff)!important;transform:rotate(11deg) translate(9px,2px)!important}
