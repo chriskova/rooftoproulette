@@ -2991,6 +2991,11 @@ html.dark #wcPage.dkpage .sgrp{background:rgba(255,255,255,.06)!important}
 /* the Permissions list is a settings panel too: same round borderless panel and inset lines as everywhere else */
 .plist{border:0!important;border-radius:26px!important;background:var(--s1);overflow:hidden;padding:0 18px}
 .plist .prow,.plist button.prow{border-top:1px solid var(--line)!important;padding-left:0;padding-right:0}.plist .prow:first-child{border-top:0!important}
+/* My Tab cards follow the same One UI panel: no border, the same 26px corners, white on the page; the Personal bests list gets the inset row lines */
+#v-hist .stat,#v-hist .deckcard,#v-hist .recs,#v-hist .sinudge.tabsi{border:0!important;border-radius:26px!important;box-shadow:none!important;background:var(--s1)!important}
+#v-hist .hstats .stat{padding:16px 18px}#v-hist .deckcard,#v-hist .sinudge.tabsi{padding:16px 18px}
+#v-hist .recs .rec{border-top:0!important;padding-left:18px;padding-right:16px}
+#v-hist .recs .rec+.rec{background-image:linear-gradient(var(--line),var(--line));background-size:calc(100% - 36px) 1px;background-position:18px 0;background-repeat:no-repeat}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
