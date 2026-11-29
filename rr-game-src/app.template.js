@@ -4599,10 +4599,12 @@ function listSheet(k,msg,after){
   const del=id=>{delete S[k][id];save()};
   // opens full height on every rooftop: the ones on your list ticked at the top, the rest underneath.
   // Tap to tick or untick. Typing narrows it. The order holds while you tick, so nothing jumps.
-  let city=S.city;
-  const hero=k==="want"||k==="fav"||k==="been";
+  // Hit list, Favourites and Visited show only your rooftops (open first, nearest first), with "Add rooftops" at the top
+  // opening the pick-from-everything view. Pass keeps the pick view.
+  let city=S.city,pick=false;
+  const hero=k==="want"||k==="fav"||k==="been";pick=!hero;
   sheet(`${hero?`<div class="lshero"><div class="lsmos" id="lsMos"></div><div class="lsht"><div class="eyebrow" id="lsCity">${esc(city)}</div><h3 tabindex="-1" autofocus style="outline:0">${L.t}</h3><small id="lsN"></small><button class="lsspin" type="button" id="lsSpin">${I.dice||""}Spin this list</button></div></div>`:""}<div class="lshead">${hero?"":`<h3 tabindex="-1" autofocus style="outline:0">${L.t} <span class="lscity" id="lsCity">· ${esc(city)}</span></h3><p class="note" style="margin:4px 0 12px">${L.d}</p>`}${msg?`<div class="alertbox" style="margin:0 0 12px">${esc(msg)}</div>`:""}
-    <div class="lsearch">${I.search}<div id="lsQ" class="sfield" contenteditable="plaintext-only" role="searchbox" inputmode="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" data-hint="Search rooftops"></div><button class="lsclr" type="button" id="lsClr" hidden aria-label="Clear">${I.x}</button></div><div class="lsalso" id="lsAlso"></div></div>
+    ${hero?`<h3 class="lspickt" id="lsPickT" hidden>Add to ${L.t}</h3>`:""}<div class="lsearch" id="lsSrch">${I.search}<div id="lsQ" class="sfield" contenteditable="plaintext-only" role="searchbox" inputmode="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" data-hint="Search rooftops"></div><button class="lsclr" type="button" id="lsClr" hidden aria-label="Clear">${I.x}</button></div><div class="lsalso" id="lsAlso"></div></div>
     <div class="lsitems" id="lsItems"></div>
     <div class="lsfoot"><button class="btn" type="button" id="lsDone">Done</button></div>`,()=>{
     $("sheet").classList.add("full");
@@ -4613,10 +4615,10 @@ function listSheet(k,msg,after){
       order=VENUES.filter(v=>cityOf(v)===city).filter(v=>!s_||fold(v.name).includes(s_)||fold(v.area).startsWith(s_)).sort((a,b)=>(has(a.id)?0:1)-(has(b.id)?0:1)||(s_?(fold(a.name).startsWith(s_)?0:1)-(fold(b.name).startsWith(s_)?0:1):0)||a.name.localeCompare(b.name))};
     const paint=()=>{
       $("lsClr").hidden=!q.value;$("lsCity").textContent=hero?city:"· "+city;
-      if(hero)paintHero();
       const also=CITIES.map(x=>({x,n:VENUES.filter(v=>cityOf(v)===x.name&&has(v.id)).length})).filter(o=>o.x.name!==city&&o.n);
       $("lsAlso").innerHTML=also.length?`Also saved: ${also.map(o=>`<button type="button" data-cy="${o.x.name}">${o.x.name} ${o.n} ›</button>`).join(" ")}`:"";
       $("lsAlso").querySelectorAll("[data-cy]").forEach(b=>b.onclick=()=>{city=b.dataset.cy;q.value="";sortNow();paint();$("sheet").scrollTop=0});
+      if(hero){paintHero();$("lsSrch").hidden=!pick;$("lsPickT").hidden=!pick;document.querySelector(".lshero").hidden=pick;$("lsDone").textContent=pick?"Done adding":"Done";$("lsDone").classList.toggle("line",!pick&&!VENUES.some(v=>cityOf(v)===city&&has(v.id)));if(!pick){paintMine();return}}
       $("lsItems").innerHTML=order.length?order.map(v=>{const on=has(v.id),fixed=k==="been"&&c[v.id]&&!S.been[v.id];
         return `<button class="lsrow lspick" type="button" data-t="${v.id}" ${fixed?"disabled":""}><span class="t"><b>${esc(v.name)}</b><small>${fixed?esc(v.area)+" · Visited on a crawl":sub(v)}</small></span><span class="pl${on?" on":""}">${on?TICK:I.plus}</span></button>`}).join("")
         :`<div class="lsempty">No rooftops match "${esc(q.value.trim())}".</div>`;
@@ -4641,8 +4643,19 @@ function listSheet(k,msg,after){
       if(op<2){toast(op?"Only one rooftop on this list is open right now.":"Nothing on this list is open right now.",3000);return}
       closeSheet();const go_=()=>{S.quick={step:0,from:null,list:k};go("quick")};
       if(S.game){playingSheet(()=>firstRules("rr",cruiseHow,go_));return}firstRules("rr",cruiseHow,()=>{if(!S.safeOK&&!S.test){safetySheet(go_);return}go_()})};
+    function paintMine(){const t_=now(),y=you(),dk=v=>y?dist(y,v):0;
+      const mine=VENUES.filter(v=>cityOf(v)===city&&has(v.id)).sort((a,b)=>(openOK(b,t_)?1:0)-(openOK(a,t_)?1:0)||dk(a)-dk(b)||a.name.localeCompare(b.name));
+      const subM=v=>{const o=openState(v,t_);return `${esc(v.area)} · <span class="op">${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>`};
+      $("lsItems").innerHTML=mine.length?`<button class="lsrow lsaddrow" type="button" id="lsAdd"><span class="pl">${I.plus}</span><span class="t"><b>Add rooftops</b></span></button>`
+        +mine.map(v=>`<div class="lsrow lsmine${openOK(v,t_)?" on":" shut"}" role="button" tabindex="0" data-m="${v.id}"${k==="been"&&c[v.id]&&!S.been[v.id]?' data-fixed="1"':""}><span class="t"><b>${esc(v.name)}</b><small>${subM(v)}</small></span><span class="d">${y&&dk(v)<50000?mOrKm(dk(v)):""}</span></div>`).join("")
+        :`<button class="btn lsaddbig" type="button" id="lsAdd">${I.plus} Add rooftops</button>`;
+      $("lsAdd").onclick=()=>{pick=true;q.value="";sortNow();paint();$("sheet").scrollTop=0};
+      $("lsItems").querySelectorAll("[data-m]").forEach(r=>{const v=byId(r.dataset.m);
+        r.onclick=()=>barSheet(v,null,{back:()=>listSheet(k,null,after),backTxt:L.t});
+        if(!r.dataset.fixed)swipeRow(r,()=>{const was=S[k][v.id];del(v.id);paint();renderBars();
+          toast(`<span><b>${esc(v.name)}</b> removed</span><button type="button" class="tundo">Undo</button>`,4500,t=>{t.querySelector(".tundo").onclick=()=>{S[k][v.id]=was||1;save();hideToast();if($("lsItems"))paint();renderBars()}})})})}
     sortNow();paint();
-    $("lsDone").onclick=()=>{closeSheet();if(after)after()};
+    $("lsDone").onclick=()=>{if(hero&&pick){pick=false;q.value="";q.blur&&q.blur();paint();$("sheet").scrollTop=0;return}closeSheet();if(after)after()};
   });
 }
 

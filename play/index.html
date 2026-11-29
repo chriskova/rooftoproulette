@@ -3043,6 +3043,15 @@ dialog.sheet:has(.ssx)>#sheetBody{flex:1 1 auto;min-height:0;display:flex;flex-d
 #wcPage.dkpage.tight .dk-head{margin-bottom:6px!important}#wcPage.dkpage.tight .dk-bar{margin-bottom:10px!important}
 #wcPage.dkpage.tight .dk-card span{font-size:10.5px!important}
 #wcPage.dkpage.tight .pkprev .wild{padding:7px 10px!important;font-size:13px!important}#wcPage.dkpage.tight .pkprev .wild b{font-size:10.5px!important}#wcPage.dkpage.tight .pkprev+*{margin-top:6px!important}
+
+/* your list: just your rooftops; open ones lead, with the hours in amber; closed ones sit faded at the bottom */
+.lsmine{cursor:pointer;background:var(--s1)}.lsmine .d{flex:none;font-size:14px;font-weight:700;color:var(--text)}
+.lsmine.on .op{color:var(--amber-text);font-weight:600}.lsmine.shut .t,.lsmine.shut .d{opacity:.55}
+.swp:has(>.lsmine){border-bottom:1px solid var(--line)}.swp:has(>.lsmine)>.swpx{top:2px;bottom:2px}.swp:has(>.lsmine):last-child{border-bottom:0}.swp>.lsmine{position:relative;z-index:1;width:100%;box-sizing:border-box;touch-action:pan-y;border-bottom:0!important}
+.lsaddrow{width:100%;appearance:none;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;color:var(--text);text-align:left;cursor:pointer}
+.lsaddrow .pl{width:30px;height:30px;border-radius:50%;background:var(--amber);color:var(--amber-ink);display:grid;place-items:center;flex:none}.lsaddrow .pl svg{width:16px;height:16px}
+.lsaddbig{margin-top:6px}.lsaddbig svg{width:18px;height:18px}
+.lspickt{font-size:22px;margin:2px 0 var(--gap-label)}.lshero[hidden],.lsearch[hidden],.lspickt[hidden]{display:none}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
