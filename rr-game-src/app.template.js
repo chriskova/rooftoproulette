@@ -4618,7 +4618,7 @@ function listSheet(k,msg,after){
       const also=CITIES.map(x=>({x,n:VENUES.filter(v=>cityOf(v)===x.name&&has(v.id)).length})).filter(o=>o.x.name!==city&&o.n);
       $("lsAlso").innerHTML=also.length?`Also saved: ${also.map(o=>`<button type="button" data-cy="${o.x.name}">${o.x.name} ${o.n} ›</button>`).join(" ")}`:"";
       $("lsAlso").querySelectorAll("[data-cy]").forEach(b=>b.onclick=()=>{city=b.dataset.cy;q.value="";sortNow();paint();$("sheet").scrollTop=0});
-      if(hero){paintHero();$("lsSrch").hidden=!pick;$("lsPickT").hidden=!pick;document.querySelector(".lshero").hidden=pick;$("lsDone").textContent=pick?"Done adding":"Done";$("lsDone").classList.toggle("line",!pick&&!VENUES.some(v=>cityOf(v)===city&&has(v.id)));if(!pick){paintMine();return}}
+      if(hero){paintHero();$("lsSrch").hidden=!pick;$("lsPickT").hidden=!pick;document.querySelector(".lshero").hidden=pick;$("lsDone").textContent="Done";$("lsDone").classList.toggle("line",!pick&&!VENUES.some(v=>cityOf(v)===city&&has(v.id)));if(!pick){paintMine();return}}
       $("lsItems").innerHTML=order.length?order.map(v=>{const on=has(v.id),fixed=k==="been"&&c[v.id]&&!S.been[v.id];
         return `<button class="lsrow lspick" type="button" data-t="${v.id}" ${fixed?"disabled":""}><span class="t"><b>${esc(v.name)}</b><small>${fixed?esc(v.area)+" · Visited on a crawl":sub(v)}</small></span><span class="pl${on?" on":""}">${on?TICK:I.plus}</span></button>`}).join("")
         :`<div class="lsempty">No rooftops match "${esc(q.value.trim())}".</div>`;
