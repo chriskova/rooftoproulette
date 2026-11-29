@@ -2265,12 +2265,16 @@ dialog.wcpop.zoom{animation:none}dialog.wcpop::backdrop{transition:opacity .3s}
 dialog.wcpop .cp-deck{color:color-mix(in srgb,var(--dkc) 45%,#000)!important;opacity:1!important}
 dialog.wcpop .cp-mid>svg,dialog.wcpop .cp-big>svg{color:#fff!important;opacity:1!important;width:38px!important;height:38px!important}
 dialog.wcpop .cp-n{color:#fff!important;opacity:1!important;font-size:17px!important;letter-spacing:.08em!important;margin-top:12px!important}
-dialog.wcpop .cp-rule{font-size:15.5px!important;font-weight:400!important;opacity:.9;margin-top:8px!important}
-/* the deck page's fan: a solid front card with the icon, and one card under it in a lighter shade of the same colour, fanned out to the right */
-.dkhero .dkstack>i:first-child{display:none!important}
-.dkhero .dkstack>i:nth-child(2){opacity:1!important;background:color-mix(in srgb,var(--dkc,#C28716) 55%,#fff)!important;transform:rotate(11deg) translate(9px,2px)!important}
-.dkhero .dkstack .dkh-card{background:var(--dkc,#C28716)!important}
-.dkstack>i:first-child{background:color-mix(in srgb,var(--dkc,#C28716) 55%,#000)!important}.dkstack>i:nth-child(2){background:color-mix(in srgb,var(--dkc,#C28716) 75%,#000)!important}
+dialog.wcpop .cp-rule{font-size:14px!important;font-weight:400!important;opacity:.9;margin-top:8px!important}
+/* toggle rows: tapping one only moves the switch; the row itself doesn't light up (no pressed fill, no amber focus ring round the whole panel) */
+.strow.tgl:active,.dk-sw:active{background:transparent!important}
+.strow.tgl:focus-visible,.dk-sw:focus-visible{outline:none!important}.strow.tgl:focus-visible .sw,.dk-sw:focus-visible .sw{outline:2px solid var(--amber);outline-offset:2px}
+/* the small deck icons in the Wildcards list: a solid front card with the icon, one lighter card of the same colour fanned out to the right */
+/* (the back card used to paint over the front one, which is why these looked see-through: the front is now its own layer above it) */
+.dkmini{background:transparent!important}
+.dkmini::before{background:color-mix(in srgb,var(--dkc) 55%,#fff)!important;opacity:1!important;transform:rotate(12deg) translate(5px,1px)!important;z-index:0!important}
+.dkmini::after{content:"";position:absolute;inset:0;border-radius:5px;background:var(--dkc);z-index:1}
+.dkmini svg{position:relative;z-index:2}
 .cp-big>*:not(.cp-deck):not(.cp-wm){position:relative}.cp-wm{position:absolute!important;width:250px;height:250px;right:-80px;bottom:-80px;opacity:.1;pointer-events:none;color:#fff}.cp-wm svg{width:100%!important;height:100%!important;color:#fff!important}
 
 /* the card pop-up is card-sized (3:4), not a panel: it reads as a card held up over the screen */
