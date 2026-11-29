@@ -2789,7 +2789,7 @@ function sheetFree(){const d=$("sheet");d._hmax=0;d.style.minHeight=""}
   addEventListener("resize",()=>{if(!d.open)return;sheetFree();requestAnimationFrame(sheetHold)})})();
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
 (()=>{const d=$("sheet");let y0=null,dy=0;
-  d.addEventListener("touchstart",e=>{if(d.scrollTop>0||e.target.closest&&e.target.closest(".rrmap,.rrslide,.map,input")){y0=null;return}y0=e.touches[0].clientY;dy=0;d.style.transition="none"},{passive:true});
+  d.addEventListener("touchstart",e=>{const sl=e.target.closest&&e.target.closest(".ssx-l");if(d.scrollTop>0||(sl&&sl.scrollTop>0)||e.target.closest&&e.target.closest(".rrmap,.rrslide,.map,.lgmap,input")){y0=null;return}y0=e.touches[0].clientY;dy=0;d.style.transition="none"},{passive:true});
   d.addEventListener("touchmove",e=>{if(y0===null)return;dy=Math.max(0,e.touches[0].clientY-y0);if(dy>0)d.style.transform=`translateY(${dy}px)`},{passive:true});
   d.addEventListener("touchend",()=>{if(y0===null)return;d.style.transition="transform .2s ease";if(dy>90){d.style.transform="translateY(100%)";setTimeout(()=>{closeSheet();d.style.transform="";d.style.transition=""},180)}else d.style.transform="";y0=null});
 })();
@@ -4711,20 +4711,22 @@ function deleteCrawl(r){const i=H.findIndex(x=>x.id===r.id);if(i<0)return;
   // its clips go once the undo has passed
   setTimeout(()=>{if(undone||H.some(x=>x.id===r.id))return;clipList(r.id).then(L=>L.forEach(c=>clipDel(c.id))).catch(()=>{})},7000)}
 // Every bar visit, like a ride history: by month, newest first. Second tab ranks the rooftops.
+// My Tab sheets all share one layout: label, the big amber number, a line under it, any map or bar,
+// then the list. The top stays put; only the list scrolls. Buttons sit fixed at the bottom.
+const ssHead=(lbl,big,sub)=>`<div class="eyebrow">${lbl}</div><h3 class="lgv">${big}</h3>${sub?`<p class="note vsum">${sub}</p>`:""}`;
+const ssx=(head,list,foot)=>`<div class="ssx"><div class="ssx-h">${head}</div>${list?`<div class="ssx-l">${list}</div>`:""}${foot?`<div class="ssx-f">${foot}</div>`:""}</div>`;
 function visitsSheet(){
   const vs=allVisits(),uniq=new Set(vs.map(x=>x.b.id)).size,atBars=vs.reduce((s,x)=>s+x.ms,0),yr=String(new Date(now()).getFullYear());let m=null;
   const list=vs.map(x=>{const mm=monthTxt(x.t),[mo,y]=mm.split(" "),head=mm!==m?`<div class="vmon"><span>${mo}${y!==yr?" "+y:""}</span></div>`:"";m=mm;
     return head+`<button class="vrow" type="button" data-b="${x.b.id}">${vthumb(x.b)}<span class="t"><b>${esc(x.b.name)}${S.fav[x.b.id]?` <i class="fv">${HRTF}</i>`:""}</b><small>${dateTxt(x.t)} · ${clock12(sydAt(x.t).min)} · ${x.r.mode==="cruise"?"R&amp;R":LEN(x.r.len)}</small></span><span class="chev vch">›</span></button>`}).join("");
-  sheet(`<h3>Rooftops visited</h3><div class="vstats"><div><b>${uniq}</b><small>Rooftop${uniq===1?"":"s"}</small></div><div><b>${vs.length}</b><small>Total visit${vs.length===1?"":"s"}</small></div></div><div class="vlist2">${list}</div>`,()=>{
-    $("sheet").classList.add("full");$("sheet").scrollTop=0;
+  sheet(ssx(ssHead("Rooftops visited",uniq,`${vs.length} visit${vs.length===1?"":"s"} in total`),`<div class="vlist2">${list}</div>`),()=>{
     $("sheetBody").querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{const v=byId(x.dataset.b);if(v)barSheet(v,null,{back:visitsSheet,backTxt:"Rooftops visited"})});
   });
 }
 function crawlsSheet(){const N=H.map(stats);let m=null;const yr=String(new Date(now()).getFullYear());
   const rows=H.map((r,i)=>{const st=N[i],bod=r.barOfDay?byId(r.barOfDay):null,nw=(r.newIds||[]).length,mm=monthTxt(rt(r,r.startedAt)),[mo,y]=mm.split(" "),head=mm!==m?`<div class="vmon"><span>${mo}${y!==yr?" "+y:""}</span></div>`:"";m=mm;
     return head+`<button class="hrow" type="button" data-id="${r.id}"><span class="n">${st.counted.length}</span><span class="t"><b>${r.title?esc(r.title):dateTxt(rt(r,r.startedAt))+" · "+modeTxt(r)}${nw?`<span class="newpill">+${nw} new</span>`:""}</b><small>${r.title?dateTxt(rt(r,r.startedAt))+" · "+modeTxt(r)+" · ":""}${esc(r.areas.filter((a,j)=>a!==r.areas[j-1]).join(" → "))} · ${km(st.total)}${bod?" · ★ "+esc(bod.name):""}</small></span>${r.photo?`<img src="${r.photo}" alt="">`:""}</button>`}).join("");
-  sheet(`<h3>Crawls</h3><p class="note vsum">Tap one to see it. Hold for options.</p><div class="clist">${rows}</div>`,()=>{
-    $("sheet").classList.add("full");$("sheet").scrollTop=0;
+  sheet(ssx(ssHead("Crawls",H.length,"Tap one to see it. Hold for options."),`<div class="clist">${rows}</div>`),()=>{
     $("sheetBody").querySelectorAll(".hrow").forEach(x=>{x.onclick=()=>{closeSheet();S.lastEnd=x.dataset.id;go("end")};longPress(x,()=>{const r=H.find(y=>y.id===x.dataset.id);if(r)crawlMenu(r)})})})}
 // Distance or time, crawl by crawl. Tap a crawl for its legs (distance) or its bars (time).
 function crawlStatSheet(kind,id,rec){
@@ -4745,8 +4747,8 @@ function crawlStatSheet(kind,id,rec){
     else if(st.counted.length){const tot_=st.counted.reduce((s_,v)=>s_+stay(v),0)||1;
       vis=`<div class="tbar">${st.counted.map(v=>`<i class="${v===long?"on":""}" style="flex:${Math.max(stay(v)/tot_,.012)}"></i>`).join("")}</div>`}
     const sub=[rec&&r.title?esc(r.title):"",rec?dateTxt(rt(r,r.startedAt)):r.title?dateTxt(rt(r,r.startedAt)):"",modeTxt(r),isB?"":st.counted.length+" rooftop"+(st.counted.length===1?"":"s")].filter(Boolean).join(" · ");
-    sheet(`${rec?"":`<button class="txtbtn bsback" type="button" id="csBack">‹ ${lbl}</button>`}<div class="eyebrow">${rec||(r.title?esc(r.title):dateTxt(rt(r,r.startedAt)))}</div><h3 class="lgv">${big}</h3><p class="note vsum">${sub}</p>
-      ${vis}<div class="slist">${rows||'<p class="note">No rooftops on this one.</p>'}</div><button class="btn line" type="button" id="csOpen" style="margin-top:14px">See the whole crawl</button>`,async()=>{
+    sheet(ssx(`${rec?"":`<button class="txtbtn bsback" type="button" id="csBack">‹ ${lbl}</button>`}${ssHead(rec||(r.title?esc(r.title):dateTxt(rt(r,r.startedAt))),big,sub)}${vis}`,
+      `<div class="slist">${rows||'<p class="note">No rooftops on this one.</p>'}</div>`,`<button class="btn line" type="button" id="csOpen">See the whole crawl</button>`),async()=>{
       if($("csBack"))$("csBack").onclick=()=>crawlStatSheet(kind);$("csOpen").onclick=()=>{closeSheet();S.lastEnd=r.id;go("end")};
       if(!vis.includes("csMap"))return;
       const m=await makeMap("csMap",{noMe:true});if(!m||!$("csMap"))return;
@@ -4756,9 +4758,7 @@ function crawlStatSheet(kind,id,rec){
       const all=pts.concat(tr);if(!all.length&&r.center)all.push(r.center);setTimeout(()=>m.fitPts(all,17,{top:36,left:36,right:36,bottom:36}),80)});
     return}
   const tot=N.reduce((s,x)=>s+val(x),0);
-  sheet(`<h3>${lbl}</h3><p class="note vsum">${fmt(tot)} across ${N.length} crawl${N.length===1?"":"s"} · ${fmt(tot/Math.max(1,N.length))} a crawl</p>
-    <div class="vlist2">${N.map(x=>`<button class="vrow" type="button" data-cs="${x.r.id}"><span class="n2">${x.st.counted.length}</span><span class="t"><b>${name(x.r)}</b><small>${modeTxt(x.r)}${x.r.title?" · "+dateTxt(rt(x.r,x.r.startedAt)):""}</small></span><span class="d">${fmt(val(x))}</span></button>`).join("")}</div>`,()=>{
-    $("sheet").classList.add("full");$("sheet").scrollTop=0;
+  sheet(ssx(ssHead(lbl,fmt(tot),`${N.length} crawl${N.length===1?"":"s"} · ${fmt(tot/Math.max(1,N.length))} a crawl`),`<div class="vlist2">${N.map(x=>`<button class="vrow" type="button" data-cs="${x.r.id}"><span class="n2">${x.st.counted.length}</span><span class="t"><b>${name(x.r)}</b><small>${modeTxt(x.r)}${x.r.title?" · "+dateTxt(rt(x.r,x.r.startedAt)):""}</small></span><span class="d">${fmt(val(x))}</span></button>`).join("")}</div>`),()=>{
     $("sheetBody").querySelectorAll("[data-cs]").forEach(b_=>b_.onclick=()=>crawlStatSheet(kind,b_.dataset.cs))});
 }
 
@@ -4797,10 +4797,9 @@ function legSheet(r,fromId,toId,lbl,val,back){
   const va=st.arrived[ia],vb=st.arrived[ib],walk=va&&vb&&va.leftAt!=null?Math.max(0,vb.arrivedAt-va.leftAt):null,d=dist(a,b)*1.3;
   const sub=[r.title?esc(r.title):"",dateTxt(rt(r,r.startedAt)),modeTxt(r),mOrKm(d)!==val?mOrKm(d):"",walk!=null&&hmm(walk)!==val?hmm(walk)+" door to door":""].filter(Boolean).join(" · ");
   const th=()=>"";
-  sheet(`${back?`<button class="txtbtn bsback" type="button" id="lgBack">‹ ${back.t}</button>`:""}<div class="eyebrow">${lbl}</div><h3 class="lgv">${val}</h3><p class="note vsum">${sub}</p>
-    <div class="lgmap"><div id="lgMap"></div></div>
-    <div class="slist lgrows"><div class="srow"><i class="num csn">${ia+1}</i>${th(a)}<span class="t"><small>From</small><b>${esc(a.name)}</b></span></div><div class="srow"><i class="num csn">${ib+1}</i>${th(b)}<span class="t"><small>To</small><b>${esc(b.name)}</b></span></div></div>
-    <button class="btn line" type="button" id="lgOpen" style="margin-top:14px">See the whole crawl</button>`,async()=>{
+  sheet(ssx(`${back?`<button class="txtbtn bsback" type="button" id="lgBack">‹ ${back.t}</button>`:""}${ssHead(lbl,val,sub)}<div class="lgmap"><div id="lgMap"></div></div>`,
+    `<div class="slist lgrows"><div class="srow"><i class="num csn">${ia+1}</i>${th(a)}<span class="t"><small>From</small><b>${esc(a.name)}</b></span></div><div class="srow"><i class="num csn">${ib+1}</i>${th(b)}<span class="t"><small>To</small><b>${esc(b.name)}</b></span></div></div>`,
+    `<button class="btn line" type="button" id="lgOpen">See the whole crawl</button>`),async()=>{
     if($("lgBack"))$("lgBack").onclick=back.fn;
     $("lgOpen").onclick=()=>{closeSheet();S.lastEnd=r.id;go("end")};
     const m=await makeMap("lgMap",{noMe:true});if(!m||!$("lgMap"))return;
@@ -4816,10 +4815,8 @@ function legSheet(r,fromId,toId,lbl,val,back){
 function staySheet(r,v,lbl,val,back){
   const b=byId(v.id),st=stats(r),i=st.arrived.indexOf(v);if(!b){S.lastEnd=r.id;go("end");return}
   const cp=cardPhoto(b);
-  sheet(`${back?`<button class="txtbtn bsback" type="button" id="syBack">‹ ${back.t}</button>`:""}<div class="eyebrow">${lbl}</div><h3 class="lgv">${val}</h3>
-    <button type="button" class="systay${cp.cls}" id="syBar"${cp.style}><span class="t"><small>Rooftop ${i+1}${v.counted===true?"":" · didn't count"}</small><b>${esc(b.name)}</b></span><span class="chev">›</span></button>
-    <p class="note vsum" style="margin-top:10px">${r.title?esc(r.title)+" · ":""}${dateTxt(rt(r,r.startedAt))} · ${clock12(sydAt(rt(r,v.arrivedAt)).min)} · ${modeTxt(r)}</p>
-    <button class="btn line" type="button" id="syOpen" style="margin-top:14px">See the whole crawl</button>`,()=>{
+  sheet(ssx(`${back?`<button class="txtbtn bsback" type="button" id="syBack">‹ ${back.t}</button>`:""}${ssHead(lbl,val,`${r.title?esc(r.title)+" · ":""}${dateTxt(rt(r,r.startedAt))} · ${clock12(sydAt(rt(r,v.arrivedAt)).min)} · ${modeTxt(r)}`)}
+    <button type="button" class="systay${cp.cls}" id="syBar"${cp.style}><span class="t"><small>Rooftop ${i+1}${v.counted===true?"":" · didn't count"}</small><b>${esc(b.name)}</b></span><span class="chev">›</span></button>`,"",`<button class="btn line" type="button" id="syOpen">See the whole crawl</button>`),()=>{
     if($("syBack"))$("syBack").onclick=back.fn;
     $("syBar").onclick=()=>barSheet(b,null,{back:()=>staySheet(r,v,lbl,val,back),backTxt:lbl});
     $("syOpen").onclick=()=>{closeSheet();S.lastEnd=r.id;go("end")};
