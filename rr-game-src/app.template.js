@@ -3839,12 +3839,14 @@ async function simTrail(r,from){
   return out}
 function fitLine(el,min){if(!el)return;el.style.fontSize="";let f=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth+1&&f>min){f-=.5;el.style.fontSize=f+"px"}}
 function fitEnd(){const box=$("v-end"),el=$("endMap");if(!box||!el||box.hidden)return;
-  box.querySelectorAll(".bcard .nm").forEach(n=>fitLine(n,10.5));box.querySelectorAll(".brow .nmw").forEach(w=>{const n=w.querySelector(".nm");n.style.fontSize="";let f=parseFloat(getComputedStyle(n).fontSize);while(n.scrollWidth>w.clientWidth-(w.querySelector(".bodtag")?40:0)&&f>11){f-=.5;n.style.fontSize=f+"px"}});fitLine(box.querySelector(".schead .aw-t"),16);fitLine(box.querySelector(".schead .aw-w"),11);fitLine(box.querySelector(".schead .scmeta"),10);box.querySelectorAll(".sc-bars .nm").forEach(n=>fitLine(n,10.5));
+  box.querySelectorAll(".bcard .nm").forEach(n=>fitLine(n,10.5));box.querySelectorAll(".brow .nmw").forEach(w=>{const n=w.querySelector(".nm");n.style.fontSize="";let f=parseFloat(getComputedStyle(n).fontSize);while(n.scrollWidth>w.clientWidth-(w.querySelector(".bodtag")?40:0)&&f>11){f-=.5;n.style.fontSize=f+"px"}});fitLine(box.querySelector(".schead .aw-t"),16);fitLine(box.querySelector(".schead .aw-w"),11);fitLine(box.querySelector(".schead .scmeta"),10);box.querySelectorAll(".sc-bars .nm").forEach(n=>fitLine(n,10.5));box.querySelectorAll(".sinudge small").forEach(n=>fitLine(n,11));
   box.classList.remove("tight");el.style.height="200px";
   const room=()=>{const br=box.getBoundingClientRect(),pb=parseFloat(getComputedStyle(box).paddingBottom)||0,kids=[...box.children].filter(k=>k.offsetParent),last=kids.length?Math.max(...kids.map(k=>k.getBoundingClientRect().bottom)):br.top;return Math.floor(br.top+box.clientHeight-pb-last+box.scrollTop)};
   let h=200+room();if(h<170){box.classList.add("tight");el.style.height="200px";h=200+room()}
-  for(let k=0;k<4;k++){h=Math.max(140,Math.min(460,h));el.style.height=h+"px";const d=room();if(Math.abs(d)<2)break;h+=d}
-  el.style.height=Math.max(140,Math.min(460,h))+"px";if(eMap){const m=eMap;m.resize&&m.resize();m._fit&&setTimeout(()=>{if(eMap===m&&document.contains(el)&&!box.hidden)try{m._fit()}catch(e){}},60)}}
+  for(let k=0;k<4;k++){h=Math.max(110,Math.min(460,h));el.style.height=h+"px";const d=room();if(Math.abs(d)<2)break;h+=d}
+  el.style.height=Math.max(110,Math.min(460,h))+"px";
+  // the title font can land after the first fit: fit again once it's in, so the title never runs under the photo
+  if(!fitEnd._f&&document.fonts&&document.fonts.status!=="loaded"){fitEnd._f=1;document.fonts.ready.then(()=>{fitEnd._f=0;if(S.route==="end")fitEnd()})}if(eMap){const m=eMap;m.resize&&m.resize();m._fit&&setTimeout(()=>{if(eMap===m&&document.contains(el)&&!box.hidden)try{m._fit()}catch(e){}},60)}}
 addEventListener("resize",()=>{if(S.route==="end")fitEnd()});
 function renderEnd(){
   const r=(DEMO_REC&&DEMO_REC.id===S.lastEnd)?DEMO_REC:(SHARED&&SHARED.id===S.lastEnd&&!H.some(x=>x.id===SHARED.id))?SHARED:H.find(x=>x.id===S.lastEnd),box=$("v-end");if(!r){SHARED=null;go("home");return}

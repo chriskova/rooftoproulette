@@ -2977,6 +2977,21 @@ html.dark #wcPage:not(.dkpage) .spbody{background:linear-gradient(color-mix(in s
 html.dark #wcPage .sgrp{background:rgba(255,255,255,.06)!important}
 /* a segmented control sitting in a round panel follows its curve: pill-shaped, no border of its own */
 .sgrp .seg{border:0;border-radius:999px;background:var(--s2)}.sgrp .seg button{border-radius:999px}html:not(.dark) .sgrp .seg button[aria-pressed="true"]{background:var(--s1)!important;box-shadow:0 1px 3px rgba(0,0,0,.12)}.sgrp .strow.stseg{padding:10px 10px}
+
+/* crawl card: set breathing room in the header and between sections; the map takes whatever's left so it all fits one screen */
+#v-end{gap:14px}
+#v-end .sc{gap:18px;padding:16px 16px 18px}
+#v-end .sc-top{margin:-4px 0 -6px}
+#v-end .schead{gap:14px}
+#v-end .schead .scname{margin:0 0 var(--gap-label)}
+#v-end .schead .aw-t{margin:0}
+#v-end .schead .aw-w{margin-top:8px}
+#v-end .schead .scmeta{margin-top:10px}
+#v-end .schead .scph{width:64px;height:64px}
+#v-end .scov .tri.s6c{gap:14px 8px}#v-end .bcard .bth{height:56px}
+#v-end .bstrip{margin-top:-12px}
+#v-end .sinudge{margin-top:0;padding:10px 14px}#v-end .sinudge>span{min-width:0;flex:1}#v-end .sinudge small{display:block;font-size:13px;line-height:1.35;white-space:nowrap;overflow:hidden}
+#v-end.tight{gap:10px}.app.has-tabs #v-end.tight{padding-bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 12px)}#v-end.tight .bcard .bth{height:48px}#v-end.tight .sc{gap:14px}#v-end.tight .schead .scname{margin-bottom:8px}#v-end.tight .scov .tri.s6c{gap:10px 8px}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
