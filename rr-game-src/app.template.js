@@ -4751,7 +4751,7 @@ function crawlStatSheet(kind,id,rec){
       `<div class="slist">${rows||'<p class="note">No rooftops on this one.</p>'}</div>`,`<button class="btn line" type="button" id="csOpen">See the whole crawl</button>`),async()=>{
       if($("csBack"))$("csBack").onclick=()=>crawlStatSheet(kind);$("csOpen").onclick=()=>{closeSheet();S.lastEnd=r.id;go("end")};
       if(!vis.includes("csMap"))return;
-      const m=await makeMap("csMap",{noMe:true});if(!m||!$("csMap"))return;
+      const m=await makeMap("csMap",{noMe:true,locked:true});if(!m||!$("csMap"))return;
       const {stops:pts,trail:tr}=crawlPath(r,st);
       if(!r.noLoc&&pts.length>1){if(tr.length>1)m.route(tr);else m.route(pts,true)}
       st.arrived.forEach((v,i)=>{const b_=byId(v.id);if(b_)m.num(b_,i+1,v.counted!==true,b_.name)});
@@ -4802,7 +4802,7 @@ function legSheet(r,fromId,toId,lbl,val,back){
     `<button class="btn line" type="button" id="lgOpen">See the whole crawl</button>`),async()=>{
     if($("lgBack"))$("lgBack").onclick=back.fn;
     $("lgOpen").onclick=()=>{closeSheet();S.lastEnd=r.id;go("end")};
-    const m=await makeMap("lgMap",{noMe:true});if(!m||!$("lgMap"))return;
+    const m=await makeMap("lgMap",{noMe:true,locked:true});if(!m||!$("lgMap"))return;
     // the bit of the recorded trail between the two bars, if there is one
     let tr=(r.trail||[]).map(p=>({lat:p[0],lng:p[1]})),seg=[];
     if(tr.length>1){const near=(p,from)=>{let bi=-1,bd=1e9;for(let i=from;i<tr.length;i++){const dd=dist(tr[i],p);if(dd<bd){bd=dd;bi=i}}return bd<=200?bi:-1};
