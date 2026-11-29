@@ -21,6 +21,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Saves clips and photos into the phone's shared Movies / Pictures folders ("Rooftop Roulette" album),
@@ -40,6 +42,9 @@ import java.io.OutputStream;
 public class GalleryPlugin extends Plugin {
 
     static final String ALBUM = "Rooftop Roulette";
+    // Copies run on their own thread: Capacitor runs every plugin on one shared thread, so a long copy here
+    // would otherwise hold up the camera, share sheet and file writes until it finished.
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
 
     private boolean needsPermission() {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && getPermissionState("storage") != PermissionState.GRANTED;
@@ -57,7 +62,9 @@ public class GalleryPlugin extends Plugin {
         doSave(call);
     }
 
-    private void doSave(PluginCall call) {
+    private void doSave(PluginCall call) { io.execute(() -> saveNow(call)); }
+
+    private void saveNow(PluginCall call) {
         String path = call.getString("path");
         String name = call.getString("name");
         boolean video = !"photo".equals(call.getString("kind", "video"));
@@ -130,7 +137,9 @@ public class GalleryPlugin extends Plugin {
         doRescue(call);
     }
 
-    private void doRescue(PluginCall call) {
+    private void doRescue(PluginCall call) { io.execute(() -> rescueNow(call)); }
+
+    private void rescueNow(PluginCall call) {
         int moved = 0, failed = 0;
         File[] roots = getContext().getExternalMediaDirs();
         for (File root : roots) {
