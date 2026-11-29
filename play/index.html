@@ -2923,6 +2923,8 @@ dialog.wcpop.zoom{animation:none}dialog.wcpop::backdrop{transition:opacity .3s}
 dialog.wcpop .cp-mid>svg,dialog.wcpop .cp-big>svg,dialog.wcpop .cp-n,dialog.wcpop .cp-deck{color:color-mix(in srgb,var(--dkc) 45%,#000)!important;opacity:1!important}
 /* the deck page's fan: every card in it solid (see-through back cards read as a glitch); the back ones a shade darker */
 .dkstack>i:first-child,.dkstack>i:nth-child(2){opacity:1!important}
+/* the front card of the fan: its usual light-topped gradient faded into the page's colour wash and read as see-through, so here it stays full colour */
+.dkhero .dkstack .dkh-card{background:linear-gradient(165deg,color-mix(in srgb,var(--dkc,#C28716) 90%,#fff) 0%,var(--dkc,#C28716) 45%,color-mix(in srgb,var(--dkc,#C28716) 80%,#000) 100%)!important}
 .dkstack>i:first-child{background:color-mix(in srgb,var(--dkc,#C28716) 55%,#000)!important}.dkstack>i:nth-child(2){background:color-mix(in srgb,var(--dkc,#C28716) 75%,#000)!important}
 .cp-big>*:not(.cp-deck):not(.cp-wm){position:relative}.cp-wm{position:absolute!important;width:250px;height:250px;right:-80px;bottom:-80px;opacity:.1;pointer-events:none;color:#fff}.cp-wm svg{width:100%!important;height:100%!important;color:#fff!important}
 
