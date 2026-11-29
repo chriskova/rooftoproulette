@@ -1697,6 +1697,14 @@ const mixInvLbl=j=>j?`${MIX_PPLI} ${j} joined · Invite more`:`${MIX_INVI} Invit
 const mixInvBig=g=>mixInv(g)&&!g.visits.length?`<button class="btn invbig" type="button" data-mxinv="1">${mixInvLbl(mixJoined(g))}</button>`:"";
 function paintMixInv(){const g=G();if(!g)return;const j=mixJoined(g);document.querySelectorAll("[data-mxinv]").forEach(b=>{const h=mixInvLbl(j);if(b._h!==h){b._h=h;b.innerHTML=h}})}   // only when it changes: a redraw mid-tap loses the tap
 // the zone sits under the spinner before the clock starts (where Move zone goes once it has)
+// a suburb's short form for tight spots: Sydney CBD → Syd CBD, North Sydney → Nth Sydney
+const shortSub=n=>{n=String(n||"");const city={Sydney:"Syd",Melbourne:"Melb",Brisbane:"Bris",Adelaide:"Adel",Canberra:"Canb"};
+  let s_=n.replace(/^(Sydney|Melbourne|Brisbane|Adelaide|Canberra) CBD$/,(m,c)=>city[c]+" CBD").replace(/\bNorth\b/g,"Nth").replace(/\bSouth\b/g,"Sth").replace(/\bEast\b/g,"E.").replace(/\bWest\b/g,"W.").replace(/\bMount\b/g,"Mt").replace(/\bPoint\b/g,"Pt").replace(/\bSaint\b/g,"St");
+  return s_};
+// swap in the short name wherever the full one is being cut off
+function fitZt(root){(root||document).querySelectorAll(".mixp .zt[data-s]").forEach(el=>{if(el.dataset.full==null)el.dataset.full=el.textContent;if(el.textContent!==el.dataset.full)el.textContent=el.dataset.full;if(el.scrollWidth>el.clientWidth+1)el.textContent=el.dataset.s})}
+new MutationObserver(rs=>{if(rs.every(r=>r.target.closest&&r.target.closest(".zt")))return;if(document.querySelector(".mixp .zt[data-s]"))requestAnimationFrame(()=>fitZt())}).observe(document.body,{childList:true,subtree:true});
+addEventListener("resize",()=>fitZt());
 const mixZoneHTML=g=>CR(g)||!mixPre(g)?"":`<div class="mixzone"><button class="mixp" type="button" data-mx="zone">${I.pin}<span class="zt">${esc(g.areas[g.areas.length-1])} · ${rLabel(g.radius)}</span>${MIX_CV}</button></div>`;
 const mixDeckLbl=()=>{if(!anyOwned())return "Wildcards";const on=(freeOn()?["free"]:[]).concat(PACKS.filter(p=>packOn(p.id)).map(p=>p.id));return on.length===1?esc(deckName(on[0])):on.length+" decks"};
 // R&R's zone pill: where (or Anywhere) and how far
@@ -1704,11 +1712,11 @@ const crZone=g=>{const cz=g.cz;if(cz.type==="all"||(cz.type==="list"&&!(cz.r&&cz
   return {a:cz.type==="me"?"Near you":esc(nearestSuburb(cz.lat!=null?cz:fromPoint())),r:rLabel(cz.r||g.radius||2)}};
 const crPoolLbl=g=>g.cz.type==="list"?listName(g.cz.list):"All rooftops";
 const mixlineHTML=g=>{if(CR(g)){if(g.demo||g.follow||g.ended)return "";const z=crZone(g);
-    return `<div class="mixline pre"><button class="mixp mz" type="button" data-mx="zone"><span class="zt">${z.a}</span>${z.r?`<span class="zr">· ${z.r}</span>`:""}${MIX_DD}</button><button class="mixp" type="button" data-mx="pool">${crPoolLbl(g)}${MIX_DD}</button></div>`}const pre=mixPre(g),area=esc(g.areas[g.areas.length-1]),zone=`${area} · ${rLabel(g.radius)}`,len=g.len===60?"1 hour":"2 hours";
+    return `<div class="mixline pre"><button class="mixp mz" type="button" data-mx="zone"><span class="zt"${esc(shortSub(z.a))!==z.a?` data-s="${esc(shortSub(z.a))}"`:""}>${z.a}</span>${z.r?`<span class="zr">· ${z.r}</span>`:""}${MIX_DD}</button><button class="mixp" type="button" data-mx="pool">${crPoolLbl(g)}${MIX_DD}</button></div>`}const pre=mixPre(g),area=esc(g.areas[g.areas.length-1]),areaS=esc(shortSub(g.areas[g.areas.length-1])),zone=`${area} · ${rLabel(g.radius)}`,len=g.len===60?"1 hour":"2 hours";
   if(!pre)return `<div class="mixline"><span>${area}</span><span>${rLabel(g.radius)}</span><span>${len}</span></div>`;
   const inv="";
   // one row: where (suburb shortens first on a small phone, the radius never does), how long, wildcards, invite
-  return `<div class="mixline pre"><button class="mixp mz" type="button" data-mx="zone"><span class="zt">${area}</span><span class="zr">· ${rLabel(g.radius)}</span>${MIX_DD}</button><button class="mixp" type="button" data-mx="len">${g.len===60?"1 hour":"2 hours"}${MIX_DD}</button><button class="mixp" type="button" data-mx="deck">${mixDeckLbl()}${MIX_DD}</button>${inv}</div>`};
+  return `<div class="mixline pre"><button class="mixp mz" type="button" data-mx="zone"><span class="zt"${areaS!==area?` data-s="${areaS}"`:""}>${area}</span><span class="zr">· ${rLabel(g.radius)}</span>${MIX_DD}</button><button class="mixp" type="button" data-mx="len">${g.len===60?"1 hour":"2 hours"}${MIX_DD}</button><button class="mixp" type="button" data-mx="deck">${mixDeckLbl()}${MIX_DD}</button>${inv}</div>`};
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-mxinv],[data-mx]");if(!t)return;const g=G();if(!g)return;
   if(t.dataset.mxinv){if(typeof liveInvite==="function")liveInvite();return}
   const k=t.dataset.mx;
@@ -2727,7 +2735,7 @@ function rackUp(box,n){
 /* Tap the drinks counter: tonight's bars, your zone, and what's left to spin.
    Followers of a live crawl get the same sheet (fo: {g, t, who, prev}) with the host's rooftops, minus anything that changes the crawl. */
 let ngMap=null;
-const ZONEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity=".16"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>';
+const ZONEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity=".16"/></svg>';
 // when you got to a bar, on the crawl city's clock
 const arrTime=(ts,city)=>clock12(sydAt(ts,TZ[city||"Sydney"]).min);
 function nightSheet(fo){
@@ -2740,13 +2748,15 @@ function nightSheet(fo){
   const rows=arr.map((v,i)=>{const b=byId(v.id);if(!b)return "";const here=v.leftAt==null,ms=(v.leftAt||t)-v.arrivedAt,ok=!here&&v.counted===true;
     // the tick says it counted, so the time it was logged sits beside it. Where you are now, the time on the right is still ticking: no arrival time.
     const st=here?"You're here":v.counted===false?`${arrTime(v.arrivedAt,g.city)} · Didn't count`:v.counted===true?arrTime(v.arrivedAt,g.city):fo&&!fo.prev?`${arrTime(v.arrivedAt,g.city)} · Not counted yet`:"Waiting on you";
-    return `<button class="ngrow${v.counted===false?" x":""}" type="button" data-b="${b.id}">${vthumb(b,i+1)}<span class="t"><b>${esc(b.name)}${S.fav[b.id]?`<i class="fv">${HRTF}</i>`:""}</b><small class="${ok?"ok":""}">${st}${ok?" ✓":""}</small></span><span class="d">${hmm(ms)}</span></button>`}).join("");
-  sheet(`<h3 tabindex="-1" autofocus style="outline:0">${esc(title)}</h3>
+    const JD=g.jp&&typeof JACKPOTS!=="undefined"&&JACKPOTS.find(x=>x.k===g.jp.k),jp=JD&&g.visits.indexOf(v)===g.jp.leg,w=typeof fvWildAt==="function"?fvWildAt(g,v.id):"";
+    const tags=(jp?`<span class="jpcoin" title="Jackpot · ${esc(JD.t)}">${jpIcon(JD.k)}</span>`:"")+(w?`<span class="wcd-card wsm">${wFace(w)}<b>${esc(wNm(w))}</b></span>`:"");
+    return `<button class="ngrow${v.counted===false?" x":""}" type="button" data-b="${b.id}">${vthumb(b,i+1)}<span class="t"><b>${esc(b.name)}${S.fav[b.id]?`<i class="fv">${HRTF}</i>`:""}</b><small class="${ok?"ok":""}">${st}${ok?" ✓":""}</small></span>${tags?`<span class="ngtags">${tags}</span>`:""}<span class="d">${hmm(ms)}</span></button>`}).join("");
+  sheet(ssx(`<h3 tabindex="-1" autofocus style="outline:0">${esc(title)}</h3>
     <div class="nightzone">${area||cr?`<span>${I.pin} ${cr&&!fo?zoneTxt(g):esc(area)}</span>`:""}${cr?`<span>R&amp;R</span>`:`<span>${ZONEI}${rLabel(g.radius)}</span><span>${I.clock}${g.len===60?"1 hour":"2 hours"}</span>`}</div>
     <p class="note" style="margin:10px 0 6px"><b style="color:var(--amber-text)">${c}</b> rooftop${c===1?"":"s"} so far${left!=null?` · <b style="color:var(--amber-text)">${left}</b> ${cr?"open nearby":fo?"left in the zone to spin":"left in your zone to spin"}`:""}</p>
-    ${arr.length?`<div class="ngmap" id="ngMap"></div>`:""}
-    ${rows?`<div class="nglist">${rows}</div><p class="note ngtip">Tap a rooftop to see it${arr.some(v=>!S.fav[v.id])?" or make it a favourite":""}.</p>`:`<p class="note">No rooftops yet.${fo?"":" Get spinning."}</p>`}
-    <button class="btn dark" type="button" id="ngX" style="margin-top:14px">Close</button>`,()=>{
+    ${arr.length?`<div class="ngmap" id="ngMap"></div>`:""}`,
+    rows?`<div class="nglist">${rows}</div><p class="note ngtip">Tap a rooftop to see it${arr.some(v=>!S.fav[v.id])?" or make it a favourite":""}.</p>`:`<p class="note">No rooftops yet.${fo?"":" Get spinning."}</p>`,
+    `<button class="btn line" type="button" id="ngX">Close</button>`),()=>{
     $("ngX").onclick=closeSheet;
     const open=id=>{const v=byId(id),vi=arr.find(x=>x.id===id);if(!v)return;const here=vi&&vi.leftAt==null;
       const ms=vi?(vi.leftAt||(fo?fo.t:now()))-vi.arrivedAt:0;
@@ -3324,7 +3334,9 @@ function wildSpin(t,trial,back,mine){const m=WMETA[t];if(!m||!m.spin)return;cons
       const go_=vel=>{const pick=m.spin[Math.floor(Math.random()*m.spin.length)];
         R.spinTo(pick,vel===undefined?-(30+Math.random()*20):vel,info=>{buzz(20);
           // the landed answer comes off the wheel onto its card, same as a rooftop landing
-          if(mine)mine(pick);else if(!trial&&G()&&G().wild&&G().wild.text===t){const ww=G().wild;ww.res=m.multi?(ww.res||[]).concat([pick]):[pick];wLogRes(G());save();if(S.route==="play")renderPlay()}
+          if(mine)mine(pick);else if(!trial&&G()&&G().wild&&G().wild.text===t){const ww=G().wild;ww.res=m.multi?(ww.res||[]).concat([pick]):[pick];wLogRes(G());save();
+            // straight to the card, like a rooftop landing: the pop-up drops away and the answer pops in on the wildcard
+            setTimeout(()=>{closeSheet();if(S.route==="play")renderPlay();setTimeout(()=>{const a=[...document.querySelectorAll("#v-play .wild .wfi")].pop();if(a&&a.animate)a.animate([{transform:"scale(.4)",opacity:0},{transform:"scale(1.08)",opacity:1,offset:.7},{transform:"none"}],{duration:480,easing:"cubic-bezier(.2,.8,.3,1)"})},230)},380);return}
           const more=!mine&&(m.multi||trial);
           $("wsOut").innerHTML=`<div class="acts">${more?`<button class="btn" type="button" id="wsAgain">${trial?"Spin again":"Next person"}</button>`:""}<button class="btn ${more?"line":""}" type="button" id="wsDone">${trial&&back?"Back to the deck":"Done"}</button></div>`;
           {const o=$("wsOut");if(o.animate)o.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:280,delay:480,easing:"ease-out",fill:"backwards"})}
