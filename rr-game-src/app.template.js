@@ -3375,7 +3375,7 @@ function packSheet(id,back){const p=packById(id);if(!p)return;const own=packOwne
   if(!own){const pv=p.prev.map(i=>p.cards[i]),rest=p.cards.length-pv.length;
     sheet(`<h3>${esc(p.name)}</h3><p class="note">${esc(p.line)}</p>
       <div class="pkprev">${pv.map((c,k)=>`<div class="wild wexplain">${face(c)}<span><b>${esc(c.n)}</b>${esc(wLead(c))}${c.spin&&k===0?`<button class="btn sm line wspin" type="button" id="pkTry">Try a spin</button>`:""}</span></div>`).join("")}
-      <div class="pkbacks">${Array.from({length:rest},()=>`<span class="pkback">${deckLogo(id)}</span>`).join("")}</div></div>
+      ${rest>0?`<p class="pkmore">+ ${rest} more in the deck</p>`:""}</div>
       <p class="note pkgroup">Your whole group plays it.</p>
       <div class="acts"><button class="btn" type="button" id="pkBuy"${S.test||DEVAPP||canBuy()?"":" disabled"}>${S.test?"Unlock (test mode)":DEVAPP?"Unlock (RR Dev)":canBuy()?(rcPrice[PK_PRODUCT[id]]?"Get it · "+esc(rcPrice[PK_PRODUCT[id]]):"Get it"):NATIVE?"Coming soon":"In the app"}</button>${back?`<button class="btn line" type="button" id="pkBack">Back</button>`:""}</div>`,()=>{
       if(!S.test&&canBuy()&&!rcPrice[PK_PRODUCT[id]])rcInit().then(()=>{const b=$("pkBuy"),pr=rcPrice[PK_PRODUCT[id]];if(b&&pr&&!b.disabled)b.textContent="Get it · "+pr});
@@ -3561,7 +3561,7 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
   if(v.deck&&v.deck!=="free"&&!packOwned(v.deck)){const p=packById(v.deck),pv=p.prev.map(i=>p.cards[i]),rest=p.cards.length-pv.length;title=esc(p.name);
     // a preview reads differently to a deck you own: a few cards with their rules out in the open, the rest face down
     body=`<div class="pkprev">${pv.map((c,k)=>`<div class="wild wexplain"><i class="wmini" style="--dkc:${deckCol(p.id)}">${wFace(c.t)}</i><span><b>${esc(c.n)}</b>${esc(wLead(c))}${c.spin&&k===pv.findIndex(x=>x.spin)?`<button class="wsbtn" type="button" id="pkTry">${WHEEL}Try a spin</button>`:""}</span></div>`).join("")}
-      <div class="pkbacks">${Array.from({length:rest},()=>`<span class="pkback">${deckLogo(p.id)}</span>`).join("")}</div></div>
+      ${rest>0?`<p class="pkmore">+ ${rest} more in the deck</p>`:""}</div>
       <div class="acts"><button class="btn" type="button" id="pkBuy"${S.test||DEVAPP||canBuy()?"":" disabled"}>${S.test?"Unlock (test mode)":DEVAPP?"Unlock (RR Dev)":canBuy()?(rcPrice[PK_PRODUCT[p.id]]?"Get it · "+esc(rcPrice[PK_PRODUCT[p.id]]):"Get it"):NATIVE?"Coming soon":"In the app"}</button></div>`}
   else if(v.deck){const k=v.deck,ts=deckCardsOf(k),pl=WP(),n=ts.filter(t=>pl[t]).length,on=k==="free"?freeOn():packOn(k);title=esc(deckName(k));
     body=`${anyOwned()?`<div class="sgrp wp-sw"><button class="strow tgl" type="button" role="switch" id="wpOn" aria-checked="${on}"><span class="t"><b>Play in crawls</b></span><span class="sw"></span></button></div>`:""}
