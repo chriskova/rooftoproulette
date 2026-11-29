@@ -3548,6 +3548,9 @@ function cardZoom(d,from,back,done){const c=d.querySelector(".cp-big");if(!c||!c
 // Once you own a few, the decks to add shrink to one line at the top. A deck opens on the page; a card opens centred over it.
 // v: {} the list · {deck} one deck · {store} decks to add. root: opened straight from the crawl, so back closes the page.
 function wcPage(v){v=v||{};let pg=$("wcPage");
+  // going deeper (list > deck) or back up inside the page slides like any page push: new screen in from the right, the old one moving off
+  const lvl=x=>x?(x.deck?2:x.store?1:0):-1,was=pg&&pg._v,dir=was?Math.sign(lvl(v)-lvl(was)):0;let ghost=null;
+  if(pg&&dir&&pg.animate){ghost=document.createElement("div");ghost.className="wcghost";ghost.append(...pg.childNodes)}
   if(!pg){pg=document.createElement("div");pg.id="wcPage";pg.className="setpage";document.body.appendChild(pg);try{history.pushState({wcPage:1},"")}catch(e){}requestAnimationFrame(()=>requestAnimationFrame(()=>pg.classList.add("on")))}
   if($("sheet").open)closeSheet();cpClose();pg._v=v;
   const toAdd=PACKS.filter(p=>!packOwned(p.id)),own=PACKS.filter(p=>packOwned(p.id)).length,price=p=>canBuy()&&rcPrice[PK_PRODUCT[p.id]]?esc(rcPrice[PK_PRODUCT[p.id]]):"Preview";
@@ -3571,6 +3574,9 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
   const dk=v.deck,hero=dk?`<div class="dkhero"><span class="dkstack"><i></i><i></i><span class="dk-card up dkh-card"><span class="dkseal">${deckLogo(dk)}</span></span></span><div class="dkh-t"><h1 class="sptitle">${title}</h1><small>${deckCardsOf(dk).length} cards</small></div></div><p class="dkh-line">${esc(deckLine(dk))}</p>`:`<h1 class="sptitle">${title}</h1>`;
   pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="wpBack" aria-label="Back">${I.back}</button><b>${title}</b></div><div class="spbody">${hero}${body}</div>`;pg.style.setProperty("--dkc",dk?deckCol(dk):"");pg.classList.toggle("dkpage",!!dk);   // a deck page takes on its deck's colour at the top
   $("wpBack").onclick=wcBack;lgTitle(pg);pageAbove(pg);wcFit(pg);
+  if(ghost){pg.appendChild(ghost);const now=[...pg.children].filter(c=>c!==ghost),T={duration:280,easing:"cubic-bezier(.2,.8,.2,1)"};
+    ghost.style.zIndex=dir>0?0:3;now.forEach(c=>{c.style.position="relative";c.style.zIndex=dir>0?2:1;c.animate([{transform:`translateX(${dir>0?100:-30}%)`},{transform:"none"}],T)});
+    ghost.animate([{transform:"none"},{transform:`translateX(${dir>0?-30:100}%)`}],T).onfinish=()=>ghost.remove()}
   const B=pg.querySelector(".spbody"),me=()=>wcPage(v);
   bindDeckSw(B,null,null);
   B.querySelectorAll("[data-wp]").forEach(b=>b.onclick=()=>wcPage({deck:b.dataset.wp,from:v.store?"store":"home",root:v.root}));
