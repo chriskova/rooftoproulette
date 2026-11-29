@@ -551,7 +551,7 @@ function gWrap(el,o){
     pin(v,cls,onClick){ov.push(mk(v,`<div class="pin ${cls||""}"></div>`,cls==="big"?500:cls==="seen"?1100:0,onClick,v.name))},   // ticked bars sit above your dot
     num(p,n,x,title,onClick){ov.push(mk(p,`<div class="num sm${x?" x":""}">${n}</div>`,300,onClick||null,title))},
     dot(p){ov.push(mk(p,'<div class="me"></div>',1000))},
-    route(pts,dashed){if(dashed)return;if(0){ov.push(new google.maps.Polyline({map,path:pts.map(LL),strokeOpacity:0,clickable:false,icons:[{icon:{path:"M 0,-1 0,1",strokeColor:isDark()?"#F5B83D":"#C98A10",strokeOpacity:isDark()?.45:.8,strokeWeight:2,scale:1.5},offset:"0",repeat:"9px"}]}));return}
+    route(pts,dashed){if(dashed){ov.push(new google.maps.Polyline({map,path:pts.map(LL),strokeOpacity:0,clickable:false,icons:[{icon:{path:"M 0,-1 0,1",strokeColor:isDark()?"#F5B83D":"#C98A10",strokeOpacity:isDark()?.45:.8,strokeWeight:2,scale:1.5},offset:"0",repeat:"9px"}]}));return}
       const P=(c,o,w)=>ov.push(new google.maps.Polyline({map,path:pts.map(LL),strokeColor:c,strokeOpacity:o,strokeWeight:w,clickable:false}));
       if(isDark()){P("#F5B83D",.18,8);P("#F5B83D",1,3)}else{P("#7A5300",.22,11);P("#FFFFFF",1,8);P("#E99A12",1,4)}},   // light map: a white casing and a deeper amber so the line stands out
     line(pts){const P=(c,o,w)=>ov.push(new google.maps.Polyline({map,path:pts.map(LL),strokeColor:c,strokeOpacity:o,strokeWeight:w,clickable:false}));
@@ -576,7 +576,7 @@ function lWrap(el,o){
     pin(v,cls,onClick){const mm=L.marker([v.lat,v.lng],{icon:pinIcon(cls),zIndexOffset:cls==="big"?500:cls==="seen"?1100:0}).addTo(ov);if(onClick)mm.on("click",onClick);mm.bindTooltip(v.name,{direction:"top",offset:[0,-10]})},
     num(p,n,x,title,onClick){const mm=L.marker([p.lat,p.lng],{icon:numIcon(n,x)}).addTo(ov);if(title&&!onClick)mm.bindTooltip(title);if(onClick)mm.on("click",onClick)},
     dot(p){L.marker([p.lat,p.lng],{icon:meIcon}).addTo(ov)},
-    route(pts,dashed){const ll=pts.map(p=>[p.lat,p.lng]);if(dashed)return;if(0){L.polyline(ll,{color:isDark()?"#F5B83D":"#C98A10",weight:2,opacity:isDark()?.35:.75,dashArray:"2 7",lineCap:"round"}).addTo(ov);return}
+    route(pts,dashed){const ll=pts.map(p=>[p.lat,p.lng]);if(dashed){L.polyline(ll,{color:isDark()?"#F5B83D":"#C98A10",weight:2,opacity:isDark()?.35:.75,dashArray:"2 7",lineCap:"round"}).addTo(ov);return}
       const P=(c,o,w)=>L.polyline(ll,{color:c,weight:w,opacity:o,lineCap:"round",lineJoin:"round"}).addTo(ov);
       if(isDark()){P("#F5B83D",.18,8);P("#F5B83D",1,3)}else{P("#7A5300",.22,11);P("#FFFFFF",1,8);P("#E99A12",1,4)}},
     line(pts){const ll=pts.map(p=>[p.lat,p.lng]),P=(c,o,w)=>L.polyline(ll,{color:c,weight:w,opacity:o,lineCap:"round",lineJoin:"round"}).addTo(ov);
@@ -2871,7 +2871,7 @@ const HOW={rush:()=>[
   ["End the crawl","From the menu, or after 3 hours.<br>Still out? Tap Keep going."],
   ["Get the crawl card","Every rooftop, time and stat from the crawl."]]};
 // R&R's Pass list isn't a step: it sits under the steps on its own
-const RR_NOTE=`<div class="hownote"><b>Pass list</b><span>Rooftops to leave out of R&amp;R.<br>Add one when you skip it.</span></div>`;
+const RR_NOTE=`<div class="hownote"><b>Pass list</b><span>Rooftops to leave out of R&amp;R.<br>Add when skipping, or from the Rooftops tab.</span></div>`;
 // How to play from settings: both modes in one sheet, three-quarters high
 function howToPlay(k){k=k||"rush";
   sheet(`<h3>How to play</h3><div class="seg" style="margin-top:12px"><button type="button" data-hw="rush" aria-pressed="${k==="rush"}">Timed</button><button type="button" data-hw="rr" aria-pressed="${k==="rr"}">R&amp;R</button></div><div class="steps" style="margin-top:14px">${stepsHTML(HOW[k]())}</div>${k==="rr"?RR_NOTE:""}`,()=>{
@@ -3816,7 +3816,7 @@ async function bigMap(r,st){
   const close=()=>{ov.classList.remove("on");setTimeout(()=>{try{m&&m.remove()}catch(e){}ov.remove()},220)};ov.querySelector(".mf-x").onclick=close;
   m=await makeMap("bigMap",{greedy:true,noMe:true});if(!m)return;
   const {stops:pts,trail:tr}=crawlPath(r,st);
-  if(!r.noLoc&&pts.length>1){if(tr.length>1)m.route(tr);else m.route(pts,true)}   // the walk when it was recorded; otherwise just the pins
+  if(!r.noLoc&&pts.length>1){if(tr.length>1)m.route(tr);else m.route(pts,true)}   // the walk when it was recorded; otherwise dotted straight lines between rooftops
   st.arrived.forEach((v,i)=>{const b=byId(v.id);m.num(b,i+1,v.counted!==true,b.name)});
   const all=pts.concat(tr);if(!all.length&&r.center)all.push(r.center);setTimeout(()=>m.fitPts(all,17,{top:80,left:30,right:30,bottom:40}),80);
 }
@@ -3936,7 +3936,7 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
     if(eMap){eMap.remove();eMap=null}
     const el=$("endMap"),m=await makeMap("endMap",{noMe:true,locked:true});if(!m||!document.contains(el))return;eMap=m;
     const {stops:pts,trail:tr}=crawlPath(r,st);
-    if(!r.noLoc&&pts.length>1){if(tr.length>1)m.route(tr);else m.route(pts,true)}   // the walk when it was recorded; otherwise just the pins
+    if(!r.noLoc&&pts.length>1){if(tr.length>1)m.route(tr);else m.route(pts,true)}   // the walk when it was recorded; otherwise dotted straight lines between rooftops
     st.arrived.forEach((v,i)=>{const b=byId(v.id);m.num(b,i+1,v.counted!==true,b.name)});
     // leave room under the route for the stats laid over the bottom of the map
     const all=pts.concat(tr).filter(Boolean);if(!all.length&&r.center)all.push(r.center);
@@ -4465,7 +4465,7 @@ function renderBars(){tickOff();
     const list=VENUES.filter(v=>S.nfu[v.id]).sort(sortD);
     intro=`Rooftops to leave out of R&amp;R. Tap one to bring it back.`;
     rows=list.map(v=>rowHTML(v,os(v),"nfu",y));
-    if(!rows.length)rows=[`<div class="empty" style="padding:22px 8px">Nothing here yet. Skip a rooftop in R&amp;R to add it.</div>`];
+    if(!rows.length)rows=[`<div class="empty" style="padding:22px 8px">Nothing here yet. Tap any rooftop in another tab and switch on "Pass".</div>`];
     pins=list.map(v=>({v,cls:"off"}));
   }else{
     const rg=S.barsRegion||"all";
@@ -4520,12 +4520,14 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
     <div class="acts">
       ${night&&!night.followed&&night.barOfDay!==v.id&&night.visits.some(x=>x.id===v.id&&x.counted===true)&&night.visits.filter(x=>x.counted===true).length>=2?`<button class="btn" type="button" id="mkBod">${I.sparkle} Make this bar of the day</button>`:""}
       ${c[v.id]||night?"":`<button class="toggle" type="button" id="tgBeen" role="switch" aria-checked="${!!S.been[v.id]}"><span class="t"><b>Visited</b><small>Rooftops you've been to</small></span><span class="sw"></span></button>`}
+      ${S.route==="hist"?"":`<button class="toggle" type="button" id="tgNfu" role="switch" aria-checked="${!!S.nfu[v.id]}"><span class="t"><b>Pass</b><small>Rooftops to leave out of R&amp;R</small></span><span class="sw"></span></button>`}
     </div>
     <button class="txtbtn reportbtn" type="button" id="rpBar">Wrong hours or info? Let us know</button>`,()=>{
     $("rpBar").onclick=()=>{track("report_change");const sub=encodeURIComponent(`${v.name}: info update`),body=encodeURIComponent(`Bar: ${v.name} (${v.id})\nWhat's changed:\n\n`);location.href=`mailto:hello@rooftoproulette.com?subject=${sub}&body=${body}`};bindSheetCard(v,bf);bindVisits();
     if($("mkBod"))$("mkBod").onclick=()=>{night.barOfDay=v.id;night.bodDone=true;saveH();if(typeof liveMeta==="function")liveMeta(night);buzz(15);closeSheet();if(S.route==="end")renderEnd()};
     if($("tgBeen"))$("tgBeen").onclick=()=>{if(S.been[v.id])delete S.been[v.id];else{S.been[v.id]=1;delete S.want[v.id]}save();barSheet(v);if(S.route==="bars")renderBars()};
     if($("bsBack"))$("bsBack").onclick=opt.back;
+    if($("tgNfu"))$("tgNfu").onclick=()=>{if(S.nfu[v.id])delete S.nfu[v.id];else{S.nfu[v.id]=1;delete S.want[v.id];delete S.fav[v.id]}save();barSheet(v,night,opt);if(S.route==="bars")renderBars()};
     if($("bsFav"))$("bsFav").onclick=e=>{e.stopPropagation();toggleFav(v.id);const b=$("bsFav"),on=!!S.fav[v.id];b.setAttribute("aria-pressed",String(on));if($("bsWant"))$("bsWant").setAttribute("aria-pressed",String(!!S.want[v.id]));
       if(on&&b.animate)b.animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:320,easing:"ease-out"});
       toast(on?"Added to Favourites":"Removed from Favourites",1800);if(S.route==="bars")renderBars();if(S.route==="hist")renderHist()};
