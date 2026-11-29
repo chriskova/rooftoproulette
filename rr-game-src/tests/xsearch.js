@@ -1,0 +1,11 @@
+const {chromium,devices}=require('playwright');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({...devices['Pixel 7'],viewport:{width:412,height:860}});const p=await ctx.newPage();const e=[];p.on('pageerror',x=>e.push(x.message));
+await ctx.route('**/i/v0/e/**',r=>r.fulfill({status:200,body:'{}'}));
+await p.goto('file://'+process.argv[2]);await p.waitForTimeout(400);
+const nm=await p.evaluate(()=>{S.onboarded=true;S.city='Sydney';save();go('bars');const v=VENUES.find(x=>cityOf(x)==='Brisbane');return v.name});
+await p.evaluate(()=>setSearching(true));await p.evaluate(n=>{$('bQ').textContent=n;$('bQ').value=n;paintSearch()},nm);await p.waitForTimeout(400);
+await p.screenshot({path:'out/xs1.png'});
+const r1=await p.evaluate(()=>({nores:!!document.querySelector('#barsResults .nores'),away:!!$('bAway')}));
+await p.click('#bAway [data-id]');await p.waitForTimeout(700);
+const r2=await p.evaluate(()=>({city:S.city,sheet:$('sheet').open,searching:bSearching}));
+console.log(nm,r1,r2,e);await b.close()})();

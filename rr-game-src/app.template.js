@@ -4412,10 +4412,14 @@ function paintSearch(){
   const sortR=(a,b)=>rank(a)-rank(b)||(y?dist(y,a)-dist(y,b):a.name.localeCompare(b.name));
   const here=VENUES.filter(v=>inCityNow(v)&&hit(v)).sort(sortR),away=VENUES.filter(v=>!inCityNow(v)&&hit(v)).sort(sortR);
   const row=v=>rowHTML(v,openState(v,t),barStatus(v,c),inCityNow(v)?y:null);
+  // nothing here but a match in another city: just show that, no "not on Rooftop Roulette" message
   box.innerHTML=(here.length?`<div class="card list" style="padding:4px 16px">${here.map(row).join("")}</div>`
-      :`<div class="nores"><b>No rooftop called "${esc(q.value.trim())}" in ${esc(cityIn(S.city))}</b><span>If it's a rooftop bar, it's not on Rooftop Roulette yet. Every rooftop here has been checked, so if it's missing we haven't got to it.</span></div>`)
-    +(away.length?`<div class="shd">In ${[...new Set(away.map(cityOf))].join(" and ")}</div><div class="card list" style="padding:4px 16px">${away.map(row).join("")}</div>`:"");
+      :away.length?"":`<div class="nores"><b>No rooftop called "${esc(q.value.trim())}" in ${esc(cityIn(S.city))}</b><span>If it's a rooftop bar, it's not on Rooftop Roulette yet. Every rooftop here has been checked, so if it's missing we haven't got to it.</span></div>`)
+    +(away.length?`<div class="shd">In ${[...new Set(away.map(cityOf))].join(" and ")}</div><div class="card list" id="bAway" style="padding:4px 16px">${away.map(row).join("")}</div>`:"");
   bindRows(box);
+  // a rooftop in another city: switch to that city, then open it
+  if($("bAway"))$("bAway").querySelectorAll("[data-id]").forEach(b=>{const v=byId(b.dataset.id);b.onclick=e=>{if(e.target.closest("[data-heart],[data-rm]"))return;rememberBar(v.id);
+    S.city=cityOf(v);S.cityManual=true;S.cityManualRun=RUN;save();setSearching(false);render();setTimeout(()=>barSheet(v),120)}});
 }
 function setSearching(on){
   bSearching=on;$("app").classList.toggle("searching",on);$("barsMain").hidden=on;$("barsResults").hidden=!on;$("bQx").hidden=!on;$("bView").hidden=on;
