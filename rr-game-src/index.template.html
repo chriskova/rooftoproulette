@@ -728,7 +728,7 @@ body.camon .jpx-bg{background:radial-gradient(ellipse at 50% 50%,rgba(40,28,6,.2
 body:has(.setpage.on) #tabs,body:has(.setpage.on) #mini{z-index:2600}
 /* the deck's In play row: frosted over the colour wash (like iOS rows over a tinted background), not a flat white cut-out */
 /* like the phone's own frosted panels (One UI search/quick panel): a see-through tint of the colour behind it, blurred, big round corners, no border */
-#wcPage.dkpage .wp-sw.sgrp{background:color-mix(in srgb,var(--dkc) 16%,rgba(255,255,255,.30))!important;-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);border:0!important;box-shadow:none!important;border-radius:26px!important}
+#wcPage.dkpage .wp-sw.sgrp{background:rgba(255,255,255,.5)!important;-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);border:0!important;box-shadow:none!important;border-radius:26px!important}
 html.dark #wcPage.dkpage .wp-sw.sgrp{background:color-mix(in srgb,var(--dkc) 18%,rgba(255,255,255,.05))!important}
 .sgh{margin:22px 4px 8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .sgrp{background:var(--s1);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -2265,7 +2265,7 @@ dialog.wcpop.zoom{animation:none}dialog.wcpop::backdrop{transition:opacity .3s}
 dialog.wcpop .cp-deck{color:color-mix(in srgb,var(--dkc) 45%,#000)!important;opacity:1!important}
 dialog.wcpop .cp-mid>svg,dialog.wcpop .cp-big>svg{color:#fff!important;opacity:1!important;width:38px!important;height:38px!important}
 dialog.wcpop .cp-n{color:#fff!important;opacity:1!important;font-size:17px!important;letter-spacing:.08em!important;margin-top:12px!important}
-dialog.wcpop .cp-rule{font-size:15.5px!important;font-weight:600!important;opacity:.88;margin-top:8px!important}
+dialog.wcpop .cp-rule{font-size:15.5px!important;font-weight:400!important;opacity:.9;margin-top:8px!important}
 /* the deck page's fan: a solid front card with the icon, and one card under it in a lighter shade of the same colour, fanned out to the right */
 .dkhero .dkstack>i:first-child{display:none!important}
 .dkhero .dkstack>i:nth-child(2){opacity:1!important;background:color-mix(in srgb,var(--dkc,#C28716) 55%,#fff)!important;transform:rotate(11deg) translate(9px,2px)!important}
