@@ -2266,6 +2266,13 @@ dialog.wcpop::backdrop{background:rgba(0,0,0,.12)!important}
 /* on a deck page there's nothing behind worth showing through: the same card, in a soft solid deck colour */
 dialog.wcpop.indeck .cp-big{background:color-mix(in srgb,var(--dkc) 78%,#fff)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
 html.dark dialog.wcpop.indeck .cp-big{background:color-mix(in srgb,var(--dkc) 80%,#000)!important}
+
+/* The slot under the slider is only as tall as Skip visited: the nothing-open note floats on the map above the panel
+   instead of reserving its height in the panel, so there's no empty gap under Skip visited and the slider never moves */
+.fsslot>.zghost{display:none!important}
+.fsslot>.zwarn{position:absolute;left:18px;right:18px;bottom:calc(100% + 12px);z-index:2;background:var(--bg);box-shadow:0 8px 22px -8px rgba(0,0,0,.35)}
+.fsslot>.zwarn.off{display:none!important}
+.fsslot>.fsopts.off{visibility:visible;pointer-events:auto}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
