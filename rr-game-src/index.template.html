@@ -2357,6 +2357,17 @@ dialog.sheet:has(.ssx)>#sheetBody{flex:1 1 auto;min-height:0;display:flex;flex-d
 /* deck previews: the rest of the deck is one plain line under the sample cards (the fan up top already shows it's a deck); the card count stays under the title like every deck page */
 .pkmore{margin:8px 0 0;padding:0 14px;text-align:left;font-size:14px;color:var(--muted)}.pkprev+.acts{margin-top:var(--gap-section)!important}
 #wcPage.tight .dkh-t small{display:block!important;margin-top:4px}
+
+/* Hit list and Favourites: a Spotify-style header, four rooftop photos in a square, the name, the count and Spin */
+.lshero{display:flex;align-items:flex-end;gap:16px;margin:2px 0 var(--gap-section)}
+.lsmos{flex:none;width:124px;height:124px;border-radius:16px;overflow:hidden;display:grid;background:var(--s2)}
+.lsmos.four{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px}
+.lsmos i{display:grid;place-items:center;background:var(--s2) center/cover no-repeat;font:800 28px/1 var(--display);font-style:normal;color:var(--amber-display);text-transform:uppercase}
+.lsmos:not(.four) i{font-size:48px}.lsmos.none i svg{width:44px;height:44px;color:var(--amber-text)}
+.lsht{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.lsht h3{font-size:28px;line-height:1.05;margin:4px 0 4px}.lsht small{font-size:14px;color:var(--muted)}
+.lsspin{appearance:none;display:inline-flex;align-items:center;gap:7px;margin-top:12px;height:40px;padding:0 16px 0 13px;border:0;border-radius:999px;background:var(--amber);color:var(--amber-ink);font:inherit;font-size:15px;font-weight:750;cursor:pointer}
+.lsspin svg{width:18px;height:18px}.lsspin[hidden]{display:none}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
