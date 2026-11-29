@@ -1388,8 +1388,9 @@ body.camon .jpx-bg{background:radial-gradient(ellipse at 50% 50%,rgba(40,28,6,.2
 .setpage .spbody{padding-bottom:calc(var(--pgb,0px) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 28px)}
 body:has(.setpage.on) #tabs,body:has(.setpage.on) #mini{z-index:2600}
 /* the deck's In play row: frosted over the colour wash (like iOS rows over a tinted background), not a flat white cut-out */
-#wcPage.dkpage .wp-sw.sgrp{background:rgba(255,255,255,.42)!important;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-color:rgba(255,255,255,.55)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
-html.dark #wcPage.dkpage .wp-sw.sgrp{background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.1)!important;box-shadow:none}
+/* like the phone's own frosted panels (One UI search/quick panel): a see-through tint of the colour behind it, blurred, big round corners, no border */
+#wcPage.dkpage .wp-sw.sgrp{background:color-mix(in srgb,var(--dkc) 16%,rgba(255,255,255,.30))!important;-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);border:0!important;box-shadow:none!important;border-radius:26px!important}
+html.dark #wcPage.dkpage .wp-sw.sgrp{background:color-mix(in srgb,var(--dkc) 18%,rgba(255,255,255,.05))!important}
 .sgh{margin:22px 4px 8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .sgrp{background:var(--s1);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .strow{appearance:none;width:100%;display:flex;align-items:center;gap:12px;padding:13px 14px;background:none;border:0;border-top:1px solid var(--line);color:var(--text);font:inherit;text-align:left;cursor:pointer}
