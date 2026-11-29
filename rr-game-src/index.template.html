@@ -698,6 +698,11 @@ body.camon .jpx-bg{background:radial-gradient(ellipse at 50% 50%,rgba(40,28,6,.2
 .docpage{z-index:2500}.docpage iframe{flex:1;width:100%;border:0;background:var(--bg)}
 .sphead{flex:none;display:flex;align-items:center;gap:8px;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 10px) 12px 10px;border-bottom:1px solid var(--line)}
 .sphead b{font-size:18px}.spback{appearance:none;background:none;border:0;color:var(--text);padding:6px;display:grid;place-items:center;cursor:pointer}.spback svg{width:22px;height:22px}
+.setpage.lgt .sphead{border-bottom-color:transparent;transition:border-color .2s}.setpage.lgt .sphead b{opacity:0;transition:opacity .2s}.setpage.lgt.lgt-up .sphead{border-bottom-color:var(--line)}.setpage.lgt.lgt-up .sphead b{opacity:1}
+.sptitle{margin:6px 2px var(--gap-section);font-size:34px;font-weight:750;line-height:1.1;letter-spacing:-.01em;color:var(--text)}
+.dkhero{display:flex;align-items:center;gap:16px;margin:6px 2px 0}.dkhero .sptitle{margin:0}.dkh-card{width:72px;flex:none;cursor:default}.dkh-card svg{width:28px!important;height:28px!important}
+.dkh-t{min-width:0}.dkh-t small{display:block;margin-top:6px;font-size:15px;color:var(--muted)}
+.dkh-line{margin:var(--gap-section) 2px var(--gap-section);font-size:16px;line-height:1.45;color:var(--text)}
 .spbody{flex:1;overflow-y:auto;padding:4px 16px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 28px);-webkit-overflow-scrolling:touch}
 .sgh{margin:22px 4px 8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .sgrp{background:var(--s1);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -1778,7 +1783,7 @@ p,.note,.sub,small,h1,h2,h3{text-wrap:pretty}
 .fspanel .mvnote{margin:4px 0 0;font-size:13.5px;min-height:1.3em}
 .fspanel #rrLbl{font-weight:400}.fspanel #rrLbl strong{font-weight:700}
 .fspill.fsnolist{pointer-events:none;padding:10px 16px 10px 13px}
-body:has(.mapfull.moving) .toast{z-index:3100;top:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 66px);bottom:auto}
+body:has(.setpage.on) .toast{z-index:3100}body:has(.mapfull.moving) .toast{z-index:3100;top:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 66px);bottom:auto}
 /* setup maps: the panel fills the bottom, so a note drops in under the search bar instead */
 body:has(.view.fsv:not([hidden])) .toast:not(dialog .toast){top:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 70px);bottom:auto}
 /* big text and zoomed displays: never slide sideways, keep the header and main buttons on screen (like Uber: text grows, layout reflows) */
@@ -2170,6 +2175,15 @@ body.fvon .followv{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(saf
 .aperks{display:flex;flex-direction:column;gap:14px;margin:18px 0 6px}.aperks>div{display:flex;gap:12px;align-items:flex-start}.aperks svg{width:20px;height:20px;flex:none;color:var(--amber-text);margin-top:2px}.aperks b{display:block;font-size:15px}.aperks small{color:var(--muted);font-size:13px;line-height:1.35}
 .aform{display:flex;flex-direction:column;gap:10px;margin-top:10px}.aerr{margin:0;min-height:18px;color:var(--red);font-size:13px;font-weight:600}
 .note a{color:var(--amber-text)}.safe{display:flex;flex-direction:column;gap:10px;margin:10px 0 6px}.safe p{margin:0;font-size:15px;line-height:1.4;color:var(--muted)}.safe b{color:var(--text)}
+
+/* Cards are solid in their deck's colour (--dkc), white mark and name; face-down cards are the same colour, faded, with a lattice */
+.dk-card.up,.cp-card,.dkh-card{position:relative;background:var(--dkc,#C28716)!important;color:#fff!important;border:0!important;border-radius:12px!important;box-shadow:0 1px 2px rgba(0,0,0,.12),0 8px 18px -8px rgba(0,0,0,.35)}
+.cp-card{border-radius:14px!important}.cpip{display:none}
+.dk-card.up>svg,.cp-card>svg,.dkh-card>svg{color:#fff!important}.dk-card.up span,.cp-card b{color:#fff!important}
+.dk-card.down,.pkback{position:relative;border:0!important;border-radius:12px!important;color:rgba(255,255,255,.9)!important;opacity:.55;box-shadow:none;background:repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 1px,transparent 1px 6px),repeating-linear-gradient(-45deg,rgba(255,255,255,.16) 0 1px,transparent 1px 6px),var(--dkc,#C28716)!important}
+.dk-card.down svg,.pkback svg{opacity:1!important}
+#wcPage .dk-bar i{background:var(--dkc,var(--amber))}
+.wild>.wmini:first-child{background:var(--dkc,#C28716);border:0!important;color:#fff!important}.wild>.wmini svg{color:#fff!important}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
