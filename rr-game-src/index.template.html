@@ -619,6 +619,8 @@ body.recspun .camfab.ontop{visibility:hidden}
 .campop b{font-size:15px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .campop button{appearance:none;border:0;border-radius:99px;height:40px;padding:0 16px;font:700 14.5px var(--ui);background:var(--s3);color:var(--text)}
 .campop button.pri{background:var(--amber);color:var(--amber-ink)}
+.campop button{transition:transform .12s,opacity .12s}.campop button:active{transform:scale(.94);opacity:.85}
+.campop button.busy,.btn.busy,.sharev [data-a].busy{opacity:.6;pointer-events:none}
 .camtgt{width:100%;display:flex;gap:12px;align-items:center;background:rgba(11,13,18,.72);border-radius:18px;padding:10px;cursor:pointer}
 .ct-ph{width:76px;height:76px;border-radius:12px;object-fit:cover;flex:none}
 .ct-t{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
