@@ -2912,6 +2912,21 @@ dialog.wcpop.zoom{animation:none}dialog.wcpop::backdrop{transition:opacity .3s}
 .dkstack>i{background:color-mix(in srgb,var(--dkc,#C28716) 70%,#000)}
 .cp-big{background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--dkc) 70%,#fff) 0%,var(--dkc) 55%,color-mix(in srgb,var(--dkc) 70%,#000) 100%)!important;overflow:hidden}
 .cp-big>*:not(.cp-deck):not(.cp-wm){position:relative}.cp-wm{position:absolute!important;width:250px;height:250px;right:-80px;bottom:-80px;opacity:.1;pointer-events:none;color:#fff}.cp-wm svg{width:100%!important;height:100%!important;color:#fff!important}
+
+/* the card pop-up is card-sized (3:4), not a panel: it reads as a card held up over the screen */
+dialog.wcpop.wcpop{width:min(260px,calc(100vw - 80px))!important}dialog.wcpop .cp-big{min-height:0!important;aspect-ratio:3/4.2;padding:40px 16px 12px!important}
+dialog.wcpop .cp-deck{top:14px;left:16px;font-size:10px}dialog.wcpop .cp-rule{font-size:17px}dialog.wcpop .cp-big .cp-chips span{font-size:12.5px;padding:5px 10px}
+/* the bar-card wildcard is a panel, not an outlined button: lighter frosted glass, no edge, its card large on the left */
+.bar .wild,.bar.photo .wild{border:0!important;background:rgba(255,255,255,.14)!important;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+
+/* the big card is tinted frosted glass: the deck colour over whatever's behind (the crawl, the deck page), lifted not dimmed */
+dialog.wcpop::backdrop{background:rgba(0,0,0,.12)!important}
+.cp-big{background:color-mix(in srgb,var(--dkc) 62%,rgba(255,255,255,.12))!important;-webkit-backdrop-filter:blur(24px) saturate(1.4) brightness(1.15);backdrop-filter:blur(24px) saturate(1.4) brightness(1.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 40px -12px rgba(0,0,0,.45)!important}
+/* card icons are white on the deck colour at every size */
+.wild>.wmini:first-child,.wild>.wmini:first-child svg,.bar .wild>.wmini svg{color:#fff!important}
+/* on a deck page there's nothing behind worth showing through: the same card, in a soft solid deck colour */
+dialog.wcpop.indeck .cp-big{background:color-mix(in srgb,var(--dkc) 78%,#fff)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.dark dialog.wcpop.indeck .cp-big{background:color-mix(in srgb,var(--dkc) 80%,#000)!important}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};

@@ -3522,7 +3522,7 @@ function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.
     ${!o.link&&!o.prev&&m&&m.spin&&WP()[t]?`<div class="cp-chips">${m.spin.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:""}</div>
     <div class="cp-links">${last?`<button class="cp-link" type="button" id="cpHist">View history</button>`:""}
     ${o.link?`<button class="cp-link" type="button" id="cpMore">See all decks</button>`:""}${o.prev&&m&&m.spin?`<button class="cp-link" type="button" id="cpTry">Try a spin</button>`:""}</div></div>`;
-  d.style.setProperty("--dkc",deckCol(dk));d.tabIndex=-1;const was=d.open;if(!d.open)d.showModal();d.focus({preventScroll:true});buzz(10);   // focus the card, not its first button
+  d.style.setProperty("--dkc",deckCol(dk));d.classList.toggle("indeck",!!o.inDeck||!!o.prev);d.tabIndex=-1;const was=d.open;if(!d.open)d.showModal();d.focus({preventScroll:true});buzz(10);   // focus the card, not its first button
   // the small card it was tapped from grows into the big one (and shrinks back into it on close)
   d._from=o.from&&o.from.isConnected?o.from:null;d.classList.toggle("zoom",!!d._from&&!was);if(d._from&&!was)cardZoom(d,d._from,false);
   if($("cpMore"))$("cpMore").onclick=()=>{cpClose();closeSheet();wcPage()};
@@ -3567,7 +3567,7 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
       ${canBuy()?`<div class="sgh">Purchases</div><div class="sgrp"><button class="strow" type="button" id="dkRestore"><span class="t"><b>Restore purchases</b></span><i class="chev">›</i></button></div>`:""}`}
   const dk=v.deck,hero=dk?`<div class="dkhero"><span class="dkstack"><i></i><i></i><span class="dk-card up dkh-card"><span class="dkseal">${deckLogo(dk)}</span></span></span><div class="dkh-t"><h1 class="sptitle">${title}</h1><small>${deckCardsOf(dk).length} cards</small></div></div><p class="dkh-line">${esc(deckLine(dk))}</p>`:`<h1 class="sptitle">${title}</h1>`;
   pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="wpBack" aria-label="Back">${I.back}</button><b>${title}</b></div><div class="spbody">${hero}${body}</div>`;pg.style.setProperty("--dkc",dk?deckCol(dk):"");pg.classList.toggle("dkpage",!!dk);   // a deck page takes on its deck's colour at the top
-  $("wpBack").onclick=wcBack;lgTitle(pg);wcFit(pg);
+  $("wpBack").onclick=wcBack;lgTitle(pg);pageAbove(pg);wcFit(pg);
   const B=pg.querySelector(".spbody"),me=()=>wcPage(v);
   bindDeckSw(B,null,null);
   B.querySelectorAll("[data-wp]").forEach(b=>b.onclick=()=>wcPage({deck:b.dataset.wp,from:v.store?"store":"home",root:v.root}));
@@ -3602,6 +3602,16 @@ function wcFit(pg){const B=pg&&pg.querySelector(".spbody");if(!B||!pg.classList.
   const shrink=()=>{if(!grid||over()<=0)return;const c=grid.firstElementChild;if(!c)return;const rows=Math.ceil(grid.children.length/5),h=c.getBoundingClientRect().height,nh=Math.max(44,Math.floor(h-(over()+2)/rows));B.style.setProperty("--cw",Math.floor(nh*.75)+"px")};
   B.style.overflowY="";requestAnimationFrame(()=>{if(over()>0)pg.classList.add("tight");shrink();if(over()>0)shrink();if(over()<=1)B.style.overflowY="hidden"})}
 addEventListener("resize",()=>{const pg=$("wcPage");if(pg)wcFit(pg)});
+// Full pages stop above the tab bar and the minimised crawl, so the crawl's timer is always on screen
+function pageAbove(pg){if(!pg)return;const t=$("tabs"),m=$("mini");   // measured by layout (not mid-animation positions)
+  if(!t||t.offsetParent===null){pg.style.bottom="";return}
+  let b=t.offsetHeight;if(m&&!m.hidden&&m.offsetParent!==null)b+=m.offsetHeight+16;pg.style.bottom=b+"px"}
+setInterval(()=>document.querySelectorAll(".setpage").forEach(pageAbove),600);   // the crawl bar can appear or go while a page is open
+addEventListener("resize",()=>document.querySelectorAll(".setpage").forEach(pageAbove));
+// every full page (account, docs, any added later) stops above the crawl bar and tabs too
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.classList&&n.classList.contains("setpage"))requestAnimationFrame(()=>pageAbove(n))}))).observe(document.body,{childList:true});
+// a tab or the minimised crawl tapped under an open page takes you there: the page closes
+["tabs","mini"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",()=>{if($("docPage"))closeDoc();if($("acctPage")&&typeof closeAcct==="function")closeAcct();if($("wcPage"))closeWc();if($("setPage"))closeSettings()},true)});
 function closeWc(){const pg=$("wcPage");if(!pg)return;pg.id="";pg.classList.remove("on");setTimeout(()=>pg.remove(),260);cpClose();refreshDeckLbl();if(S.route==="hist")render()}
 
 // just bought a pack: play it on its own, or mix it in
@@ -4818,7 +4828,7 @@ function settingsSheet(){
       <p class="setv">Rooftop Roulette · __VERSION__</p></div></div>`;
   pg.querySelector(".spbody").scrollTop=top;
   const ext=u=>{try{window.open(u,"_blank","noopener")}catch(e){location.href=u}};
-  lgTitle(pg);$("spBack").onclick=()=>{try{if(history.state&&history.state.setPage)history.back();else closeSettings()}catch(e){closeSettings()}};
+  lgTitle(pg);pageAbove(pg);$("spBack").onclick=()=>{try{if(history.state&&history.state.setPage)history.back();else closeSettings()}catch(e){closeSettings()}};
   $("stTheme").querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{S.theme=b.dataset.th;save();track("theme",{theme:S.theme});applyTheme(true);settingsSheet()});
   $("stSound").onclick=()=>{S.sound=!S.sound;save();settingsSheet()};
   if($("stMaps"))$("stMaps").querySelectorAll("[data-mp]").forEach(b=>b.onclick=()=>{S.maps=b.dataset.mp;save();settingsSheet();if(S.route==="play")renderPlay()});
