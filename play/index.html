@@ -3012,7 +3012,9 @@ dialog.sheet:has(.ssx)>#sheetBody{flex:1 1 auto;min-height:0;display:flex;flex-d
 .ssx .slist,.ssx .vlist2,.ssx .clist{margin-top:0;padding-bottom:2px}
 .ssx .vlist2>.vmon:first-child,.ssx .clist>.vmon:first-child{padding-top:4px}
 .ssx .clist{gap:0}.ssx .hrow{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 2px;gap:12px}.ssx .hrow .n{font-size:30px;width:34px}.ssx .hrow img{width:44px;height:44px}
-.ssx .systay{margin-top:2px}
+.ssx .systay{margin-top:2px;min-height:210px}.ssx .systay b{font-size:30px}
+/* a bar card waiting on its photo is the same height as the card with it, so nothing jumps and no gap is left behind */
+.bar.sheetbar.photo.loading{min-height:230px}
 /* deck previews: the rest of the deck is one plain line under the sample cards (the fan up top already shows it's a deck); the card count stays under the title like every deck page */
 .pkmore{margin:8px 0 0;padding:0 14px;text-align:left;font-size:14px;color:var(--muted)}.pkprev+.acts{margin-top:var(--gap-section)!important}
 #wcPage.tight .dkh-t small{display:block!important;margin-top:4px}

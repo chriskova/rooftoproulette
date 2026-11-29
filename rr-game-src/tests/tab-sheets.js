@@ -17,5 +17,5 @@ await p.click('#hVisits');r.visits=await shot('ts2');await p.evaluate(()=>closeS
 await p.click('#hDist');r.dist=await shot('ts3');await p.click('[data-cs]');r.distOne=await shot('ts4');await p.evaluate(()=>closeSheet());
 await p.evaluate(()=>{const recs=records();const x=recs.find(o=>/Most rooftops/.test(o.lbl));x.open()});r.most=await shot('ts5');
 await p.evaluate(()=>{document.querySelector('.ssx-l').scrollTop=200});r.mostScrolled=await shot('ts6');await p.evaluate(()=>closeSheet());
-await p.evaluate(()=>{const recs=records();recs.find(o=>/Longest stay/.test(o.lbl)).open()});r.stay=await shot('ts7');
+await p.evaluate(()=>{const recs=records();recs.find(o=>/Quickest stay/.test(o.lbl)).open()});r.stay=await shot('ts7');
 console.log(JSON.stringify(r),e);await b.close()})();
