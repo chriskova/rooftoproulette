@@ -2413,13 +2413,15 @@ function addSharedToTab(){const r=SHARED;if(!r)return;const L=readH(HKEY);if(!L.
   if(cloudOn()&&!signedIn()&&canGoogle())setTimeout(()=>signInSheet("Keep your crawls, photos and saved lists across devices.","link_add","Save your tab"),1500);
   if(hTest){go("home")}else{S.lastEnd=r.id;save();renderEnd()}}
 let camPopT=null;
-function camSaved(blob,type,at,inGal){let p=$("camPop");if(p){clearTimeout(camPopT);p.remove()}
+function camSaved(blob,type,at,inGal){S.tips=S.tips||{};if(!S.tips.camSwipe){S.tips.camSwipe=1;save()}let p=$("camPop");if(p){clearTimeout(camPopT);p.remove()}
   p=document.createElement("div");p.id="camPop";p.className="campop";const u=URL.createObjectURL(blob);
-  p.innerHTML=`<video poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" src="${u}" muted playsinline autoplay loop></video><span class="cpt"><b>Clip saved</b><small>On your crawl card${inGal?" and in your gallery":""}</small></span>${inGal?"":`<button type="button" data-a="save">Save</button>`}<button type="button" data-a="share" class="pri">Share</button>`;
+  p.innerHTML=`<video poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" src="${u}" muted playsinline autoplay loop></video><span class="cpt"><b>Clip recorded</b><small>On your crawl card</small></span><button type="button" data-a="save">Save</button><button type="button" data-a="share" class="pri">Share</button>`;
   document.body.appendChild(p);requestAnimationFrame(()=>p.classList.add("on"));
   const bye=()=>{clearTimeout(camPopT);p.classList.remove("on");setTimeout(()=>{p.remove();URL.revokeObjectURL(u)},250)};
-  if(p.querySelector('[data-a="save"]'))p.querySelector('[data-a="save"]').onclick=e=>{clearTimeout(camPopT);const b=e.currentTarget;let ok=false;tapBusy(b,"Saving…",()=>clipSave(blob,type,at,true).then(r=>{ok=r!==false})).then(()=>{if(ok){b.remove();p.querySelector(".cpt small").textContent="On your crawl card and in your gallery"}camPopT=setTimeout(bye,ok?2200:5000)})};
-  p.querySelector('[data-a="share"]').onclick=e=>{clearTimeout(camPopT);tapBusy(e.currentTarget,"Opening…",()=>clipShare(blob,type,at)).then(bye)};
+  // it stays up while you use it, and goes a few seconds after you're done (or swipe it away)
+  const later=ms=>{clearTimeout(camPopT);camPopT=setTimeout(bye,ms)};const sv=p.querySelector('[data-a="save"]');if(inGal)savedState(sv);
+  sv.onclick=()=>{clearTimeout(camPopT);saveTap(sv,()=>clipSave(blob,type,at,true)).then(()=>later(5000))};
+  p.querySelector('[data-a="share"]').onclick=e=>{clearTimeout(camPopT);shareTap(e.currentTarget,()=>clipShare(blob,type,at)).then(()=>later(5000))};
   let x0=null,dx=0;p.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;x0=e.clientX;dx=0});p.addEventListener("pointermove",e=>{if(x0===null)return;dx=e.clientX-x0;p.style.translate=dx+"px 0"});
   p.addEventListener("pointerup",()=>{if(x0===null)return;x0=null;if(Math.abs(dx)>60)bye();else p.style.translate=""});
   camPopT=setTimeout(bye,7000)}
@@ -2554,6 +2556,12 @@ function nativeFile(blob,name){let m=nfDone.get(blob);if(!m){m=new Map();nfDone.
   if(!m.has(name))m.set(name,(async()=>{const r=await PLG.Filesystem.writeFile({path:name,data:await b64of(blob),directory:"CACHE"});return r.uri})().catch(e=>{m.delete(name);throw e}));
   return m.get(name)}
 /* instant feedback on a tap that kicks off slow work: buzz, the button shows what's happening, can't be double-tapped */
+// Save and Share work like other apps' buttons: Share just opens the phone's share sheet (no "Opening…" label),
+// and Save shows it's working, then turns into a ticked "Saved" that stays put. A failed save goes back to Save.
+function shareTap(btn,work){if(!btn||btn.dataset.go)return Promise.resolve();buzz(10);btn.dataset.go=1;return Promise.resolve().then(work).catch(()=>{}).finally(()=>{delete btn.dataset.go})}
+function savedState(btn){btn.disabled=true;btn.classList.add("done");btn.setAttribute("aria-label","Saved");btn.innerHTML=`${I.check}<span>Saved</span>`}
+function saveTap(btn,work){if(!btn||btn.disabled)return Promise.resolve(false);buzz(10);btn.disabled=true;btn.classList.add("busy");
+  return Promise.resolve().then(work).then(r=>r!==false,()=>false).then(ok=>{btn.classList.remove("busy");if(ok)savedState(btn);else btn.disabled=false;return ok})}
 function tapBusy(btn,label,work){if(!btn||btn.classList.contains("busy"))return Promise.resolve();buzz(10);const was=btn.innerHTML;btn.classList.add("busy");btn.textContent=label;
   return Promise.resolve().then(work).finally(()=>{if(btn.isConnected){btn.classList.remove("busy");btn.innerHTML=was}})}
 async function nativeShare(blob,name,title,text,onOpen){const uri=await nativeFile(blob,name),o={files:[uri],title:title||"Rooftop Roulette"};if(text)o.text=text;if(onOpen)onOpen();await PLG.Share.share(o)}
@@ -2585,8 +2593,8 @@ function clipSave(blob,type,at,quiet){if(NATIVE){const f=clipFile(blob,type,at);
 function clipShare(blob,type,at,text){const f=clipFile(blob,type,at);if(NATIVE)return new Promise(open=>{nativeShare(blob,f.name,"Rooftop Roulette",text,open).catch(e=>{console.warn(e);open();if(!/cancel/i.test(errOf(e)))toast(`Couldn't share the clip: ${errOf(e)}`,6000)})});const o=text?{files:[f],text}:{files:[f]};if(navigator.canShare&&navigator.canShare(o))navigator.share(o).catch(()=>{});else clipSave(blob,type,at)}
 function clipsSheet(gid){clipList(gid).then(L=>{const urls=L.map(c=>URL.createObjectURL(c.blob));
   sheet(`<h3>Clips</h3><p class="note">Your spins from this crawl. They're saved on this phone.</p><div class="clips">${L.map((c,i)=>`<div class="clip"><video poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" src="${urls[i]}#t=0.1" controls playsinline preload="metadata"></video><div class="clipb"><span class="small">${(d=>clock12(d.getHours()*60+d.getMinutes()))(new Date(c.at))}</span><button class="btn sm" type="button" data-cs="${i}">Share</button><button class="btn sm dark" type="button" data-cv="${i}">Save</button><button class="btn sm line" type="button" data-cd="${i}" aria-label="Delete">Delete</button></div></div>`).join("")}</div>`,()=>{
-    document.querySelectorAll("[data-cs]").forEach(b=>b.onclick=()=>{const c=L[+b.dataset.cs];tapBusy(b,"Opening…",()=>clipShare(c.blob,c.type,c.at))});
-    document.querySelectorAll("[data-cv]").forEach(b=>b.onclick=()=>{const c=L[+b.dataset.cv];tapBusy(b,"Saving…",()=>clipSave(c.blob,c.type,c.at))});
+    document.querySelectorAll("[data-cs]").forEach(b=>b.onclick=()=>{const c=L[+b.dataset.cs];shareTap(b,()=>clipShare(c.blob,c.type,c.at))});
+    document.querySelectorAll("[data-cv]").forEach(b=>b.onclick=()=>{const c=L[+b.dataset.cv];saveTap(b,()=>clipSave(c.blob,c.type,c.at,true))});
     document.querySelectorAll("[data-cd]").forEach(b=>b.onclick=()=>{const c=L[+b.dataset.cd];clipDel(c.id).then(()=>{closeSheet();if(S.route==="end")renderEnd();clipList(gid).then(n=>{if(n.length)clipsSheet(gid)})})});
     $("sheet").addEventListener("close",()=>urls.forEach(u=>URL.revokeObjectURL(u)),{once:true})})})}
 function fitPlay(){
@@ -3089,7 +3097,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
     const bp=basePool(),pool=bp.length,nm=k=>bp.length?bp[(k+bp.length*3)%bp.length].name:"";
     st.innerHTML=banner+ask+`<div class="ready">
       ${g.started&&!CR(g)?"":mixlineHTML(g)}
-      <div id="reelBox"></div>${g.started?"":mixInvBig(g)}<button class="camfab ontop${CAM.once?" x":""}" type="button" id="camBtn" aria-label="${CAM.once?"Close camera":"Film this spin"}">${CAM.once?I.x:I.camera}</button>${CAM.once&&S.film!==false?camFlashHTML():""}<div class="camswipe" id="camSwipe"><span><i class="recdot"></i>Swipe down to spin and record</span></div>
+      <div id="reelBox"></div>${g.started||CAM.once?"":mixInvBig(g)}<button class="camfab ontop${CAM.once?" x":""}" type="button" id="camBtn" aria-label="${CAM.once?"Close camera":"Film this spin"}">${CAM.once?I.x:I.camera}</button>${CAM.once&&S.film!==false?camFlashHTML():""}<div class="camswipe" id="camSwipe">${S.tips&&S.tips.camSwipe?"":`<span><i class="recdot"></i>Swipe down to spin and record</span>`}</div>
       ${g.started&&!CR(g)&&!g.demo&&!g.voluntaryUsed&&pool>3?`<button class="txtbtn adjz" type="button" id="adjZone">${I.move} Move zone</button>`:""}
       ${pool<=3&&g.started?`<div class="poolnum low">Only <b>${pool}</b> ${CR(g)?"open nearby":"left in your zone"}${!CR(g)&&!g.demo&&(!g.voluntaryUsed||pool<2)?` <button class="txtbtn poolmove" type="button" id="poolMove">Move zone</button>`:""}</div>`:""}
 
@@ -4264,7 +4272,7 @@ async function mediaView(r,start){
     acts.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a;
       if(a==="use"){r.photo=x.src;delete r.noPhoto;saveH();paint();if(S.route==="end")renderEnd()}
       else if(a==="add"){close();photoSheet(r,renderEnd)}
-      else if(a==="share")tapBusy(b,"Opening…",()=>clipShare(x.c.blob,x.c.type,x.c.at));else if(a==="save")tapBusy(b,"Saving…",()=>clipSave(x.c.blob,x.c.type,x.c.at))})};
+      else if(a==="share")shareTap(b,()=>clipShare(x.c.blob,x.c.type,x.c.at));else if(a==="save")saveTap(b,()=>clipSave(x.c.blob,x.c.type,x.c.at,true))})};
   car.addEventListener("scroll",()=>{const i=Math.round(car.scrollLeft/car.clientWidth);if(i!==cur){cur=i;ov.querySelectorAll("video").forEach(v=>v.pause());paint()}},{passive:true});
   requestAnimationFrame(()=>{car.scrollLeft=cur*car.clientWidth;paint()})}
 function photoSheet(r,after){
