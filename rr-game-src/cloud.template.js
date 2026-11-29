@@ -10,7 +10,10 @@
 const FB_CFG=(window.RR_CONFIG&&RR_CONFIG.firebase)||null,FAKE_CLOUD=/[?&]fakecloud\b/.test(location.search);
 const cloudOn=()=>((!!FB_CFG&&!S.test)||FAKE_CLOUD||S.test)&&!DEMO();   // test mode: friends and live crawls are simulated on the phone (simBackend)
 const BEAT_MS=40000,STALE_MS=150000;   // the host checks in every 40 s; nothing for 2½ minutes and followers are offered the spin
-let ME=null,CLP=null,liveUnsub=null,liveDoc=null,inviteUnsub=null;
+// the last signed-in account, kept on the phone: shown straight away on launch while Firebase confirms it
+const ME_KEY="rr-me";const meCached=()=>{try{const m=JSON.parse(localStorage.getItem(ME_KEY)||"null");return m&&m.uid?Object.assign(m,{anon:false,cached:true}):null}catch(e){return null}};
+const meKeep=u=>{try{if(u&&!u.anon)localStorage.setItem(ME_KEY,JSON.stringify({uid:u.uid,name:u.name||"",photo:u.photo||"",email:u.email||"",via:u.via||""}));else if(u)localStorage.removeItem(ME_KEY)}catch(e){}};
+let ME=meCached(),CLP=null,liveUnsub=null,liveDoc=null,inviteUnsub=null;
 
 // ----- backend: Firebase -----
 function fbBackend(){return new Promise((res,rej)=>{
@@ -20,13 +23,16 @@ function fbBackend(){return new Promise((res,rej)=>{
     const linkOrIn=async(cred,P,name)=>{const u=auth.currentUser;let r;
       try{r=await F.linkWithCredential(u,cred)}
       catch(e){if(e.code==="auth/credential-already-in-use"||e.code==="auth/email-already-in-use")return F.signInWithCredential(auth,P.credentialFromError(e)||cred);throw e}
-      if(!r.user.displayName){const pd=(r.user.providerData||[])[0]||{},n=name||pd.displayName;if(n)await F.updateProfile(r.user,{displayName:n,photoURL:pd.photoURL||null})}
+      if(!r.user.displayName){const pd=(r.user.providerData||[])[0]||{},n=name||pd.displayName,o={};if(n)o.displayName=n;if(pd.photoURL)o.photoURL=pd.photoURL;
+        // the account is already linked by now: a failed name/photo update must not turn a sign-in into an error
+        if(n)try{await F.updateProfile(r.user,o)}catch(e){console.warn("profile",e)}}
       return r};
     const meOf=u=>{const pd=(u.providerData||[]).find(x=>x&&(x.displayName||x.email))||{};
       return {uid:u.uid,anon:u.isAnonymous,name:u.displayName||pd.displayName||"",photo:u.photoURL||pd.photoURL||"",email:u.email||pd.email||"",via:(pd.providerId||"").replace(".com","")}};
     res({
       onUser:cb=>F.onAuthStateChanged(auth,u=>{if(!u){F.signInAnonymously(auth).catch(e=>console.warn("anon",e));return}cb(meOf(u))}),
       // linking Google, Apple or email onto this phone's guest account keeps the same user, so Firebase sends no sign-in event: read it back
+      now:()=>auth.currentUser?meOf(auth.currentUser):null,
       current:async()=>{const u=auth.currentUser;if(!u)return null;try{await u.reload()}catch(e){}return auth.currentUser?meOf(auth.currentUser):null},
       emailUp:async(email,pass,name)=>{const cred=F.EmailAuthProvider.credential(email,pass);const r=await F.linkWithCredential(auth.currentUser,cred);if(name)await F.updateProfile(r.user,{displayName:name});await r.user.reload();return r},
       emailIn:(email,pass)=>F.signInWithEmailAndPassword(auth,email,pass),
@@ -36,13 +42,13 @@ function fbBackend(){return new Promise((res,rej)=>{
       tokens:async()=>{const u=auth.currentUser;if(!u)return null;return {id:await u.getIdToken(),refresh:u.refreshToken,uid:u.uid,key:FB_CFG.apiKey,project:FB_CFG.projectId}},
       // Google and Apple both end in a Firebase credential, linked onto this phone's anonymous account so its data comes along
       // (or, if that Google/Apple account already exists, signed into instead).
-      google:async()=>{let cred=null;
-        if(NATIVE&&IOSNAT){const o=await PLG.RRSignIn.google({clientId:RR_CONFIG.googleIosClientId});cred=F.GoogleAuthProvider.credential(o.idToken)}
-        else if(NATIVE){const o=await PLG.GoogleAuth.signIn({webClientId:RR_CONFIG.googleWebClientId});cred=F.GoogleAuthProvider.credential(o.idToken)}
+      google:async(picked)=>{let cred=null;
+        if(NATIVE&&IOSNAT){const o=await PLG.RRSignIn.google({clientId:RR_CONFIG.googleIosClientId});if(picked)picked();cred=F.GoogleAuthProvider.credential(o.idToken)}
+        else if(NATIVE){const o=await PLG.GoogleAuth.signIn({webClientId:RR_CONFIG.googleWebClientId});if(picked)picked();cred=F.GoogleAuthProvider.credential(o.idToken)}
         if(cred)return linkOrIn(cred,F.GoogleAuthProvider,null);
         const u=auth.currentUser,p=new F.GoogleAuthProvider();try{return await F.linkWithPopup(u,p)}catch(e){if(e.code==="auth/credential-already-in-use")return F.signInWithCredential(auth,F.GoogleAuthProvider.credentialFromError(e));throw e}},
-      apple:async()=>{const raw=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,"0")).join("");
-        const o=await PLG.RRSignIn.apple({nonce:raw});
+      apple:async(picked)=>{const raw=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,"0")).join("");
+        const o=await PLG.RRSignIn.apple({nonce:raw});if(picked)picked();
         const cred=new F.OAuthProvider("apple.com").credential({idToken:o.idToken,rawNonce:raw});
         // Apple only shares the name the first time someone signs in to the app
         return linkOrIn(cred,F.OAuthProvider,[o.givenName,o.familyName].filter(Boolean).join(" ")||null)},
@@ -70,6 +76,7 @@ function fakeBackend(){
   const poll=(f,get)=>{let last,on=true;const t=async()=>{if(!on)return;try{const v=await get(),k=JSON.stringify(v);if(k!==last){last=k;f(v)}}catch(e){}setTimeout(t,400)};t();return()=>{on=false}};
   return Promise.resolve({
     onUser:cb=>{ucbs.push(cb);setTimeout(()=>cb(user),0)},
+    now:()=>user,
     google:async()=>{user=Object.assign({},user,{anon:false,name:sessionStorage.getItem("rrfake-name")||"Test Person",email:"test@example.com"});ucbs.forEach(f=>f(user))},
     signOut:async()=>{user={uid,anon:true,name:"",photo:"",email:""};ucbs.forEach(f=>f(user))},
     emailUp:async(email,pass,name)=>{if(pass.length<6)throw {code:"auth/weak-password"};user=Object.assign({},user,{anon:false,name:name||"",email,via:"password"});ucbs.forEach(f=>f(user))},
@@ -169,7 +176,7 @@ function testGoReal(next){const g=S.game;if(g&&g.live)delete g.live;[S.wiz,S.qui
   if(S.follow)S.follow=null;S.testLive=true;S.testNext=next;save();closeSheet();toast("Switching to two real phones…",1500);setTimeout(()=>location.reload(),400)}
 function testNextRun(){const n=S.testNext;if(!n||!testReal())return;S.testNext=null;save();
   if(n.join)followLive(n.join);else if(n.invite&&G())setTimeout(liveInvite,600)}
-function cloud(){if(!CLP){CLP=(S.test&&!testReal()?simBackend():FAKE_CLOUD?fakeBackend():fbBackend()).then(B=>new Promise(res=>{let first=true;B.onUser(u=>{const was=ME;ME=u;if(first){first=false;res(B)}onUserChange(was,u)})})).catch(e=>{console.warn("cloud",e);CLP=null;throw e})}return CLP}
+function cloud(){if(!CLP){CLP=(S.test&&!testReal()?simBackend():FAKE_CLOUD?fakeBackend():fbBackend()).then(B=>new Promise(res=>{let first=true;B.onUser(u=>{const was=first&&ME&&ME.cached?null:ME;ME=u;if(first){first=false;res(B)}onUserChange(was,u)})})).catch(e=>{console.warn("cloud",e);CLP=null;throw e})}return CLP}
 const signedIn=()=>!!(ME&&!ME.anon);
 // after a sign-in, take the account straight from the backend rather than waiting for an event that may not come
 async function syncMe(B){if(!B||!B.current)return;try{const u=await B.current();if(u&&(!ME||ME.uid!==u.uid||ME.anon!==u.anon||ME.name!==u.name||ME.email!==u.email)){const was=ME;ME=u;onUserChange(was,u)}}catch(e){console.warn("syncMe",e)}}
@@ -184,7 +191,7 @@ const canGoogle=()=>!!(FAKE_CLOUD||(FB_CFG&&(!NATIVE||(CAPX.getPlatform()==="and
 // Sign in with Apple: on iPhone (Apple requires it next to Google there)
 const canApple=()=>!!(FB_CFG&&IOSNAT);
 
-function onUserChange(was,u){
+function onUserChange(was,u){meKeep(u);
   if(u&&!u.anon&&(!was||was.anon||was.uid!==u.uid)){tabSyncAll();watchInvites()}
   if(u&&u.anon&&was&&!was.anon){if(inviteUnsub){inviteUnsub();inviteUnsub=null}}
   if($("setPage"))settingsSheet();if($("apOut")){if(u&&!u.anon)accountPage();else closeAcct()}if(S.route==="hist")renderHist();if(u&&!u.anon){if($("siNudge"))$("siNudge").remove();if($("rcIn"))$("rcIn").remove()}
@@ -195,12 +202,21 @@ function onUserChange(was,u){
 const AUTH_ERR={"auth/invalid-credential":"Wrong email or password.","auth/wrong-password":"Wrong email or password.","auth/user-not-found":"No account with that email. Create one instead.","auth/email-already-in-use":"That email already has an account. Sign in instead.","auth/credential-already-in-use":"That email already has an account. Sign in instead.","auth/weak-password":"Use at least 6 characters.","auth/invalid-email":"That email doesn't look right.","auth/too-many-requests":"Too many tries. Wait a minute and try again.","auth/network-request-failed":"No connection. Check your signal."};
 const authErr=e=>AUTH_ERR[e&&e.code]||"Couldn't sign in. Try again.";
 const isCancel=e=>/cancel|popup-closed|user.?cancel/i.test(String(e&&(e.code||e.message)||e));
-async function signIn(from,via){via=via||"google";track("sign_in_tap",{from,via});
-  try{const B=await cloud();await(via==="apple"?B.apple():B.google());await syncMe(B);track("signed_in",{from,via});afterSignIn(from);return true}
+let signingIn=false;
+// while a sign-in runs: the tapped button says so and the others can't be tapped again
+function siBusy(id){document.querySelectorAll("#sheet .acts button").forEach(b=>{if(id){b.disabled=true;if(b.id===id){b.dataset.h=b.innerHTML;b.innerHTML="Signing in…"}}else{b.disabled=false;if(b.dataset.h!=null){b.innerHTML=b.dataset.h;delete b.dataset.h}}})}
+async function signIn(from,via){via=via||"google";if(signingIn)return false;signingIn=true;track("sign_in_tap",{from,via});
+  siBusy(via==="apple"?"siA":"siG");let shut=false;
+  // Google/Apple's own sheet has closed: take ours down too, rather than leaving it up while Firebase finishes
+  const picked=()=>{if(shut)return;shut=true;if($("sheet").open&&($("siG")||$("siA")))closeSheet()};
+  try{const B=await cloud();await(via==="apple"?B.apple(picked):B.google(picked));picked();
+    const u=B.now&&B.now();if(u&&!u.anon&&(!ME||ME.anon||ME.uid!==u.uid)){const was=ME;ME=u;onUserChange(was,u)}
+    syncMe(B);track("signed_in",{from,via});afterSignIn(from);return true}
   catch(e){console.warn("sign in",e);if(!isCancel(e)){
     // RR Dev only: show the real reason under the toast so sign-in problems can be diagnosed on the phone
     const dev=NATIVE&&/(^|\.)rooftoproulette\.com$/.test(location.hostname),why=dev?String((e&&(e.code||e.message))||e).slice(0,160):"";
-    toast(esc(authErr(e))+(why?"<br><small>"+esc(why)+"</small>":""),dev?9000:3500)}return false}}
+    toast(esc(authErr(e))+(why?"<br><small>"+esc(why)+"</small>":""),dev?9000:3500)}return false}
+  finally{signingIn=false;siBusy(null)}}
 // one sign-in sheet everywhere: Apple (iPhone), Google or email
 // Signing in from Settings or the account button lists the perks; from an action, just the line that action needs.
 const PERK_TAB=()=>`<div>${I.check}<span><b>Save your tab</b><small>Keep your crawls, photos and saved lists across devices</small></span></div>`;
@@ -240,7 +256,7 @@ const meInitial=()=>esc(((ME&&(ME.name||ME.email))||"?")[0].toUpperCase());
 const avatarHTML=big=>`<span class="aav${big?" big":""}">${ME&&ME.photo?`<img src="${esc(ME.photo)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(this.parentNode.dataset.i))">`:meInitial()}</span>`.replace('<span class="aav','<span data-i="'+meInitial()+'" class="aav');
 // once you're in: the account page if you came from the account button or Settings, otherwise just a toast
 function afterSignIn(from){let k=0;const go=()=>{const first=((ME&&ME.name)||"").split(" ")[0];
-    if(signedIn()&&(from==="acct"||from==="settings"||from==="mytab"))accountPage();
+    if(signedIn()&&from==="settings"){settingsSheet();toast(first?`Signed in as ${esc(first)}`:"Signed in",2600)}
     else if(signedIn()&&from==="live"){closeSheet();toast(first?`Signed in as ${esc(first)}`:"Signed in",2000);setTimeout(liveInvite,350)}
     else if(signedIn()){closeSheet();toast(first?`Signed in as ${esc(first)}`:"Signed in",2600)}
     else toast("Couldn't finish signing in. Try again.",3500)};
