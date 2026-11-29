@@ -3492,9 +3492,16 @@ function deckSwHTML(panel){const pl=WP(),own=anyOwned();
   const row=(k,on)=>{const ts=deckCardsOf(k),n=ts.filter(t=>pl[t]).length;
     return `<div class="dkr${own&&on?" on":""}"><button class="strow dk-open" type="button" data-dv="${k}"><span class="dk-ic" style="color:${deckCol(k)}">${deckLogo(k)}</span><span class="t"><b>${esc(deckName(k))}</b><small>${n>=ts.length?"Complete":n+" of "+ts.length+" played"}</small></span>${own||panel?"":`<i class="chev">›</i>`}</button>${own?`<button class="dk-sw" type="button" role="switch" data-dk="${k}" aria-checked="${on}" aria-label="${esc(deckName(k))} in play"><span class="sw"></span></button>`:""}</div>`};
   return `<div class="sgrp dk-on">${row("free",freeOn())}${PACKS.filter(p=>packOwned(p.id)).map(p=>row(p.id,packOn(p.id))).join("")}</div>`}
+// Turning off your last deck: the switch won't move, it shakes, and the row's own line says why, right where you tapped
+// (the way Android settings rows swap their summary line), instead of a small toast at the bottom that's easy to miss.
+function lastDeckNudge(btn){buzz([25,40,25]);const sw=btn.querySelector(".sw");if(sw&&sw.animate)sw.animate([{transform:"translateX(0)"},{transform:"translateX(-5px)"},{transform:"translateX(5px)"},{transform:"translateX(-3px)"},{transform:"translateX(2px)"},{transform:"translateX(0)"}],{duration:360,easing:"ease-out"});
+  const row=btn.closest(".dkr")||btn,t=row.querySelector(".t");if(!t)return;let sm=t.querySelector("small");
+  if(!sm){sm=document.createElement("small");sm.dataset.was="";t.appendChild(sm)}else if(sm.dataset.was==null)sm.dataset.was=sm.textContent;
+  sm.textContent="One deck must stay in play";sm.classList.add("need");clearTimeout(sm._t);
+  sm._t=setTimeout(()=>{if(!sm.isConnected)return;if(sm.dataset.was==="")sm.remove();else{sm.textContent=sm.dataset.was;delete sm.dataset.was;sm.classList.remove("need")}},4000)}
 function bindDeckSw(root,after,back,panel){root.querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>{if(panel){const sw=b.parentNode.querySelector("[data-dk]");if(sw)sw.click();return}wcPage({deck:b.dataset.dv})});
   root.querySelectorAll("[data-dk]").forEach(b=>b.onclick=()=>{const k=b.dataset.dk,on=b.getAttribute("aria-checked")==="true";
-  if(on&&root.querySelectorAll('[data-dk][aria-checked="true"]').length<2){toast("Keep one deck on",1600);return}
+  if(on&&root.querySelectorAll('[data-dk][aria-checked="true"]').length<2){lastDeckNudge(b);return}
   if(k==="free"){if(on)S.freeOff=true;else delete S.freeOff}else{S.packOff=S.packOff||{};if(on)S.packOff[k]=true;else delete S.packOff[k]}
   const g=G();if(g)g.wdeck=null;save();b.setAttribute("aria-checked",String(!on));const r=b.closest(".dk-row");if(r)r.classList.toggle("on",!on);refreshDeckLbl();after&&after()})}
 const anyOwned=()=>PACKS.some(p=>packOwned(p.id));
@@ -3548,7 +3555,7 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
   if($("wpStore"))$("wpStore").onclick=()=>wcPage({store:1});
   if($("dkRestore"))$("dkRestore").onclick=()=>restorePacks().then(me);
   if($("wpOn"))$("wpOn").onclick=()=>{const k=v.deck,on=$("wpOn").getAttribute("aria-checked")==="true";
-    const nOn=(freeOn()?1:0)+PACKS.filter(p=>packOn(p.id)).length;if(on&&nOn<2){toast("Keep one deck on",1600);return}
+    const nOn=(freeOn()?1:0)+PACKS.filter(p=>packOn(p.id)).length;if(on&&nOn<2){lastDeckNudge($("wpOn"));return}
     if(k==="free"){if(on)S.freeOff=true;else delete S.freeOff}else{S.packOff=S.packOff||{};if(on)S.packOff[k]=true;else delete S.packOff[k]}
     const g=G();if(g)g.wdeck=null;save();$("wpOn").setAttribute("aria-checked",String(!on));refreshDeckLbl()};
   if($("pkTry")){const p=packById(v.deck),c=p.prev.map(i=>p.cards[i]).find(x=>x.spin);$("pkTry").onclick=()=>wildSpin(c.t,true,closeSheet)}
