@@ -3060,6 +3060,11 @@ dialog.sheet:has(.ssx)>#sheetBody{flex:1 1 auto;min-height:0;display:flex;flex-d
 /* list pages */
 #lsPage .lshero{margin:8px 2px var(--gap-section)}#lsPage .lshero h3.sptitle{margin:4px 0 4px;font-size:30px}#lsPage .lshero.plain{display:block}
 #lsPage .lsalso{margin:-10px 2px var(--gap-label)}#lsPage .lsmine,#lsPage .swp>.lsmine{background:var(--bg)}
+
+.mlr2 .lsmine{width:100%;appearance:none;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;color:var(--text);text-align:left}.mlr2 .lsmine:last-child{border-bottom:0}.mlr2 .lsmine:disabled{cursor:default}
+
+/* setup's See list: plain rows like the list pages, open hours in amber, no boxed card */
+.fsrows .card.zlist{background:none;border:0;border-radius:0;padding:0;box-shadow:none}.zrow .op{color:var(--amber-text);font-weight:600}.zrow .zd{font-size:14px;font-weight:700;color:var(--text)}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
