@@ -1311,7 +1311,9 @@ function renderWiz(){
         const c_=GAME_AREAS().map(area=>({area,open:pool({...area,r:z.r},t).open.length})).filter(x=>x.open>=2).sort((a,b)=>dist(z,a.area)-dist(z,b.area));
         if(c_.length){const {area,open}=c_[0];sug.classList.remove("off");sug.innerHTML=`${I.move}<span>Go to ${esc(area.name)}</span><i class="sep"></i><small>${open} open</small>`;sug.setAttribute("aria-label",`Go to ${area.name}, ${open} open`);sug.onclick=()=>{w.z={lat:area.lat,lng:area.lng,r:z.r};save();renderWiz()}}
         else if(!sug.innerHTML)sug.innerHTML=`${I.move}<span>&nbsp;</span>`}   // nothing to suggest: the button keeps its room, unseen
-      else if(!sug.innerHTML)sug.innerHTML=`${I.move}<span>&nbsp;</span><small>0 open</small>`;
+      else{sug.classList.add("off");if(!sug.innerHTML)sug.innerHTML=`${I.move}<span>&nbsp;</span><small>0 open</small>`}
+      sug.classList.toggle("off",mode!=="warn"||sug.classList.contains("off"));   // the Go to pill only while the note's up; back to the open count once rooftops are open
+      if(!sug.classList.contains("off"))$("rrNB").hidden=true;
       // Skip visited: always on the panel, greyed when none of the open rooftops here are ones you've been to
       {const c=collectedMap(),bl=playable(inCircle(z,z.r),false).filter(v=>c[v.id]);
         const ch=$("zSkipC"),bop=bl.filter(v=>openOK(v,now())).sort((x,y)=>dist(z,x)-dist(z,y)),bo=bop.length;ch.hidden=false;ch.setAttribute("aria-pressed",String(!!w.newOnly));
