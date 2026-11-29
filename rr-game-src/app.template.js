@@ -1146,9 +1146,10 @@ function renderQuick(){
   const pick=q.from.type==="pick",me=q.from.type==="me"?{lat:q.from.lat,lng:q.from.lng}:null;
   if(!q.z)q.z={lat:q.from.lat,lng:q.from.lng,r:2};
   if(!q.z.r&&!q.z.all)q.z.r=2;   // a circle from the start, so it's clear the distance can change
-  // Lists: Hit list or Favourites as the whole pool (only lists with 2+ open show). Skip visited only with all rooftops.
+  // Lists: Hit list or Favourites as the whole pool. A tab shows whenever the list has rooftops in this city, open or not;
+  // if too few are open, the button at the bottom says so. Skip visited only with all rooftops.
   tickOff();if(q.hl&&!q.list)q.list="want";delete q.hl;
-  const opn=k=>listOf(k).filter(v=>openOK(v,t)).length,lists=["want","fav"].filter(k=>opn(k)>=2);if(q.list&&!lists.includes(q.list))q.list=null;
+  const opn=k=>listOf(k).filter(v=>openOK(v,t)).length,lists=["want","fav"].filter(k=>listOf(k).length>0);if(q.list&&!lists.includes(q.list))q.list=null;
   const wl=()=>q.list?listOf(q.list):[];
   const listPool=(z,t,newOnly)=>{const all=wl().filter(v=>(!z.r||dist(z,v)<=z.r*1000)&&(!newOnly||isNew(v.id)));return {all,open:all.filter(v=>openOK(v,t))}};
   const tick=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
@@ -1176,7 +1177,9 @@ function renderQuick(){
     q.z.all=!z.r;   // remember a deliberate "All" so a redraw doesn't put the circle back
     {const tb=document.querySelector('.fstabs [data-k=""] span');if(tb)tb.textContent=rrPool(z,now(),!!q.newOnly).open.length}
     $("rrNB").hidden=!(q.newOnly&&!q.list?rrPool(z,now(),false):P).open.length;rrOpts(z);
-    cta(`<button class="btn" id="qGo" type="button" ${P.open.length?"":"disabled"}>Start the crawl</button>`,()=>$("qGo").onclick=()=>{
+    const nOpen=P.open.length,few=q.list?nOpen<2:!nOpen;
+    const goTxt=!few?"Start the crawl":q.list==="fav"?(nOpen?"Only one of your favourites is open":"None of your favourites are open"):q.list?(nOpen?"Only one on your Hit list is open":"Nothing on your Hit list is open"):"Nothing open in your circle";
+    cta(`<button class="btn" id="qGo" type="button" ${few?"disabled":""}>${goTxt}</button>`,()=>$("qGo").onclick=()=>{
       if(q.list){q.from={type:"list",list:q.list,name:listName(q.list),lat:z.lat,lng:z.lng};q.newOnly=false}
       else q.from=z.r?(moved||pick?{type:"spot",name:"Around "+nearestSuburb(z),lat:z.lat,lng:z.lng}:Object.assign({},q.from)):{type:"all",name:"Anywhere"};
       q.r=z.r||null;q.z=z;if(whoOn()){q.who=1;save();renderQuick()}else{save();startCruise()}})},
@@ -1196,7 +1199,7 @@ function renderQuick(){
     // and All goes back to the distance you had before
     // the circle moves to sit over the list's open rooftops (centred on them, not on you), sized to just fit them
     if(k){if(!q.list)q.allZ={lat:q.z.lat,lng:q.z.lng,r:q.z.r};
-      const L=listOf(k).filter(v=>openOK(v,now()));
+      const L0=listOf(k),L1=L0.filter(v=>openOK(v,now())),L=L1.length?L1:L0;   // all closed: frame the whole list so you can see where they are
       if(q.z.r&&L.length){const la=L.map(v=>v.lat),ln=L.map(v=>v.lng),c={lat:(Math.min(...la)+Math.max(...la))/2,lng:(Math.min(...ln)+Math.max(...ln))/2},
           far=Math.max(0,...L.map(v=>dist(c,v)/1000)),mx=rrToR(RRALL-1);
         if(far*1.12>mx)q.z.r=0;else{q.z.lat=c.lat;q.z.lng=c.lng;q.z.r=Math.max(0.5,Math.ceil(far*1.12*10)/10)}}}
