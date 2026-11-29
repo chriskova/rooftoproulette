@@ -4595,7 +4595,7 @@ function listSheet(k,msg,after){
   // opens full height on every rooftop: the ones on your list ticked at the top, the rest underneath.
   // Tap to tick or untick. Typing narrows it. The order holds while you tick, so nothing jumps.
   let city=S.city;
-  const hero=k==="want"||k==="fav";
+  const hero=k==="want"||k==="fav"||k==="been";
   sheet(`${hero?`<div class="lshero"><div class="lsmos" id="lsMos"></div><div class="lsht"><div class="eyebrow" id="lsCity">${esc(city)}</div><h3 tabindex="-1" autofocus style="outline:0">${L.t}</h3><small id="lsN"></small><button class="lsspin" type="button" id="lsSpin">${I.dice||""}Spin this list</button></div></div>`:""}<div class="lshead">${hero?"":`<h3 tabindex="-1" autofocus style="outline:0">${L.t} <span class="lscity" id="lsCity">· ${esc(city)}</span></h3><p class="note" style="margin:4px 0 12px">${L.d}</p>`}${msg?`<div class="alertbox" style="margin:0 0 12px">${esc(msg)}</div>`:""}
     <div class="lsearch">${I.search}<div id="lsQ" class="sfield" contenteditable="plaintext-only" role="searchbox" inputmode="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" data-hint="Search rooftops"></div><button class="lsclr" type="button" id="lsClr" hidden aria-label="Clear">${I.x}</button></div><div class="lsalso" id="lsAlso"></div></div>
     <div class="lsitems" id="lsItems"></div>
@@ -4626,11 +4626,11 @@ function listSheet(k,msg,after){
     // the header: four of the list's rooftop photos in a square (one big one if there are fewer), the count, and Spin
     // Photos already loaded cost nothing; any missing get fetched, at most four, within the day's allowance.
     function paintHero(){const L_=VENUES.filter(v=>cityOf(v)===city&&has(v.id)).sort((a,b)=>(phMem[b.id]?1:0)-(phMem[a.id]?1:0)||a.name.localeCompare(b.name)),n=L_.length;
-      $("lsN").textContent=n?`${n} rooftop${n===1?"":"s"}`:k==="want"?"Add rooftops you want to try":"Add rooftops you love";
-      $("lsSpin").hidden=n<2;
+      $("lsN").textContent=n?`${n} rooftop${n===1?"":"s"}`:k==="want"?"Add rooftops you want to try":k==="been"?"Crawls add rooftops here":"Add rooftops you love";
+      $("lsSpin").hidden=n<2||k==="been";   // Visited isn't a list you spin
       // fanned like the wildcard deck: up to three photo cards, the first one on top in the middle
       const four=L_.slice(0,3),mos=$("lsMos");mos.className="lsmos fan f"+four.length+(n?"":" none");
-      mos.innerHTML=n?four.map(v=>{const ph=phMem[v.id];return `<i data-mp="${v.id}"${ph?` style="background-image:url('${ph.url}')"`:""}>${ph?"":esc(v.name.replace(/^the\s+/i,"")[0]||"")}</i>`}).reverse().join(""):`<i>${k==="want"?HEART:HRT}</i>`;
+      mos.innerHTML=n?four.map(v=>{const ph=phMem[v.id];return `<i data-mp="${v.id}"${ph?` style="background-image:url('${ph.url}')"`:""}>${ph?"":esc(v.name.replace(/^the\s+/i,"")[0]||"")}</i>`}).reverse().join(""):`<i>${k==="want"?HEART:k==="been"?TICK:HRT}</i>`;
       four.forEach(v=>{if(phMem[v.id]===undefined&&phAllowed(v.id,"browse"))barPhoto(v,"browse").then(ph=>{const e=mos.querySelector(`[data-mp="${v.id}"]`);if(e&&ph){e.style.backgroundImage=`url('${ph.url}')`;e.textContent=""}}).catch(()=>{})})}
     if(hero)$("lsSpin").onclick=()=>{const op=listOf(k).filter(v=>openOK(v,now())).length;
       if(op<2){toast(op?"Only one rooftop on this list is open right now.":"Nothing on this list is open right now.",3000);return}
