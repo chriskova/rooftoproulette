@@ -3389,7 +3389,7 @@ function packSheet(id,back){const p=packById(id);if(!p)return;const own=packOwne
     return}
   const pl=WP(),n=p.cards.filter(c=>pl[c.t]).length;
   sheet(`<h3>${esc(p.name)}</h3>
-    <button class="toggle" type="button" role="switch" id="pkOn" aria-checked="${packOn(id)}"><span class="t"><b>In play</b><small>Mixed in with ${BASE_DECK}</small></span><span class="sw"></span></button>
+    <button class="toggle" type="button" role="switch" id="pkOn" aria-checked="${packOn(id)}"><span class="t"><b>Play in crawls</b><small>Mixed in with ${BASE_DECK}</small></span><span class="sw"></span></button>
     <div class="eyebrow pkcount">${n} of ${p.cards.length} played</div>
     <div class="pkcards">${p.cards.map(c=>`<div class="wild wexplain pkc${pl[c.t]?"":" unseen"}">${face(c)}<span><b>${esc(c.n)}</b>${pl[c.t]?esc(wLead(c)):"Play it to see the rule"}</span></div>`).join("")}</div>
     <div class="acts">${back?`<button class="btn line" type="button" id="pkBack">Back</button>`:""}${S.test?`<button class="txtbtn" type="button" id="pkLock">Lock again (test mode)</button>`:""}</div>`,()=>{
@@ -3564,7 +3564,7 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
       <div class="pkbacks">${Array.from({length:rest},()=>`<span class="pkback">${deckLogo(p.id)}</span>`).join("")}</div></div>
       <div class="acts"><button class="btn" type="button" id="pkBuy"${S.test||DEVAPP||canBuy()?"":" disabled"}>${S.test?"Unlock (test mode)":DEVAPP?"Unlock (RR Dev)":canBuy()?(rcPrice[PK_PRODUCT[p.id]]?"Get it · "+esc(rcPrice[PK_PRODUCT[p.id]]):"Get it"):NATIVE?"Coming soon":"In the app"}</button></div>`}
   else if(v.deck){const k=v.deck,ts=deckCardsOf(k),pl=WP(),n=ts.filter(t=>pl[t]).length,on=k==="free"?freeOn():packOn(k);title=esc(deckName(k));
-    body=`${anyOwned()?`<div class="sgrp wp-sw"><button class="strow tgl" type="button" role="switch" id="wpOn" aria-checked="${on}"><span class="t"><b>In play</b></span><span class="sw"></span></button></div>`:""}
+    body=`${anyOwned()?`<div class="sgrp wp-sw"><button class="strow tgl" type="button" role="switch" id="wpOn" aria-checked="${on}"><span class="t"><b>Play in crawls</b></span><span class="sw"></span></button></div>`:""}
       <div class="dk-head"><span class="sgh">Cards</span><span class="dk-n">${deckProg(k)}</span></div>${n>=ts.length?"":`<div class="dk-bar wide"><i style="width:${Math.round(n/ts.length*100)}%"></i></div>`}
       <div class="dk-grid">${ts.map(t=>pl[t]?`<button class="dk-card up" type="button" data-dt="${esc(t)}">${wFace(t)}<span>${esc(wNm(t))}</span></button>`:`<span class="dk-card down">${deckLogo(k)}</span>`).join("")}</div>`}
   else if(v.store){title="More decks";body=toAdd.length?`<div class="sgrp wp-top">${toAdd.map(addRow).join("")}</div>`:`<p class="note">You've got every deck.</p>`}
