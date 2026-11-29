@@ -553,7 +553,6 @@ body.camon .camloc{display:flex}
 .camloc svg{width:15px;height:15px;color:var(--amber-text);flex:none}.camloc i{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .appbar{align-items:center}
 body.camon #v-play .stage{justify-content:flex-start;order:1}
-body.camon #v-play .ptop{order:5;margin-top:4px}
 body.camon #v-play .ready{justify-content:flex-start!important}
 body.camon #v-play .camacts{margin-top:auto}
 body.camon .testfab{bottom:auto;top:46%;right:auto;left:12px}
@@ -640,7 +639,14 @@ body.camon .camacts .btn.line{background:rgba(11,13,18,.62)}
 body.camon .app.has-tabs .view{padding-bottom:calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 18px)}
 body.camon #v-play .clock{background:rgba(11,13,18,.62);border-radius:99px;padding:6px 14px;display:flex;align-items:baseline;gap:6px}
 body.camon #v-play .clock{white-space:nowrap}body.camon #v-play .clock small br{display:none}body.camon #v-play .clock b{font-size:20px}body.camon #v-play .clock small{font-size:11px;margin-top:0}
-body.camon #v-play #pMenu{background:rgba(11,13,18,.62)}
+/* filming: no menu over the camera; the timer sits centred on its own line just under RR and the location, the wheel or card right under it.
+   Its label only shows for the final stretch, tight under the numbers ("Left" and "Starts at first rooftop" aren't worth the space). */
+body.camon #v-play .ptop{order:0!important;display:flex!important;justify-content:center;margin:2px 0 8px}
+body.camon #v-play .ptop .pleft,body.camon #v-play .ptop .pbtns{display:none!important}
+body.camon #v-play .clock{flex-direction:column;align-items:center;gap:0;padding:5px 16px;line-height:1}
+body.camon #v-play .clock b{font-size:24px;line-height:1.05}
+body.camon #v-play .clock small{display:none}
+body.camon #v-play .clock.fs small,body.camon #v-play .clock.red small{display:block;font-size:10px;letter-spacing:.12em;margin-top:1px}
 body.camon #v-play .stage{flex:1}
 body.camon #v-play .ready{flex:1}
 body.camon #v-play .reel{background:none;border-color:transparent;box-shadow:none}

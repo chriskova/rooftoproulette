@@ -2498,7 +2498,7 @@ function camDraw(){
   // where you are
   const cl=$("camLoc");if(cl&&cl.offsetParent){const r=cl.getBoundingClientRect();rrect(r,r.height/2,"rgba(11,13,18,.62)");cl.querySelectorAll("svg").forEach(icon);cl.querySelectorAll("i").forEach(e=>txt(e))}
   // clock pill
-  const ck=$("clock");if(ck&&ck.offsetParent&&getComputedStyle(ck).visibility!=="hidden"){const r=ck.getBoundingClientRect();rrect(r,r.height/2,"rgba(11,13,18,.62)");x.save();x.shadowColor="transparent";[...ck.children].forEach(c=>txt(c));x.restore()}
+  const ck=$("clock");if(ck&&ck.offsetParent&&getComputedStyle(ck).visibility!=="hidden"){const r=ck.getBoundingClientRect();rrect(r,r.height/2,"rgba(11,13,18,.62)");x.save();x.shadowColor="transparent";[...ck.children].filter(c=>c.offsetParent&&getComputedStyle(c).display!=="none").forEach(c=>txt(c));x.restore()}
   // the reel, as it sits on screen (or as it landed, once it's gone)
   const rb=document.querySelector(".reel");
   if(rb&&rb.offsetParent!==null||rb&&rb.closest(".jpx")){const R_=rb.getBoundingClientRect(),ops=[];
@@ -3643,7 +3643,7 @@ function renderClock(){
   $("clock").className="clock"+(red?" red":warn?" warn":"");
   $("tbar").className="tbar"+(red?" red":warn?" warn":"");
   $("tbarI").style.width=Math.max(0,Math.min(100,r/tot*100))+"%";
-  $("clockL")._h=null;$("clockL").textContent=r<=FINAL*60000?"Final stretch":"Left";
+  $("clockL")._h=null;$("clockL").textContent=r<=FINAL*60000?"Final stretch":"Left";$("clock").classList.toggle("fs",r<=FINAL*60000);
   if(frozen(g)){if(g.frz.start){$("clock").className="clock";$("tbar").className="tbar";$("tbarI").style.width="100%";$("clockL")._h=null;$("clockL").textContent="Starts at first rooftop"}else{$("clock").className="clock frozen";$("tbar").className="tbar frozen";$("clockL")._h=null;$("clockL").textContent=(g.frz.trip?"Free trip · ":"Frozen · ")+mmss(g.frz.until-now())}}
 }
 
