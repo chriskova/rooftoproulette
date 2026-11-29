@@ -1292,7 +1292,7 @@ function renderWiz(){
     w.z.r=Math.round(w.z.r*10)/10;
     const excl=w.excl||(w.excl=[]);
     body.innerHTML=`<div><h1 class="q qmap">Set your zone</h1><p class="sub zmove">You can move it once mid-crawl.</p></div>${rrZoneHTML(R1).replace('<button class="mcard"',`<button class="mchip" type="button" id="zSkipC" aria-pressed="${!!w.newOnly}" hidden><i class="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l9 7-9 7z"/><path d="M18 5v14"/></svg></i><i class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Skip visited <span id="zSkipN"></span></button><button class="mcard"`)}
-      <div class="zwarn off" id="zWarn" aria-hidden="true"><b id="zWarnT">Nothing open here today</b><small id="zWarnS">Move the circle, or try a practice crawl.</small><button class="btn line sm off" type="button" id="zoneSuggest">${I.move}<span>&nbsp;</span><small>0 open</small></button></div>
+      <div class="zwarn off" id="zWarn" aria-hidden="true"><b id="zWarnT">No rooftops open here at the moment</b><small id="zWarnS">Move the circle, or try a practice crawl.</small><button class="btn line sm off" type="button" id="zoneSuggest">${I.move}<span>&nbsp;</span><small>0 open</small></button></div>
 `;
     const pool=(z,t,n)=>{const all=playable(inCircle(z,z.r),n===undefined?!!w.newOnly:!!n).filter(v=>!excl.includes(v.id));return {all,open:all.filter(v=>openOK(v,t))}};
     const zb=rrZoneBind(w.z,me,()=>!!w.newOnly,(P,z,moved,settled)=>{
@@ -1306,10 +1306,10 @@ function renderWiz(){
       // the note and Skip visited share one slot; while you're sliding, whichever's showing stays till you let go
       const warn=!ok&&!skipBlock,mode=zSliding&&wizSlot?wizSlot:(warn?"warn":"skip");wizSlot=mode;
       $("zWarn").hidden=false;$("zWarn").classList.toggle("off",mode!=="warn");$("zWarn").setAttribute("aria-hidden",String(mode!=="warn"));{const fo=$("zSkipC")&&$("zSkipC").parentElement;if(fo&&fo.classList.contains("fsopts"))fo.classList.toggle("off",mode==="warn")}
-      sug.hidden=false;if(warn){sug.classList.add("off");$("zWarnT").textContent=P.open.length===1?"Only 1 open here right now":!P.all.length?"No rooftops here":op?`Nothing open here till ${op}`:"Nothing open here today";
+      sug.hidden=false;if(warn){sug.classList.add("off");$("zWarnT").textContent=P.open.length===1?"Only 1 rooftop open here at the moment":!P.all.length?"No rooftops here":op?`No rooftops open here till ${op}`:"No rooftops open here at the moment";
         $("zWarnS").textContent="Move the circle, or try a practice crawl.";
         const c_=GAME_AREAS().map(area=>({area,open:pool({...area,r:z.r},t).open.length})).filter(x=>x.open>=2).sort((a,b)=>dist(z,a.area)-dist(z,b.area));
-        if(c_.length){const {area,open}=c_[0];sug.classList.remove("off");sug.innerHTML=`${I.move}<span>${esc(area.name)}</span><small>${open} open</small>`;sug.setAttribute("aria-label",`Move to ${area.name}, ${open} open`);sug.onclick=()=>{w.z={lat:area.lat,lng:area.lng,r:z.r};save();renderWiz()}}
+        if(c_.length){const {area,open}=c_[0];sug.classList.remove("off");sug.innerHTML=`${I.move}<span>Go to ${esc(area.name)}</span><i class="sep"></i><small>${open} open</small>`;sug.setAttribute("aria-label",`Go to ${area.name}, ${open} open`);sug.onclick=()=>{w.z={lat:area.lat,lng:area.lng,r:z.r};save();renderWiz()}}
         else if(!sug.innerHTML)sug.innerHTML=`${I.move}<span>&nbsp;</span>`}   // nothing to suggest: the button keeps its room, unseen
       else if(!sug.innerHTML)sug.innerHTML=`${I.move}<span>&nbsp;</span><small>0 open</small>`;
       // Skip visited: always on the panel, greyed when none of the open rooftops here are ones you've been to
@@ -1498,6 +1498,7 @@ function fsOpts(){const panel=document.querySelector(".fsv .fspanel");if(!panel)
   const sl=panel.querySelector(".rrslide");
   // Skip visited and the nothing-open note share one slot under the slider, the height of the taller one,
   // so the slider never moves under your finger when one swaps for the other
+  {const zs=$("zoneSuggest"),box=panel.parentElement&&panel.parentElement.querySelector("#rrNB");if(zs&&box){zs.className="fspill fsgo"+(zs.classList.contains("off")?" off":"");box.after(zs)}}
   const zw=$("zWarn");if(zw&&sk){const slot=document.createElement("div");slot.className="fsslot";slot.append(o,zw);
     // an unseen copy of the note at its tallest (with its Move to button) holds the slot's height, whatever's showing
     const gh=zw.cloneNode(true);gh.removeAttribute("id");gh.className="zwarn zghost";gh.setAttribute("aria-hidden","true");gh.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id"));gh.querySelectorAll(".off").forEach(x=>x.classList.remove("off"));gh.querySelectorAll("button").forEach(x=>x.tabIndex=-1);slot.append(gh);(sl||panel.lastChild).after(slot)}
