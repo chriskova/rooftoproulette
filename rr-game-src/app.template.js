@@ -3453,7 +3453,9 @@ const PACK_PITCH={house:"Odd ways to pick a drink",spin:"Every card has its own 
 // DECK_PALETTE (in order) so new decks stay one family.
 const DECK_PALETTE=["#2E7C78","#C45A3C","#7A4A78","#2F5C8F","#6E7A3A"];
 const DECK_COL={free:"#C28716",spin:"#2E7C78",house:"#C45A3C"};
-const deckCol=k=>DECK_COL[k]||DECK_PALETTE[Math.max(0,PACKS.findIndex(p=>p.id===k))%DECK_PALETTE.length];
+// light mode uses a step lighter version of each deck colour (the deep ones clashed with the cream); dark mode keeps the deep ones
+const DECK_COL_LIGHT={free:"#D4A044",spin:"#4F9A95",house:"#D3785B"};
+const deckCol=k=>(!document.documentElement.classList.contains("dark")&&DECK_COL_LIGHT[k])||DECK_COL[k]||DECK_PALETTE[Math.max(0,PACKS.findIndex(p=>p.id===k))%DECK_PALETTE.length];
 const BASE_LINE="The classic challenges every crawl starts with.";
 const deckLine=k=>k==="free"?BASE_LINE:(packById(k)||{}).line||"";
 // The deck screen: your free deck, then the packs and what each one adds

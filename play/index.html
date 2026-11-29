@@ -2999,6 +2999,8 @@ html.dark #wcPage.dkpage .sgrp{background:rgba(255,255,255,.06)!important}
 /* the Wildcards card's icon on My Tab: the same solid deck card as the Wildcards page, just bigger */
 .dk-fan2{display:grid;place-items:center;width:54px}.dk-fan2 .dkmini{width:32px;height:42px}.dk-fan2 .dkmini::before,.dk-fan2 .dkmini::after{border-radius:8px}.dk-fan2 .dkmini svg{width:18px!important;height:18px!important}
 .wcghost{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);pointer-events:none;overflow:hidden}
+/* light mode: cards you haven't played are a faint wash of their deck colour with the icon in it, not grey (dark mode keeps its dark wash) */
+html:not(.dark) .dk-card.down,html:not(.dark) .pkback{background:color-mix(in srgb,var(--dkc,#C28716) 16%,var(--bg))!important;color:color-mix(in srgb,var(--dkc,#C28716) 55%,var(--bg))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dkc,#C28716) 22%,var(--bg))!important}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
