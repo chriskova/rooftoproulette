@@ -1036,8 +1036,8 @@ function rrZoneBind(z,me,newOnly,onPaint,o){const Z=zRange(o),pool=o&&o.pool||rr
   {const nb0=$("rrNB");if(!(nb0&&nb0.classList.contains("fspill")))nb0.onclick=()=>{if(!lastP)return;if(o&&o.listSheet){o.listSheet(lastP);return}const t=now(),y=me||you(),back=inSheet&&o&&o.reopen;
     const L=lastP.all.slice().sort((a,b)=>(openOK(b,t)?1:0)-(openOK(a,t)?1:0)||(y?dist(y,a)-dist(y,b):a.name.localeCompare(b.name)));
     const sk=o&&o.skip&&o.skip.show()?`<button class="toggle" type="button" id="mlSkip" role="switch" aria-checked="${!!o.skip.get()}" style="margin:4px 0 10px"><span class="t"><b>Skip visited rooftops${o.skip.n&&o.skip.n()?` <span class="skn">${o.skip.n()}</span>`:""}</b></span><span class="sw"></span></button>`:"";
-    sheet(ssx(`${ssHead("In your circle",`${lastP.open.length} open`,esc($("rrLbl").textContent))}${sk}`,
-      `<div class="mlr2">${L.map(v=>{const st=openState(v,t),on=openOK(v,t);return `<button type="button" class="lsrow lsmine${on?" on":" shut"}" data-v="${v.id}" ${back?"disabled":""}><span class="t"><b>${esc(v.name)}</b><small>${esc(v.area)} · <span class="op">${st.open?"Open til "+clock12(st.closeAt):st.opens!=null?"Opens "+clock12(st.opens):"Closed today"}</span></small></span>${y?`<span class="d">${mOrKm(dist(y,v))}</span>`:""}</button>`}).join("")||`<p class="note">No rooftops in the circle. Drag or widen it.</p>`}</div>`,
+    sheet(ssx(`${ssHead("In your zone",`${lastP.open.length} open`,esc($("rrLbl").textContent))}${sk}`,
+      `<div class="mlr2">${L.map(v=>{const st=openState(v,t),on=openOK(v,t);return `<button type="button" class="lsrow lsmine${on?" on":" shut"}" data-v="${v.id}" ${back?"disabled":""}><span class="t"><b>${esc(v.name)}</b><small>${esc(v.area)} · <span class="op">${st.open?"Open til "+clock12(st.closeAt):st.opens!=null?"Opens "+clock12(st.opens):"Closed today"}</span></small></span>${y?`<span class="d">${mOrKm(dist(y,v))}</span>`:""}</button>`}).join("")||`<p class="note">No rooftops in your zone. Move or widen it.</p>`}</div>`,
       `<button class="btn line" type="button" id="mlBack">${back?"Back to the map":"Close"}</button>`),()=>{
       $("sheetBody").querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>barSheet(byId(b.dataset.v)));
       $("mlBack").onclick=()=>{if(back)back(z);else closeSheet()};
@@ -1178,7 +1178,7 @@ function renderQuick(){
     {const tb=document.querySelector('.fstabs [data-k=""] span');if(tb)tb.textContent=rrPool(z,now(),!!q.newOnly).open.length}
     $("rrNB").hidden=!(q.newOnly&&!q.list?rrPool(z,now(),false):P).open.length;rrOpts(z);
     const nOpen=P.open.length,few=q.list?nOpen<2:!nOpen;
-    const goTxt=!few?"Start the crawl":q.list==="fav"?(nOpen?"Only one of your favourites is open":"None of your favourites are open"):q.list?(nOpen?"Only one on your Hit list is open":"Nothing on your Hit list is open"):"Nothing open in your circle";
+    const goTxt=!few?"Start the crawl":q.list==="fav"?(nOpen?"Only one of your favourites is open":"None of your favourites are open"):q.list?(nOpen?"Only one on your Hit list is open":"Nothing on your Hit list is open"):"Nothing open in your zone";
     cta(`<button class="btn" id="qGo" type="button" ${few?"disabled":""}>${goTxt}</button>`,()=>$("qGo").onclick=()=>{
       if(q.list){q.from={type:"list",list:q.list,name:listName(q.list),lat:z.lat,lng:z.lng};q.newOnly=false}
       else q.from=z.r?(moved||pick?{type:"spot",name:"Around "+nearestSuburb(z),lat:z.lat,lng:z.lng}:Object.assign({},q.from)):{type:"all",name:"Anywhere"};
@@ -1191,7 +1191,7 @@ function renderQuick(){
     // a one-off message (nothing open near you, couldn't find you): the same note as everywhere else, gone on its own or with a swipe
     if(q.far){const m=q.far;q.far=null;save();setTimeout(()=>toast(esc(m),4500),350)}}
   b._fsList=()=>{const z=q.z,t=now(),y=me||you()||z,P=q.list?listPool(z,t,false):rrPool(z,t,!!q.newOnly),L=P.open.slice().sort((a,c)=>dist(y,a)-dist(y,c));
-    return {title:`${L.length} rooftop${L.length===1?"":"s"} open in your circle`,top:"",html:`<div class="card zlist">${L.map(v=>{const o=openState(v,t);return `<div class="zrow"><button class="t zopen" type="button" data-z="${v.id}"><b>${esc(v.name)}</b><small>${esc(v.area)} · <span class="op">Open til ${clock12(o.closeAt)}</span></small></button><span class="zd">${mOrKm(dist(y,v))}</span></div>`}).join("")}</div>`,
+    return {title:`${L.length} rooftop${L.length===1?"":"s"} open in your zone`,top:"",html:`<div class="card zlist">${L.map(v=>{const o=openState(v,t);return `<div class="zrow"><button class="t zopen" type="button" data-z="${v.id}"><b>${esc(v.name)}</b><small>${esc(v.area)} · <span class="op">Open til ${clock12(o.closeAt)}</span></small></button><span class="zd">${mOrKm(dist(y,v))}</span></div>`}).join("")}</div>`,
       bind(root,again){const pb=root.querySelector(".fspass");if(pb)pb.onclick=()=>listSheet("nfu",null,()=>{if(qZB)qZB.paint(true);again()});const sb=root.querySelector(".fsskip");if(sb)sb.onclick=()=>{q.newOnly=!q.newOnly;S.last.rrNew=q.newOnly;save();if(qZB)qZB.paint(true);again()};root.querySelectorAll("[data-z]").forEach(x=>x.onclick=()=>barSheet(byId(x.dataset.z)))}}};
   fsLayout(b,b);rrOpts(q.z);
   b.querySelectorAll(".fstabs [data-k]").forEach(x=>{["pointerdown","touchstart"].forEach(ev=>x.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));x.onclick=()=>{const k=x.dataset.k||null;if(k===q.list)return;
@@ -1295,7 +1295,7 @@ function renderWiz(){
     w.z.r=Math.round(w.z.r*10)/10;
     const excl=w.excl||(w.excl=[]);
     body.innerHTML=`<div><h1 class="q qmap">Set your zone</h1><p class="sub zmove">You can move it once mid-crawl.</p></div>${rrZoneHTML(R1).replace('<button class="mcard"',`<button class="mchip" type="button" id="zSkipC" aria-pressed="${!!w.newOnly}" hidden><i class="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l9 7-9 7z"/><path d="M18 5v14"/></svg></i><i class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Skip visited <span id="zSkipN"></span></button><button class="mcard"`)}
-      <div class="zwarn off" id="zWarn" aria-hidden="true"><b id="zWarnT">No rooftops open here at the moment</b><small id="zWarnS">Move the circle, or try a practice crawl.</small><button class="btn line sm off" type="button" id="zoneSuggest">${I.move}<span>&nbsp;</span><small>0 open</small></button></div>
+      <div class="zwarn off" id="zWarn" aria-hidden="true"><b id="zWarnT">No rooftops open here at the moment</b><small id="zWarnS">Move your zone, or try a practice crawl.</small><button class="btn line sm off" type="button" id="zoneSuggest">${I.move}<span>&nbsp;</span><small>0 open</small></button></div>
 `;
     const pool=(z,t,n)=>{const all=playable(inCircle(z,z.r),n===undefined?!!w.newOnly:!!n).filter(v=>!excl.includes(v.id));return {all,open:all.filter(v=>openOK(v,t))}};
     const zb=rrZoneBind(w.z,me,()=>!!w.newOnly,(P,z,moved,settled)=>{
@@ -1310,7 +1310,7 @@ function renderWiz(){
       const warn=!ok&&!skipBlock,mode=zSliding&&wizSlot?wizSlot:(warn?"warn":"skip");wizSlot=mode;
       $("zWarn").hidden=false;$("zWarn").classList.toggle("off",mode!=="warn");$("zWarn").setAttribute("aria-hidden",String(mode!=="warn"));{const fo=$("zSkipC")&&$("zSkipC").parentElement;if(fo&&fo.classList.contains("fsopts"))fo.classList.toggle("off",mode==="warn")}
       sug.hidden=false;if(warn){sug.classList.add("off");$("zWarnT").textContent=P.open.length===1?"Only 1 rooftop open here at the moment":!P.all.length?"No rooftops here":op?`No rooftops open here till ${op}`:"No rooftops open here at the moment";
-        $("zWarnS").textContent="Move the circle, or try a practice crawl.";
+        $("zWarnS").textContent="Move your zone, or try a practice crawl.";
         const c_=GAME_AREAS().map(area=>({area,open:pool({...area,r:z.r},t).open.length})).filter(x=>x.open>=2).sort((a,b)=>dist(z,a.area)-dist(z,b.area));
         if(c_.length){const {area,open}=c_[0];sug.classList.remove("off");sug.innerHTML=`${I.move}<span>Go to ${esc(area.name)}</span><i class="sep"></i><small>${open} open</small>`;sug.setAttribute("aria-label",`Go to ${area.name}, ${open} open`);sug.onclick=()=>{w.z={lat:area.lat,lng:area.lng,r:z.r};save();renderWiz()}}
         else if(!sug.innerHTML)sug.innerHTML=`${I.move}<span>&nbsp;</span>`}   // nothing to suggest: the button keeps its room, unseen
@@ -1511,7 +1511,7 @@ function fsOpts(){const panel=document.querySelector(".fsv .fspanel");if(!panel)
 const fsOff=()=>document.querySelectorAll(".view.fsv").forEach(v=>v.classList.remove("fsv"));
 // The bars in the circle. Everything ticked is in; up to 3 vetoes. Tap a name for its page.
 // The bars are a surprise by default: a spoiler warning first, then the list (with vetoes) for anyone who wants it.
-function wizSpoiler(then){then=typeof then==="function"?then:wizBars;const w=S.wiz;if(w&&w.spoiled){then();return}if(w){w.spoiled=1;save()}sheet(`<h3>Spoiler alert</h3><p class="note" style="margin:6px 0 14px">This shows every rooftop in your circle. Half the fun is not knowing where you'll end up.</p>
+function wizSpoiler(then){then=typeof then==="function"?then:wizBars;const w=S.wiz;if(w&&w.spoiled){then();return}if(w){w.spoiled=1;save()}sheet(`<h3>Spoiler alert</h3><p class="note" style="margin:6px 0 14px">This shows every rooftop in your zone. Half the fun is not knowing where you'll end up.</p>
     <div class="acts"><button class="btn" type="button" id="spKeep">Keep it a surprise</button><button class="btn line" type="button" id="spShow">Show me anyway</button></div>`,()=>{
     $("spKeep").onclick=closeSheet;$("spShow").onclick=()=>{closeSheet();setTimeout(then,200)}})}
 // the timed zone's rooftops, with veto ticks: in the panel's list, and in the sheet
