@@ -3955,6 +3955,13 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
   fitEnd();
 }
 // ---------- story cards (9:16) ----------
+// A practice crawl's cards are stamped all over, so nobody can pass one off as a real crawl.
+function practiceMark(x,W,H){x.save();x.translate(W/2,H/2);x.rotate(-24*Math.PI/180);
+  x.font='800 92px "Big Shoulders Display","Arial Narrow",Impact,sans-serif';x.textAlign="center";x.textBaseline="middle";x.letterSpacing="6px";
+  const t="PRACTICE CRAWL",w=x.measureText(t).width+120;
+  for(let row=-9,i=0;row<=9;row++,i++)for(let k=-3;k<=3;k++){const X=k*w+(i%2?w/2:0),Y=row*170;
+    x.lineWidth=6;x.strokeStyle="rgba(0,0,0,.22)";x.strokeText(t,X,Y);x.fillStyle="rgba(255,255,255,.26)";x.fillText(t,X,Y)}
+  x.letterSpacing="0px";x.restore()}
 // Two looks, Strava style: the crew photo with the route in a corner, or the map on its own.
 async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.filter(x=>x[1]==="Rooftops"||x[1]==="Total time");if(!o.some(x=>x[1]==="Total time"))o.push([hmm(stats(r).dur),"Total time","clock"]);return o};
   await Promise.all([document.fonts.load('800 100px "Big Shoulders Display"'),document.fonts.load('500 40px "Big Shoulders Display"')]).catch(()=>{});
@@ -4105,7 +4112,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
     let f3=80;x.font=`800 ${f3}px ${D}`;const t3=aw[0].t.toUpperCase();while(x.measureText(t3).width>W-128&&f3>44){f3-=4;x.font=`800 ${f3}px ${D}`}
     x.fillStyle=INK;where(1468);x.fillStyle=INK;x.fillText(t3,64,1560);x.font=`600 28px ${U}`;x.fillStyle="#C9CDD4";x.fillText(fit(plain(aw[0].why),W-128),64,1598);
     NLs([[km(st.total),"Distance","route"],[hmm(moving),"Travel time","walk"],[st.longest?mOrKm(st.longest.d):"—","Longest leg","span"]]).forEach(([v,l,ic],i)=>stat(v,l,ic,64+i*320,1690,64));
-    foot();return new Promise(res=>c.toBlob(res,"image/png"))}
+    foot();return new Promise(res=>(r.demo&&practiceMark(x,W,Hh),c.toBlob(res,"image/png")))}
   if(rund){   // the rundown: every bar and the time there, on the photo (softened) or plain
     const list=st.arrived.slice(0,8),n4=list.length,listTop=RV==="plain"?Math.max(760,1700-(n4-1)*96):Math.max(1180,1700-(n4-1)*78),gap4=n4>1?Math.min(RV==="plain"?96:78,(1700-listTop)/(n4-1)):0;
     x.font=`800 76px ${D}`;let f4=76;const t4=aw[0].t.toUpperCase();while(x.measureText(t4).width>W-128&&f4>44){f4-=4;x.font=`800 ${f4}px ${D}`}
@@ -4119,7 +4126,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
       x.font=`600 30px ${U}`;const tw=x.measureText(tm).width;x.fillStyle="rgba(244,241,234,.7)";x.fillText(tm,W-64-tw,Y);
       x.font=`700 38px ${U}`;x.fillStyle=ok?INK:"#6B7280";const nm=fit(b.name,W-64-tw-40-130);x.fillText(nm,130,Y);
       if(r.barOfDay===v.id){const ex=130+x.measureText(nm).width;x.font=`800 15px ${U}`;x.letterSpacing="1.6px";const w=x.measureText("BAR OF THE DAY").width+16;x.letterSpacing="0px";tagAt(Math.min(ex-24,W-64-tw-20-w),Y-42)}});
-    foot();return new Promise(res=>c.toBlob(res,"image/png"))}
+    foot();return new Promise(res=>(r.demo&&practiceMark(x,W,Hh),c.toBlob(res,"image/png")))}
   if(full){x.shadowColor="rgba(0,0,0,.55)";x.shadowBlur=16;
     let f2=80;x.font=`800 ${f2}px ${D}`;const t2=aw[0].t.toUpperCase();while(x.measureText(t2).width>W-128&&f2>44){f2-=4;x.font=`800 ${f2}px ${D}`}
     x.fillStyle=SCH==="c"?AMB:INK;where(1448);x.fillStyle=INK;x.fillText(t2,64,1540);x.font=`600 28px ${U}`;x.fillStyle="rgba(244,241,234,.85)";x.fillText(fit(plain(aw[0].why),W-128),64,1578);
@@ -4132,7 +4139,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
     if(!FV&&r.barOfDay&&byId(r.barOfDay)){x.font=`700 34px ${U}`;x.fillStyle=INK;const bn=fit(byId(r.barOfDay).name,W-128-120);x.fillText(bn,64,1508);const ex=64+x.measureText(bn).width;
       x.save();x.font=`800 15px ${U}`;x.letterSpacing="1.6px";const t="BAR OF THE DAY",w=x.measureText(t).width+16;x.translate(Math.min(ex-w*.3,W-64-w),1508-38);x.rotate(5*Math.PI/180);
       x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=10;x.shadowOffsetY=3;x.fillStyle=AMB;roundRect(x,0,-17,w,27,7);x.fill();x.shadowColor="transparent";x.fillStyle=BG;x.fillText(t,8,2);x.restore()}
-    foot();return new Promise(res=>c.toBlob(res,"image/png"))}
+    foot();return new Promise(res=>(r.demo&&practiceMark(x,W,Hh),c.toBlob(res,"image/png")))}
   // award
   let fs=84;x.font=`800 ${fs}px ${D}`;const at=aw[0].t.toUpperCase();while(x.measureText(at).width>W-128&&fs>44){fs-=4;x.font=`800 ${fs}px ${D}`}
   x.fillStyle=SCH==="c"?AMB:INK;where(943);x.fillStyle=SCH==="c"?AMB:INK;x.fillText(at,64,1035);x.font=`600 28px ${U}`;x.fillStyle="#C9CDD4";x.fillText(fit(plain(aw[0].why),W-128),64,1092);
@@ -4157,7 +4164,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
       x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=10;x.shadowOffsetY=3;x.fillStyle=AMB;roundRect(x,0,-17,w,27,7);x.fill();x.shadowColor="transparent";x.fillStyle=BG;x.fillText(t,8,2);x.restore()}});
   if(st.arrived.length>8){x.fillStyle=MUT;x.font=`600 24px ${U}`;x.fillText(`+${st.arrived.length-8} more`,64,1445+rows*gap)}
   foot();
-  return new Promise(res=>c.toBlob(res,"image/png"));
+  return new Promise(res=>(r.demo&&practiceMark(x,W,Hh),c.toBlob(res,"image/png")));
 }
 // Dark basemap behind the map card. Returns the lat/lng -> canvas projection, or null.
 // Day or night for the share cards: the crawl's midpoint against the real sunrise and sunset where the crawl was (standard sunrise equation).
@@ -4242,7 +4249,7 @@ async function shareStory(r){track("share_open",{has_photo:!!r.photo});
   const ov=document.createElement("div");ov.className="sharev";document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add("on"));
   let urls=[],looks=[],blobs=[],cur=0,clips=[],gen=0;
   const close=()=>{gen++;ov.classList.remove("on");ov.querySelectorAll("video").forEach(v=>v.pause());setTimeout(()=>{ov.remove();urls.forEach(u=>u&&URL.revokeObjectURL(u))},250)};
-  const linkP=r.shared?Promise.resolve(null):crawlLink(r);
+  const linkP=r.shared||r.demo?Promise.resolve(null):crawlLink(r);   // a practice crawl never goes out as a link someone could add to their tab
   const addPhoto=()=>photoSheet(r,()=>build(0));
   const copyText=async t=>{const ok=await (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(()=>true,()=>false):Promise.resolve(false));if(ok)return true;
     try{const ta=document.createElement("textarea");ta.value=t;ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);ta.select();const k=document.execCommand("copy");ta.remove();return k}catch(e){return false}};
