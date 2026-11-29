@@ -3566,7 +3566,7 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
   else if(v.deck){const k=v.deck,ts=deckCardsOf(k),pl=WP(),n=ts.filter(t=>pl[t]).length,on=k==="free"?freeOn():packOn(k);title=esc(deckName(k));
     body=`${anyOwned()?`<div class="sgrp wp-sw"><button class="strow tgl" type="button" role="switch" id="wpOn" aria-checked="${on}"><span class="t"><b>Play in crawls</b></span><span class="sw"></span></button></div>`:""}
       <div class="dk-head"><span class="sgh">Cards</span><span class="dk-n">${deckProg(k)}</span></div>${n>=ts.length?"":`<div class="dk-bar wide"><i style="width:${Math.round(n/ts.length*100)}%"></i></div>`}
-      <div class="dk-grid">${ts.map(t=>pl[t]?`<button class="dk-card up" type="button" data-dt="${esc(t)}">${wFace(t)}<span>${esc(wNm(t))}</span></button>`:`<span class="dk-card down">${deckLogo(k)}</span>`).join("")}</div>`}
+      <div class="dk-grid" style="--cols:${deckCols(ts.length)}">${ts.map(t=>pl[t]?`<button class="dk-card up" type="button" data-dt="${esc(t)}">${wFace(t)}<span>${esc(wNm(t))}</span></button>`:`<span class="dk-card down">${deckLogo(k)}</span>`).join("")}</div>`}
   else if(v.store){title="More decks";body=toAdd.length?`<div class="sgrp wp-top">${toAdd.map(addRow).join("")}</div>`:`<p class="note">You've got every deck.</p>`}
   else{const top=own>=3&&toAdd.length;
     body=`${top?`<div class="sgrp wp-top"><button class="strow" type="button" id="wpStore"><span class="dk-ic">${I.sparkle}</span><span class="t"><b>More decks</b><small>${toAdd.length} ${toAdd.length===1?"deck":"decks"} to add</small></span><i class="chev">›</i></button></div>`:""}
@@ -3608,10 +3608,15 @@ function wcBack(){const pg=$("wcPage");if(!pg)return;const v=pg._v||{};
 // Large-title pages: the page name sits big at the top; scrolled past, it moves into the bar
 function lgTitle(pg){pg.classList.add("lgt");const b=pg.querySelector(".spbody"),h=pg.querySelector(".sptitle");if(!b||!h)return;const f=()=>pg.classList.toggle("lgt-up",b.scrollTop>h.offsetTop+h.offsetHeight-8);b.addEventListener("scroll",f,{passive:true});f()}
 // A deck page fits one screen on any phone: cards shrink to fit what's left, and on short screens the header tightens too
-function wcFit(pg){const B=pg&&pg.querySelector(".spbody");if(!B||!pg.classList.contains("dkpage"))return;pg.classList.remove("tight");B.style.removeProperty("--cw");
+// a deck's grid uses whichever of 4 or 5 across gives even rows (12 → 4×3, 15 → 5×3), so no row is left half full
+const deckCols=n=>n%5===0?5:n%4===0?4:5;
+function wcFit(pg){const B=pg&&pg.querySelector(".spbody");if(!B||!pg.classList.contains("dkpage"))return;pg.classList.remove("tight");B.style.removeProperty("--cw");B.style.overflowY="";
   const over=()=>B.scrollHeight-B.clientHeight,grid=B.querySelector(".dk-grid");
-  const shrink=()=>{if(!grid||over()<=0)return;const c=grid.firstElementChild;if(!c)return;const rows=Math.ceil(grid.children.length/5),h=c.getBoundingClientRect().height,nh=Math.max(44,Math.floor(h-(over()+2)/rows));B.style.setProperty("--cw",Math.floor(nh*.75)+"px")};
-  B.style.overflowY="";requestAnimationFrame(()=>{if(over()>0)pg.classList.add("tight");shrink();if(over()>0)shrink();if(over()<=1)B.style.overflowY="hidden"})}
+  // cards give a little first (never below a five-across card), then the header tightens, then cards give the rest
+  const shrink=floor=>{if(!grid||over()<=0)return;const c=grid.firstElementChild;if(!c)return;const rows=Math.ceil(grid.children.length/deckCols(grid.children.length)),h=c.getBoundingClientRect().height,nh=Math.max(floor,Math.floor(h-(over()+2)/rows));B.style.setProperty("--cw",Math.floor(nh*.75)+"px")};
+  requestAnimationFrame(()=>{const five=grid?Math.floor((grid.clientWidth-4*7)/5/.75):44;for(let i=0;i<4&&over()>0;i++)shrink(five);
+    if(over()>0){pg.classList.add("tight");B.style.removeProperty("--cw");for(let i=0;i<5&&over()>0;i++)shrink(five);for(let i=0;i<5&&over()>0;i++)shrink(44)}
+    if(over()<=1)B.style.overflowY="hidden"})}
 addEventListener("resize",()=>{const pg=$("wcPage");if(pg)wcFit(pg)});
 // Full pages stop above the tab bar and the minimised crawl, so the crawl's timer is always on screen
 function pageAbove(pg){if(!pg)return;const t=$("tabs"),m=$("mini");   // measured by layout (not mid-animation positions)

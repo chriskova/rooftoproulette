@@ -2254,7 +2254,7 @@ html.dark .dk-card.down,html.dark .pkback{background:color-mix(in srgb,var(--dkc
 .bar .wild>.wmini:first-child{width:38px;height:50px;border-radius:8px;top:11px;left:11px;box-shadow:0 4px 10px -3px rgba(0,0,0,.5)}.bar .wild>.wmini svg{width:20px!important;height:20px!important}.bar .wild:has(>.wmini)>span{padding-left:52px;min-height:50px}
 
 /* deck pages fit one screen: cards size to the room left (--cw), the header tightens on short screens */
-#wcPage.dkpage .dk-grid{grid-template-columns:repeat(5,var(--cw,minmax(0,1fr)));justify-content:center}
+#wcPage.dkpage .dk-grid{grid-template-columns:repeat(var(--cols,5),var(--cw,minmax(0,1fr)));justify-content:center}
 #wcPage.tight .dkhero{gap:8px;margin-top:0}#wcPage.tight .dkhero .dkstack{width:50px}#wcPage.tight .dkhero .sptitle{font-size:23px}#wcPage.tight .dkhero .dkseal svg{width:24px!important;height:24px!important}
 #wcPage.tight .dkh-line{margin:10px 2px;font-size:14.5px}#wcPage.tight .wp-sw{margin:4px 0 14px}#wcPage.tight .pkprev .wild{margin-top:7px;padding:8px 11px}#wcPage.tight .pkbacks{margin-top:8px}
 #wcPage.tight .dkh-t small{display:none}#wcPage.tight .pkprev .wild{font-size:13.5px}#wcPage.tight .pkprev .wsbtn{margin-top:6px;padding:5px 11px 5px 9px;font-size:13px}#wcPage.tight .pkprev .wsbtn svg{width:14px!important;height:14px!important}#wcPage.tight .pkprev+.acts{margin-top:14px}
@@ -2373,6 +2373,15 @@ dialog.sheet:has(.ssx)>#sheetBody{flex:1 1 auto;min-height:0;display:flex;flex-d
 .lsht h3{font-size:28px;line-height:1.05;margin:4px 0 4px}.lsht small{font-size:14px;color:var(--muted)}
 .lsspin{appearance:none;display:inline-flex;align-items:center;gap:7px;margin-top:12px;height:40px;padding:0 16px 0 13px;border:0;border-radius:999px;background:var(--amber);color:var(--amber-ink);font:inherit;font-size:15px;font-weight:750;cursor:pointer}
 .lsspin svg{width:18px;height:18px}.lsspin[hidden]{display:none}
+
+/* short phones: the deck page header steps down so the cards keep a readable size */
+#wcPage.dkpage.tight .dkhero{gap:6px!important;margin-top:0!important}#wcPage.dkpage.tight .dkhero .dkstack{width:46px!important}#wcPage.dkpage.tight .dkhero .dkseal svg{width:20px!important;height:20px!important}
+#wcPage.dkpage.tight .dkhero .sptitle{font-size:22px!important}#wcPage.dkpage.tight .dkh-t small{display:none!important}
+#wcPage.dkpage.tight .dkh-line{margin:8px 4px!important;font-size:13.5px!important;line-height:1.35!important}
+#wcPage.dkpage.tight .wp-sw{margin:2px 0 12px!important}#wcPage.dkpage.tight .wp-sw .strow{padding-top:9px!important;padding-bottom:9px!important;min-height:0!important}
+#wcPage.dkpage.tight .dk-head{margin-bottom:6px!important}#wcPage.dkpage.tight .dk-bar{margin-bottom:10px!important}
+#wcPage.dkpage.tight .dk-card span{font-size:10.5px!important}
+#wcPage.dkpage.tight .pkprev .wild{padding:7px 10px!important;font-size:13px!important}#wcPage.dkpage.tight .pkprev .wild b{font-size:10.5px!important}#wcPage.dkpage.tight .pkprev+*{margin-top:6px!important}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
