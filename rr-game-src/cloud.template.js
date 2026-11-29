@@ -18,7 +18,8 @@ let ME=meCached(),CLP=null,liveUnsub=null,liveDoc=null,inviteUnsub=null;
 // ----- backend: Firebase -----
 function fbBackend(){return new Promise((res,rej)=>{
   const go_=()=>{try{const F=window.RRFB,app=F.initializeApp(FB_CFG);
-    const auth=F.initializeAuth(app,{persistence:[F.indexedDBLocalPersistence,F.browserLocalPersistence]}),db=F.initializeFirestore(app,{});
+    const auth=F.initializeAuth(app,{persistence:[F.indexedDBLocalPersistence,F.browserLocalPersistence]}),db=(()=>{// keep a copy of the database on the phone (Firestore bills a reconnect within 30 min as a resume, not a fresh query); fall back to memory if the phone's storage can't hold it
+          try{return F.initializeFirestore(app,F.persistentLocalCache?{localCache:F.persistentLocalCache()}:{})}catch(e){console.warn("firestore cache",e);return F.initializeFirestore(app,{})}})();
     const d=p=>F.doc(db,...p.split("/")),c=p=>F.collection(db,...p.split("/"));
     const linkOrIn=async(cred,P,name)=>{const u=auth.currentUser;let r;
       try{r=await F.linkWithCredential(u,cred)}
@@ -61,6 +62,9 @@ function fbBackend(){return new Promise((res,rej)=>{
       set:(p,v,merge)=>F.setDoc(d(p),v,merge?{merge:true}:{}),
       del:p=>F.deleteDoc(d(p)),
       list:async p=>(await F.getDocs(c(p))).docs.map(x=>Object.assign({_id:x.id},x.data())),
+      // only docs written since a point in server time ("u" is stamped by the server, so phone clocks don't matter)
+      listSince:async(p,ms)=>(await F.getDocs(F.query(c(p),F.where("u",">",new Date(ms))))).docs.map(x=>Object.assign({_id:x.id},x.data())),
+      ts:()=>F.serverTimestamp(),
       watch:(p,cb)=>F.onSnapshot(d(p),s=>cb(s.exists()?s.data():null),e=>console.warn("watch",e)),
       watchList:(p,cb)=>F.onSnapshot(c(p),s=>cb(s.docs.map(x=>Object.assign({_id:x.id},x.data()))),e=>console.warn("watchList",e)),
       tx:(p,fn)=>F.runTransaction(db,async t=>{const r=d(p),s=await t.get(r),v=fn(s.exists()?s.data():null);if(v===undefined)return false;t.set(r,v);return true})})}catch(e){rej(e)}};
@@ -278,13 +282,14 @@ function acctChip(){if(!(FB_CFG||FAKE_CLOUD))return "";
 function acctChipBind(){const b=$("acctChip");if(b)b.onclick=accountSheet}
 const AIC='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="vertical-align:-2px"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.77-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.97.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.38-3.69zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.68-1.1 1.77-.96 2.81 1.02.08 2.06-.52 2.69-1.29z"/></svg>';
 const GIC='<svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:-3px"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>';
-async function signOutNow(){const B=await cloud();await B.signOut();closeAcct();localStorage.removeItem("rr-synced");toast("Signed out. Your tab stays on this phone.",3000)}
+const forgetPulled=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith("rr-pulled:")).forEach(k=>localStorage.removeItem(k))}catch(e){}};
+async function signOutNow(){const B=await cloud();await B.signOut();closeAcct();localStorage.removeItem("rr-synced");forgetPulled();toast("Signed out. Your tab stays on this phone.",3000)}
 function deleteAccountSheet(){
   sheet(`<h3>Delete your account?</h3><p class="note">Your tab's backup can't be recovered. Crawls on this phone are kept.</p><div class="acts"><button class="btn" type="button" id="daY" style="background:var(--red);color:#fff">Delete account</button><button class="btn dark" type="button" id="daN">Cancel</button></div>`,()=>{
     $("daN").onclick=closeSheet;$("daY").onclick=async()=>{const B=await cloud(),uid=ME.uid;
       try{const L=await B.list(`users/${uid}/crawls`);for(const x of L)await B.del(`users/${uid}/crawls/${x._id}`);
         try{for(const x of await B.list(`users/${uid}/invites`))await B.del(`users/${uid}/invites/${x._id}`)}catch(e){}
-        await B.del(`users/${uid}`);if(ME.via==="apple"&&B.revokeApple&&RR_CONFIG.appleRevoke)try{await B.revokeApple()}catch(e){console.warn("apple revoke",e)}await B.deleteMe();localStorage.removeItem("rr-synced");closeSheet();closeAcct();toast("Account deleted.",3000);track("account_deleted")}
+        await B.del(`users/${uid}`);if(ME.via==="apple"&&B.revokeApple&&RR_CONFIG.appleRevoke)try{await B.revokeApple()}catch(e){console.warn("apple revoke",e)}await B.deleteMe();localStorage.removeItem("rr-synced");forgetPulled();closeSheet();closeAcct();toast("Account deleted.",3000);track("account_deleted")}
       catch(e){console.warn(e);if(/recent-login/.test(e.code||"")){closeSheet();toast("Sign in again, then delete.",3500);await signIn("delete",ME.via==="apple"?"apple":"google")}else toast("Couldn't delete account. Try again.",3000)}}})}
 
 // ----- My Tab backup (signed in) -----
@@ -307,10 +312,10 @@ let tabT=null,prefsSent=null;
 function tabSyncSoon(){if(!signedIn())return;clearTimeout(tabT);tabT=setTimeout(tabPush,2500)}
 async function tabPush(){if(!signedIn())return;const B=await cloud(),uid=ME.uid,m=syncedMap(),L=readH(HKEY),seen={};
   for(const r of L){if(r.demo)continue;seen[r.id]=1;const j=recForCloud(r),h=recHash(j);
-    if(m[r.id]!==h){try{await B.set(`users/${uid}/crawls/${r.id}`,{j,at:r.startedAt||0});m[r.id]=h}catch(e){console.warn("tab push",e);break}}
+    if(m[r.id]!==h){try{await B.set(`users/${uid}/crawls/${r.id}`,{j,at:r.startedAt||0,u:B.ts?B.ts():Date.now()});m[r.id]=h}catch(e){console.warn("tab push",e);break}}
     const P=crawlPics(r);
     for(let i=0;i<P.length;i++){const k=`${r.id}~p${i}`,ph=recHash(P[i]);seen[k]=1;if(m[k]===ph)continue;
-      try{const d=await fitPic(P[i]);if(d)await B.set(`users/${uid}/crawls/${k}`,{j:d,at:r.startedAt||0});m[k]=ph}catch(e){console.warn("photo push",e);break}}}
+      try{const d=await fitPic(P[i]);if(d)await B.set(`users/${uid}/crawls/${k}`,{j:d,at:r.startedAt||0,u:B.ts?B.ts():Date.now()});m[k]=ph}catch(e){console.warn("photo push",e);break}}}
   for(const id of Object.keys(m))if(!seen[id]){try{await B.del(`users/${uid}/crawls/${id}`);delete m[id]}catch(e){}}
   localStorage.setItem("rr-synced",JSON.stringify(m));await prefsPush()}
 async function prefsPush(){if(!signedIn())return;const j=prefsNow();if(j===prefsSent)return;
@@ -318,13 +323,19 @@ async function prefsPush(){if(!signedIn())return;const j=prefsNow();if(j===prefs
 // save the whole tab, falling back to cover photos only if the phone's storage is full
 function writeTab(L){try{localStorage.setItem(HKEY,JSON.stringify(L));return}catch(e){}
   L.forEach(r=>{if(r.photos&&r.photos.length>1)r.photos=r.photo?[r.photo]:r.photos.slice(-1)});writeH(HKEY,L)}
-async function tabSyncAll(){if(!signedIn())return;const B=await cloud(),uid=ME.uid;
+// one sync at a time: a second call while one's running waits for it instead of downloading everything again
+let tabSyncing=null;function tabSyncAll(){if(!tabSyncing)tabSyncing=tabSyncRun().finally(()=>{tabSyncing=null});return tabSyncing}
+async function tabSyncRun(){if(!signedIn())return;const B=await cloud(),uid=ME.uid;
   try{const u=(await B.get(`users/${uid}`))||{};B.set(`users/${uid}`,{name:ME.name||"",photo:ME.photo||"",seen:Date.now()},true);
     // lists: merge what's on the account with what's on this phone
     if(u.prefs){try{const p=JSON.parse(u.prefs);PREF_KEYS.forEach(k=>{if(p[k]&&typeof p[k]==="object")S[k]=Object.assign({},p[k],S[k]||{})});save();if(typeof render==="function"&&S.route!=="play")render()}catch(e){}}
     // crawls deleted here or on another of your phones: off this phone too, and never restored
     const gone=S.gone||{};let L=readH(HKEY);const L0=L.length;L=L.filter(r=>!gone[r.id]);if(L.length!==L0){writeTab(L);if(!hTest)H=readH(HKEY);if(S.route==="hist")renderHist()}
-    const have=new Set(L.map(r=>r.id)),m=syncedMap(),docs=await B.list(`users/${uid}/crawls`),pics={};let added=0,picsBack=0;
+    // the whole backup (every crawl and photo) only comes down on this phone's first sync for this account; after that, only what another
+    // phone has written since. It used to download everything, photos included, every time the app opened.
+    const PK="rr-pulled:"+uid,since=+localStorage.getItem(PK)||0,full=!since||!B.listSince;
+    const have=new Set(L.map(r=>r.id)),m=syncedMap(),docs=full?await B.list(`users/${uid}/crawls`):await B.listSince(`users/${uid}/crawls`,since),pics={};let added=0,picsBack=0;
+    const uMs=x=>x.u&&typeof x.u.toMillis==="function"?x.u.toMillis():(typeof x.u==="number"?x.u:0);
     docs.forEach(x=>{if(gone[x._id.split("~p")[0]])m[x._id]=m[x._id]||1});   // tabPush clears these off the account
     docs.filter(x=>isPicDoc(x._id)).forEach(x=>{const [id,n]=x._id.split("~p");(pics[id]=pics[id]||[])[+n]=x.j});
     // test crawls (simulated friends' crawls, ones moved to test) don't belong on the real tab: mark them so tabPush
@@ -336,6 +347,7 @@ async function tabSyncAll(){if(!signedIn())return;const B=await cloud(),uid=ME.u
     // crawls already on this phone that lost their photos get them back too
     L.forEach(r=>{const P=(pics[r.id]||[]).filter(Boolean);if(P.length&&!crawlPics(r).length){r.photos=P;r.photo=P[P.length-1];picsBack++}});
     localStorage.setItem("rr-synced",JSON.stringify(m));
+    {const top=docs.reduce((a,x)=>Math.max(a,uMs(x)),since);try{localStorage.setItem(PK,String(top||1))}catch(e){}}
     if(added||picsBack){L.sort((a,b)=>b.startedAt-a.startedAt);writeTab(L);if(!hTest)H=readH(HKEY);localStorage.setItem("rr-synced",JSON.stringify(m));
       if(added)toast(`${added} crawl${added===1?"":"s"} back on your tab.`,3000);if(S.route==="hist")renderHist()}
     await tabPush()}catch(e){console.warn("tab sync",e)}}
