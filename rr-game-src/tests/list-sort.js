@@ -1,0 +1,13 @@
+const {chromium,devices}=require('playwright');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({...devices['Pixel 7'],viewport:{width:412,height:860}});const p=await ctx.newPage();const e=[];p.on('pageerror',x=>e.push(x.message));
+await ctx.route('**/i/v0/e/**',r=>r.fulfill({status:200,body:'{}'}));
+await p.goto('file://'+process.argv[2]+'?test');await p.waitForTimeout(400);
+await p.evaluate(()=>{S.onboarded=true;S.test=true;const d=new Date(new Date().toLocaleString('en-US',{timeZone:'Australia/Sydney'}));S.ff=((19-d.getHours()+24)%24)*36e5;S.fake={lat:-33.8688,lng:151.2093};
+ S.city='Sydney';S.want={};const ids=['the-bristol','hotel-sweeney-s','taylor-s-rooftop','the-glenmore','colombian-hotel'];ids.forEach((id,i)=>S.want[id]=Date.now()-i*864e5);window.barPhoto=()=>Promise.resolve(null);save();go('bars');listSheet('want')});
+await p.waitForTimeout(600);await p.screenshot({path:'out/ls1.png'});
+const names=()=>p.evaluate(()=>[...document.querySelectorAll('#lsItems [data-m] b')].map(b=>b.textContent).join(', '));
+const r={near:await names()};
+await p.selectOption('#lsSort','az');await p.waitForTimeout(200);r.az=await names();
+await p.selectOption('#lsSort','recent');await p.waitForTimeout(200);r.recent=await names();
+await p.evaluate(()=>{closeSheet();listSheet('want')});await p.waitForTimeout(300);r.remembered=await p.evaluate(()=>$('lsSort').value);
+console.log(r,e);await b.close()})();

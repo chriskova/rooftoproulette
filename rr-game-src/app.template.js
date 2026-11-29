@@ -1108,7 +1108,7 @@ function rrZoneSheet(mode,keep){const g=G();if(!g||!CR(g))return;clearInactiveZo
       $("rzCount").innerHTML=`<b style="color:var(--text)">${L.length} on your Hit list</b> · ${lo} open now${lo<2?". Add a couple that are open now and the wheel spins these.":""}`;
       $("lsClr").hidden=!q.value;$("rzOk").disabled=lo<2;
       $("lsItems").innerHTML=order.length?order.map(v=>{const on=!!S.want[v.id];return `<button class="lsrow lspick" type="button" data-t="${v.id}"><span class="t"><b>${esc(v.name)}</b><small>${sub(v)}</small></span><span class="pl${on?" on":""}">${on?TICK:I.plus}</span></button>`}).join(""):`<div class="lsempty">No rooftops match "${esc(q.value.trim())}".</div>`;
-      $("lsItems").querySelectorAll("[data-t]").forEach(b=>{b.onpointerdown=e=>{if(document.activeElement===q)e.preventDefault()};b.onclick=()=>{const id=b.dataset.t;if(S.want[id])delete S.want[id];else{S.want[id]=1;delete S.nfu[id];buzz(10)}save();paint()}})};
+      $("lsItems").querySelectorAll("[data-t]").forEach(b=>{b.onpointerdown=e=>{if(document.activeElement===q)e.preventDefault()};b.onclick=()=>{const id=b.dataset.t;if(S.want[id])delete S.want[id];else{S.want[id]=Date.now();delete S.nfu[id];buzz(10)}save();paint()}})};
     q.oninput=()=>{sortNow();paint()};$("lsClr").onclick=()=>{q.value="";sortNow();paint();q.blur()};
     {let y0=null;const it=$("lsItems");it.addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});it.addEventListener("touchmove",e=>{if(y0!==null&&Math.abs(e.touches[0].clientY-y0)>8&&document.activeElement===q){q.blur();y0=null}},{passive:true})}
     sortNow();paint();
@@ -1221,7 +1221,7 @@ function beenInline(box,onChange){
       return `<button class="lsrow lspick" type="button" data-t="${v.id}" ${fixed?"disabled":""}><span class="t"><b>${esc(v.name)}</b><small>${esc(v.area)}${fixed?" · Visited on a crawl":""}</small></span><span class="pl${on?" on":""}">${on?TICK:I.plus}</span></button>`}).join("")
       :`<div class="lsempty">${s_?`No rooftops match "${esc(q.value.trim())}".`:"Nothing here yet. Search to add rooftops you've been to."}</div>`;
     $("bpItems").querySelectorAll("[data-t]").forEach(b=>{b.onpointerdown=e=>{if(document.activeElement===q)e.preventDefault()};
-      b.onclick=()=>{const id=b.dataset.t;if(S.been[id])delete S.been[id];else{S.been[id]=1;buzz(10)}save();paint();onChange()}})};
+      b.onclick=()=>{const id=b.dataset.t;if(S.been[id])delete S.been[id];else{S.been[id]=Date.now();buzz(10)}save();paint();onChange()}})};
   q.oninput=paint;$("bpClr").onclick=()=>{q.value="";paint();q.blur()};paint()}
 async function startCruise(noLoc){
   ac();const q=S.quick;noLoc=noLoc===true;
@@ -4373,7 +4373,7 @@ const heartBtn=v=>`<button class="heart" type="button" data-heart="${v.id}" aria
 function rowHTML(v,o,s,y){return `<div class="barrow${s==="nfu"?" hid":""}${o.open?"":" shut"}" role="button" tabindex="0" data-id="${v.id}"><span class="t"><b>${esc(v.name)}${S.fav[v.id]?`<i class="fv rfv">${HRTF}</i>`:""}${S.want[v.id]?`<i class="fv rfv wv" aria-label="On your Hit list">${HEART}</i>`:""}${s==="col"||s==="been"?'<i class="beenic" title="Been here" aria-label="Been here"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.3l2.7 2.7L16 9.6"/></svg></i>':""}</b><small>${esc(v.area)}</small></span><span class="rt">${o.open?(y&&dist(y,v)<50000?mOrKm(dist(y,v)):""):o.temp?"Temp. closed":o.opens!=null?"Opens "+clock12(o.opens):"Closed today"}</span>${stampHTML(s)}</div>`}
 function bindRows(root){
   root.querySelectorAll("[data-id]").forEach(b=>{const v=byId(b.dataset.id);b.onclick=e=>{if(e.target.closest("[data-heart],[data-rm]"))return;if(root.id==="barsResults")rememberBar(v.id);barSheet(v)};warmOnHold(b,v)});
-  root.querySelectorAll("[data-heart]").forEach(h=>h.onclick=e=>{e.stopPropagation();const id=h.dataset.heart;if(S.want[id])delete S.want[id];else{S.want[id]=1;delete S.nfu[id];buzz(10)}save();toast(S.want[id]?"Added to Hit list":"Removed from Hit list",1800);
+  root.querySelectorAll("[data-heart]").forEach(h=>h.onclick=e=>{e.stopPropagation();const id=h.dataset.heart;if(S.want[id])delete S.want[id];else{S.want[id]=Date.now();delete S.nfu[id];buzz(10)}save();toast(S.want[id]?"Added to Hit list":"Removed from Hit list",1800);
     document.querySelectorAll(`[data-heart="${id}"]`).forEach(x=>x.setAttribute("aria-pressed",String(!!S.want[id])));paintLists()});
 }
 function paintLists(){
@@ -4546,13 +4546,13 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
     <button class="txtbtn reportbtn" type="button" id="rpBar">Wrong hours or info? Let us know</button>`,()=>{
     $("rpBar").onclick=()=>{track("report_change");const sub=encodeURIComponent(`${v.name}: info update`),body=encodeURIComponent(`Bar: ${v.name} (${v.id})\nWhat's changed:\n\n`);location.href=`mailto:hello@rooftoproulette.com?subject=${sub}&body=${body}`};bindSheetCard(v,bf);bindVisits();
     if($("mkBod"))$("mkBod").onclick=()=>{night.barOfDay=v.id;night.bodDone=true;saveH();if(typeof liveMeta==="function")liveMeta(night);buzz(15);closeSheet();if(S.route==="end")renderEnd()};
-    if($("tgBeen"))$("tgBeen").onclick=()=>{if(S.been[v.id])delete S.been[v.id];else{S.been[v.id]=1;delete S.want[v.id]}save();barSheet(v);if(S.route==="bars")renderBars()};
+    if($("tgBeen"))$("tgBeen").onclick=()=>{if(S.been[v.id])delete S.been[v.id];else{S.been[v.id]=Date.now();delete S.want[v.id]}save();barSheet(v);if(S.route==="bars")renderBars()};
     if($("bsBack"))$("bsBack").onclick=opt.back;
     if($("tgNfu"))$("tgNfu").onclick=()=>{if(S.nfu[v.id])delete S.nfu[v.id];else{S.nfu[v.id]=1;delete S.want[v.id];delete S.fav[v.id]}save();barSheet(v,night,opt);if(S.route==="bars")renderBars()};
     if($("bsFav"))$("bsFav").onclick=e=>{e.stopPropagation();toggleFav(v.id);const b=$("bsFav"),on=!!S.fav[v.id];b.setAttribute("aria-pressed",String(on));if($("bsWant"))$("bsWant").setAttribute("aria-pressed",String(!!S.want[v.id]));
       if(on&&b.animate)b.animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:320,easing:"ease-out"});
       toast(on?"Added to Favourites":"Removed from Favourites",1800);if(S.route==="bars")renderBars();if(S.route==="hist")renderHist()};
-    if($("bsWant"))$("bsWant").onclick=e=>{e.stopPropagation();const on=!S.want[v.id];if(on){S.want[v.id]=1;delete S.nfu[v.id];delete S.fav[v.id];buzz(10)}else delete S.want[v.id];save();
+    if($("bsWant"))$("bsWant").onclick=e=>{e.stopPropagation();const on=!S.want[v.id];if(on){S.want[v.id]=Date.now();delete S.nfu[v.id];delete S.fav[v.id];buzz(10)}else delete S.want[v.id];save();
       const b=$("bsWant");b.setAttribute("aria-pressed",String(on));if($("bsFav"))$("bsFav").setAttribute("aria-pressed",String(!!S.fav[v.id]));
       if(on&&b.animate)b.animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:320,easing:"ease-out"});
       toast(on?"Added to Hit list":"Removed from Hit list",1800);if(S.route==="bars")renderBars();if(S.route==="hist")renderHist()};
@@ -4585,7 +4585,7 @@ const hideToast=()=>{const t=$("toast");if(t)t.classList.remove("on");clearTimeo
 function skipToast(id){const v=byId(id);if(!v||S.nfu[id])return;
   toast(`<span>Skipped <b>${esc(v.name)}</b></span><button type="button" id="tNfu">Add to Pass list</button>`,6000,()=>$("tNfu").onclick=()=>{
     S.nfu[id]=1;const w=!!S.want[id];delete S.want[id];save();buzz(15);
-    toast(`<span><b>${esc(v.name)}</b> added to Pass list</span><button type="button" id="tUndo">Undo</button>`,4500,()=>$("tUndo").onclick=()=>{delete S.nfu[id];if(w)S.want[id]=1;save();hideToast()})})}
+    toast(`<span><b>${esc(v.name)}</b> added to Pass list</span><button type="button" id="tUndo">Undo</button>`,4500,()=>$("tUndo").onclick=()=>{delete S.nfu[id];if(w)S.want[id]=Date.now();save();hideToast()})})}
 /* One of your lists: search to add (suggests as you type), ✕ to take one off */
 const fold=x=>x.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 function listSheet(k,msg,after){
@@ -4595,7 +4595,7 @@ function listSheet(k,msg,after){
     nfu:{t:"Pass",d:"Rooftops to leave out of R&amp;R."},
     fav:{t:"Favourites",d:"Rooftops you love. Spin from this list in R&amp;R."}}[k];
   const has=id=>k==="been"?!!(S.been[id]||c[id]):!!S[k][id];
-  const add=id=>{if(k==="been"){S.been[id]=1;delete S.want[id]}else if(k==="fav"){S.fav[id]=Date.now();delete S.want[id];delete S.nfu[id]}else{S[k][id]=1;delete S[k==="want"?"nfu":"want"][id];if(k==="nfu")delete S.fav[id]}save();buzz(10)};
+  const add=id=>{if(k==="been"){S.been[id]=Date.now();delete S.want[id]}else if(k==="fav"){S.fav[id]=Date.now();delete S.want[id];delete S.nfu[id]}else{S[k][id]=1;delete S[k==="want"?"nfu":"want"][id];if(k==="nfu")delete S.fav[id]}save();buzz(10)};
   const del=id=>{delete S[k][id];save()};
   // opens full height on every rooftop: the ones on your list ticked at the top, the rest underneath.
   // Tap to tick or untick. Typing narrows it. The order holds while you tick, so nothing jumps.
@@ -4644,11 +4644,16 @@ function listSheet(k,msg,after){
       closeSheet();const go_=()=>{S.quick={step:0,from:null,list:k};go("quick")};
       if(S.game){playingSheet(()=>firstRules("rr",cruiseHow,go_));return}firstRules("rr",cruiseHow,()=>{if(!S.safeOK&&!S.test){safetySheet(go_);return}go_()})};
     function paintMine(){const t_=now(),y=you(),dk=v=>y?dist(y,v):0;
-      const mine=VENUES.filter(v=>cityOf(v)===city&&has(v.id)).sort((a,b)=>(openOK(b,t_)?1:0)-(openOK(a,t_)?1:0)||dk(a)-dk(b)||a.name.localeCompare(b.name));
+      // sort: Nearest (default), A–Z or Recently added; open rooftops always lead
+      const so=(S.lsSort&&S.lsSort[k])||"near",lastV={};if(k==="been")H.forEach(r=>r.visits.forEach(x=>{if(x.counted===true){const t=rt(r,x.arrivedAt);if(!lastV[x.id]||t>lastV[x.id])lastV[x.id]=t}}));
+      const when=v=>Math.max(+S[k][v.id]>1?+S[k][v.id]:0,lastV[v.id]||0);
+      const mine=VENUES.filter(v=>cityOf(v)===city&&has(v.id)).sort((a,b)=>(openOK(b,t_)?1:0)-(openOK(a,t_)?1:0)||(so==="az"?a.name.localeCompare(b.name):so==="recent"?when(b)-when(a):dk(a)-dk(b))||a.name.localeCompare(b.name));
+      const SO=[["near","Nearest"],["az","A–Z"],["recent",k==="been"?"Recently visited":"Recently added"]];
       const subM=v=>{const o=openState(v,t_);return `${esc(v.area)} · <span class="op">${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>`};
-      $("lsItems").innerHTML=mine.length?`<button class="lsrow lsaddrow" type="button" id="lsAdd"><span class="pl">${I.plus}</span><span class="t"><b>Add rooftops</b></span></button>`
+      $("lsItems").innerHTML=mine.length?`<div class="lstools"><button class="lsrow lsaddrow" type="button" id="lsAdd"><span class="pl">${I.plus}</span><span class="t"><b>Add rooftops</b></span></button><label class="lssort"><span>${SO.find(o=>o[0]===so)[1]}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><select id="lsSort" aria-label="Sort">${SO.map(o=>`<option value="${o[0]}"${o[0]===so?" selected":""}>${o[1]}</option>`).join("")}</select></label></div>`
         +mine.map(v=>`<div class="lsrow lsmine${openOK(v,t_)?" on":" shut"}" role="button" tabindex="0" data-m="${v.id}"${k==="been"&&c[v.id]&&!S.been[v.id]?' data-fixed="1"':""}><span class="t"><b>${esc(v.name)}</b><small>${subM(v)}</small></span><span class="d">${y&&dk(v)<50000?mOrKm(dk(v)):""}</span></div>`).join("")
         :`<button class="btn lsaddbig" type="button" id="lsAdd">${I.plus} Add rooftops</button>`;
+      if($("lsSort"))$("lsSort").onchange=e=>{S.lsSort=S.lsSort||{};S.lsSort[k]=e.target.value;save();paint()};
       $("lsAdd").onclick=()=>{pick=true;q.value="";sortNow();paint();$("sheet").scrollTop=0};
       $("lsItems").querySelectorAll("[data-m]").forEach(r=>{const v=byId(r.dataset.m);
         r.onclick=()=>barSheet(v,null,{back:()=>listSheet(k,null,after),backTxt:L.t});
