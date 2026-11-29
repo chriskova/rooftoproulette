@@ -18,5 +18,4 @@ await p.evaluate(()=>{closeSheet();crawlStatSheet('dist','a','Furthest crawl')})
 await p.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=40;const g=c.getContext('2d');['#7C8F9E','#A87A55','#6E8A6A','#B98760','#8E6A5E'].forEach((col,i)=>{g.fillStyle=col;g.fillRect(0,0,40,40);phMem[H[0].visits[i].id]={url:c.toDataURL()}});closeSheet();crawlStatSheet('time','a','Most rooftop time in a crawl')});await shot('t5');
 await p.evaluate(()=>{closeSheet();legSheet(H[0],'the-bristol','hotel-sweeney-s','Fastest changeover','7 min')});await shot('t6');
 await p.evaluate(()=>{closeSheet();crawlStatSheet('time')});await p.waitForTimeout(400);await p.click('[data-cs="a"]');await shot('t7');
-await p.click('#csPh');await shot('t8');
 console.log(e);await b.close()})();

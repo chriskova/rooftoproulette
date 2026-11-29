@@ -551,7 +551,7 @@ function gWrap(el,o){
     pin(v,cls,onClick){ov.push(mk(v,`<div class="pin ${cls||""}"></div>`,cls==="big"?500:cls==="seen"?1100:0,onClick,v.name))},   // ticked bars sit above your dot
     num(p,n,x,title,onClick){ov.push(mk(p,`<div class="num sm${x?" x":""}">${n}</div>`,300,onClick||null,title))},
     dot(p){ov.push(mk(p,'<div class="me"></div>',1000))},
-    route(pts,dashed){if(dashed){ov.push(new google.maps.Polyline({map,path:pts.map(LL),strokeOpacity:0,clickable:false,icons:[{icon:{path:"M 0,-1 0,1",strokeColor:isDark()?"#F5B83D":"#C98A10",strokeOpacity:isDark()?.45:.8,strokeWeight:2,scale:1.5},offset:"0",repeat:"9px"}]}));return}
+    route(pts,dashed){if(dashed)return;if(0){ov.push(new google.maps.Polyline({map,path:pts.map(LL),strokeOpacity:0,clickable:false,icons:[{icon:{path:"M 0,-1 0,1",strokeColor:isDark()?"#F5B83D":"#C98A10",strokeOpacity:isDark()?.45:.8,strokeWeight:2,scale:1.5},offset:"0",repeat:"9px"}]}));return}
       const P=(c,o,w)=>ov.push(new google.maps.Polyline({map,path:pts.map(LL),strokeColor:c,strokeOpacity:o,strokeWeight:w,clickable:false}));
       if(isDark()){P("#F5B83D",.18,8);P("#F5B83D",1,3)}else{P("#7A5300",.22,11);P("#FFFFFF",1,8);P("#E99A12",1,4)}},   // light map: a white casing and a deeper amber so the line stands out
     line(pts){const P=(c,o,w)=>ov.push(new google.maps.Polyline({map,path:pts.map(LL),strokeColor:c,strokeOpacity:o,strokeWeight:w,clickable:false}));
@@ -576,7 +576,7 @@ function lWrap(el,o){
     pin(v,cls,onClick){const mm=L.marker([v.lat,v.lng],{icon:pinIcon(cls),zIndexOffset:cls==="big"?500:cls==="seen"?1100:0}).addTo(ov);if(onClick)mm.on("click",onClick);mm.bindTooltip(v.name,{direction:"top",offset:[0,-10]})},
     num(p,n,x,title,onClick){const mm=L.marker([p.lat,p.lng],{icon:numIcon(n,x)}).addTo(ov);if(title&&!onClick)mm.bindTooltip(title);if(onClick)mm.on("click",onClick)},
     dot(p){L.marker([p.lat,p.lng],{icon:meIcon}).addTo(ov)},
-    route(pts,dashed){const ll=pts.map(p=>[p.lat,p.lng]);if(dashed){L.polyline(ll,{color:isDark()?"#F5B83D":"#C98A10",weight:2,opacity:isDark()?.35:.75,dashArray:"2 7",lineCap:"round"}).addTo(ov);return}
+    route(pts,dashed){const ll=pts.map(p=>[p.lat,p.lng]);if(dashed)return;if(0){L.polyline(ll,{color:isDark()?"#F5B83D":"#C98A10",weight:2,opacity:isDark()?.35:.75,dashArray:"2 7",lineCap:"round"}).addTo(ov);return}
       const P=(c,o,w)=>L.polyline(ll,{color:c,weight:w,opacity:o,lineCap:"round",lineJoin:"round"}).addTo(ov);
       if(isDark()){P("#F5B83D",.18,8);P("#F5B83D",1,3)}else{P("#7A5300",.22,11);P("#FFFFFF",1,8);P("#E99A12",1,4)}},
     line(pts){const ll=pts.map(p=>[p.lat,p.lng]),P=(c,o,w)=>L.polyline(ll,{color:c,weight:w,opacity:o,lineCap:"round",lineJoin:"round"}).addTo(ov);
@@ -2871,7 +2871,7 @@ const HOW={rush:()=>[
   ["End the crawl","From the menu, or after 3 hours.<br>Still out? Tap Keep going."],
   ["Get the crawl card","Every rooftop, time and stat from the crawl."]]};
 // R&R's Pass list isn't a step: it sits under the steps on its own
-const RR_NOTE=`<div class="hownote"><b>Pass list</b><span>Rooftops to leave out of R&amp;R.<br>Add when skipping, or from the Rooftops tab.</span></div>`;
+const RR_NOTE=`<div class="hownote"><b>Pass list</b><span>Rooftops to leave out of R&amp;R.<br>Add one when you skip it.</span></div>`;
 // How to play from settings: both modes in one sheet, three-quarters high
 function howToPlay(k){k=k||"rush";
   sheet(`<h3>How to play</h3><div class="seg" style="margin-top:12px"><button type="button" data-hw="rush" aria-pressed="${k==="rush"}">Timed</button><button type="button" data-hw="rr" aria-pressed="${k==="rr"}">R&amp;R</button></div><div class="steps" style="margin-top:14px">${stepsHTML(HOW[k]())}</div>${k==="rr"?RR_NOTE:""}`,()=>{
@@ -3816,7 +3816,7 @@ async function bigMap(r,st){
   const close=()=>{ov.classList.remove("on");setTimeout(()=>{try{m&&m.remove()}catch(e){}ov.remove()},220)};ov.querySelector(".mf-x").onclick=close;
   m=await makeMap("bigMap",{greedy:true,noMe:true});if(!m)return;
   const {stops:pts,trail:tr}=crawlPath(r,st);
-  if(!r.noLoc&&pts.length>1){if(tr.length>1)m.route(tr);else m.route(pts,true)}   // the walk when it was recorded; otherwise dotted straight lines between rooftops
+  if(!r.noLoc&&pts.length>1){if(tr.length>1)m.route(tr);else m.route(pts,true)}   // the walk when it was recorded; otherwise just the pins
   st.arrived.forEach((v,i)=>{const b=byId(v.id);m.num(b,i+1,v.counted!==true,b.name)});
   const all=pts.concat(tr);if(!all.length&&r.center)all.push(r.center);setTimeout(()=>m.fitPts(all,17,{top:80,left:30,right:30,bottom:40}),80);
 }
@@ -3936,7 +3936,7 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
     if(eMap){eMap.remove();eMap=null}
     const el=$("endMap"),m=await makeMap("endMap",{noMe:true,locked:true});if(!m||!document.contains(el))return;eMap=m;
     const {stops:pts,trail:tr}=crawlPath(r,st);
-    if(!r.noLoc&&pts.length>1){if(tr.length>1)m.route(tr);else m.route(pts,true)}   // the walk when it was recorded; otherwise dotted straight lines between rooftops
+    if(!r.noLoc&&pts.length>1){if(tr.length>1)m.route(tr);else m.route(pts,true)}   // the walk when it was recorded; otherwise just the pins
     st.arrived.forEach((v,i)=>{const b=byId(v.id);m.num(b,i+1,v.counted!==true,b.name)});
     // leave room under the route for the stats laid over the bottom of the map
     const all=pts.concat(tr).filter(Boolean);if(!all.length&&r.center)all.push(r.center);
@@ -4465,7 +4465,7 @@ function renderBars(){tickOff();
     const list=VENUES.filter(v=>S.nfu[v.id]).sort(sortD);
     intro=`Rooftops to leave out of R&amp;R. Tap one to bring it back.`;
     rows=list.map(v=>rowHTML(v,os(v),"nfu",y));
-    if(!rows.length)rows=[`<div class="empty" style="padding:22px 8px">Nothing here yet. Tap any rooftop in another tab and switch on "Pass".</div>`];
+    if(!rows.length)rows=[`<div class="empty" style="padding:22px 8px">Nothing here yet. Skip a rooftop in R&amp;R to add it.</div>`];
     pins=list.map(v=>({v,cls:"off"}));
   }else{
     const rg=S.barsRegion||"all";
@@ -4520,7 +4520,6 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
     <div class="acts">
       ${night&&!night.followed&&night.barOfDay!==v.id&&night.visits.some(x=>x.id===v.id&&x.counted===true)&&night.visits.filter(x=>x.counted===true).length>=2?`<button class="btn" type="button" id="mkBod">${I.sparkle} Make this bar of the day</button>`:""}
       ${c[v.id]||night?"":`<button class="toggle" type="button" id="tgBeen" role="switch" aria-checked="${!!S.been[v.id]}"><span class="t"><b>Visited</b><small>Rooftops you've been to</small></span><span class="sw"></span></button>`}
-      <button class="toggle" type="button" id="tgNfu" role="switch" aria-checked="${!!S.nfu[v.id]}"><span class="t"><b>Pass</b><small>Rooftops to leave out of R&amp;R</small></span><span class="sw"></span></button>
     </div>
     <button class="txtbtn reportbtn" type="button" id="rpBar">Wrong hours or info? Let us know</button>`,()=>{
     $("rpBar").onclick=()=>{track("report_change");const sub=encodeURIComponent(`${v.name}: info update`),body=encodeURIComponent(`Bar: ${v.name} (${v.id})\nWhat's changed:\n\n`);location.href=`mailto:hello@rooftoproulette.com?subject=${sub}&body=${body}`};bindSheetCard(v,bf);bindVisits();
@@ -4530,7 +4529,6 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
     if($("bsFav"))$("bsFav").onclick=e=>{e.stopPropagation();toggleFav(v.id);const b=$("bsFav"),on=!!S.fav[v.id];b.setAttribute("aria-pressed",String(on));if($("bsWant"))$("bsWant").setAttribute("aria-pressed",String(!!S.want[v.id]));
       if(on&&b.animate)b.animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:320,easing:"ease-out"});
       toast(on?"Added to Favourites":"Removed from Favourites",1800);if(S.route==="bars")renderBars();if(S.route==="hist")renderHist()};
-    $("tgNfu").onclick=()=>{if(S.nfu[v.id])delete S.nfu[v.id];else{S.nfu[v.id]=1;delete S.want[v.id];delete S.fav[v.id]}save();barSheet(v,night,opt);if(S.route==="bars")renderBars()};
     if($("bsWant"))$("bsWant").onclick=e=>{e.stopPropagation();const on=!S.want[v.id];if(on){S.want[v.id]=1;delete S.nfu[v.id];delete S.fav[v.id];buzz(10)}else delete S.want[v.id];save();
       const b=$("bsWant");b.setAttribute("aria-pressed",String(on));if($("bsFav"))$("bsFav").setAttribute("aria-pressed",String(!!S.fav[v.id]));
       if(on&&b.animate)b.animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:320,easing:"ease-out"});
@@ -4722,7 +4720,6 @@ function crawlStatSheet(kind,id,rec){
   const name=r=>r.title?esc(r.title):dateTxt(rt(r,r.startedAt));
   if(id){const x=N.find(o=>o.r.id===id);if(!x){crawlStatSheet(kind);return}const r=x.r,st=x.st;
     // One crawl's stat: the number big, a picture that explains it, then the rooftops.
-    // One photo per sheet, at the top: the rooftop that did the most for this stat.
     const stay=v=>Math.max(0,(v.leftAt||r.endedAt||r.endsAt)-v.arrivedAt),th=()=>"";
     const nm=(i,v)=>`<i class="num csn${v.counted===true?"":" x"}">${i+1}</i>`;
     const big=isB?String(st.counted.length):fmt(val(x));
@@ -4732,19 +4729,13 @@ function crawlStatSheet(kind,id,rec){
         return `<div class="srow">${nm(i+1,v)}${th(b_)}<span class="t"><small>From ${esc(a.name)}</small><b>${esc(b_.name)}</b></span><span class="d">${mOrKm(d)}</span></div>`}).join("")||`<div class="srow"><span class="t"><b>Just the one rooftop, no walking yet</b></span></div>`}
     else rows=st.arrived.map((v,i)=>{const b_=byId(v.id);
         return `<div class="srow${v.counted===true?"":" x"}">${nm(i,v)}${th(b_)}<span class="t"><b>${esc(b_.name)}</b>${v.counted===true?"":"<small>Didn't count</small>"}</span><span class="d${long===v?" amb":""}">${r.noLoc?"":hmm(stay(v))}</span></div>`}).join("");
-    let top=null;
-    if(isD){let bi=0,bd=-1;st.arrived.slice(1).forEach((v,i)=>{const d=dist(byId(st.arrived[i].id),byId(v.id));if(d>bd){bd=d;bi=i+1}});
-      if(bi)top={b:byId(st.arrived[bi].id),lab:"Longest walk · "+mOrKm(bd*1.3)}}
-    else if(isB&&r.barOfDay&&byId(r.barOfDay))top={b:byId(r.barOfDay),lab:"Bar of the day"};
-    if(!top&&!isD){const lv=r.noLoc?null:st.counted.reduce((m,v)=>!m||stay(v)>stay(m)?v:m,null);if(lv&&st.counted.length>1)top={b:byId(lv.id),lab:"Longest stay · "+hmm(stay(lv))}}
     if(isD||isB)vis=`<div class="lgmap csmap"><div id="csMap"></div></div>`;
     else if(st.counted.length){const tot_=st.counted.reduce((s_,v)=>s_+stay(v),0)||1;
       vis=`<div class="tbar">${st.counted.map(v=>`<i class="${v===long?"on":""}" style="flex:${Math.max(stay(v)/tot_,.012)}"></i>`).join("")}</div>`}
     const sub=[rec&&r.title?esc(r.title):"",rec?dateTxt(rt(r,r.startedAt)):r.title?dateTxt(rt(r,r.startedAt)):"",modeTxt(r),isB?"":st.counted.length+" rooftop"+(st.counted.length===1?"":"s")].filter(Boolean).join(" · ");
-    sheet(`${rec?"":`<button class="txtbtn bsback" type="button" id="csBack">‹ ${lbl}</button>`}${top?csPhoto(top.b,top.lab):""}<div class="eyebrow">${rec||(r.title?esc(r.title):dateTxt(rt(r,r.startedAt)))}</div><h3 class="lgv">${big}</h3><p class="note vsum">${sub}</p>
+    sheet(`${rec?"":`<button class="txtbtn bsback" type="button" id="csBack">‹ ${lbl}</button>`}<div class="eyebrow">${rec||(r.title?esc(r.title):dateTxt(rt(r,r.startedAt)))}</div><h3 class="lgv">${big}</h3><p class="note vsum">${sub}</p>
       ${vis}<div class="slist">${rows||'<p class="note">No rooftops on this one.</p>'}</div><button class="btn line" type="button" id="csOpen" style="margin-top:14px">See the whole crawl</button>`,async()=>{
       if($("csBack"))$("csBack").onclick=()=>crawlStatSheet(kind);$("csOpen").onclick=()=>{closeSheet();S.lastEnd=r.id;go("end")};
-      if(top)csPhotoBind(top.b,()=>crawlStatSheet(kind,id,rec),rec||lbl);
       if(!vis.includes("csMap"))return;
       const m=await makeMap("csMap",{noMe:true});if(!m||!$("csMap"))return;
       const {stops:pts,trail:tr}=crawlPath(r,st);
@@ -4786,14 +4777,6 @@ function swipeRow(row,onRemove){const w=document.createElement("div");w.classNam
   row.addEventListener("click",e=>{if(open||Date.now()-dragAt<400){e.stopImmediatePropagation();e.preventDefault();if(open&&Date.now()-dragAt>=400){open=false;set(0,true)}}},true);
   x.onclick=e=>{e.stopPropagation();onRemove()}}
 
-// The one photo a stat sheet shows, at the top. Opens out once the photo's in; stays hidden if there isn't one.
-const csPhoto=(b,lab)=>`<div class="csph" id="csPh" role="button" tabindex="0"><span class="t"><small>${lab}</small><b>${esc(b.name)}</b></span></div>`;
-function csPhotoBind(b,back,backTxt){const el=$("csPh");if(!el)return;
-  el.onclick=e=>{if(e.target.closest("a"))return;barSheet(b,null,{back,backTxt})};
-  const show=(ph,now_)=>{const e=$("csPh");if(!e||!ph)return;e.style.backgroundImage=`url('${ph.url}')`;
-    e.insertAdjacentHTML("afterbegin",cardPhoto(b).cr);if(now_)e.classList.add("now");e.classList.add("on")};
-  if(phMem[b.id])show(phMem[b.id],true);
-  else if(phMem[b.id]===undefined&&phAllowed(b.id,"browse"))barPhoto(b,"browse").then(ph=>show(ph)).catch(()=>{})}
 // One leg of a crawl (longest walk, fastest changeover): the two bars on a map with the route between them,
 // then the crawl it came from.
 function legSheet(r,fromId,toId,lbl,val,back){
@@ -4802,12 +4785,11 @@ function legSheet(r,fromId,toId,lbl,val,back){
   const va=st.arrived[ia],vb=st.arrived[ib],walk=va&&vb&&va.leftAt!=null?Math.max(0,vb.arrivedAt-va.leftAt):null,d=dist(a,b)*1.3;
   const sub=[r.title?esc(r.title):"",dateTxt(rt(r,r.startedAt)),modeTxt(r),mOrKm(d)!==val?mOrKm(d):"",walk!=null&&hmm(walk)!==val?hmm(walk)+" door to door":""].filter(Boolean).join(" · ");
   const th=()=>"";
-  sheet(`${back?`<button class="txtbtn bsback" type="button" id="lgBack">‹ ${back.t}</button>`:""}${csPhoto(b,"Rooftop "+(ib+1))}<div class="eyebrow">${lbl}</div><h3 class="lgv">${val}</h3><p class="note vsum">${sub}</p>
+  sheet(`${back?`<button class="txtbtn bsback" type="button" id="lgBack">‹ ${back.t}</button>`:""}<div class="eyebrow">${lbl}</div><h3 class="lgv">${val}</h3><p class="note vsum">${sub}</p>
     <div class="lgmap"><div id="lgMap"></div></div>
     <div class="slist lgrows"><div class="srow"><i class="num csn">${ia+1}</i>${th(a)}<span class="t"><small>From</small><b>${esc(a.name)}</b></span></div><div class="srow"><i class="num csn">${ib+1}</i>${th(b)}<span class="t"><small>To</small><b>${esc(b.name)}</b></span></div></div>
     <button class="btn line" type="button" id="lgOpen" style="margin-top:14px">See the whole crawl</button>`,async()=>{
     if($("lgBack"))$("lgBack").onclick=back.fn;
-    csPhotoBind(b,()=>legSheet(r,fromId,toId,lbl,val,back),lbl);
     $("lgOpen").onclick=()=>{closeSheet();S.lastEnd=r.id;go("end")};
     const m=await makeMap("lgMap",{noMe:true});if(!m||!$("lgMap"))return;
     // the bit of the recorded trail between the two bars, if there is one
