@@ -2498,7 +2498,7 @@ function camDraw(){
   // where you are
   const cl=$("camLoc");if(cl&&cl.offsetParent){const r=cl.getBoundingClientRect();rrect(r,r.height/2,"rgba(11,13,18,.62)");cl.querySelectorAll("svg").forEach(icon);cl.querySelectorAll("i").forEach(e=>txt(e))}
   // clock pill
-  const ck=$("clock");if(ck&&ck.offsetParent&&getComputedStyle(ck).visibility!=="hidden"){const r=ck.getBoundingClientRect();rrect(r,r.height/2,"rgba(11,13,18,.62)");x.save();x.shadowColor="transparent";[...ck.children].filter(c=>c.offsetParent&&getComputedStyle(c).display!=="none").forEach(c=>txt(c));x.restore()}
+  const ck=$("clock");if(ck&&ck.offsetParent&&getComputedStyle(ck).visibility!=="hidden"){const r=ck.getBoundingClientRect();const pill=getComputedStyle(ck).backgroundColor;if(pill&&pill!=="rgba(0, 0, 0, 0)"&&pill!=="transparent")rrect(r,r.height/2,"rgba(11,13,18,.62)");x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=12*k;x.shadowOffsetY=2*k;[...ck.children].filter(c=>c.offsetParent&&getComputedStyle(c).display!=="none").forEach(c=>txt(c));x.restore()}
   // the reel, as it sits on screen (or as it landed, once it's gone)
   const rb=document.querySelector(".reel");
   if(rb&&rb.offsetParent!==null||rb&&rb.closest(".jpx")){const R_=rb.getBoundingClientRect(),ops=[];

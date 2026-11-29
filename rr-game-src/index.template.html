@@ -643,8 +643,10 @@ body.camon #v-play .clock{white-space:nowrap}body.camon #v-play .clock small br{
    Its label only shows for the final stretch, tight under the numbers ("Left" and "Starts at first rooftop" aren't worth the space). */
 body.camon #v-play .ptop{order:0!important;display:flex!important;justify-content:center;margin:2px 0 8px}
 body.camon #v-play .ptop .pleft,body.camon #v-play .ptop .pbtns{display:none!important}
-body.camon #v-play .clock{flex-direction:column;align-items:center;gap:0;padding:5px 16px;line-height:1}
-body.camon #v-play .clock b{font-size:24px;line-height:1.05}
+body.camon #v-play .clock{flex-direction:column;align-items:center;gap:0;padding:0;line-height:1;background:none!important;border-radius:0}
+/* big bare numbers over the camera, no pill: the layout from the green-screen clips */
+body.camon #v-play .clock b{font-size:46px;line-height:1;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+body.camon #v-play .clock small{text-shadow:0 1px 8px rgba(0,0,0,.6)}
 body.camon #v-play .clock small{display:none}
 body.camon #v-play .clock.fs small,body.camon #v-play .clock.red small{display:block;font-size:10px;letter-spacing:.12em;margin-top:1px}
 body.camon #v-play .stage{flex:1}
