@@ -3562,8 +3562,10 @@ function packToPile(){S[WK("wbag")]=[]}   // a new deck joins the turns straight
   S.wplayed=real;delete S.wpile;S.wbag=[];S.twbag=[];S.wfinished=WILDS.every(t=>real[t]);S.wfix1=1;save()}catch(e){}})();
 // My Tab: under the headline stats
 function deckCardHTML(){const pl=WP(),own=PACKS.filter(p=>packOwned(p.id)),cards=WILDS.concat(...own.map(p=>p.cards.map(c=>c.t))),n=cards.filter(t=>pl[t]).length,tot=cards.length,done=n>=tot;
-  return `<button class="deckcard" type="button" id="hDeck"><span class="dk-l"><small>Wildcards</small><b>${done?(own.length?"All decks":BASE_DECK)+" · Complete":n+" of "+tot+" played"}</b>${done?"":`<span class="dk-bar"><i style="width:${Math.round(n/tot*100)}%"></i></span>`}</span><span class="dk-fan dk-fan2"><span class="dkmini" style="--dkc:${deckCol("free")}">${deckLogo("free")}</span></span><span class="chev">›</span></button>`}
-const PACK_PITCH={house:"Odd ways to pick a drink",spin:"Every card has its own wheel"};
+  return `<button class="deckcard" type="button" id="hDeck"><span class="dk-l"><small>Wildcards</small><b>${done?(own.length?(own.length+1)+" decks":BASE_DECK):n+" of "+tot+" played"}</b>${done?"":`<span class="dk-bar"><i style="width:${Math.round(n/tot*100)}%"></i></span>`}</span><span class="dk-fan dk-fan2"><span class="dkmini" style="--dkc:${deckCol("free")}">${deckLogo("free")}</span></span><span class="chev">›</span></button>`}
+const PACK_PITCH={house:"Odd ways to pick a drink",spin:"Every card has its own wheel",free:"The classics every crawl starts with"};
+// a deck you’ve played through keeps a useful line (its pitch), not "Complete": you’ll keep playing it
+const deckSub=(k,n,len)=>n>=len?(PACK_PITCH[k]||""):n+" of "+len+" played";
 // Each deck has its own colour: the cards are solid in it, so a deck is known at a glance and cards stand out on a
 // light or dark page alike. Rooftop Originals is a deeper gold than the buttons; packs take the next muted colour from
 // DECK_PALETTE (in order) so new decks stay one family.
@@ -3601,7 +3603,7 @@ const deckName=id=>id==="free"?BASE_DECK:packById(id).name;
 function deckPop(id){const pl=WP(),ts=deckCardsOf(id),k=ts.filter(t=>pl[t]).length;let d=$("deckDlg");
   if(!d){d=document.createElement("dialog");d.id="deckDlg";d.className="askdlg dkdlg";document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d)d.close()})}
   d.style.setProperty("--dkc",deckCol(id));
-  d.innerHTML=`<div class="dkd-h"><span class="dkmini" style="--dkc:${deckCol(id)}">${deckLogo(id)}</span><span class="t"><b>${esc(deckName(id))}</b><small>${k>=ts.length?"Complete":k+" of "+ts.length+" played"}</small></span><button class="dkd-x" type="button" aria-label="Close">${I.x}</button></div>
+  d.innerHTML=`<div class="dkd-h"><span class="dkmini" style="--dkc:${deckCol(id)}">${deckLogo(id)}</span><span class="t"><b>${esc(deckName(id))}</b><small>${deckSub(id,k,ts.length)}</small></span><button class="dkd-x" type="button" aria-label="Close">${I.x}</button></div>
     ${k>=ts.length?"":`<div class="dk-bar wide"><i style="width:${Math.round(k/ts.length*100)}%"></i></div>`}
     <div class="dk-grid">${ts.map(t=>pl[t]?`<button class="dk-card up" type="button" data-dt="${esc(t)}">${wFace(t)}<span>${esc(wNm(t))}</span></button>`:`<span class="dk-card down">${deckLogo(id)}</span>`).join("")}</div>`;
   d.querySelector(".dkd-x").onclick=()=>d.close();
@@ -3611,7 +3613,7 @@ function deckPop(id){const pl=WP(),ts=deckCardsOf(id),k=ts.filter(t=>pl[t]).leng
 function deckView(id,back){const pl=WP(),ts=deckCardsOf(id),k=ts.filter(t=>pl[t]).length,face=wFace;
   const mini=t=>pl[t]?`<button class="dk-card up" type="button" data-dt="${esc(t)}">${face(t)}<span>${esc(wNm(t))}</span></button>`:`<span class="dk-card down">${deckLogo(id)}</span>`;
   sheet(`${back?shBack("dvBack",esc(deckName(id))):`<h3>${esc(deckName(id))}</h3>`}
-    <div class="dk-head"><span class="sgh">Cards</span><span class="dk-n">${k>=ts.length?"Complete":k+" of "+ts.length+" played"}</span></div>${k>=ts.length?"":`<div class="dk-bar wide"><i style="width:${Math.round(k/ts.length*100)}%"></i></div>`}
+    <div class="dk-head"><span class="sgh">Cards</span><span class="dk-n">${k>=ts.length?ts.length+" cards":k+" of "+ts.length+" played"}</span></div>${k>=ts.length?"":`<div class="dk-bar wide"><i style="width:${Math.round(k/ts.length*100)}%"></i></div>`}
     <div class="dk-grid">${ts.map(mini).join("")}</div>`,()=>{
     if($("dvBack"))$("dvBack").onclick=back;
     $("sheetBody").querySelectorAll("[data-dt]").forEach(b=>b.onclick=()=>cardSheet(b.dataset.dt,()=>deckView(id,back),deckName(id)))})}
@@ -3622,7 +3624,7 @@ function cardSheet(t,back,title){const m=WMETA[t],wh=wWhere(t),rule=m?(m.lead?m.
 // your decks as rows: the deck’s mark, name and how much you’ve played; a switch on the right once you own a pack
 function deckSwHTML(panel){const pl=WP(),own=anyOwned();
   const row=(k,on)=>{const ts=deckCardsOf(k),n=ts.filter(t=>pl[t]).length;
-    return `<div class="dkr${own&&on?" on":""}"><button class="strow dk-open" type="button" data-dv="${k}"><span class="dk-ic"><span class="dkmini" style="--dkc:${deckCol(k)}">${deckLogo(k)}</span></span><span class="t"><b>${esc(deckName(k))}</b><small>${n>=ts.length?"Complete":n+" of "+ts.length+" played"}</small></span>${own||panel?"":`<i class="chev">›</i>`}</button>${own?`<button class="dk-sw" type="button" role="switch" data-dk="${k}" aria-checked="${on}" aria-label="${esc(deckName(k))} in play"><span class="sw"></span></button>`:""}</div>`};
+    return `<div class="dkr${own&&on?" on":""}"><button class="strow dk-open" type="button" data-dv="${k}"><span class="dk-ic"><span class="dkmini" style="--dkc:${deckCol(k)}">${deckLogo(k)}</span></span><span class="t"><b>${esc(deckName(k))}</b><small>${deckSub(k,n,ts.length)}</small></span>${own||panel?"":`<i class="chev">›</i>`}</button>${own?`<button class="dk-sw" type="button" role="switch" data-dk="${k}" aria-checked="${on}" aria-label="${esc(deckName(k))} in play"><span class="sw"></span></button>`:""}</div>`};
   return `<div class="sgrp dk-on">${row("free",freeOn())}${PACKS.filter(p=>packOwned(p.id)).map(p=>row(p.id,packOn(p.id))).join("")}</div>`}
 // Turning off your last deck: the switch won’t move, it shakes, and the row’s own line says why, right where you tapped
 // (the way Android settings rows swap their summary line), instead of a small toast at the bottom that’s easy to miss.
@@ -3640,7 +3642,7 @@ const anyOwned=()=>PACKS.some(p=>packOwned(p.id));
 // corner marks: the card’s icon top-left and upside down bottom-right, like a playing card
 const pips=svg=>`<i class="cpip tl">${svg}</i><i class="cpip br">${svg}</i>`;
 const deckOf=t=>WILDS.includes(t)?"free":(PACKS.find(p=>p.cards.some(c=>c.t===t))||{}).id||"free";
-const deckProg=k=>{const ts=deckCardsOf(k),n=ts.filter(t=>WP()[t]).length;return n>=ts.length?"Complete":n+" of "+ts.length+" played"};
+const deckProg=k=>{const ts=deckCardsOf(k),n=ts.filter(t=>WP()[t]).length;return n>=ts.length?ts.length+" cards":n+" of "+ts.length+" played"};
 // A card, centred over whatever you’re on (the crawl, a deck): its mark and name, the rule, its deck and where it was played.
 // Tap outside to close. Mid-crawl it carries one way into the full Wildcards page.
 function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.spin||m.lead?wLead(m):m.t):t),ans=!o.shown&&m&&m.spin&&(o.res||[]).length?(m.multi?o.res:o.res.slice(-1)):[],all=o.demo||o.prev||o.link||o.view?[]:wWhere(t),wh=all.slice(0,3),cnt={};all.forEach(x=>(x.res||[]).forEach(r=>cnt[r]=(cnt[r]||0)+1));
