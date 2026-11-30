@@ -30,7 +30,8 @@ console.log('at the bar:',await p.evaluate(()=>{const w=document.querySelector('
 await p.click('#stage [data-wspin]');await p.waitForTimeout(500);await shot('6-wheel');
 await p.click('#wsGo');await p.waitForTimeout(4500);await shot('7-landed');
 console.log('landed:',await p.evaluate(()=>($("wsOut")||{}).innerText),'| saved',await p.evaluate(()=>JSON.stringify(G().wild.res)));
-await p.click('#wsDone');await p.waitForTimeout(600);await shot('8-result');
+// on a crawl the answer lands straight on the wildcard card (no Done step)
+await p.waitForTimeout(600);await shot('8-result');
 console.log('card now:',await p.evaluate(()=>document.querySelector('#stage .wild').innerText.replace(/\n/g,' | ')));
 // owned pack detail with played count
 await p.evaluate(()=>wcPage({deck:'spin'}));await p.waitForTimeout(500);await shot('9-owned');
