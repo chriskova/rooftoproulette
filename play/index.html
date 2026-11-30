@@ -2279,8 +2279,8 @@ html:not(.dark) body:not(.camon) .wsc-bg{background:linear-gradient(#FFFFFF,#FBF
 html.dark .toast{background:#F6EBD6;color:#2A1F12}html.dark .toast button{color:#8A5A00}
 body:has(#mini:not([hidden])) .toast{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 72px)}
 /* iPhone: the same colours as frosted glass, the way iOS shows its own pop-ups */
-html.ios .toast{background:rgba(46,36,26,.82);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
-html.ios.dark .toast{background:rgba(246,235,214,.86)}
+html.ios .toast{background:rgba(40,33,26,.92);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+html.ios.dark .toast{background:rgba(246,236,218,.93)}   /* mostly solid: a thin frost only, so the amber behind can't muddy it */
 .blists{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.blist.fav b{color:#FF7A9A}
 .nfulink{grid-column:1/-1;justify-self:start;padding:2px 2px 0;font-size:13.5px}
 .blist{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;background:var(--s1);border:1px solid var(--line);border-radius:14px;color:var(--text);text-align:left;cursor:pointer;font:inherit}
