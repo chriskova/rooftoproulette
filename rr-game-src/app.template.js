@@ -1694,7 +1694,10 @@ function cruiseSet(g){
 const elapsed=ms=>{const m=Math.floor(Math.max(0,ms)/60000);return Math.floor(m/60)+":"+String(m%60).padStart(2,"0")};
 const zoneTxt=(g,short)=>g.cz.type==="list"?listName(g.cz.list)+(g.cz.r&&g.cz.lat!=null?` · ${kmTxt(g.cz.r)}`:""):g.cz.type==="spot"&&g.cz.lat!=null?(short?"":"Around ")+esc(nearestSuburb(g.cz))+` · ${kmTxt(g.cz.r)}`:esc(g.areas[g.areas.length-1])+(g.cz.type==="me"||g.cz.type==="spot"?` · ${kmTxt(g.cz.r)}`:"");
 // shrink the zone line under R&R until it fits (long suburbs, big text settings)
-function fitFacts(){document.querySelectorAll("#v-play .bar.tgt .facts").forEach(f=>{f.style.fontSize="";let z=14;while(f.scrollWidth>f.clientWidth+1&&z>11){z-=.5;f.style.fontSize=z+"px"}})}
+// bar facts stay on one line: the handwritten line shrinks a little on narrow cards instead of wrapping
+function fitHand(root){(root||document).querySelectorAll(".bar .wi,.fv-fact").forEach(f=>{f.style.fontSize="";let z=22;while(f.scrollWidth>f.clientWidth+1&&z>16){z-=.5;f.style.fontSize=z+"px"}})}
+if(document.fonts)document.fonts.addEventListener("loadingdone",()=>fitHand());
+function fitFacts(){fitHand(document.getElementById("v-play"));document.querySelectorAll("#v-play .bar.tgt .facts").forEach(f=>{f.style.fontSize="";let z=14;while(f.scrollWidth>f.clientWidth+1&&z>11){z-=.5;f.style.fontSize=z+"px"}})}
 window.addEventListener("resize",()=>fitFacts());
 const _renderPlay=renderPlay;renderPlay=function(){const r=_renderPlay.apply(this,arguments);fitFacts();return r};
 function fitZoneLbl(){const b=$("mixZone");if(!b)return;b.style.fontSize="";let f=13;while(b.scrollWidth>b.clientWidth+1&&f>10){f-=.5;b.style.fontSize=f+"px"}}
@@ -3150,7 +3153,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
       st.innerHTML=ask+`<div class="camtgt tapmaps" data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${ph&&ph.url?`<img class="ct-ph" src="${ph.url}" alt="">`:""}<div class="ct-t"><span class="eyebrow">Next rooftop</span><b class="ct-n">${esc(v.name)}</b><div class="ct-f"><span>${travelHTML(y,v).replace(/<\/svg>\s*/,"</svg><i>")}</i></span><span>${I.pin}<i>${mOrKm(dm)}</i></span></div></div>${wild(v.id)}</div>
       <div class="camacts"><a class="btn sm dir" href="${esc(dirURL(v))}" target="_blank" rel="noopener">${I.nav} Directions</a><button class="btn sm line" type="button" id="skipBtn">${I.redo} Spin again</button></div>`;{const cn=st.querySelector(".ct-n");if(cn)fitLine(cn,15)}
 }
-    else{st.innerHTML=banner+ask+`<div class="bar tgt tapmaps${cp.cls}${animateId===v.id?" anim":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${cp.cr}${jpOn?`<button type="button" class="fv-jtag" id="hostJp">${jpIcon(jd.k)}Bonus · ${esc(jd.t)}</button>`:""}<span class="eyebrow">Next rooftop${nw?`<span class="newpill"${cp.cls?"":' style="background:rgba(36,24,3,.15);color:var(--amber-ink)"'}>New to you</span>`:""}</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="vibe">${esc(v.fact)}</div>`:""}
+    else{st.innerHTML=banner+ask+`<div class="bar tgt tapmaps${cp.cls}${animateId===v.id?" anim":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${cp.cr}${jpOn?`<button type="button" class="fv-jtag" id="hostJp">${jpIcon(jd.k)}Bonus · ${esc(jd.t)}</button>`:""}<span class="eyebrow">Next rooftop${nw?`<span class="newpill"${cp.cls?"":' style="background:rgba(36,24,3,.15);color:var(--amber-ink)"'}>New to you</span>`:""}</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="wi">${esc(v.fact)}</div>`:""}
       <div class="facts"><span>${travelHTML(y,v)}</span><span>${I.pin} ${mOrKm(dm)}</span>${o.open?`<span>${I.clock} til ${clock12(o.closeAt)}</span>`:""}</div>
       ${wild(v.id)}
       <a class="btn dir" href="${esc(dirURL(v))}" target="_blank" rel="noopener">${I.nav} Directions</a></div>

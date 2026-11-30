@@ -821,7 +821,7 @@ const fvWBox=(g,w,ys,mine,who)=>{const m=WMETA[w.text];let h=wildBox(g,w,"",{fol
   return `<div class="bar photo phd fvbar${ys&&!mine?" tap":""}"${ys&&!mine?` data-fws="1" role="button" tabindex="0"`:""}>${h}</div>`};
 // the photo card grows to fit its text and wildcard strip, so nothing overlaps on a long name or a two-line answer
 function fvFit(ph){if(!ph)return;const fb=ph.querySelector(".fvbar"),tx=ph.querySelector(".fv-tx"),dr=ph.querySelector(".fv-dir"),h=fb?fb.offsetHeight:0;
-  if(tx)tx.style.bottom=(fb?h+24:14)+"px";if(dr)dr.style.bottom=(fb?h+28:16)+"px";
+  if(tx){tx.style.right=dr?"":"16px";fitHand(tx)}if(tx)tx.style.bottom=(fb?h+24:14)+"px";if(dr)dr.style.bottom=(fb?h+28:16)+"px";
   ph.style.height=Math.max(fb?0:200,(tx?tx.offsetHeight:0)+(fb?h+24:14)+(ph.classList.contains("fv-sph")?96:120))+"px"}
 // a follower's tap on a wildcard: the card itself, its rule and what it landed on (no decks, no history, nothing unspun)
 function fvCardPop(g,w,fb){const m=WMETA[w.text],sealed=m&&m.seal&&!wOpenNow(g,w)&&!(w.res||[]).length&&!w.past;
