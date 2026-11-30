@@ -27,13 +27,13 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Record mode films your spins so you can share the clip.</string>
+	<string>Creator mode films your spins so you can share the clip.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>During a crawl, Rooftop Roulette keeps checking you in when you reach each bar, even with your phone in your pocket. It stops when the crawl ends.</string>
+	<string>During a crawl, Rooftop Roulette logs each rooftop you reach, even with your phone in your pocket. It stops when the crawl ends.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Rooftop Roulette uses your location to spin bars near you and check you in when you arrive, including with your phone in your pocket during a crawl.</string>
+	<string>Rooftop Roulette uses your location to spin rooftops near you and log each visit when you arrive, including with your phone in your pocket during a crawl.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Record mode captures sound with your spin clips.</string>
+	<string>Creator mode records sound with your spin clips.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSPhotoLibraryAddUsageDescription</key>
