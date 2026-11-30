@@ -3087,16 +3087,18 @@ function cardMorph(box,prev){if(!prev||!box||matchMedia("(prefers-reduced-motion
     an.onfinish=an.oncancel=()=>{k.style.overflow=""}})}
 function renderPlay(){const pv=cardSnap($("stage"));renderPlay0();try{cardMorph($("stage"),pv)}catch(e){}}
 // the jackpot tag on your bar card: what it is, the same as followers see when they tap theirs
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#hostJp");if(!b)return;e.stopPropagation();
-  const g=G(),j=g&&g.jp&&JACKPOTS.find(x=>x.k===g.jp.k),v=g&&g.target&&byId(g.target);if(j)jpPop(j.k,{from:b,at:v&&v.name})},true);
+// (followers' cards use the same path; no rooftop name in the pop-up, since the tag is already on that rooftop's card)
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#hostJp,.fv-jtag");if(!b)return;e.stopImmediatePropagation();e.preventDefault();
+  if(Date.now()-(b._at||0)<500)return;b._at=Date.now();
+  let k=b.dataset.jk;if(!k){const g=G(),j=g&&g.jp&&JACKPOTS.find(x=>x.k===g.jp.k);k=j&&j.k}if(k)jpPop(k,{from:b})},true);
 // The jackpot card: same pop-up as a wildcard's, in gold. Its name, what it did, and the rooftop it played on.
 const JPSAY={call:"Picked from three rooftops",freeze:"Clock frozen for 10 minutes",spins:"3 free re-spins",short:"The closest open rooftop",dealer:"The next wildcard, picked by hand"};
 function jpPop(k,o){o=o||{};const j=JACKPOTS.find(x=>x.k===k);if(!j)return;
   let d=$("cpop");if(!d){d=document.createElement("dialog");d.id="cpop";d.className="wcpop";document.body.appendChild(d);
-    document.addEventListener("click",e=>{const r=d.getBoundingClientRect();if(d.open&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))cpClose()},true)}
+    document.addEventListener("click",e=>{const r=d.getBoundingClientRect();if(d.open&&Date.now()-(d._openAt||0)>350&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))cpClose()},true)}
   if(d.open)d.close();
   d.innerHTML=`<div class="cp-scrim"></div><div class="cp-big"><button class="cp-x" type="button" id="cpX" aria-label="Close">${I.x}</button><span class="cp-deck">Bonus</span><div class="cp-mid">${jpIcon(k)}<span class="cp-n">${esc(j.t)}</span><p class="cp-rule">${esc(JPSAY[k]||j.d)}</p>${o.at?`<p class="cp-land"><span>${esc(o.at)}</span></p>`:""}</div><div class="cp-links"></div></div>`;
-  d.style.setProperty("--dkc","#E2A12B");d.classList.add("jp");d.classList.remove("indeck");d.tabIndex=-1;d.showModal();d.focus({preventScroll:true});buzz(10);
+  d.style.setProperty("--dkc","#E2A12B");d.classList.add("jp");d.classList.remove("indeck");d.tabIndex=-1;d.showModal();d._openAt=Date.now();d.focus({preventScroll:true});buzz(10);
   d._from=o.from&&o.from.isConnected?o.from:null;d.classList.toggle("zoom",!!d._from);if(d._from)cardZoom(d,d._from,false);
   $("cpX").onclick=e=>{e.stopPropagation();cpClose()}}
 // a tap on a row's jackpot coin or wildcard chip opens that card instead of the row
@@ -3643,7 +3645,7 @@ const deckProg=k=>{const ts=deckCardsOf(k),n=ts.filter(t=>WP()[t]).length;return
 // Tap outside to close. Mid-crawl it carries one way into the full Wildcards page.
 function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.spin||m.lead?wLead(m):m.t):t),ans=!o.shown&&m&&m.spin&&(o.res||[]).length?(m.multi?o.res:o.res.slice(-1)):[],all=o.demo||o.prev||o.link||o.view?[]:wWhere(t),wh=all.slice(0,3),cnt={};all.forEach(x=>(x.res||[]).forEach(r=>cnt[r]=(cnt[r]||0)+1));
   let d=$("cpop");if(!d){d=document.createElement("dialog");d.id="cpop";d.className="wcpop";document.body.appendChild(d);// a tap anywhere off the card closes it (the backdrop’s taps can land on the page itself)
-    document.addEventListener("click",e=>{const r=d.getBoundingClientRect();if(d.open&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))cpClose()},true)}
+    document.addEventListener("click",e=>{const r=d.getBoundingClientRect();if(d.open&&Date.now()-(d._openAt||0)>350&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))cpClose()},true)}
   // The pop-up is the card itself: deck name top-left, the rule printed on it, what it landed on as a pill; a played
   // spin card lists what it can land on (with how often each has come up) and one line of history. No box around it.
   const last=wh[0],lv=last&&last.id&&byId(last.id);
@@ -3652,7 +3654,7 @@ function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.
     ${!o.link&&!o.prev&&!o.view&&m&&m.spin&&WP()[t]?`<div class="cp-chips">${m.spin.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:""}</div>
     <div class="cp-links">${last?`<button class="cp-link" type="button" id="cpHist">View history</button>`:""}
     ${o.link?`<button class="cp-link" type="button" id="cpMore">See all decks</button>`:""}${o.prev&&m&&m.spin?`<button class="cp-link" type="button" id="cpTry">Try a spin</button>`:""}</div></div>`;
-  d.style.setProperty("--dkc",deckCol(dk));d.classList.remove("jp");d.classList.toggle("indeck",!!o.inDeck||!!o.prev);d.tabIndex=-1;const was=d.open;if(!d.open)d.showModal();d.focus({preventScroll:true});buzz(10);   // focus the card, not its first button
+  d.style.setProperty("--dkc",deckCol(dk));d.classList.remove("jp");d.classList.toggle("indeck",!!o.inDeck||!!o.prev);d.tabIndex=-1;const was=d.open;if(!d.open)d.showModal();d._openAt=Date.now();d.focus({preventScroll:true});buzz(10);   // focus the card, not its first button
   // the small card it was tapped from grows into the big one (and shrinks back into it on close)
   d._from=o.from&&o.from.isConnected?o.from:null;d.classList.toggle("zoom",!!d._from&&!was);if(d._from&&!was)cardZoom(d,d._from,false);
   if($("cpMore"))$("cpMore").onclick=()=>{cpClose();closeSheet();wcPage()};

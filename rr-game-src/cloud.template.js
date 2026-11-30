@@ -795,7 +795,7 @@ function fvCard0(d,g,t){const el=$("fvNow"),who=esc(fvHost(d));if(!el)return;
   const op=openState(v,t),cl=op&&op.open?clock12(op.closeAt):"";
   // the same lines as the host's card: the fact, then walk · distance · closing time with the same icons
   const meta=here?`<span><span id="fvDwell">${fvHere(t-at.arrivedAt)}</span></span>${cl?`<span>${I.clock} Closes ${cl}</span>`:""}`
-    :`${yy?`<span>${travelHTML(yy,v)}</span><span>${I.pin} ${mOrKm(dist(yy,v))}</span>`:v.vibe?`<span>${esc(v.vibe)}</span>`:""}${cl?`<span>${I.clock} til ${cl}</span>`:""}`;
+    :`${yy?`<span>${travelHTML(yy,v)}</span><span>${I.pin} ${mOrKm(dist(yy,v))}</span>`:`<span>${esc(v.area)}</span>`}${cl?`<span>${I.clock} til ${cl}</span>`:""}`;
   el.innerHTML=`<div class="fv-ph${cp.cls?" on":""}${w?" has-w":""}"${cp.style}>${cp.cr}${jpOn?fvJTag(jd):""}<div class="fv-tx"><span class="eyebrow">${here?"At the rooftop":"Next rooftop"}</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="fv-fact">${esc(v.fact)}</div>`:""}<div class="m fvfacts">${meta}</div></div>
     ${here?"":`<a class="fv-dir" href="${esc(dirURL(v))}" target="_blank" rel="noopener" aria-label="Directions">${I.nav}</a>`}${w?fvWBox(g,w,ys,mine,who):""}</div>`;
   fvFit(el.querySelector(".fv-ph"));{const ph=el.querySelector(".fv-ph");requestAnimationFrame(()=>fvFit(ph))}
@@ -806,12 +806,12 @@ function fvCard0(d,g,t){const el=$("fvNow"),who=esc(fvHost(d));if(!el)return;
   const ysb=el.querySelector("[data-fws]");if(ysb)ysb.onclick=fvWildSpin;
   // the card opening at the rooftop pops the wheel up once
   if(ys&&!mine&&!fvAsked[wk]&&!document.hidden&&!$("sheet").open){fvAsked[wk]=1;setTimeout(()=>{if(fv&&!$("sheet").open&&!document.hidden){buzz(30);fvWildSpin()}else{fvAsked[wk]=0;el._k=""}},400)}
-  const jt=el.querySelector(".fv-jtag");if(jt)jt.onclick=e=>{e.stopPropagation();jpPop(jd.k,{from:jt,at:v&&v.name})}}
+}
 // the jackpot: a tag on the rooftop it picked, tap for what it did (the clock already says when it’s frozen)
 const FVJP={call:w=>`${w} picked this rooftop from three.`,freeze:()=>"Clock frozen for 10 minutes.",spins:w=>`${w}'s next 3 re-spins are free.`,short:()=>"The closest open rooftop.",dealer:w=>`${w} picked the wildcard.`};
 const JPI={call:()=>I.pin,freeze:()=>I.clock,spins:()=>I.redo,short:()=>I.nav,dealer:()=>I.dice};
 const jpIcon=k=>(JPI[k]||(()=>I.trophy))();
-const fvJTag=jd=>`<button type="button" class="fv-jtag">${jpIcon(jd.k)}Bonus · ${esc(jd.t)}</button>`;
+const fvJTag=jd=>`<button type="button" class="fv-jtag" data-jk="${jd.k}">${jpIcon(jd.k)}Bonus · ${esc(jd.t)}</button>`;
 // The follower's wildcard: the same strip the host sees. A spin card shows "Everyone orders…" and waits for the host's
 // spin (no options listed, nothing given away), then the answer lands in big amber caps, like on the host's phone.
 const fvWBox=(g,w,ys,mine,who)=>{const m=WMETA[w.text];let h=wildBox(g,w,"",{follow:true});
