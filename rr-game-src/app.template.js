@@ -784,7 +784,7 @@ const SLIDES=[
  {art:SPIN_ART(),h:"Spin the wheel",p:"Land a random rooftop bar for your crawl.<br>No planning, no debating."},
  {art:GO_ART(),h:"Get to the rooftop",p:"One drink at each rooftop."},
  {art:LOOP_ART(),h:"Spin again",p:"See how many you can hit before<br>the clock runs out."},
- {art:WILD_ART(),h:"Wildcards and jackpots",p:"Some rooftops come with a wildcard.<br>One spin a crawl hits the jackpot."},
+ {art:WILD_ART(),h:"Wildcards and bonus spins",p:"Some rooftops come with a wildcard.<br>One spin a crawl is a bonus spin."},
  {art:TOG_ART(),h:"Play together",p:"Friends follow every spin<br>from their own phones."}
 ];   // (R&R isn’t in the intro: setup offers Rest & Roulette right where you choose)
 function renderIntro(){if((S.intro||0)>=SLIDES.length)S.intro=SLIDES.length-1;
@@ -931,7 +931,7 @@ function quickPool(q,t){const P=quickSet(q).filter(v=>openOK(v,t));const fresh=P
 const wantList=()=>VENUES.filter(v=>S.want[v.id]&&!v.tempClosed&&cityOf(v)===S.city);
 const favList=()=>VENUES.filter(v=>S.fav[v.id]&&!v.tempClosed&&cityOf(v)===S.city);
 const listOf=k=>k==="fav"?favList():wantList(),listName=k=>k==="fav"?"Favourites":"Hit list";
-const listOpt=(t,on)=>{const L=wantList(),o=L.filter(v=>openOK(v,t)).length;return `<button class="opt" type="button" role="radio" aria-checked="${!!on}" id="qList"><span class="ic">${I.sparkle}</span><span class="t"><b>Hit list</b><small>Rooftops you want to try</small></span>${L.length?`<span class="n"><b>${o}</b><small>open</small></span>`:`<span class="n"><small>Make one</small></span>`}</button>`};
+const listOpt=(t,on)=>{const L=wantList(),o=L.filter(v=>openOK(v,t)).length;return `<button class="opt" type="button" role="radio" aria-checked="${!!on}" id="qList"><span class="ic">${I.target}</span><span class="t"><b>Hit list</b><small>Rooftops you want to try</small></span>${L.length?`<span class="n"><b>${o}</b><small>open</small></span>`:`<span class="n"><small>Make one</small></span>`}</button>`};
 const quickLabel=q=>q.from.type==="list"?listName(q.from.list):q.from.type==="me"?`Near you · ${q.r} km`:q.from.type==="all"?"Anywhere in "+S.city:q.from.name;
 // Setting up a zone only needs to know roughly where you are. Use a fix from the last 10 minutes if there is one
 // (the app grabs one on open), otherwise take whichever answer comes first: a rough network fix (a second or two)
@@ -2077,8 +2077,10 @@ const JACKPOTS=[
   {k:"spins",t:"Free spins",d:"Your next 3 re-spins don’t cost a thing.",go:"Spin for your rooftop"},
   {k:"short",t:"Shortcut",d:"Your next rooftop is the closest one that’s open.",go:"Show me"},
   {k:"dealer",t:"Dealer’s choice",d:"You pick the wildcard for your next rooftop.",go:"Pick it"}];
-// the jackpot's own mark (the Rooftop Originals deck has the sparkle)
-const JPCROWN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 8 12l4-6.5 4 6.5 4.5-3.5L19 18H5z"/><path d="M5 21h14"/></svg>';
+
+const CARDSI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="3.5" width="11" height="15" rx="2.2" transform="rotate(10 13.5 11)"/><rect x="4.5" y="5.5" width="11" height="15" rx="2.2" transform="rotate(-6 10 13)"/></svg>';   // wildcards in general (a deck's own mark is its logo)
+// the app's logo (the pin with the glass in it): the Rooftop Originals deck's mark
+const RRLOGO='<svg viewBox="-1.5 -1.5 27 27" fill="currentColor" fill-rule="evenodd" stroke="none"><path d="M6.87 8.17 L10.71 15.18 L18.98 9.06 L17.01 9.53 L15.20 9.62 L13.74 9.35 L11.69 8.43 L10.20 8.04 L8.39 7.94z M13.77 0.17 L11.56 0.01 L10.07 0.19 L8.28 0.75 L6.61 1.65 L5.07 2.95 L4.03 4.26 L3.11 6.01 L2.60 7.75 L2.46 9.30 L2.58 11.08 L3.00 13.17 L3.58 15.06 L4.50 17.35 L5.53 19.46 L6.71 21.54 L8.16 23.73 L9.82 16.27 L3.85 4.58 L21.46 8.52 L10.93 16.67 L9.30 23.98 L11.62 22.60 L14.07 20.87 L15.88 19.39 L17.59 17.75 L19.09 16.01 L20.17 14.42 L20.91 12.89 L21.37 11.31 L21.53 9.27 L21.30 7.47 L20.74 5.75 L19.83 4.12 L18.55 2.62 L17.31 1.62 L15.60 0.71z"/></svg>';
 function jackpotSpin(vel){
   const g=G(),opts=JACKPOTS.filter(j=>j.k!==S[WK("lastJP")]),j=(S.test&&S.forceJP&&JACKPOTS.find(x=>x.k===S.forceJP))||opts[Math.floor(Math.random()*opts.length)];
   g.jp={k:j.k,at:now(),leg:g.visits.length,claimed:false};S[WK("lastJP")]=j.k;g.spinAt=now();spinning=true;save();track("jackpot",{kind:j.k,leg:g.visits.length});
@@ -2114,7 +2116,7 @@ function jackpotRun(box,R_,vel,j,done,ctx){
   const tx=camUp?0:innerWidth/2-(r.left+r.width/2),ty=camUp?0:innerHeight*.5-(r.top+r.height/2),SC=camUp?1:Math.max(1,Math.min(1.12,(innerWidth-20)/(r.width*1.03)));
   box.classList.add("lifting");requestAnimationFrame(()=>{box.classList.add("gold","jpbig");ov.classList.add("live")});
   // a title over the wheel from the first moment, so nobody wonders why this spin looks different
-  {const tt=document.createElement("div");tt.className="jpx-title";tt.innerHTML=`<span>${JPCROWN}Jackpot spin</span>`;ov.appendChild(tt);
+  {const tt=document.createElement("div");tt.className="jpx-title";tt.innerHTML=`<span>Bonus spin</span>`;ov.appendChild(tt);
     tt.firstChild.animate([{opacity:0,transform:"translateY(-14px) scale(.85)"},{opacity:1,transform:"none"}],{duration:380,delay:300,easing:"cubic-bezier(.2,.9,.3,1.25)",fill:"backwards"})}
   box.animate([{transform:"translate(0,0) scale(1)"},{transform:`translate(${tx}px,${ty}px) scale(${SC})`}],{duration:900,easing:"cubic-bezier(.33,0,.15,1)",fill:"forwards"});
   ov.querySelector(".jpx-bg").animate([{opacity:0},{opacity:1}],{duration:700,easing:"cubic-bezier(.4,0,.2,1)",fill:"forwards"});   // only the dark fades in; the wheel stays solid
@@ -2125,7 +2127,7 @@ function jackpotRun(box,R_,vel,j,done,ctx){
     const fl=document.createElement("i");fl.className="jpx-flash";ov.appendChild(fl);fl.animate([{opacity:.9},{opacity:0}],{duration:600,easing:"ease-out",fill:"forwards"}).onfinish=()=>fl.remove();
     // the card, in the middle of the screen, built the same way as a bar’s card
     const wrap=document.createElement("div");wrap.className="jpcard-wrap";
-    wrap.innerHTML=`<div class="bar jpcard jc-${j.k}"><span class="eyebrow">Jackpot</span><h2>${esc(j.t)}</h2>${jvHTML(j,ctx)}<p>${esc(jvText(j))}</p>${jvActs(j)}</div>`;
+    wrap.innerHTML=`<div class="bar jpcard jc-${j.k}"><span class="eyebrow">Bonus</span><h2>${esc(j.t)}</h2>${jvHTML(j,ctx)}<p>${esc(jvText(j))}</p>${jvActs(j)}</div>`;
     ov.appendChild(wrap);
     wrap.querySelectorAll(".jv-face b").forEach(b=>fitLine(b,11));   // a long wildcard name (Cheapskate) shrinks to fit its card
     box.animate([{opacity:1},{opacity:0}],{duration:260,delay:120,fill:"forwards"});
@@ -2152,7 +2154,7 @@ function jvHTML(j,ctx){
     return `<div class="jv jv-freeze"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" class="trk"/><circle cx="60" cy="60" r="54" class="arc"/><g class="ice">${cr}</g></svg><i class="jv-frost"></i><b>${mmss(ctx.clock())}</b><small>left</small>${[...Array(7)].map(()=>`<i class="spk" style="left:${15+Math.random()*70}%;top:${15+Math.random()*70}%;animation-delay:${(.4+Math.random()*.8).toFixed(2)}s"></i>`).join("")}</div>`}
   if(j.k==="spins")return `<div class="jv jv-spins">${[0,1,2].map(()=>`<i class="jv-tok">${I.redo}</i>`).join("")}<b class="jv-x">×3</b></div>`;
   if(j.k==="short"){const v=ctx.nearest;return `<div class="jv jv-short"><svg viewBox="0 0 300 96" preserveAspectRatio="none"><path class="grid" d="M0 24H300M0 56H300M0 84H300M48 0V96M122 0V96M196 0V96M262 0V96"/><path class="road" d="M30 70 C 90 70, 110 26, 170 30 S 250 40, 268 26"/></svg><i class="me"></i><i class="pin">${I.pin}</i><span class="lbl"><b>${esc(v.name)}</b> · ${ctx.from?walkMin(ctx.from,v)+" min walk":mOrKm(ctx.nearestM||0)}</span></div>`}
-  if(j.k==="dealer")return `<div class="jv jv-deal">${ctx.wilds.map((w,i)=>`<button class="jv-card" type="button" data-i="${i}" disabled><span class="jv-f">${I.sparkle}</span><span class="jv-b"><span class="jv-face">${wildFace(w)}</span></span></button>`).join("")}</div>`;
+  if(j.k==="dealer")return `<div class="jv jv-deal">${ctx.wilds.map((w,i)=>`<button class="jv-card" type="button" data-i="${i}" disabled><span class="jv-f">${RRLOGO}</span><span class="jv-b"><span class="jv-face">${wildFace(w)}</span></span></button>`).join("")}</div>`;
   return "";
 }
 function jvRun(j,card,ctx,choose){
@@ -2205,7 +2207,7 @@ function wheelSandbox(){
 function jackpotDemo(k){prewarmAudio();
   const opts=JACKPOTS.filter(j=>j.k!==S[WK("lastJP")]),j=(k&&JACKPOTS.find(x=>x.k===k))||opts[Math.floor(Math.random()*opts.length)];S[WK("lastJP")]=j.k;save();
   const ov=document.createElement("div");ov.className="jpdemo";
-  ov.innerHTML=`<div class="jpdemo-in"><p class="note">Test jackpot: <b>${j.t}</b>. Flick the wheel like a normal spin.</p>
+  ov.innerHTML=`<div class="jpdemo-in"><p class="note">Test bonus: <b>${j.t}</b>. Flick the wheel like a normal spin.</p>
     <div class="chips jd-pick">${JACKPOTS.map(x=>`<button class="chip" type="button" data-k="${x.k}" aria-pressed="${x.k===j.k}">${x.t}</button>`).join("")}</div>
     <div id="jdReel"></div><button class="btn line" type="button" id="jdX">Close</button></div>`;
   document.body.appendChild(ov);
@@ -2223,7 +2225,7 @@ function jackpotSheet(){
   let acted=false;const act=()=>{if(acted)return;acted=true;g.jp.claimed=true;save();
     // Your call and Dealer’s choice open their own pop-up in place, so this one doesn’t close (its close would end theirs)
     if(j.k!=="call"&&j.k!=="dealer")closeSheet();claimJackpot(j.k)};
-  sheet(`<div class="jpbox"><div class="jpk">Jackpot</div><h3>${j.t}</h3><p class="note">${j.d}</p></div><button class="btn" type="button" id="jpGo">${j.go}</button>`,
+  sheet(`<div class="jpbox"><div class="jpk">Bonus</div><h3>${j.t}</h3><p class="note">${j.d}</p></div><button class="btn" type="button" id="jpGo">${j.go}</button>`,
     ()=>{$("jpGo").onclick=act;$("sheet").addEventListener("close",act,{once:true})});   // swiped away: carry on as if they’d tapped
 }
 function claimJackpot(k){
@@ -2773,7 +2775,7 @@ function nightSheet(fo){
     // the tick says it counted, so the time it was logged sits beside it. Where you are now, the time on the right is still ticking: no arrival time.
     const st=here?"You’re here":v.counted===false?`${arrTime(v.arrivedAt,g.city)} · Didn’t count`:v.counted===true?arrTime(v.arrivedAt,g.city):fo&&!fo.prev?`${arrTime(v.arrivedAt,g.city)} · Not counted yet`:"Waiting on you";
     const JD=g.jp&&typeof JACKPOTS!=="undefined"&&JACKPOTS.find(x=>x.k===g.jp.k),jp=JD&&g.visits.indexOf(v)===g.jp.leg,w=typeof fvWildAt==="function"?fvWildAt(g,v.id):"";
-    const tags=(jp?`<span class="jpcoin" title="Jackpot · ${esc(JD.t)}">${jpIcon(JD.k)}</span>`:"")+(w?`<span class="wcd-card wsm">${wFace(w)}<b>${esc(wNm(w))}</b></span>`:"");
+    const tags=(jp?`<span class="jpcoin" title="Bonus · ${esc(JD.t)}">${jpIcon(JD.k)}</span>`:"")+(w?`<span class="wcd-card wsm">${wFace(w)}<b>${esc(wNm(w))}</b></span>`:"");
     return `<button class="ngrow${v.counted===false?" x":""}" type="button" data-b="${b.id}">${vthumb(b,i+1)}<span class="t"><b>${esc(b.name)}${S.fav[b.id]?`<i class="fv">${HRTF}</i>`:""}</b><small class="${ok?"ok":""}">${st}${ok?" ✓":""}</small></span>${tags?`<span class="ngtags">${tags}</span>`:""}<span class="d">${hmm(ms)}</span></button>`}).join("");
   sheet(ssx(`<h3 tabindex="-1" autofocus style="outline:0">${esc(title)}</h3>
     <div class="nightzone">${area||cr?`<span>${I.pin} ${cr&&!fo?zoneTxt(g):esc(area)}</span>`:""}${cr?`<span>R&amp;R</span>`:`<span>${ZONEI}${rLabel(g.radius)}</span><span>${I.clock}${g.len===60?"1 hour":"2 hours"}</span>`}</div>
@@ -2905,10 +2907,10 @@ const HOW={rush:()=>[
     ["Get to the rooftop","One drink at each rooftop."],
     ["Not feeling it?",`Spin again. The first re-spin is free, then it’s ${SKIP_COST} minutes off the clock. Can’t get in? That re-spin’s free.`],
     ["Stuck somewhere quiet?","Move your zone once a crawl: drag it somewhere new or make it bigger. If it’s far, the clock waits."],
-    ["Wildcards, and a jackpot","Some spins come with a little challenge for the next rooftop. And once a crawl, you’ll hit the jackpot."],
+    ["Wildcards, and a bonus spin","Some spins come with a little challenge for the next rooftop. And once a crawl, you get a bonus spin."],
     ["Beat the clock","Get to your last rooftop before zero and it counts. How many can you fit in?"]],rr:()=>[
   ["Spin","Nearby, or from the Hit list.<br>Re&#8209;spins are free."],
-  ["Stay","No clock, wildcards or jackpot.<br>Spin again when ready."],
+  ["Stay","No clock, wildcards or bonus spins.<br>Spin again when ready."],
   ["End the crawl","From the menu, or after 3 hours.<br>Still out? Tap Keep going."],
   ["Get the crawl card","Every rooftop, time and stat from the crawl."]]};
 // R&R’s Pass list isn’t a step: it sits under the steps on its own
@@ -2932,7 +2934,7 @@ function openMenu(){
     <div class="sgrp">
     ${cr?r("mZone",I.move,"Spin zone",g.cz.type==="list"?"Your "+listName(g.cz.list):zoneTxt(g)):""}
     ${r("mMove",I.move,"Move your zone","Shift it or make it bigger · "+(free?"Free, zone nearly empty":g.voluntaryUsed?"Used this crawl":"Once per crawl"),(cr?"hidden ":"")+(canMove?"":"disabled style='opacity:.4'"))}
-    ${cr||g.demo?"":r("mWild",I.sparkle,"Wildcards",esc(deckLbl()))}
+    ${cr||g.demo?"":r("mWild",CARDSI,"Wildcards",esc(deckLbl()))}
     ${liveMenuRows(g,r)}
     ${g.clipN?r("mClips",I.camera,"Clips",g.clipN+" from this crawl"):""}
     </div>
@@ -3087,7 +3089,7 @@ function jpPop(k,o){o=o||{};const j=JACKPOTS.find(x=>x.k===k);if(!j)return;
   let d=$("cpop");if(!d){d=document.createElement("dialog");d.id="cpop";d.className="wcpop";document.body.appendChild(d);
     document.addEventListener("click",e=>{const r=d.getBoundingClientRect();if(d.open&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))cpClose()},true)}
   if(d.open)d.close();
-  d.innerHTML=`<div class="cp-scrim"></div><div class="cp-big"><button class="cp-x" type="button" id="cpX" aria-label="Close">${I.x}</button><span class="cp-deck">Jackpot</span><div class="cp-mid">${jpIcon(k)}<span class="cp-n">${esc(j.t)}</span><p class="cp-rule">${esc(JPSAY[k]||j.d)}</p>${o.at?`<p class="cp-land"><span>${esc(o.at)}</span></p>`:""}</div><div class="cp-links"></div></div>`;
+  d.innerHTML=`<div class="cp-scrim"></div><div class="cp-big"><button class="cp-x" type="button" id="cpX" aria-label="Close">${I.x}</button><span class="cp-deck">Bonus</span><div class="cp-mid">${jpIcon(k)}<span class="cp-n">${esc(j.t)}</span><p class="cp-rule">${esc(JPSAY[k]||j.d)}</p>${o.at?`<p class="cp-land"><span>${esc(o.at)}</span></p>`:""}</div><div class="cp-links"></div></div>`;
   d.style.setProperty("--dkc","#E2A12B");d.classList.add("jp");d.classList.remove("indeck");d.tabIndex=-1;d.showModal();d.focus({preventScroll:true});buzz(10);
   d._from=o.from&&o.from.isConnected?o.from:null;d.classList.toggle("zoom",!!d._from);if(d._from)cardZoom(d,d._from,false);
   $("cpX").onclick=e=>{e.stopPropagation();cpClose()}}
@@ -3148,7 +3150,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
       st.innerHTML=ask+`<div class="camtgt tapmaps" data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${ph&&ph.url?`<img class="ct-ph" src="${ph.url}" alt="">`:""}<div class="ct-t"><span class="eyebrow">Next rooftop</span><b class="ct-n">${esc(v.name)}</b><div class="ct-f"><span>${travelHTML(y,v).replace(/<\/svg>\s*/,"</svg><i>")}</i></span><span>${I.pin}<i>${mOrKm(dm)}</i></span></div></div>${wild(v.id)}</div>
       <div class="camacts"><a class="btn sm dir" href="${esc(dirURL(v))}" target="_blank" rel="noopener">${I.nav} Directions</a><button class="btn sm line" type="button" id="skipBtn">${I.redo} Spin again</button></div>`;{const cn=st.querySelector(".ct-n");if(cn)fitLine(cn,15)}
 }
-    else{st.innerHTML=banner+ask+`<div class="bar tgt tapmaps${cp.cls}${animateId===v.id?" anim":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${cp.cr}${jpOn?`<button type="button" class="fv-jtag" id="hostJp">${jpIcon(jd.k)}Jackpot · ${esc(jd.t)}</button>`:""}<span class="eyebrow">Next rooftop${nw?`<span class="newpill"${cp.cls?"":' style="background:rgba(36,24,3,.15);color:var(--amber-ink)"'}>New to you</span>`:""}</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="vibe">${esc(v.fact)}</div>`:""}
+    else{st.innerHTML=banner+ask+`<div class="bar tgt tapmaps${cp.cls}${animateId===v.id?" anim":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${cp.cr}${jpOn?`<button type="button" class="fv-jtag" id="hostJp">${jpIcon(jd.k)}Bonus · ${esc(jd.t)}</button>`:""}<span class="eyebrow">Next rooftop${nw?`<span class="newpill"${cp.cls?"":' style="background:rgba(36,24,3,.15);color:var(--amber-ink)"'}>New to you</span>`:""}</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="vibe">${esc(v.fact)}</div>`:""}
       <div class="facts"><span>${travelHTML(y,v)}</span><span>${I.pin} ${mOrKm(dm)}</span>${o.open?`<span>${I.clock} til ${clock12(o.closeAt)}</span>`:""}</div>
       ${wild(v.id)}
       <a class="btn dir" href="${esc(dirURL(v))}" target="_blank" rel="noopener">${I.nav} Directions</a></div>
@@ -3334,7 +3336,7 @@ const wKey=w=>w&&w.text?w.id+"@"+(w.t0||w.leg||0):"";   // one deal of a card: f
 const liveFollowing=()=>{try{return !!(liveDoc&&!liveDoc.ended&&memN(liveDoc)>0)}catch(e){return false}};   // cloud code loads after this
 const wFill=(m,res)=>m.multi?res.join(" · "):"…"+wSay(m,res[res.length-1])+".";
 // each deck’s own mark: on its row, its pack and the cards you haven’t landed yet
-const deckLogo=id=>{const p=packById(id);return p&&p.logo?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${WIC[p.logo]}</svg>`:I.sparkle};
+const deckLogo=id=>{const p=packById(id);return p&&p.logo?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${WIC[p.logo]}</svg>`:RRLOGO};
 // test mode keeps its own pretend purchases, so locked and owned can both be tried
 // RR Dev loads the live site inside the app: packs unlock free there, kept apart from real purchases
 const DEVAPP=NATIVE&&/(^|\.)rooftoproulette\.com$/.test(location.hostname);
@@ -3466,7 +3468,7 @@ function flyToStrip(src){const t=[...document.querySelectorAll("#v-play .wild .w
 // What’s in play: the free deck, packs you own (switch them on or off) and packs you could add
 function packsSheet(mid){const g=G();
   const row=p=>packOwned(p.id)?`<button class="toggle pkrow" type="button" role="switch" data-pkt="${p.id}" aria-checked="${packOn(p.id)}"><span class="t"><b>${esc(p.name)}</b><small>${p.cards.length} wildcards · See the cards ›</small></span><span class="sw"></span></button>`
-    :`<button class="opt pkrow" type="button" data-pk="${p.id}"><span class="ic">${I.sparkle}</span><span class="t"><b>${esc(p.name)}</b><small>${p.cards.length} wildcards · Preview</small></span><span class="chev">›</span></button>`;
+    :`<button class="opt pkrow" type="button" data-pk="${p.id}"><span class="ic">${CARDSI}</span><span class="t"><b>${esc(p.name)}</b><small>${p.cards.length} wildcards · Preview</small></span><span class="chev">›</span></button>`;
   sheet(`<h3>Wildcards</h3><div class="pklist"><div class="toggle pkrow pkfree" aria-disabled="true"><span class="t"><b>${BASE_DECK}</b><small>${WILDS.length} wildcards · Always in</small></span></div>${PACKS.map(row).join("")}</div>${canBuy()?`<button class="txtbtn wmore" type="button" id="pkRestore">Restore purchases</button>`:""}`,()=>{
     if($("pkRestore"))$("pkRestore").onclick=()=>restorePacks().then(()=>packsSheet(mid));
     if(canBuy())rcInit();
@@ -3581,7 +3583,7 @@ function wWhere(t){const out=[],L=H.slice(),g=S.game;if(g&&!g.demo&&!g.follow)L.
 // Opening a deck swaps the pop-up to that deck, with a back arrow by its name; a card opens the same way from there.
 function shBack(id,title){return `<div class="shback"><button class="spback" type="button" id="${id}" aria-label="Back">${I.back}</button><h3>${title}</h3></div>`}
 function deckSheet(){const toAdd=PACKS.filter(p=>!packOwned(p.id));
-  sheet(`<h3>Wildcards</h3>${deckSwHTML(true)}${toAdd.length?`<div class="sgrp dk-more"><button class="strow" type="button" id="dsMore"><span class="dk-ic">${I.sparkle}</span><span class="t"><b>Get more decks</b><small>${toAdd.map(p=>esc(p.name)).join(", ")}</small></span><i class="chev">›</i></button></div>`:""}`,()=>{
+  sheet(`<h3>Wildcards</h3>${deckSwHTML(true)}${toAdd.length?`<div class="sgrp dk-more"><button class="strow" type="button" id="dsMore"><span class="dk-ic">${CARDSI}</span><span class="t"><b>Get more decks</b><small>${toAdd.map(p=>esc(p.name)).join(", ")}</small></span><i class="chev">›</i></button></div>`:""}`,()=>{
     bindDeckSw($("sheetBody"),null,null,true);
     if($("dsMore"))$("dsMore").onclick=()=>{closeSheet();wcPage({store:1,root:1})}})}
 const deckCardsOf=id=>id==="free"?WILDS:packById(id).cards.map(c=>c.t);
@@ -3694,7 +3696,7 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
       <div class="dk-grid" style="--cols:${deckCols(ts.length)}">${ts.map(t=>pl[t]?`<button class="dk-card up" type="button" data-dt="${esc(t)}">${wFace(t)}<span>${esc(wNm(t))}</span></button>`:`<span class="dk-card down">${deckLogo(k)}</span>`).join("")}</div>`}
   else if(v.store){title="Get more decks";body=toAdd.length?`<div class="sgrp wp-top">${toAdd.map(addRow).join("")}</div>`:`<p class="note">You’ve got every deck.</p>`}
   else{const top=own>=3&&toAdd.length;
-    body=`${top?`<div class="sgrp wp-top"><button class="strow" type="button" id="wpStore"><span class="dk-ic">${I.sparkle}</span><span class="t"><b>Get more decks</b><small>${toAdd.map(p=>esc(p.name)).join(", ")}</small></span><i class="chev">›</i></button></div>`:""}
+    body=`${top?`<div class="sgrp wp-top"><button class="strow" type="button" id="wpStore"><span class="dk-ic">${CARDSI}</span><span class="t"><b>Get more decks</b><small>${toAdd.map(p=>esc(p.name)).join(", ")}</small></span><i class="chev">›</i></button></div>`:""}
       <div class="sgh${top?"":" first"}">${own?"Your decks":"Your deck"}</div>${deckSwHTML()}
       ${toAdd.length&&!top?`<div class="sgh">Get more decks</div><div class="sgrp">${toAdd.map(addRow).join("")}</div>`:""}
       ${canBuy()?`<div class="sgh">Purchases</div><div class="sgrp"><button class="strow" type="button" id="dkRestore"><span class="t"><b>Restore purchases</b></span><i class="chev">›</i></button></div>`:""}`}
@@ -3764,7 +3766,7 @@ function afterBuy(id,back){const p=packById(id),g=G();
     $("abOnly").onclick=()=>{S.freeOff=true;S.packOff={};PACKS.forEach(q=>{if(q.id!==id)S.packOff[q.id]=true});if(g)g.wdeck=null;save();refreshDeckLbl();closeSheet();back&&back()}})}
 // the day after, on the recap: where your deck’s at, once per crawl
 function recapDeck(r){if(r.demo||r.deckAsked||!H.length)return "";const n=freePlayed(),tot=WILDS.length;if(n>=tot)return "";
-  return `<button class="sinudge" type="button" id="rcDeck">${I.sparkle}<span><b>${"Wildcards: "+n+" of "+tot+" played"}</b><small>${(tot-n)+" you haven’t had yet"}</small></span></button>`}
+  return `<button class="sinudge" type="button" id="rcDeck">${CARDSI}<span><b>${"Wildcards: "+n+" of "+tot+" played"}</b><small>${(tot-n)+" you haven’t had yet"}</small></span></button>`}
 // My Tab: your packs, then the ones you could add
 function tabPacksHTML(){return `<div class="eyebrow hsec">Wildcard decks</div><div class="recs">${PACKS.map(p=>{const own=packOwned(p.id),pl=WP(),n=p.cards.filter(c=>pl[c.t]).length;
   return `<button class="rec" type="button" data-tpk="${p.id}"><span class="t"><small>${own?(packOn(p.id)?"In play":"Switched off"):p.cards.length+" wildcards"}</small><span>${esc(p.name)}</span></span><b>${own?n+"/"+p.cards.length:"Preview"}</b><span class="chev">›</span></button>`}).join("")}</div>`}
@@ -4029,7 +4031,7 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
           const row=(v,i,k)=>{const b=byId(v.id),stay=v.leftAt?(v.leftAt-v.arrivedAt):(r.endedAt-v.arrivedAt),bod=r.barOfDay===v.id,tm=v.cant?"No entry":v.lastOrders?"Last orders":v.counted===false?"Didn’t count":r.noLoc?"":hmm(Math.max(0,stay)),cp=cardPhoto(b);
             if(k==="strip")return `<div class="bcard${v.counted===true?"":" x"}${bod?" isbod":""}" ${bod?'data-bodopen="1"':`data-bar="${b.id}"`} role="button" tabindex="0"><span class="bth${cp.cls}" data-ph="${b.id}"${cp.style}><i>${i+1}</i></span><span class="nm">${esc(b.name)}</span><span class="tm">${tm}</span>${bod?'<span class="bodtag">Bar of the day</span>':""}</div>`;
             return `<div class="brow${v.counted===true?"":" x"}${bod?" isbod":""}"${bod?' data-bodopen="1" role="button"':""}><span class="bth${cp.cls}" data-ph="${b.id}"${cp.style}></span><i>${i+1}</i><span class="nmw"><span class="nmx"><span class="nm">${esc(b.name)}</span>${bod?'<span class="bodtag">Bar of the day</span>':""}</span><span class="tm">${tm}</span></span></div>`};
-          const pick=n>=2&&!r.barOfDay&&!r.followed?`<button class="bodbtn" type="button" data-bodopen="1">${I.sparkle} Pick your bar of the day</button>`
+          const pick=n>=2&&!r.barOfDay&&!r.followed?`<button class="bodbtn" type="button" data-bodopen="1">${I.trophy} Pick your bar of the day</button>`
             :r.followed&&r.bodWait&&!r.barOfDay?`<div class="bodwait"><span class="fv-dots"><i></i><i></i><i></i></span>${esc(r.followed)} is picking the bar of the day</div>`:"";
           const mapblk=`        <div class="scmap wide"><div id="endMap"></div><button class="scexp" type="button" id="scExp" aria-label="Open the map">${I.expand||'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>'}</button>
           <div class="scov"><div class="tri s6c">${K.concat(M).map(([v,l,k])=>`<div${k?` class="sttap" role="button" tabindex="0" data-st="${k}" data-sl="${l}" data-sv="${esc(String(v))}"`:""}><b>${String(v).replace(/([a-zA-Z]+)/g,"<i>$1</i>")}</b><small>${l}${k?' <span class="chev">›</span>':""}</small></div>`).join("")}</div></div></div>
@@ -4687,7 +4689,7 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
     ${opt.visit?`<p class="note bsvisit">${opt.visit}</p>`:""}
     ${opt.lite&&visitsOf(v.id).length<=1?"":visitsHTML(v)}
     <div class="acts">
-      ${night&&!night.followed&&night.barOfDay!==v.id&&night.visits.some(x=>x.id===v.id&&x.counted===true)&&night.visits.filter(x=>x.counted===true).length>=2?`<button class="btn" type="button" id="mkBod">${I.sparkle} Make this bar of the day</button>`:""}
+      ${night&&!night.followed&&night.barOfDay!==v.id&&night.visits.some(x=>x.id===v.id&&x.counted===true)&&night.visits.filter(x=>x.counted===true).length>=2?`<button class="btn" type="button" id="mkBod">${I.trophy} Make this bar of the day</button>`:""}
       ${c[v.id]||night?"":`<button class="toggle" type="button" id="tgBeen" role="switch" aria-checked="${!!S.been[v.id]}"><span class="t"><b>Visited</b><small>Been here before</small></span><span class="sw"></span></button>`}
       ${S.route==="hist"?"":`<button class="toggle" type="button" id="tgNfu" role="switch" aria-checked="${!!S.nfu[v.id]}"><span class="t"><b>Pass</b><small>Skipped in R&amp;R</small></span><span class="sw"></span></button>`}
     </div>
@@ -5174,10 +5176,10 @@ $("testFab").onclick=()=>{
    <div class="eyebrow" style="margin:14px 0 8px">Time travel</div><div class="trow">${G()&&G().started?`<span class="note">Finish or end your crawl first.</span>`:`<button class="btn sm dark" type="button" data-to="4,1080">Friday 6pm</button><button class="btn sm dark" type="button" data-to="5,900">Saturday 3pm</button>`}</div>
    <div class="eyebrow" style="margin:14px 0 8px">Fast-forward${F?` ${esc(F.fh.n)}'s clock`:""}</div><div class="trow">${[1,5,15,60].map(m=>`<button class="btn sm dark" type="button" data-ff="${m}">+${m<60?m+" min":"1 hr"}</button>`).join("")}</div>
    ${F?followSimHTML(F):""}
-   ${G()?`<div class="eyebrow" style="margin:14px 0 8px">Move me</div><div class="trow"><button class="btn sm dark" type="button" id="tA">Arrive at target</button><button class="btn sm dark" type="button" id="tL">Leave (200 m)</button></div><div class="trow" style="margin-top:8px"><button class="btn sm dark" type="button" id="tCT">Play the "it counts" animation</button></div>${!CR(G())?`<div class="trow" style="margin-top:8px"><button class="btn sm dark" type="button" id="tJP">${G().jp?"Jackpot used · reset it":"Jackpot on next spin"}</button><button class="btn sm dark" type="button" id="tWC">Wildcard on next spin</button></div>`:""}`:""}
+   ${G()?`<div class="eyebrow" style="margin:14px 0 8px">Move me</div><div class="trow"><button class="btn sm dark" type="button" id="tA">Arrive at target</button><button class="btn sm dark" type="button" id="tL">Leave (200 m)</button></div><div class="trow" style="margin-top:8px"><button class="btn sm dark" type="button" id="tCT">Play the "it counts" animation</button></div>${!CR(G())?`<div class="trow" style="margin-top:8px"><button class="btn sm dark" type="button" id="tJP">${G().jp?"Bonus spin used · reset it":"Bonus spin next"}</button><button class="btn sm dark" type="button" id="tWC">Wildcard on next spin</button></div>`:""}`:""}
    ${liveModeHTML()}${simHTML()}
    <div class="eyebrow" style="margin:14px 0 8px">${F?`Put ${esc(F.fh.n)} at a rooftop`:"Put me at a rooftop"}</div><select id="tJ"><option value="">Choose…</option>${VENUES.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(v=>`<option value="${v.id}">${esc(v.name)}</option>`).join("")}</select>
-   <div class="trow" style="margin-top:14px"><button class="btn sm line" type="button" id="tSB">Wheel sandbox</button><button class="btn sm line" type="button" id="tJD">Play the jackpot</button><button class="btn sm line" type="button" id="tR">Real time</button><button class="btn sm line" type="button" id="tF">Replay intro</button><button class="btn sm line" type="button" id="tP">Reset photo limit</button><button class="btn sm line" type="button" id="tX">Reset all</button><button class="btn sm line" type="button" id="tO">Test off</button></div>`,()=>{
+   <div class="trow" style="margin-top:14px"><button class="btn sm line" type="button" id="tSB">Wheel sandbox</button><button class="btn sm line" type="button" id="tJD">Play the bonus spin</button><button class="btn sm line" type="button" id="tR">Real time</button><button class="btn sm line" type="button" id="tF">Replay intro</button><button class="btn sm line" type="button" id="tP">Reset photo limit</button><button class="btn sm line" type="button" id="tX">Reset all</button><button class="btn sm line" type="button" id="tO">Test off</button></div>`,()=>{
     if(F){followSimBind(F);
       $("sheetBody").querySelectorAll("[data-ff]").forEach(b=>b.onclick=()=>{simAct(F.k,(g,o)=>{o.off+= +b.dataset.ff*60000});closeSheet()});
       $("tJ").onchange=e=>{const v=byId(e.target.value);if(v){simAct(F.k,(g,o)=>simArrive(g,o.t,v.id));closeSheet()}}}

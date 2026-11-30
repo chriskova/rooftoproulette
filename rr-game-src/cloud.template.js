@@ -810,8 +810,8 @@ function fvCard0(d,g,t){const el=$("fvNow"),who=esc(fvHost(d));if(!el)return;
 // the jackpot: a tag on the rooftop it picked, tap for what it did (the clock already says when it’s frozen)
 const FVJP={call:w=>`${w} picked this rooftop from three.`,freeze:()=>"Clock frozen for 10 minutes.",spins:w=>`${w}'s next 3 re-spins are free.`,short:()=>"The closest open rooftop.",dealer:w=>`${w} picked the wildcard.`};
 const JPI={call:()=>I.pin,freeze:()=>I.clock,spins:()=>I.redo,short:()=>I.nav,dealer:()=>I.dice};
-const jpIcon=k=>(JPI[k]||(()=>I.sparkle))();
-const fvJTag=jd=>`<button type="button" class="fv-jtag">${jpIcon(jd.k)}Jackpot · ${esc(jd.t)}</button>`;
+const jpIcon=k=>(JPI[k]||(()=>I.trophy))();
+const fvJTag=jd=>`<button type="button" class="fv-jtag">${jpIcon(jd.k)}Bonus · ${esc(jd.t)}</button>`;
 // The follower's wildcard: the same strip the host sees. A spin card shows "Everyone orders…" and waits for the host's
 // spin (no options listed, nothing given away), then the answer lands in big amber caps, like on the host's phone.
 const fvWBox=(g,w,ys,mine,who)=>{const m=WMETA[w.text];let h=wildBox(g,w,"",{follow:true});
@@ -837,7 +837,7 @@ const fvHere=ms=>ms<60000?"Just arrived":fvMin(ms)+" here";
 // rooftops so far: every one you’ve left, newest first (the one you’re at is the card above). The page scrolls; a crawl
 // rarely goes past five or six.
 function fvListPaint(d,g,t){const el=$("fvList");if(!el)return;const vs=fvVisits(g),done=vs.filter(v=>v.leftAt).slice().reverse(),JD=g.jp&&JACKPOTS.find(x=>x.k===g.jp.k),jpAt=JD?g.jp.leg:-1;
-  const rows=done.map(v=>{const i=vs.indexOf(v),b=byId(v.id),w=fvWildAt(g,v.id);return `<button type="button" class="fv-li" data-fi="${i}"><span class="n">${i+1}</span><span class="t"><b>${esc(b?b.name:"Rooftop")}</b><small>${v.cant?"No entry":v.counted===false?"Didn’t count":fvMin(v.leftAt-v.arrivedAt)+" there"} · ${clock12(sydAt(v.arrivedAt).min)}</small></span>${jpAt===i?`<span class="jpcoin" title="Jackpot · ${esc(JD.t)}">${jpIcon(JD.k)}</span>`:""}${w?`<span class="wcd-card wsm">${wFace(w)}<b>${esc(wNm(w))}</b></span>`:""}</button>`}).join("");
+  const rows=done.map(v=>{const i=vs.indexOf(v),b=byId(v.id),w=fvWildAt(g,v.id);return `<button type="button" class="fv-li" data-fi="${i}"><span class="n">${i+1}</span><span class="t"><b>${esc(b?b.name:"Rooftop")}</b><small>${v.cant?"No entry":v.counted===false?"Didn’t count":fvMin(v.leftAt-v.arrivedAt)+" there"} · ${clock12(sydAt(v.arrivedAt).min)}</small></span>${jpAt===i?`<span class="jpcoin" title="Bonus · ${esc(JD.t)}">${jpIcon(JD.k)}</span>`:""}${w?`<span class="wcd-card wsm">${wFace(w)}<b>${esc(wNm(w))}</b></span>`:""}</button>`}).join("");
   const h=done.length?`<div class="fv-list"><div class="fv-lh"><span class="eyebrow">Previous rooftops</span></div>${rows}</div>`:"";
   if(el._h===h)return;el._h=h;el.innerHTML=h;
   el.querySelectorAll("[data-fi]").forEach(b=>b.onclick=e=>{const i=+b.dataset.fi,v=vs[i];if(chipTap(e,g,v&&v.id,i))return;fvStopSheet(i)})}
