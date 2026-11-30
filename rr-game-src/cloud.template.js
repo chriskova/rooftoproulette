@@ -418,10 +418,13 @@ function mateHold(root,id){root.querySelectorAll("[data-mu]").forEach(b=>{if(b._
   const cancel=()=>{clearTimeout(T);T=0};
   b.addEventListener("pointerdown",()=>{cancel();T=setTimeout(()=>{T=0;b._held=Date.now();buzz(20);
     const u=b.dataset.mu,m=(invParts.mates||[]).find(x=>x.uid===u),n=nFirst(m&&m.n)||"Friend";
-    askDlg(`Remove ${n}?`,"","Remove","Cancel",async()=>{
+    rowMenu(b.querySelector(".av")||b,[{icon:I.x,label:`Remove ${esc(n)}`,red:true,act:async()=>{
       invParts.mates=(invParts.mates||[]).filter(x=>x.uid!==u);invRefresh();
       try{const B=await cloud();await B.tx(`users/${ME.uid}`,d=>{d=d||{};const mm=Object.assign({},d.mates||{});delete mm[u];return Object.assign({},d,{mates:mm,mateHide:Object.assign({},d.mateHide||{},{[u]:Date.now()})})})}
-      catch(e){console.warn("mate remove",e);toast("Couldn’t remove that one",2500)}})},550)});
+      catch(e){console.warn("mate remove",e);toast("Couldn’t remove that one",2500)}}}]);
+    // the finger lifting off after the hold mustn't count as a tap outside the menu
+    {const eat=e=>{e.stopPropagation();e.preventDefault()};document.addEventListener("click",eat,true);
+      document.addEventListener("pointerup",()=>setTimeout(()=>document.removeEventListener("click",eat,true),300),{once:true})}},550)});
   ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,cancel));
   b.addEventListener("contextmenu",e=>e.preventDefault());
   // the tap that ends a hold doesn't also invite them
