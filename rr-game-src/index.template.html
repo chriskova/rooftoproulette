@@ -7,7 +7,7 @@
 <meta name="description" content="A rooftop bar crawl game for Sydney, Melbourne, Brisbane, Perth and the Gold Coast.">
 <meta name="theme-color" content="#FBF7F0" id="themeColor">
 <script>window.RR_ROOT="../"/* the game lives at /play/; shared files (scripts, icons, venues.json, sw.js) sit at the site root */</script>
-<script>/* light or dark before the first paint: Settings > Appearance, or the phone's own mode */
+<script>/* light or dark before the first paint: Settings > Appearance, or the phone’s own mode */
 (function(){var t="auto";try{t=(JSON.parse(localStorage.getItem("rr-app-v3")||"{}")||{}).theme||"auto"}catch(e){}
 var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);
 var m=document.getElementById("themeColor");if(m)m.content=d?"#0B0D12":"#FBF7F0"})()</script>
@@ -32,7 +32,7 @@ var m=document.getElementById("themeColor");if(m)m.content=d?"#0B0D12":"#FBF7F0"
 @font-face{font-family:"Big Shoulders Display";font-weight:800;font-display:block;src:url(../fonts/big-shoulders-display-latin-800-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Big Shoulders Display";font-weight:800;font-display:block;src:url(../fonts/big-shoulders-display-latin-ext-800-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{
-  /* light by default (warm cream); the phone's dark mode switches to the dark set below */
+  /* light by default (warm cream); the phone’s dark mode switches to the dark set below */
   --bg:#FBF7F0;--s1:#FFFFFF;--s2:#F4EEE4;--s3:#EAE2D5;--line:#E5DCCD;--line2:#D3C8B6;
   --gap-label:12px;--gap-section:22px;   /* standard breathing room: a heading or label to its content, and section to section */
   --text:#1D1813;--muted:#6B6257;--dim:#8C8276;
@@ -47,7 +47,7 @@ var m=document.getElementById("themeColor");if(m)m.content=d?"#0B0D12":"#FBF7F0"
   --r:18px;--tab:64px;
   color-scheme:light;
 }
-/* the dark set: the phone's dark mode, and anything that always sits on a photo, the camera or the jackpot card */
+/* the dark set: the phone’s dark mode, and anything that always sits on a photo, the camera or the jackpot card */
 html.dark{
   --bg:#0B0D12;--s1:#141820;--s2:#1C212C;--s3:#262C39;--line:#2A303D;--line2:#3a4150;
   --text:#F4F1EA;--muted:#9AA1AD;--dim:#6B7280;
@@ -323,7 +323,7 @@ body.mapq .view{padding-bottom:12px!important}
 #v-end .scmap.wide .scov{padding:56px 14px 12px;background:linear-gradient(rgba(var(--bgr),0),rgba(var(--bgr),.7) 38%,rgba(var(--bgr),.88))}
 
 .scexp{position:absolute;top:10px;right:12px;z-index:901;width:34px;height:34px;border-radius:50%;border:0;background:rgba(var(--bgr),.7);color:var(--text);display:grid;place-items:center;pointer-events:none}.scexp svg{width:16px;height:16px}
-.mapfull{position:fixed;inset:0;z-index:2600;background:var(--bg);opacity:0;transition:opacity .2s}.mapfull.on{opacity:1}#bigMap,#crawlMap,#fvBigMap{position:absolute;inset:0;z-index:0;isolation:isolate}   /* keeps Google's own map layers (some sit very high) under the close button and cards */.mf-x{position:absolute;top:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 14px);right:14px;z-index:1001;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.mapfull{position:fixed;inset:0;z-index:2600;background:var(--bg);opacity:0;transition:opacity .2s}.mapfull.on{opacity:1}#bigMap,#crawlMap,#fvBigMap{position:absolute;inset:0;z-index:0;isolation:isolate}   /* keeps Google’s own map layers (some sit very high) under the close button and cards */.mf-x{position:absolute;top:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 14px);right:14px;z-index:1001;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .tri.s6c{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px;padding:4px 2px 0}#v-end.tight .sc-bars{row-gap:9px;padding-top:10px}#v-end.tight .sc{gap:9px}
 .tri.s6c div{background:none;padding:0;text-align:left}#v-end .scov{display:block;padding:22px 12px 9px}#v-end .scov .tri.s6c b{font-size:18.5px}#v-end .scov .tri.s6c{gap:7px 8px}#v-end .scov .tri.s6c small{font-size:9.5px;margin-top:2px}.scov .tri.s6c small{color:var(--text);opacity:.8}.scov .tri.s6c b,.tri.s6c b{color:var(--text)}.tri.s6c b i{font-style:normal;font-size:.8em;margin-left:1px}
 .tri.s6c small,.scov .tri.s6c small{color:rgba(245,184,61,.72)!important;opacity:1!important}
@@ -432,7 +432,7 @@ dialog.sheet:not([open]):has(.move-zone){display:none}
 .segdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;vertical-align:middle;margin-left:4px;opacity:.8}.rzlist{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;color:var(--muted)}.rzlist b{color:var(--text)}.rzsheet .acts{margin-top:8px}.rzsheet #rrHome{padding:2px 0}
 .sheet .rrsum{margin:12px 0 8px}.sheet .rrticks{margin-bottom:6px}.rrsum{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.rrsum b{font-size:16px}.rrsum span{color:var(--amber-text);font-weight:700;font-size:15px}
 .rrslide{padding:0 10px}.rrrange{width:calc(100% + 20px);margin:0 -10px;accent-color:var(--amber);height:28px}
-/* the zone slider in the app's own look: amber up to the thumb, the same light track as the progress bars after it */
+/* the zone slider in the app’s own look: amber up to the thumb, the same light track as the progress bars after it */
 .rrrange{-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
 .rrrange::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(to right,var(--amber) var(--p,50%),var(--line) var(--p,50%))}
 .rrrange::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--amber);border:3px solid var(--s1);box-shadow:0 1px 5px rgba(0,0,0,.22)}
@@ -509,7 +509,7 @@ dialog.sheet.tq{height:75dvh;max-height:75dvh}
 .lsalso button{background:none;border:0;color:var(--amber-text);font:inherit;font-weight:700;padding:2px;cursor:pointer}
 .lsclr{flex:none;width:28px;height:28px;border-radius:50%;border:0;background:var(--line);color:var(--text);display:grid;place-items:center;cursor:pointer}
 .lsclr svg{width:12px;height:12px}
-dialog.sheet::backdrop{background:var(--scrim)}   /* dims the status bar strip too, like any app's bottom sheet */
+dialog.sheet::backdrop{background:var(--scrim)}   /* dims the status bar strip too, like any app’s bottom sheet */
 dialog.sheet[open]{animation:up .25s ease-out}
 @keyframes up{from{transform:translateY(40%)}to{transform:none}}
 .grab{width:40px;height:5px;border-radius:99px;background:var(--s3);margin:0 auto 14px}
@@ -640,7 +640,7 @@ body.camon .app.has-tabs .view{padding-bottom:calc(var(--safe-area-inset-bottom,
 body.camon #v-play .clock{background:rgba(11,13,18,.62);border-radius:99px;padding:6px 14px;display:flex;align-items:baseline;gap:6px}
 body.camon #v-play .clock{white-space:nowrap}body.camon #v-play .clock small br{display:none}body.camon #v-play .clock b{font-size:20px}body.camon #v-play .clock small{font-size:11px;margin-top:0}
 /* filming: no menu over the camera; the timer sits centred on its own line just under RR and the location, the wheel or card right under it.
-   Its label only shows for the final stretch, tight under the numbers ("Left" and "Starts at first rooftop" aren't worth the space). */
+   Its label only shows for the final stretch, tight under the numbers ("Left" and "Starts at first rooftop" aren’t worth the space). */
 body.camon #v-play .ptop{order:0!important;display:flex!important;justify-content:center;margin:2px 0 8px}
 body.camon #v-play .ptop .pleft,body.camon #v-play .ptop .pbtns{display:none!important}
 body.camon #v-play .clock{flex-direction:column;align-items:center;gap:0;padding:0;line-height:1;background:none!important;border-radius:0}
@@ -726,8 +726,8 @@ body.camon .jpx-bg{background:radial-gradient(ellipse at 50% 50%,rgba(40,28,6,.2
 /* full pages: the tab bar and minimised crawl stay on top, floating over the page like everywhere else; content scrolls clear of them */
 .setpage .spbody{padding-bottom:calc(var(--pgb,0px) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 28px)}
 body:has(.setpage.on) #tabs,body:has(.setpage.on) #mini{z-index:2600}
-/* the deck's In play row: frosted over the colour wash (like iOS rows over a tinted background), not a flat white cut-out */
-/* like the phone's own frosted panels (One UI search/quick panel): a see-through tint of the colour behind it, blurred, big round corners, no border */
+/* the deck’s In play row: frosted over the colour wash (like iOS rows over a tinted background), not a flat white cut-out */
+/* like the phone’s own frosted panels (One UI search/quick panel): a see-through tint of the colour behind it, blurred, big round corners, no border */
 #wcPage.dkpage .wp-sw.sgrp{background:rgba(255,255,255,.5)!important;-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);border:0!important;box-shadow:none!important;border-radius:26px!important}
 html.dark #wcPage.dkpage .wp-sw.sgrp{background:color-mix(in srgb,var(--dkc) 18%,rgba(255,255,255,.05))!important}
 .sgh{margin:22px 4px 8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -915,7 +915,7 @@ html.dark #wcPage.dkpage .wp-sw.sgrp{background:color-mix(in srgb,var(--dkc) 18%
 .logo.tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .logo.tap:active{opacity:.6}
 .logo{font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:.06em;user-select:none}
-/* the wordmark is the home screen's; elsewhere it only appears over the camera, where it ends up on the video */
+/* the wordmark is the home screen’s; elsewhere it only appears over the camera, where it ends up on the video */
 body:not(.camon) #appbar .logo{display:none}
 .logo span{color:var(--amber-text)}
 .ready{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;min-height:calc(100dvh - 300px);justify-content:center}
@@ -1259,7 +1259,7 @@ body.lite .jpx-glow{display:none}
 .jv-short .lbl{position:absolute;left:12px;right:12px;bottom:8px;font-size:13px;color:rgba(255,255,255,.85);opacity:0;transform:translateY(6px);transition:opacity .35s ease 1.3s,transform .35s ease 1.3s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jv-short .lbl b{color:#fff}
 .jv-short.on .lbl{opacity:1;transform:none}
-/* Dealer's choice: three cards are dealt face down, then flip */
+/* Dealer’s choice: three cards are dealt face down, then flip */
 .jv-deal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;perspective:800px;min-height:150px}
 .jv-card{position:relative;min-height:150px;border:0;padding:0;background:none;cursor:pointer;transform-style:preserve-3d;opacity:0;transform:translateY(40px) rotate(var(--r,0deg)) scale(.8);transition:transform .55s cubic-bezier(.3,1.3,.5,1),opacity .25s}
 .jv-card:nth-child(1){--r:-6deg}.jv-card:nth-child(3){--r:6deg}
@@ -1413,7 +1413,7 @@ html.fl .app{visibility:hidden}
 .opt.locked{opacity:.5}
 .finetag{font-size:11.5px;font-weight:600;color:var(--muted);margin-left:8px;vertical-align:2px;letter-spacing:0}
 
-/* ---- gameplay fits on one screen: everything from the clock to "Can't get in?" without scrolling ---- */
+/* ---- gameplay fits on one screen: everything from the clock to "Can’t get in?" without scrolling ---- */
 #v-play{gap:10px}
 #v-play.rise{animation:gamerise .48s cubic-bezier(.2,.85,.25,1);transform-origin:50% 100%}
 @keyframes gamerise{0%{transform:translateY(62vh) scale(.94);opacity:0}40%{opacity:1}100%{transform:none}}
@@ -1619,7 +1619,7 @@ html.dark .toast{background:#F6EBD6;color:#2A1F12}html.dark .toast button{color:
 body:has(#mini:not([hidden])) .toast{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 72px)}
 /* iPhone: the same colours as frosted glass, the way iOS shows its own pop-ups */
 html.ios .toast{background:rgba(40,33,26,.92);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
-html.ios.dark .toast{background:rgba(246,236,218,.93)}   /* mostly solid: a thin frost only, so the amber behind can't muddy it */
+html.ios.dark .toast{background:rgba(246,236,218,.93)}   /* mostly solid: a thin frost only, so the amber behind can’t muddy it */
 .blists{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.blist.fav b{color:#FF7A9A}
 .nfulink{grid-column:1/-1;justify-self:start;padding:2px 2px 0;font-size:13.5px}
 .blist{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;background:var(--s1);border:1px solid var(--line);border-radius:14px;color:var(--text);text-align:left;cursor:pointer;font:inherit}
@@ -1688,7 +1688,7 @@ html.ios.dark .toast{background:rgba(246,236,218,.93)}   /* mostly solid: a thin
 .rrline b{font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:.02em}.rrline b i{font-style:normal;color:var(--amber-text)}
 .rrline span{flex:1;font-size:14px;color:var(--muted)}.rrline em{font-style:normal;font-size:22px;line-height:1;color:var(--muted)}
 .zmove{margin:4px 0 10px!important;font-size:14px}
-#v-play:has(#stage .ready) #strip{display:none}   /* the wheel screen: tonight's bars live behind the counter */
+#v-play:has(#stage .ready) #strip{display:none}   /* the wheel screen: tonight’s bars live behind the counter */
 #reelBack{width:100%;height:48px}
 
 
@@ -1734,7 +1734,7 @@ html.ios.dark .toast{background:rgba(246,236,218,.93)}   /* mostly solid: a thin
 #wBody:has(.rmap){flex:1;min-height:0}
 .rmap{flex:1;min-height:180px;position:relative}
 .rmap #wMap{position:absolute;inset:0}
-/* Ready to spin: the crawl as a plain list, like a phone's settings. Value on the right, amber chevron to change it. */
+/* Ready to spin: the crawl as a plain list, like a phone’s settings. Value on the right, amber chevron to change it. */
 .rlist{flex:none;background:var(--s1);border:1.5px solid var(--line);border-radius:var(--r);overflow:hidden}
 .rrow{appearance:none;display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:12px 16px;font:inherit;color:var(--text);text-align:left;cursor:pointer;min-height:48px}
 .rlist>.rrow:first-child{border-top:0}
@@ -1755,7 +1755,7 @@ html.ios.dark .toast{background:rgba(246,236,218,.93)}   /* mostly solid: a thin
 .rset .rs b{font-size:16px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rset .rs .chev{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--amber-text);font-size:20px;line-height:1}
 .dk-ph.first{margin-top:var(--gap-label)}
-/* Wildcards page: grouped rows like Settings; a deck's switch sits apart on the right behind a short line */
+/* Wildcards page: grouped rows like Settings; a deck’s switch sits apart on the right behind a short line */
 .dkr{display:flex;align-items:center;border-top:1px solid var(--line)}.dkr:first-child{border-top:0}
 .dkr .strow{border-top:0;flex:1;min-width:0}
 .t small.need{color:var(--amber-text)!important;font-weight:600}
@@ -1763,10 +1763,10 @@ html.ios.dark .toast{background:rgba(246,236,218,.93)}   /* mostly solid: a thin
 .strow.dkp .sval{color:var(--amber-text);font-weight:700}
 #sheet .sgh{margin:var(--gap-section) 4px var(--gap-label)}#sheet .sgh.first{margin-top:var(--gap-label)}
 #sheet .dk-head{margin:var(--gap-label) 0 var(--gap-label)}#sheet .dk-head .sgh{margin:0 4px}
-/* a sheet's own back arrow, beside its title */
+/* a sheet’s own back arrow, beside its title */
 .shback{display:flex;align-items:center;gap:6px;margin:-4px 0 0 -8px;min-height:40px}.shback h3{margin:0}
-/* a card's details: the card as it's dealt, its rule beside it */
-/* a card's details: the same played card as in the deck grid (solid: played; dotted ones are still face down), rule beside it */
+/* a card’s details: the card as it’s dealt, its rule beside it */
+/* a card’s details: the same played card as in the deck grid (solid: played; dotted ones are still face down), rule beside it */
 .wcd{display:flex;align-items:center;gap:14px;margin-top:var(--gap-label)}
 .wcd-card{flex:none;width:66px;aspect-ratio:3/4;border-radius:9px;background:var(--s1);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;text-align:center}
 .wcd-card svg{width:18px;height:18px;color:var(--amber-text)}.wcd-card b{font-size:10.5px;font-weight:700;line-height:1.15}
@@ -1778,7 +1778,7 @@ html.ios.dark .toast{background:rgba(246,236,218,.93)}   /* mostly solid: a thin
 .dk-open .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.dk-open .t b{font-size:15.5px}.dk-open .t small{color:var(--muted);font-size:13px}
 .dk-open .chev{color:var(--amber-text);font-size:20px;line-height:1;padding-right:8px}
 .dk-sw{appearance:none;background:none;border:0;padding:6px 16px 6px 14px;align-self:stretch;display:flex;align-items:center;cursor:pointer;position:relative}
-/* the divider stops short of the row's edges, like the Skip visited row's */
+/* the divider stops short of the row’s edges, like the Skip visited row’s */
 .dk-sw::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:1px;background:var(--line)}
 .dk-sw[aria-checked="true"] .sw{background:var(--amber)}.dk-sw[aria-checked="true"] .sw::after{transform:translateX(20px)}
 .dk-logo{width:30px;height:40px;flex:none;border-radius:7px;border:1.5px dashed rgba(245,184,61,.6);display:flex;align-items:center;justify-content:center;color:var(--amber-text)}
@@ -1807,7 +1807,7 @@ html.ios.dark .toast{background:rgba(246,236,218,.93)}   /* mostly solid: a thin
 .zchip svg{width:15px;height:15px;vertical-align:-2px;color:var(--amber-text)}
 .zchip[aria-pressed="true"] svg{color:currentColor}
 .ptop .pbtns{justify-self:end;display:flex;gap:8px}
-/* bars you've been to this crawl: white with a tick, round whatever the map does to the marker box */
+/* bars you’ve been to this crawl: white with a tick, round whatever the map does to the marker box */
 .pin.seen{box-sizing:border-box;flex:none;width:24px!important;height:24px!important;min-width:24px;min-height:24px;aspect-ratio:1/1;border-radius:50%;background:var(--text);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--track),0 2px 6px rgba(0,0,0,.5);position:relative;animation:none}
 .pin.seen::after{content:"";position:absolute;left:50%;top:44%;width:8px;height:4px;border:solid var(--bg);border-width:0 0 2.5px 2.5px;transform:translate(-50%,-50%) rotate(-45deg)}
 /* no single word left on its own last line */
@@ -1845,7 +1845,7 @@ html,body{overflow-x:hidden;max-width:100%}
 #v-play .bar.tgt .facts,#v-play .facts{flex-wrap:wrap;white-space:normal;row-gap:6px}
 .demobar .btn.sm{white-space:nowrap}
 
-/* bar of the day: the tiles share the screen's height so it doesn't scroll (square at most) */
+/* bar of the day: the tiles share the screen’s height so it doesn’t scroll (square at most) */
 #v-end .bodpick{flex:1;min-height:0}
 #v-end .bodpick>div:last-child,#v-end .bodgrid{min-height:0}
 .bodgrid{flex:1;grid-template-rows:repeat(var(--rows,3),minmax(56px,calc((min(100vw,480px) - 46px)/2*1.05)));align-content:start}
@@ -1912,7 +1912,7 @@ html,body{overflow-x:hidden;max-width:100%}
 /* no app bar on the full-screen maps: the map runs up under the status bar with a soft fade, like Uber */
 .app:has(.view.fsv:not([hidden])) #appbar{display:none}
 .fsv .rrmap::before{content:"";position:absolute;top:0;left:0;right:0;height:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 64px);background:linear-gradient(var(--bg),color-mix(in srgb,var(--bg) 55%,transparent) 45%,transparent);z-index:550;pointer-events:none}
-/* options in the panel: Spin from (opens a menu) and Skip bars you've been to (a switch) */
+/* options in the panel: Spin from (opens a menu) and Skip bars you’ve been to (a switch) */
 .fsopts{display:flex;flex-direction:column;border-top:1px solid var(--line);margin-top:2px}
 .fsopt{appearance:none;display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 0;font:inherit;color:var(--text);text-align:left;cursor:pointer}
 .fsopt[hidden]{display:none}
@@ -1925,7 +1925,7 @@ html,body{overflow-x:hidden;max-width:100%}
 .fsopt .dv{flex:none;width:1px;align-self:stretch;margin:2px 14px 2px 10px;background:var(--line)}.fsopt .l .n,.skn{color:var(--muted);font-weight:600;margin-left:2px}
 .fsopt b{font-size:15px;color:var(--amber-text)}.fsopt .cr{width:16px;height:16px;color:var(--amber-text)}
 .fsopt[aria-pressed="true"] .sw{background:var(--amber)}.fsopt[aria-pressed="true"] .sw::after{transform:translateX(20px)}
-/* Skip visited stays put when there's nothing to skip: greyed, not gone */
+/* Skip visited stays put when there’s nothing to skip: greyed, not gone */
 .fsopt.dis{cursor:default}.fsopt.dis .l,.fsopt.dis .sw{opacity:.4}.fsopt.dis .l .ln{color:var(--muted)}
 /* under the slider, one slot that never changes height: Skip visited or the nothing-open note, stacked in the same space */
 .fsslot{display:grid}.fsslot>*{grid-area:1/1;align-self:start;min-width:0}
@@ -2044,7 +2044,7 @@ html,body{overflow-x:hidden;max-width:100%}
   /* no glowing text on light backgrounds */
   html:not(.dark) body:not(.camon) .jpx-sub b,html:not(.dark) body:not(.camon) .jpk,html:not(.dark) body:not(.camon) .reel .row.jp .t,html:not(.dark) body:not(.camon) .reel .row.jp .b,html:not(.dark) body:not(.camon) .clock.frozen b,html:not(.dark) body:not(.camon) .jv-freeze.on b{text-shadow:none}
   html:not(.dark) body:not(.camon) .reel .row.jp .t,html:not(.dark) body:not(.camon) .reel .row.jp .b{color:var(--amber-display)}
-  /* the landing box that grows into the card: light unless it's growing into a photo card */
+  /* the landing box that grows into the card: light unless it’s growing into a photo card */
   html:not(.dark) body:not(.camon) .flybox{background:linear-gradient(#FFFFFF,#FBF1DD);box-shadow:0 0 0 4px rgba(245,184,61,.14),0 10px 30px rgba(120,80,10,.15)}
   html:not(.dark) body:not(.camon) .bodt.phd:not(.on){border-color:transparent}
   /* photo cards in light mode: a warm, shorter scrim (dark mode keeps its black one) */
@@ -2061,7 +2061,7 @@ html,body{overflow-x:hidden;max-width:100%}
 .followv{position:fixed;inset:0;z-index:2500;background:var(--bg);display:flex;flex-direction:column;gap:10px;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 12px) 16px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 16px);opacity:0;transition:opacity .2s;overflow:hidden}.followv>*{flex-shrink:0}
 .followv.on{opacity:1}
 body.fvon .followv{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));padding-bottom:12px}body.fvon .tabs{z-index:2550}
-/* following someone else's crawl: an unmistakable banner on top, then the same layout as the person spinning */
+/* following someone else’s crawl: an unmistakable banner on top, then the same layout as the person spinning */
 .fv-live{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:var(--green-soft);border:1.5px solid var(--green);color:var(--text)}
 .fv-live .t{flex:1;min-width:0}.fv-live b{display:block;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fv-live small{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
 .fv-eye{flex:none;position:relative;width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center}.fv-eye svg{width:17px;height:17px}
@@ -2084,7 +2084,7 @@ body.fvon .followv{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(saf
 @keyframes fvroll{from{transform:translateY(0)}to{transform:translateY(calc(var(--n) * -1.1em))}}
 .fv-list{display:flex;flex-direction:column}.fv-list .eyebrow{color:var(--muted);margin:6px 0 4px}.fv-list:empty{display:none}
 .fv-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-weight:600}.fv-row i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--amber);color:#241803;display:grid;place-items:center;font-size:12px;font-weight:800}.fv-row span{flex:1}.fv-row small{color:var(--muted)}.fv-row.x{opacity:.5}
-/* the follower's status page: header, clock, what's happening now, the wildcard, rooftops so far */
+/* the follower’s status page: header, clock, what’s happening now, the wildcard, rooftops so far */
 .fv-hd{display:flex;align-items:center;gap:10px;flex:none}.fv-hd .t{flex:1;min-width:0}.fv-hd b{display:block;font-size:17px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fv-hd small{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin-top:1px}
 .fv-livepill[hidden]{display:none}
 .fv-livepill{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--green);background:var(--green-soft);padding:4px 9px;border-radius:99px}
@@ -2224,7 +2224,7 @@ body.fvon .followv{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(saf
 .aform{display:flex;flex-direction:column;gap:10px;margin-top:10px}.aerr{margin:0;min-height:18px;color:var(--red);font-size:13px;font-weight:600}
 .note a{color:var(--amber-text)}.safe{display:flex;flex-direction:column;gap:10px;margin:10px 0 6px}.safe p{margin:0;font-size:15px;line-height:1.4;color:var(--muted)}.safe b{color:var(--text)}
 
-/* Cards are solid in their deck's colour (--dkc), white mark and name; face-down cards are the same colour, faded, with a lattice */
+/* Cards are solid in their deck’s colour (--dkc), white mark and name; face-down cards are the same colour, faded, with a lattice */
 .dk-card.up,.cp-card,.dkh-card{position:relative;background:var(--dkc,#C28716)!important;color:#fff!important;border:0!important;border-radius:12px!important;box-shadow:0 1px 2px rgba(0,0,0,.12),0 8px 18px -8px rgba(0,0,0,.35)}
 .cp-card{border-radius:14px!important}.cpip{display:none}
 .dk-card.up>svg,.cp-card>svg,.dkh-card>svg{color:#fff!important}.dk-card.up span,.cp-card b{color:#fff!important}
@@ -2255,7 +2255,7 @@ html.dark .cp-chips span{background:color-mix(in srgb,var(--dkc) 30%,transparent
 .dk-card.down,.pkback{background:color-mix(in srgb,var(--dkc,#C28716) 22%,#a9a6a0)!important;color:rgba(255,255,255,.6)!important}
 html.dark .dk-card.down,html.dark .pkback{background:color-mix(in srgb,var(--dkc,#C28716) 22%,#34363a)!important;color:rgba(255,255,255,.35)!important}
 
-/* on the bar card the wildcard strip is edged in its deck's colour, with its card sitting large on the left */
+/* on the bar card the wildcard strip is edged in its deck’s colour, with its card sitting large on the left */
 .bar .wild,.bar.photo .wild{border:2px solid var(--dkc,#C28716)!important}
 .bar .wild>.wmini:first-child{width:38px;height:50px;border-radius:8px;top:11px;left:11px;box-shadow:0 4px 10px -3px rgba(0,0,0,.5)}.bar .wild>.wmini svg{width:20px!important;height:20px!important}.bar .wild:has(>.wmini)>span{padding-left:52px;min-height:50px}
 
@@ -2266,18 +2266,18 @@ html.dark .dk-card.down,html.dark .pkback{background:color-mix(in srgb,var(--dkc
 #wcPage.tight .dkh-t small{display:none}#wcPage.tight .pkprev .wild{font-size:13.5px}#wcPage.tight .pkprev .wsbtn{margin-top:6px;padding:5px 11px 5px 9px;font-size:13px}#wcPage.tight .pkprev .wsbtn svg{width:14px!important;height:14px!important}#wcPage.tight .pkprev+.acts{margin-top:14px}
 dialog.wcpop.zoom{animation:none}dialog.wcpop::backdrop{transition:opacity .3s}
 
-/* cards are lit from above: a gradient on every face; the big card also carries its deck's emblem, faded, in the corner */
+/* cards are lit from above: a gradient on every face; the big card also carries its deck’s emblem, faded, in the corner */
 .dk-card.up,.dkh-card,.wild>.wmini:first-child{background:linear-gradient(165deg,color-mix(in srgb,var(--dkc,#C28716) 72%,#fff) 0%,var(--dkc,#C28716) 48%,color-mix(in srgb,var(--dkc,#C28716) 78%,#000) 100%)!important}
 .dkstack>i{background:color-mix(in srgb,var(--dkc,#C28716) 70%,#000)}
 .cp-big{background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--dkc) 70%,#fff) 0%,var(--dkc) 55%,color-mix(in srgb,var(--dkc) 70%,#000) 100%)!important;overflow:hidden}
-/* the card's icon, name and deck label in a deep shade of its own deck colour: a two-tone pop against the white rule */
+/* the card’s icon, name and deck label in a deep shade of its own deck colour: a two-tone pop against the white rule */
 /* hierarchy on the card: the icon and card name are the heading (white, bigger), the rule is the detail under it (white, lighter),
    and only the small deck label up top keeps the deep shade of the deck colour as its accent */
 dialog.wcpop .cp-deck{color:color-mix(in srgb,var(--dkc) 45%,#000)!important;opacity:1!important}
 dialog.wcpop .cp-mid>svg,dialog.wcpop .cp-big>svg{color:#fff!important;opacity:1!important;width:38px!important;height:38px!important}
 dialog.wcpop .cp-n{color:#fff!important;opacity:1!important;font-size:17px!important;letter-spacing:.08em!important;margin-top:12px!important}
 dialog.wcpop .cp-rule{font-size:14px!important;font-weight:400!important;opacity:.9;margin-top:8px!important}
-/* toggle rows: tapping one only moves the switch; the row itself doesn't light up (no pressed fill, no amber focus ring round the whole panel) */
+/* toggle rows: tapping one only moves the switch; the row itself doesn’t light up (no pressed fill, no amber focus ring round the whole panel) */
 .strow.tgl:active,.dk-sw:active{background:transparent!important}
 .strow.tgl:focus-visible,.dk-sw:focus-visible{outline:none!important}.strow.tgl:focus-visible .sw,.dk-sw:focus-visible .sw{outline:2px solid var(--amber);outline-offset:2px}
 /* the small deck icons in the Wildcards list: a solid front card with the icon, one lighter card of the same colour fanned out to the right */
@@ -2294,13 +2294,13 @@ dialog.wcpop .cp-deck{top:14px;left:16px;font-size:10px}dialog.wcpop .cp-rule{fo
 /* the bar-card wildcard is a panel, not an outlined button: lighter frosted glass, no edge, its card large on the left */
 .bar .wild,.bar.photo .wild{border:0!important;background:rgba(255,255,255,.14)!important;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 
-/* the big card is tinted frosted glass: the deck colour over whatever's behind (the crawl, the deck page), lifted not dimmed */
+/* the big card is tinted frosted glass: the deck colour over whatever’s behind (the crawl, the deck page), lifted not dimmed */
 dialog.wcpop::backdrop{background:rgba(0,0,0,.12)!important}
 .cp-big{background:color-mix(in srgb,var(--dkc) 62%,rgba(255,255,255,.12))!important;-webkit-backdrop-filter:blur(24px) saturate(1.4) brightness(1.15);backdrop-filter:blur(24px) saturate(1.4) brightness(1.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 40px -12px rgba(0,0,0,.45)!important}
 /* card icons are white on the deck colour at every size */
 .wild>.wmini:first-child,.wild>.wmini:first-child svg,.bar .wild>.wmini svg{color:#fff!important}
 
-/* The slot under the slider is only as tall as Skip visited; with nothing open the note takes Skip visited's place
+/* The slot under the slider is only as tall as Skip visited; with nothing open the note takes Skip visited’s place
    (same height, no button in it), and the way out is a solid pill on the map where the open count normally sits */
 .fsslot>.zghost{display:none!important}
 .fsslot>.zwarn{justify-content:center;padding:8px 14px}.fsslot>.zwarn b{font-size:15px}.fsslot>.zwarn small{font-size:13px}
@@ -2319,7 +2319,7 @@ html.dark #wcPage.dkpage .sgrp{background:rgba(255,255,255,.06)!important}
 /* a segmented control sitting in a round panel follows its curve: pill-shaped, no border of its own */
 .sgrp .seg{border:0;border-radius:999px;background:var(--s2)}.sgrp .seg button{border-radius:999px}html:not(.dark) .sgrp .seg button[aria-pressed="true"]{background:var(--s1)!important;box-shadow:0 1px 3px rgba(0,0,0,.12)}.sgrp .strow.stseg{padding:10px 10px}
 
-/* crawl card: set breathing room in the header and between sections; the map takes whatever's left so it all fits one screen */
+/* crawl card: set breathing room in the header and between sections; the map takes whatever’s left so it all fits one screen */
 #v-end{gap:14px}
 #v-end .sc{gap:16px;padding:16px 16px 16px}
 #v-end .sc-top{margin:-4px 0 -6px}
@@ -2341,10 +2341,10 @@ html.dark #wcPage.dkpage .sgrp{background:rgba(255,255,255,.06)!important}
 #v-hist .hstats .stat{padding:16px 18px}#v-hist .deckcard,#v-hist .sinudge.tabsi{padding:16px 18px}
 #v-hist .recs .rec{border-top:0!important;padding-left:18px;padding-right:16px}
 #v-hist .recs .rec+.rec{background-image:linear-gradient(var(--line),var(--line));background-size:calc(100% - 36px) 1px;background-position:18px 0;background-repeat:no-repeat}
-/* the Wildcards card's icon on My Tab: the same solid deck card as the Wildcards page, just bigger */
+/* the Wildcards card’s icon on My Tab: the same solid deck card as the Wildcards page, just bigger */
 .dk-fan2{display:grid;place-items:center;width:54px}.dk-fan2 .dkmini{width:32px;height:42px}.dk-fan2 .dkmini::before,.dk-fan2 .dkmini::after{border-radius:8px}.dk-fan2 .dkmini svg{width:18px!important;height:18px!important}
 .wcghost{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);pointer-events:none;overflow:hidden}
-/* light mode: cards you haven't played are a faint wash of their deck colour with the icon in it, not grey (dark mode keeps its dark wash) */
+/* light mode: cards you haven’t played are a faint wash of their deck colour with the icon in it, not grey (dark mode keeps its dark wash) */
 html:not(.dark) .dk-card.down,html:not(.dark) .pkback{background:color-mix(in srgb,var(--dkc,#C28716) 16%,var(--bg))!important;color:color-mix(in srgb,var(--dkc,#C28716) 55%,var(--bg))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dkc,#C28716) 22%,var(--bg))!important}
 
 /* My Tab sheets: one layout. The top (label, number, map) stays put and only the list scrolls */
@@ -2360,7 +2360,7 @@ dialog.sheet:has(.ssx)>#sheetBody{flex:1 1 auto;min-height:0;display:flex;flex-d
 .ssx .systay{margin-top:2px;min-height:210px}.ssx .systay b{font-size:30px}
 /* a bar card waiting on its photo is the same height as the card with it, so nothing jumps and no gap is left behind */
 .bar.sheetbar.photo.loading{min-height:230px}
-/* deck previews: the rest of the deck is one plain line under the sample cards (the fan up top already shows it's a deck); the card count stays under the title like every deck page */
+/* deck previews: the rest of the deck is one plain line under the sample cards (the fan up top already shows it’s a deck); the card count stays under the title like every deck page */
 .pkmore{margin:8px 0 0;padding:0 14px;text-align:left;font-size:14px;color:var(--muted)}.pkprev+.acts{margin-top:var(--gap-section)!important}
 #wcPage.tight .dkh-t small{display:block!important;margin-top:4px}
 
@@ -2408,7 +2408,7 @@ dialog.sheet:has(.ssx)>#sheetBody{flex:1 1 auto;min-height:0;display:flex;flex-d
 
 .mlr2 .lsmine{width:100%;appearance:none;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;color:var(--text);text-align:left}.mlr2 .lsmine:last-child{border-bottom:0}.mlr2 .lsmine:disabled{cursor:default}
 
-/* setup's See list: plain rows like the list pages, open hours in amber, no boxed card */
+/* setup’s See list: plain rows like the list pages, open hours in amber, no boxed card */
 .fsrows .card.zlist{background:none;border:0;border-radius:0;padding:0;box-shadow:none}.zrow .op{color:var(--amber-text);font-weight:600}.zrow .zd{font-size:14px;font-weight:700;color:var(--text)}
 
 /* pop-ups made of Settings-style groups (the crawl menu, wildcards) sit on the page colour so the groups show as panels, same as Settings */
@@ -2439,12 +2439,12 @@ dialog.wcpop::backdrop{background:transparent!important}
 .cp-big.zooming{position:fixed!important;margin:0!important;padding:0!important;aspect-ratio:auto!important;min-height:0!important;z-index:1}
 .cp-big.zooming{overflow:hidden!important}
 .cp-big.cp-in{position:absolute!important;left:50%;top:50%;transform:translate(-50%,-50%);margin:0!important;flex:none;min-height:0!important;aspect-ratio:auto!important;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important}
-/* Your crawl rows: wildcards line up in one column (the time on the right has a set width), and a card's name wraps instead of spilling */
+/* Your crawl rows: wildcards line up in one column (the time on the right has a set width), and a card’s name wraps instead of spilling */
 .ngrow .d{min-width:52px;text-align:right}
 /* what a spin landed on, on the big card: the same big caps as on the bar card, in white so it reads on every deck colour */
 .cp-land{gap:4px 12px}.cp-land span{padding:0;border-radius:0;background:none;color:#fff;font-family:var(--display);font-weight:800;font-size:26px;line-height:1.05;letter-spacing:.01em;text-transform:uppercase}
 .ngrow .ngtags .wcd-card b{display:block;white-space:normal;overflow:visible;text-overflow:clip;font-size:8px;line-height:1.1;gap:0}
-/* crawl map: rooftops you've been to turn a muted green (done), numbered in the order you went */
+/* crawl map: rooftops you’ve been to turn a muted green (done), numbered in the order you went */
 .num.pnum{box-sizing:border-box;width:22px;height:22px;display:grid;place-items:center;font:800 11px/1 var(--ui);background:#4E8A66;color:#fff;border:2px solid var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.4)}
 /* the next rooftop: the logo as the pin, with the same border as the dots (dark here, white in light mode), an amber glow pulsing behind it */
 .npin{position:relative;width:22px;height:27px}
@@ -2490,7 +2490,7 @@ setTimeout(done,1200)})();</script>
 
   <!-- HOME -->
   <section class="view" id="v-home" hidden>
-    <!-- the logo: a big, faded pin behind the name (icons/logo-pin.png; swap for the designer's final file) -->
+    <!-- the logo: a big, faded pin behind the name (icons/logo-pin.png; swap for the designer’s final file) -->
     <div class="hero ts">
       <div class="hlogo" id="homeLogo" aria-hidden="true"><img src="../icons/logo-pin.png" alt=""></div>
       <div class="brand" id="heroBrand">Rooftop<br><span>Roulette</span></div>
@@ -2502,7 +2502,7 @@ setTimeout(done,1200)})();</script>
       <div class="tsopen" id="homeOpen"></div>
       <button class="btn tsplay" id="newGame" type="button">Play</button>
     </div>
-    <div class="city">${PIN} <span><b>Sydney</b>, <b>Melbourne</b>, <b>Brisbane</b>, <b>Perth</b> and the <b>Gold Coast</b>, for now.</span></div>
+    
   </section>
 
   <!-- WIZARD -->
@@ -2522,7 +2522,7 @@ setTimeout(done,1200)})();</script>
     <div class="intro">
       <div class="art" id="permArt"></div>
       <h2 class="q" id="permT">Turn on location</h2>
-      <p class="sub" id="permS" style="max-width:320px;margin:0">So we can find rooftops near you and log each visit in the app when you arrive. Nothing to tap mid-crawl.</p>
+      <p class="sub" id="permS" style="max-width:320px;margin:0">Find rooftops near you and log each visit when you arrive. Nothing to tap mid-crawl.</p>
       <div class="alertbox" id="permWarn" hidden style="text-align:left"></div>
     </div>
     <button class="btn" id="permGo" type="button">Allow location</button>
@@ -2531,7 +2531,7 @@ setTimeout(done,1200)})();</script>
   <!-- PLAY -->
   <section class="view" id="v-play" hidden>
     <div class="ptop">
-      <div class="pleft"><div class="count" id="pCount"></div><button class="fpile" id="pPile" type="button" aria-label="Who's following" hidden></button></div>
+      <div class="pleft"><div class="count" id="pCount"></div><button class="fpile" id="pPile" type="button" aria-label="Who’s following" hidden></button></div>
       <div class="clock" id="clock"><b id="clockT">60:00</b><small id="clockL">Left</small></div>
       <div class="pbtns"><button class="iconbtn" id="pMap" type="button" aria-label="Crawl map"></button><button class="iconbtn" id="pMenu" type="button" aria-label="Menu"></button></div>
     </div>

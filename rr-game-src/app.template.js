@@ -12,7 +12,7 @@ function refreshVenues(){
     VENUES.splice(0,VENUES.length,...d.bars);venuesV=d.v;try{localStorage.setItem("rr-venues",JSON.stringify(d))}catch(e){}
     if(!spinning&&(S.route==="bars"||S.route==="home"))render()}).catch(()=>{})}
 /* Places, grouped into regions. Each bar belongs to one area (from its suburb).
-   Areas with enough rooftops close together can be a game's starting point; the rest are still on the map,
+   Areas with enough rooftops close together can be a game’s starting point; the rest are still on the map,
    in their region, and in Just the one. */
 const REGIONS=[
  {name:"Surfers Paradise",city:"Gold Coast",d:"Orchid Ave, Cavill Ave, Bundall"},
@@ -122,8 +122,8 @@ let anErrs=0;const anErr=(type,msg,stack)=>{if(anErrs++>=10)return;track("$excep
 addEventListener("error",e=>anErr(e.error&&e.error.name,e.message,e.error&&e.error.stack));
 addEventListener("unhandledrejection",e=>{const r=e.reason||{};anErr(r.name||"UnhandledRejection",r.message||String(r),r.stack)});
 const $=id=>document.getElementById(id);
-// Long-press (iPhone doesn't send a context menu on hold). The finger lifting afterwards isn't a tap:
-// one shared guard swallows it wherever it lands, since a sheet's backdrop would close on it.
+// Long-press (iPhone doesn’t send a context menu on hold). The finger lifting afterwards isn’t a tap:
+// one shared guard swallows it wherever it lands, since a sheet’s backdrop would close on it.
 let lpAt=0;
 addEventListener("click",e=>{if(lpAt&&Date.now()-lpAt<1500){e.stopImmediatePropagation();e.preventDefault();lpAt=0}},true);
 function longPress(el,fn,ms){let t=null,x0=0,y0=0;ms=ms||480;
@@ -181,7 +181,7 @@ S.been=S.been||{};S.nfu=S.nfu||{};S.want=S.want||{};S.fav=S.fav||{};S.city=S.cit
 if(/[?&]test\b/.test(location.search))S.test=true;
 // Real games and test games keep separate histories. H is whichever one matches the current mode.
 const TKEY="rr-history-test";
-// every saved crawl gets the fields the tab and crawl card rely on, whichever version (or friend's phone) saved it
+// every saved crawl gets the fields the tab and crawl card rely on, whichever version (or friend’s phone) saved it
 const fixRec=r=>{if(!r||typeof r!=="object")return null;if(!Array.isArray(r.visits))r.visits=[];r.visits=r.visits.filter(v=>v&&v.id);
   if(!(Array.isArray(r.areas)&&r.areas.length)){let a="";try{a=(r.zone&&r.zone.name)||(r.center?nearestSuburb(r.center):"")}catch(e){}r.areas=[a||""]}
   if(!Array.isArray(r.moves))r.moves=[];if(!Array.isArray(r.excluded))r.excluded=[];if(!r.startedAt&&r.visits[0])r.startedAt=r.visits[0].arrivedAt;if(!r.len&&r.mode!=="cruise")r.len=60;return r};
@@ -195,24 +195,24 @@ const writeH=(k,L)=>{try{localStorage.setItem(k,JSON.stringify(L))}catch(e){for(
     if(r.test||r.startedAt>Date.now()+3600000||atBar){r.test=true;test.push(r)}else{r.test=false;real.push(r)}});
   if(test.length){writeH(TKEY,test.concat(readH(TKEY)).sort((x,y)=>y.startedAt-x.startedAt));writeH(HKEY,real)}
   localStorage.setItem("rr-hsplit","1")}catch(e){}})();
-// a simulated friend's crawl (test mode) belongs on the test tab: move any that landed on the real tab before that was fixed
+// a simulated friend’s crawl (test mode) belongs on the test tab: move any that landed on the real tab before that was fixed
 try{const R=readH(HKEY),sim=R.filter(r=>/^SIM/.test(r.liveId||""));if(sim.length){writeH(HKEY,R.filter(r=>!/^SIM/.test(r.liveId||"")));const T=readH(TKEY);sim.forEach(r=>{r.test=true;if(!T.some(x=>x.id===r.id))T.unshift(r)});writeH(TKEY,T)}}catch(e){}
 let hTest=!!S.test,H=readH(hTest?TKEY:HKEY);
 function syncH(){if(!!S.test!==hTest){hTest=!!S.test;H=readH(hTest?TKEY:HKEY)}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{if(typeof liveKick==="function"&&S.game&&S.game.live)liveKick()}catch(e){}};   // a live crawl: friends see the change straight away
 const saveH=()=>{writeH(hTest?TKEY:HKEY,H);if(!hTest)try{tabSyncSoon()}catch(e){}   // sign-in code not loaded yet (a crawl ending as the app opens): it syncs once it is
-  ;if(typeof livePicCheck==="function")try{livePicCheck()}catch(e){}};   // a host's new crawl photo goes out to followers
+  ;if(typeof livePicCheck==="function")try{livePicCheck()}catch(e){}};   // a host’s new crawl photo goes out to followers
 // a game goes into the history of the mode it was played in
 function pushH(rec){if(!!rec.test===hTest){H.unshift(rec);saveH()}else{const k=rec.test?TKEY:HKEY,L=readH(k);L.unshift(rec);writeH(k,L)}}
-// Time travel only ever applies in test mode, so a real game always runs on the phone's clock.
+// Time travel only ever applies in test mode, so a real game always runs on the phone’s clock.
 const DEMO=()=>!!(S.game&&S.game.demo);
-// Time travel applies in test mode, and in the demo (its "skip 3 minutes"); a real game always runs on the phone's clock.
+// Time travel applies in test mode, and in the demo (its "skip 3 minutes"); a real game always runs on the phone’s clock.
 const now=()=>Date.now()+(S.test?(S.ff||0):0)+(DEMO()?(S.game.dff||0):0);
-// a time from a game as the phone's clock showed it (test games remember how far time travel had moved the clock)
+// a time from a game as the phone’s clock showed it (test games remember how far time travel had moved the clock)
 const rt=(r,t)=>t-((r&&r.ff0)||0);
 const HRT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
 const HRTF='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
-// a heart only for bars you've actually been to (in a game, ticked as Been, or arrived at in this one)
+// a heart only for bars you’ve actually been to (in a game, ticked as Been, or arrived at in this one)
 const beenTo=id=>!!(collectedMap()[id]||S.been[id]||(S.game&&S.game.visits.some(v=>v.id===id&&v.arrivedAt!=null)));
 function toggleFav(id){if(S.fav[id])delete S.fav[id];else{S.fav[id]=Date.now();delete S.want[id];delete S.nfu[id];buzz(15)}save()}
 const isEve=ts=>{const m=sydAt(ts).min;return m>=17*60||m<4*60};
@@ -227,7 +227,7 @@ function sydAt(ts,tz){
 }
 function openState(v,ts){
   if(v.tempClosed)return {open:false,opens:null,temp:true};
-  // the demo is practice from home at any hour: every bar's open while you're playing it (browsing Rooftops still shows real hours)
+  // the demo is practice from home at any hour: every bar’s open while you’re playing it (browsing Rooftops still shows real hours)
   if(S.game&&S.game.demo&&S.route==="play"){const r=openState0(v,ts);if(r.open&&r.until>SOON)return r;const {day}=sydAt(ts,TZ[v.city||"Sydney"]),cs=(v.hours[day]||[]).map(h=>h[1]);return {open:true,until:600,closeAt:(cs.length?Math.max(...cs):1440)%1440}}
   return openState0(v,ts)}
 function openState0(v,ts){
@@ -267,7 +267,7 @@ const cityIn=c=>c==="Gold Coast"?"the Gold Coast":c;   // "in the Gold Coast", "
 const cityOf=v=>v.city||"Sydney",cityC=c=>CITIES.find(x=>x.name===(c||S.city))||CITIES[0],inCityNow=v=>cityOf(v)===S.city;
 const RUN=Date.now()+":"+Math.random();
 const nearLive=p=>{if(!p)return null;const c=CITIES.filter(x=>x.live).map(x=>({x,d:dist(p,x)})).sort((a,b)=>a.d-b.d)[0];return c&&c.d<80000?c.x.name:null};
-// Somewhere we don't cover yet: say so, offer the demo, or a look around a city we do.
+// Somewhere we don’t cover yet: say so, offer the demo, or a look around a city we do.
 // Not near a city we cover (yet), tapped Play: pick a city first (closest first), then a demo crawl there or a look around before you go.
 function farSheet(){track("far_from_city",{});const live=CITIES.filter(x=>x.live).map(c=>({c,d:here?dist(here,c):0})).sort((a,b)=>a.d-b.d);
   sheet(`<h3>Pick a city</h3><div class="opts" style="margin-top:12px">${live.map(({c})=>{const n=VENUES.filter(v=>cityOf(v)===c.name).length;
@@ -283,19 +283,19 @@ function tripSheet(){const live=CITIES.filter(x=>x.live);
   sheet(`<h3>Pick a city</h3><div class="opts" style="margin-top:12px">${live.map(c=>{const n=VENUES.filter(v=>cityOf(v)===c.name).length;
     return `<button class="opt" type="button" data-fc="${c.name}"><span class="ic">${I.city}</span><span class="t"><b>${c.name}</b><small>${n} rooftop bars</small></span></button>`}).join("")}</div>`,()=>{
     $("sheetBody").querySelectorAll("[data-fc]").forEach(b=>b.onclick=()=>{S.city=b.dataset.fc;S.cityManual=true;S.cityManualRun=RUN;save();track("explore_city",{city:S.city});closeSheet();go("bars")})})}
-// The demo: a 1-hour timed game in a zone you pick (it opens on Circular Quay, or your own city's centre). "I'm here" stands in for the walk, "Skip 3 min" for the wait.
+// The demo: a 1-hour timed game in a zone you pick (it opens on Circular Quay, or your own city’s centre). "I’m here" stands in for the walk, "Skip 3 min" for the wait.
 const DEMO_START={lat:-33.8612,lng:151.2110,name:"Circular Quay"};let DEMO_REC=null;
-function askDemo(before){sheet(`<h3>Practice crawl</h3><p class="note">For a practice run from home. This won't appear in “My&nbsp;Tab” as a completed&nbsp;crawl.</p><div class="acts"><button class="btn" type="button" id="dmGo">Start practice crawl</button><button class="btn dark" type="button" id="dmNo">Cancel</button></div>`,()=>{
+function askDemo(before){sheet(`<h3>Practice crawl</h3><p class="note">For a practice run from home. It won’t go on your&nbsp;tab.</p><div class="acts"><button class="btn" type="button" id="dmGo">Start practice crawl</button><button class="btn dark" type="button" id="dmNo">Cancel</button></div>`,()=>{
   $("dmNo").onclick=closeSheet;$("dmGo").onclick=()=>{closeSheet();if(before)before();startDemo()}})}
 // The demo starts with picking a zone, same as a real crawl: drag the map, pinch or slide the radius, then go.
-// It's practice from anywhere, any hour, so every bar counts as open and you're dropped in the middle of it.
+// It’s practice from anywhere, any hour, so every bar counts as open and you’re dropped in the middle of it.
 function startDemo(){if(S.game)return;ac();clearInactiveZoneSetup();
   const range={lo:.5,hi:1,ticks:[[.5,"500 m"],[.75,"750 m"],[1,"1 km"]]},cc=S.city!=="Sydney"&&CITIES.find(x=>x.live&&x.name===S.city&&x.lat),z=cc?{lat:cc.lat,lng:cc.lng,r:1}:{lat:DEMO_START.lat,lng:DEMO_START.lng,r:1};
   const pool=zz=>{const all=playable(inCircle(zz,zz.r),false);return {all,open:all}};
   const ov=document.createElement("div");ov.className="mapfull demozone";document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add("on"));
   const drop=()=>{if(rrMap){try{rrMap.remove()}catch(e){}rrMap=null}};
   const close=()=>{ov.classList.remove("on");setTimeout(()=>{drop();ov.remove()},220)};
-  // the same panel as a real crawl's setup: drag it up (or tap See list) for the rooftops in the circle, behind the same spoiler question.
+  // the same panel as a real crawl’s setup: drag it up (or tap See list) for the rooftops in the circle, behind the same spoiler question.
   // Every rooftop counts as open in practice, so the list is everything in the circle.
   let cur=z,spoiled=false;
   const list=()=>{const L=pool(cur).all.slice().sort((a,c)=>dist(cur,a)-dist(cur,c));
@@ -304,7 +304,7 @@ function startDemo(){if(S.game)return;ac();clearInactiveZoneSetup();
   zonePanel(ov,{range,title:"Pick your zone",sub:"A 1-hour practice run.",go:"Start the practice crawl",back:"Cancel",list});
   $("mvX").onclick=close;
   rrZoneBind(z,null,()=>false,(P,zz)=>{cur=zz;const n=P.all.length,b=$("mvGo");if(!b)return;
-    $("mvNote").textContent=n<2?"Not enough rooftops here. Try somewhere busier.":"Every rooftop's open in a practice crawl, whatever the time.";
+    $("mvNote").textContent=n<2?"Not enough rooftops here. Try somewhere busier.":"Every rooftop’s open in a practice crawl, whatever the time.";
     b.disabled=n<2;b.onclick=()=>{ov.remove();drop();startDemoAt({lat:zz.lat,lng:zz.lng},zz.r)}},{...range,pool})}
 function startDemoAt(st,r){if(S.game)return;const c=CITIES.filter(x=>x.live).map(x=>({x,d:dist(st,x)})).sort((a,b)=>a.d-b.d)[0],city=c?c.x.name:"Sydney";S.city=city;
   S.game={id:"demo"+Date.now(),demo:true,city,test:false,started:false,startedAt:null,endsAt:null,len:60,radius:r,newOnly:false,
@@ -319,20 +319,20 @@ function bindDemoBar(g){
 function pickCity(p){if(!p||(S.cityManual&&S.cityManualRun===RUN))return;S.cityManual=false;const c=CITIES.filter(x=>x.live).map(x=>({x,d:dist(p,x)})).sort((a,b)=>a.d-b.d)[0];if(c&&c.d<80000&&S.city!==c.x.name){S.city=c.x.name;save()}}
 const cityBtn=()=>`<button class="citybtn" type="button" data-city>${esc(S.city)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
 function citySheet(){sheet(`<h3>Which city?</h3><p class="note" style="margin:4px 0 12px">Set from your location. Change it to plan a crawl somewhere else.</p>
-  <div class="opts">${CITIES.map(c=>`<button class="opt" type="button" data-c="${c.name}" ${c.live?"":"disabled"} role="radio" aria-checked="${S.city===c.name}"><span class="ic">${I.city}</span><span class="t"><b>${c.name}</b><small>${c.live?`${VENUES.filter(v=>cityOf(v)===c.name).length} rooftop bars${S.city===c.name?" · You're here":""}`:"Coming soon"}</small></span></button>`).join("")}</div>`,
+  <div class="opts">${CITIES.map(c=>`<button class="opt" type="button" data-c="${c.name}" ${c.live?"":"disabled"} role="radio" aria-checked="${S.city===c.name}"><span class="ic">${I.city}</span><span class="t"><b>${c.name}</b><small>${c.live?`${VENUES.filter(v=>cityOf(v)===c.name).length} rooftop bars${S.city===c.name?" · You’re here":""}`:"Coming soon"}</small></span></button>`).join("")}</div>`,
   ()=>$("sheetBody").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{S.city=b.dataset.c;S.cityManual=true;S.cityManualRun=RUN;save();closeSheet();render()}))}
 document.addEventListener("click",e=>{if(e.target.closest("[data-city]"))citySheet()});
 const listed=()=>VENUES.filter(v=>!S.nfu[v.id]&&(v.city||"Sydney")===S.city);
 function colStats(list){const c=collectedMap(),L=list||listed();const col=L.filter(v=>c[v.id]).length,been=L.filter(v=>!c[v.id]&&S.been[v.id]).length;return {col,been,total:L.length,c}}
 const isNew=(id,c)=>!(c||collectedMap())[id]&&!S.been[id];
-// The Hit list is bars you haven't tried: once you've been (a counted visit, or marked Been), a bar comes off it
+// The Hit list is bars you haven’t tried: once you’ve been (a counted visit, or marked Been), a bar comes off it
 function tickOff(){if(!S.want)return 0;const c=collectedMap();let n=0;Object.keys(S.want).forEach(id=>{if(c[id]||S.been[id]){delete S.want[id];n++}});if(n)save();return n}
 setTimeout(()=>{try{tickOff()}catch(e){}},0);   // tidy lists from before this rule
 /* bars that can come up in a spin: not hidden, optionally only new */
 // rooftops too far from the rest for a timed game (fewer than 5 rooftops within 2 km)
 const FAR=new Set(VENUES.filter(v=>VENUES.filter(u=>dist(u,v)<=2000).length<5).map(v=>v.id));
-// Timed game: "skip" only leaves out bars you've been to in a past game (your own Been list doesn't count here).
-function playable(list,newOnly){const c=collectedMap();return list.filter(v=>!FAR.has(v.id)&&(!newOnly||!c[v.id]))}   // Timed game: Pass doesn't apply, you get 3 vetoes instead
+// Timed game: "skip" only leaves out bars you’ve been to in a past game (your own Been list doesn’t count here).
+function playable(list,newOnly){const c=collectedMap();return list.filter(v=>!FAR.has(v.id)&&(!newOnly||!c[v.id]))}   // Timed game: Pass doesn’t apply, you get 3 vetoes instead
 const inCircle=(c,r)=>VENUES.filter(v=>dist(c,v)<=r*1000);
 const openIn=(c,r,t,newOnly)=>playable(inCircle(c,r),newOnly).filter(v=>openOK(v,t||now()));
 function nextOpen(list,t){ // earliest opening time later today among closed bars
@@ -340,7 +340,7 @@ function nextOpen(list,t){ // earliest opening time later today among closed bar
 function avgHop(list){if(list.length<2)return null;let s=0,n=0;for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){s+=dist(list[i],list[j]);n++}return s/n}
 
 /* ---------- location ---------- */
-// iPhone app: the web view's own location prompt names the web page ("localhost wants your location"), so route
+// iPhone app: the web view’s own location prompt names the web page ("localhost wants your location"), so route
 // navigator.geolocation through the native Geolocation plugin instead. iOS then asks once, as Rooftop Roulette.
 const IOSNAT=(()=>{try{const C=window.Capacitor;return !!(C&&C.isNativePlatform&&C.isNativePlatform()&&C.getPlatform&&C.getPlatform()==="ios")}catch(e){return false}})();
 function natGeo(){const C=window.Capacitor;if(!IOSNAT)return null;
@@ -366,8 +366,8 @@ if(IOSNAT){try{
   Object.defineProperty(navigator,"geolocation",{value:geo,configurable:true});
 }catch(e){}}
 let here=null,watchId=null,locErr=null,lastFix=Date.now();
-const you=()=>DEMO()?S.game.dpos:S.test?(S.fake||here):here;   // test mode: a fake spot only if you've set one, otherwise where you really are
-// In the phone app, a crawl's location runs in the background too (an "Active crawl" notification on Android,
+const you=()=>DEMO()?S.game.dpos:S.test?(S.fake||here):here;   // test mode: a fake spot only if you’ve set one, otherwise where you really are
+// In the phone app, a crawl’s location runs in the background too (an "Active crawl" notification on Android,
 // the blue pill on iPhone), so arrivals and departures are logged on time with the phone in a pocket.
 // Only while a game is on: stopWatch() ends it with the crawl.
 // iPhone: "While Using" is enough. A crawl started in the app keeps getting locations in the background (with the blue
@@ -386,7 +386,7 @@ function startWatch(){
   // a watcher left over from before the page reloaded (an update, Android restarting the web view) still holds the
   // background-location notification; we can only remove it by its id, so the id is kept outside the page
   if(BG&&S.game){if(bgWatch!==null)return;bgOrphan(BG);bgWatch="pending";
-    Promise.resolve().then(()=>BG.addWatcher({backgroundTitle:"Active crawl",backgroundMessage:"Checking you in when you reach each rooftop.",requestPermissions:!IOSNAT,stale:false,distanceFilter:10},(p,err)=>{
+    Promise.resolve().then(()=>BG.addWatcher({backgroundTitle:"Active crawl",backgroundMessage:"Logging each rooftop when you arrive.",requestPermissions:!IOSNAT,stale:false,distanceFilter:10},(p,err)=>{
       if(err){locErr=err.code==="NOT_AUTHORIZED"?1:2;if(S.route==="play")renderPlay();if(locErr!==1)setTimeout(()=>locKick(true),1500);return}
       if(!p)return;here={lat:p.latitude,lng:p.longitude,acc:p.accuracy,t:Date.now()};locErr=null;lastFix=Date.now();onLocation()
     })).then(id=>{if(bgWatch==="pending"){bgWatch=id;try{localStorage.setItem("rr_bgw",id)}catch(e){}}else BG.removeWatcher({id}).catch(()=>{})}).catch(()=>{bgWatch=null;webWatch()});
@@ -395,7 +395,7 @@ function startWatch(){
 function webWatch(){
   if(watchId!==null||!navigator.geolocation)return;
   watchId=navigator.geolocation.watchPosition(p=>{here={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};locErr=null;lastFix=Date.now();onLocation()},
-    e=>{if(e.code!==1&&Date.now()-lastFix<60000)return;   // a timeout while standing still isn't a problem
+    e=>{if(e.code!==1&&Date.now()-lastFix<60000)return;   // a timeout while standing still isn’t a problem
       locErr=e.code;if(S.route==="play")renderPlay();if(e.code!==1)setTimeout(()=>locKick(true),1500)},{enableHighAccuracy:true,maximumAge:10000,timeout:30000});
 }
 function stopWatch(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}
@@ -435,8 +435,8 @@ function locKick(force){const g=G();
       if(bgWatch!==null&&bgWatch!=="pending"&&Date.now()-lastFix>120000){const BG=bgGeo(),id=bgWatch;bgWatch=null;if(BG)BG.removeWatcher({id}).catch(()=>{});startWatch()}},
     {enableHighAccuracy:true,timeout:12000,maximumAge:5000})}
 async function permState(ask){if(S.test)return "granted";
-  // In the phone app the web view's permission answer can be stale (still "denied" after you've turned it on in settings,
-  // or "prompt" when it's allowed), so when a game is starting, ask for a fix instead: that's the real answer.
+  // In the phone app the web view’s permission answer can be stale (still "denied" after you’ve turned it on in settings,
+  // or "prompt" when it’s allowed), so when a game is starting, ask for a fix instead: that’s the real answer.
   if(NATIVE&&ask)return await new Promise(r=>{try{navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};lastFix=Date.now();r("granted")},e=>r(e&&e.code===1?"denied":"granted"),{enableHighAccuracy:false,maximumAge:600000,timeout:8000})}catch(e){r("prompt")}});
   if(IOSNAT){try{const r=await natGeo().checkPermissions();const st=r.location||r.coarseLocation;return st==="granted"?"granted":st==="denied"?"denied":"prompt"}catch(e){return "prompt"}}
   try{const p=await navigator.permissions.query({name:"geolocation"});return p.state}catch(e){return "prompt"}}
@@ -487,7 +487,7 @@ function ding(){if(!S.sound)return;const a=ac();if(!a)return;const t=a.currentTi
 const buzz=ms=>{if(S.vib===false)return;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
 /* ---------- maps ---------- */
-// Light or dark: Settings > Appearance (auto follows the phone). The page's class is set before first paint in index.html.
+// Light or dark: Settings > Appearance (auto follows the phone). The page’s class is set before first paint in index.html.
 const isDark=()=>document.documentElement.classList.contains("dark");
 function applyTheme(rerender){const t=S.theme||"auto",d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches),was=isDark();
   document.documentElement.classList.toggle("dark",d);const m=document.getElementById("themeColor");if(m)m.content=d?"#0B0D12":"#FBF7F0";
@@ -538,12 +538,12 @@ function gload(){
 const LL=p=>({lat:p.lat,lng:p.lng});
 function gWrap(el,o){
   const map=new google.maps.Map(el,{mapId:GMAPID,isFractionalZoomEnabled:true,colorScheme:isDark()?"DARK":"LIGHT",disableDefaultUI:true,clickableIcons:false,gestureHandling:o&&o.locked?"none":o&&o.greedy?"greedy":"cooperative",keyboardShortcuts:!(o&&o.locked),center:{lat:-33.8732,lng:151.2069},zoom:14});
-  let ov=[],meM=null,ringC=null,tapAt=0;   // a pin tap also reaches the map as a click: don't let that close what the pin opened
+  let ov=[],meM=null,ringC=null,tapAt=0;   // a pin tap also reaches the map as a click: don’t let that close what the pin opened
   const node=h=>{const d=document.createElement("div");d.style.transform="translateY(50%)";d.style.display="grid";d.style.placeItems="center";d.innerHTML=h;return d};
   const mk=(pos,h,z,onClick,title)=>{const n=node(h);
     const mm=new google.maps.marker.AdvancedMarkerElement({map,position:LL(pos),content:n,zIndex:z||0,title:title||"",gmpClickable:!!onClick});
     if(onClick){n.style.padding="10px";n.style.cursor="pointer";let last=0;const go=()=>{const t=Date.now();tapAt=t;if(t-last<400)return;last=t;onClick()};
-      mm.addListener("click",go);n.addEventListener("click",e=>{e.stopPropagation();go()})}   // the marker's own tap (reliable on phones), and the element's as a backup
+      mm.addListener("click",go);n.addEventListener("click",e=>{e.stopPropagation();go()})}   // the marker’s own tap (reliable on phones), and the element’s as a backup
     return mm};
   return {
     clear(){ov.forEach(o=>{if(o.setMap)o.setMap(null);else o.map=null});ov=[]},
@@ -551,9 +551,9 @@ function gWrap(el,o){
     pin(v,cls,onClick){ov.push(mk(v,`<div class="pin ${cls||""}"></div>`,cls==="big"?500:cls==="seen"?1100:0,onClick,v.name))},   // ticked bars sit above your dot
     num(p,n,x,title,onClick){ov.push(mk(p,`<div class="num sm${x?" x":""}">${n}</div>`,300,onClick||null,title))},
     seen(p,n,onClick){ov.push(mk(p,`<div class="num pnum">${n}</div>`,1100,onClick,p.name))},
-    next(v,onClick){const n=document.createElement("div");n.innerHTML=nextPinHtml(v);n.style.transform="translateX(3px)";n.style.cursor="pointer";   // the logo's tip sits on the bar (it's left of centre)
+    next(v,onClick){const n=document.createElement("div");n.innerHTML=nextPinHtml(v);n.style.transform="translateX(3px)";n.style.cursor="pointer";   // the logo’s tip sits on the bar (it’s left of centre)
       const mm=new google.maps.marker.AdvancedMarkerElement({map,position:LL(v),content:n,zIndex:1200,title:v.name,gmpClickable:true});let last=0;
-      const go=()=>{const t=Date.now();tapAt=t;if(t-last<400)return;last=t;onClick()};mm.addListener("click",go);n.addEventListener("click",e=>{e.stopPropagation();go()});ov.push(mm)},   // a rooftop you've been to, numbered, above your dot
+      const go=()=>{const t=Date.now();tapAt=t;if(t-last<400)return;last=t;onClick()};mm.addListener("click",go);n.addEventListener("click",e=>{e.stopPropagation();go()});ov.push(mm)},   // a rooftop you’ve been to, numbered, above your dot
     dot(p){ov.push(mk(p,'<div class="me"></div>',1000))},
     route(pts,dashed){if(dashed){ov.push(new google.maps.Polyline({map,path:pts.map(LL),strokeOpacity:0,clickable:false,icons:[{icon:{path:"M 0,-1 0,1",strokeColor:isDark()?"#F5B83D":"#C98A10",strokeOpacity:isDark()?.45:.8,strokeWeight:2,scale:1.5},offset:"0",repeat:"9px"}]}));return}
       const P=(c,o,w)=>ov.push(new google.maps.Polyline({map,path:pts.map(LL),strokeColor:c,strokeOpacity:o,strokeWeight:w,clickable:false}));
@@ -598,12 +598,12 @@ function lWrap(el,o){
     resize(){m.invalidateSize()},remove(){m.remove()}
   };
 }
-// The next rooftop on the crawl map: the logo as the pin, labelled so it's obvious it's next
+// The next rooftop on the crawl map: the logo as the pin, labelled so it’s obvious it’s next
 const nextPinHtml=v=>`<div class="npin"><i class="npin-l"><small>Next</small><b>${esc(v.name)}</b></i></div>`;
 // keep the label on screen: beside the pin on the right, or on the left near the right-hand edge
 function nxTuck(root){const l=root&&root.querySelector(".npin-l");if(!l)return;l.classList.remove("flip");const r=l.getBoundingClientRect(),W=root.getBoundingClientRect();
   if(r.right>W.right-8)l.classList.add("flip")}
-// Every live map shows where you are and follows you (finished crawls opt out with noMe: they're a record, not a live view).
+// Every live map shows where you are and follows you (finished crawls opt out with noMe: they’re a record, not a live view).
 const meMaps=[];
 async function makeMap(id,o){const el=$(id);if(!el)return null;let m;try{await gload();if(gBad)throw 0;m=gWrap(el,o)}catch(e){m=lWrap(el,o)}
   if(!(o&&o.noMe)){m._el=el;meMaps.push(m);const y=you();if(y)try{m.me(y)}catch(e){}}
@@ -611,7 +611,7 @@ async function makeMap(id,o){const el=$(id);if(!el)return null;let m;try{await g
 function meAll(){const y=you();for(let i=meMaps.length-1;i>=0;i--){const m=meMaps[i];if(!document.contains(m._el)){meMaps.splice(i,1);continue}try{m.me(y)}catch(e){}}}
 function setMe(m){if(m)m.me(you())}
 
-// Directions open in the phone's own maps app: Apple Maps on an iPhone (Google Maps if they pick it in Settings),
+// Directions open in the phone’s own maps app: Apple Maps on an iPhone (Google Maps if they pick it in Settings),
 // Google Maps everywhere else.
 const ISIOS=IOSNAT||/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const appleMaps=()=>ISIOS&&S.maps!=="google";
@@ -623,10 +623,10 @@ const dirURL=v=>appleMaps()?`https://maps.apple.com/?daddr=${encodeURIComponent(
   :`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(fullAddr(v))}${v.pid?"&destination_place_id="+v.pid:""}`;
 /* bar photos: Google Place photo, fetched live, never stored. Capped per phone per day. */
 // Per phone, per day: photos for up to 40 different bars, and at most 120 photo loads in total.
-// Seeing the same bar again (after the app reloads) doesn't use up one of the 40.
+// Seeing the same bar again (after the app reloads) doesn’t use up one of the 40.
 const PH_BARS=40,PH_LOADS=120,phMem={},phWait={};
 function phDay(){try{const d=JSON.parse(localStorage.getItem("rr-ph")||"{}");if(d.k===new Date().toDateString()&&Array.isArray(d.ids))return d}catch(e){}return {k:new Date().toDateString(),ids:[],n:0}}
-// Browsing the Rooftops tab has its own, smaller allowance (25 bars a day), so it can't use up a game's photos.
+// Browsing the Rooftops tab has its own, smaller allowance (25 bars a day), so it can’t use up a game’s photos.
 const PH_KIND={play:{key:"rr-ph",bars:PH_BARS,loads:PH_LOADS},browse:{key:"rr-ph-b",bars:25,loads:60}};
 function phDayK(k){try{const d=JSON.parse(localStorage.getItem(PH_KIND[k].key)||"{}");if(d.k===new Date().toDateString()&&Array.isArray(d.ids))return d}catch(e){}return {k:new Date().toDateString(),ids:[],n:0}}
 function phAllowed(id,k){k=k||"play";const d=phDayK(k);if(d.n>=PH_KIND[k].loads)return false;return d.ids.includes(id)||d.ids.length<PH_KIND[k].bars}
@@ -669,8 +669,8 @@ function barPhoto(v,kind="play"){
     .finally(()=>{delete phWait[v.id]});
   return phWait[v.id];
 }
-// Warm a bar's photo when a finger rests on its row, but not when it's just scrolling past
-// (each fetch counts against the day's photo allowance).
+// Warm a bar’s photo when a finger rests on its row, but not when it’s just scrolling past
+// (each fetch counts against the day’s photo allowance).
 function warmOnHold(el,v){let t=0;const stop=()=>{clearTimeout(t);t=0};
   el.addEventListener("pointerdown",()=>{stop();t=setTimeout(()=>{t=0;barPhoto(v,"browse")},140)});
   ["pointermove","pointercancel","pointerleave"].forEach(e=>el.addEventListener(e,ev=>{if(e!=="pointermove"||Math.abs(ev.movementY)+Math.abs(ev.movementX)>3)stop()}));
@@ -689,7 +689,7 @@ function fillPhotos(root){
 const phInner=(v,ph)=>`<img src="${ph.url}" alt="${esc(v.name)}" onerror="this.parentNode.remove()"><span class="cr">${ph.by?`Photo: <a href="${esc(ph.byUri)}" target="_blank" rel="noopener">${esc(ph.by)}</a> · `:""}<a href="${esc(ph.gm||"https://maps.google.com")}" target="_blank" rel="noopener">Google Maps</a></span>`;
 function cardPhoto(v){const ph=phMem[v.id];if(!ph)return {cls:"",style:"",cr:""};
   return {cls:" photo phd",style:` style="background-image:url('${ph.url}')"`,cr:`<span class="cr">${ph.by?`Photo: <a href="${esc(ph.byUri)}" target="_blank" rel="noopener">${esc(ph.by)}</a> · `:""}<a href="${esc(ph.gm||"https://maps.google.com")}" target="_blank" rel="noopener">Google Maps</a></span>`}}
-// The card at the top of a bar's sheet: same look as the game's bar card. Tap it to open the Google listing.
+// The card at the top of a bar’s sheet: same look as the game’s bar card. Tap it to open the Google listing.
 function sheetCard(v,facts){const cp=cardPhoto(v),wait=phMem[v.id]===undefined&&phAllowed(v.id,"browse")&&!gBad;
   return `<div class="bar sheetbar${cp.cls||" photo blank"}${wait?" loading":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" data-sc="${v.id}" role="link" tabindex="0">${cp.cr}<span class="gmgo" aria-hidden="true">${I.nav}</span><span class="eyebrow">${esc(v.area)}</span><h2>${esc(v.name)}</h2><div class="facts">${facts}</div></div>`}
 function bindSheetCard(v,facts){const el=document.querySelector(`[data-sc="${v.id}"]`);if(!el)return;
@@ -709,7 +709,7 @@ let minWhy="";
 function go(route){prevRoute=S.route;if(route!=="home")backArm();
   // test mode: say what dropped a crawl into the bar above the tabs (tracking down an unexpected minimise)
   if(S.test&&S.route==="play"&&route==="home"&&S.game&&!S.game.ended){const w=minWhy||(new Error().stack||"").split("\n").slice(2,4).map(x=>x.trim().replace(/^at /,"").split(" ")[0]).join(" < ");setTimeout(()=>toast(`Test: minimised by ${esc(w)}`,5000),300)}minWhy="";
-  // leaving a setup screen: clear it, so its map can't be mistaken for the next one's (both use the same names)
+  // leaving a setup screen: clear it, so its map can’t be mistaken for the next one’s (both use the same names)
   if(route!==S.route){if(S.route==="wiz"&&$("wBody")){$("wBody").innerHTML="";if(rrMap){rrMap.remove();rrMap=null}}if(S.route==="quick"&&$("v-quick")){$("v-quick").innerHTML="";if(rrMap){rrMap.remove();rrMap=null}}}{const t=document.querySelector(".camtip");if(t&&route!=="play")t.remove()}if(route==="end"&&S.route!=="end")S.endBack=S.route;if(S.route!==route&&typeof hideToast==="function")hideToast();if(route!=="bars"&&typeof bSearching!=="undefined"&&bSearching){bSearching=false;$("app").classList.remove("searching");$("barsMain").hidden=false;$("barsResults").hidden=true;$("bQx").hidden=true;$("bView").hidden=false;$("bQ").value=""}S.route=route;save();render()}
 function render(){
   syncH();
@@ -734,8 +734,8 @@ function render(){
   renderMini();
 }
 function renderMini(){const g=G(),m=$("mini");if(!m)return;
-  let fl=null;try{fl=!g&&S.follow&&liveDoc&&!liveDoc.ended&&!fv?liveDoc:null}catch(e){}   // the live-crawl code loads after this file's first render: until then there's nothing to show
-  if(fl&&["home","bars","hist","end"].includes(S.route)){   // following a friend's crawl
+  let fl=null;try{fl=!g&&S.follow&&liveDoc&&!liveDoc.ended&&!fv?liveDoc:null}catch(e){}   // the live-crawl code loads after this file’s first render: until then there’s nothing to show
+  if(fl&&["home","bars","hist","end"].includes(S.route)){   // following a friend’s crawl
     const d=fl,fg=fvGame(d),t=Date.now()+(d.off||0),c=fvClockTxt(d,fg,t),vs=(fg.visits||[]).filter(v=>v.arrivedAt!=null),at=vs.find(v=>!v.leftAt),tg=fg.target&&byId(fg.target);
     const hn=(d.hostName||"Friend").split(" ")[0],line=at?"At "+byId(at.id).name:tg?"Heading to "+tg.name:fvSpinning(fg,t)?hn+" is spinning":!fg.started&&!vs.length?"Waiting on "+hn:hn+" spins next",who=hn+"'s crawl";
     const h=`<span class="mt${fg.started?"":" sm"}">${esc(c.clock)}</span><span class="ml"><b>${esc(line)}</b><small>${esc(who)} · live</small></span><span class="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span>`;
@@ -780,7 +780,7 @@ const SLIDES=[
  {art:LOOP_ART(),h:"Spin again",p:"See how many you can hit before<br>the clock runs out."},
  {art:WILD_ART(),h:"Wildcards and jackpots",p:"Some rooftops come with a wildcard.<br>One spin a crawl hits the jackpot."},
  {art:TOG_ART(),h:"Play together",p:"Friends follow every spin<br>from their own phones."}
-];   // (R&R isn't in the intro: setup offers Rest & Roulette right where you choose)
+];   // (R&R isn’t in the intro: setup offers Rest & Roulette right where you choose)
 function renderIntro(){if((S.intro||0)>=SLIDES.length)S.intro=SLIDES.length-1;
   const i=S.intro||0,b=$("introBody");
   let t=b.querySelector(".itrack");
@@ -795,7 +795,7 @@ function renderIntro(){if((S.intro||0)>=SLIDES.length)S.intro=SLIDES.length-1;
   $("introNext").textContent=i<SLIDES.length-1?"Next":S.introReplay?"Got it":"Get started";
   // Replayed from home: the last card offers the demo alongside Got it
   const lastReplay=S.introReplay&&i===SLIDES.length-1;$("introDemo").hidden=!lastReplay;$("introNext").classList.toggle("dark",lastReplay);
-  $("introSkip").style.visibility=i===SLIDES.length-1?"hidden":"";   // keeps its space, so the last screen doesn't jump
+  $("introSkip").style.visibility=i===SLIDES.length-1?"hidden":"";   // keeps its space, so the last screen doesn’t jump
 }
 $("introNext").onclick=()=>{if((S.intro||0)<SLIDES.length-1){S.intro=(S.intro||0)+1;save();renderIntro()}else{S.onboarded=true;S.ob=2;S.introReplay=false;go("home")}};
 // The logo takes you home from game setup and R&R setup (not the first-time city and been-to screens).
@@ -820,12 +820,12 @@ $("introSkip").onclick=()=>{S.onboarded=true;S.ob=2;S.introReplay=false;go("home
 function renderOb(){
   const body=$("obBody");$("obProg").style.width="100%";
   {
-    body.innerHTML=`<div><h1 class="q">Which city?</h1><p class="sub" style="margin:6px 0 0">Sydney, Melbourne, Brisbane, Perth and the Gold Coast so far. More cities are on the way.</p></div>
+    body.innerHTML=`<div><h1 class="q">Which city?</h1></div>
       <div class="opts">
         ${CITIES.map(c=>{const n=VENUES.filter(v=>cityOf(v)===c.name).length;return `<button class="opt" type="button" role="radio" data-obc="${c.name}" aria-checked="${c.live&&S.city===c.name}" ${c.live?"":"disabled"}><span class="ic">${I.city}</span><span class="t"><b>${c.name}</b><small>${c.live?n+" rooftop bars":"Coming soon"}</small></span></button>`}).join("")}
       </div>`;
     body.querySelectorAll("[data-obc]").forEach(b=>b.onclick=()=>{S.city=b.dataset.obc;S.cityManual=true;S.cityManualRun=RUN;save();renderOb()});
-    cta(`<button class="btn" id="obNext" type="button">Let's go</button>`,()=>$("obNext").onclick=()=>{S.ob=2;save();go("home")});
+    cta(`<button class="btn" id="obNext" type="button">Let’s go</button>`,()=>$("obNext").onclick=()=>{S.ob=2;save();go("home")});
     return;
   }
 }
@@ -837,7 +837,7 @@ function colCardHTML(){
     <span class="small" style="text-align:right">${st.col?"rooftops collected":"Every rooftop you hit<br>gets stamped here"}</span></div>
     <div class="pbar"><i style="width:${pct}%"></i></div>`;
 }
-// the one small link under Play: join a friend's crawl (How to play lives in Settings)
+// the one small link under Play: join a friend’s crawl (How to play lives in Settings)
 function homeLinks(){}
 function renderHome(){
   homeLinks();
@@ -847,7 +847,7 @@ function renderHome(){
   requestAnimationFrame(fitHome);
 }
 // Standing at a rooftop with the app open and no game on: offer to start one from here.
-// Only uses location while the app is open (no extra permission), and only if it's already allowed.
+// Only uses location while the app is open (no extra permission), and only if it’s already allowed.
 let atT=0;
 addEventListener("visibilitychange",()=>{if(!document.hidden&&S.route==="home")homeAt()});
 function homeAt(){const b=$("homeAt");if(!b)return;
@@ -869,7 +869,7 @@ function homeAt(){const b=$("homeAt");if(!b)return;
 // How many rooftops are open in your city right now, above Play. None open: when the first one opens.
 function homeOpen(){const el=$("homeOpen");if(!el)return;const t=now(),L=VENUES.filter(inCityNow),n=L.filter(v=>openOK(v,t)).length,where=esc(cityIn(S.city));
   const op=n?null:nextOpen(L,t);
-  el.innerHTML=I.pin+`<span>${n?`<b>${plural(n,"rooftop")}</b> open in ${where} right now`:op?`Rooftops in ${where} open from <b>${op}</b>`:`Nothing's open in ${where} right now`}</span>`}
+  el.innerHTML=I.pin+`<span>${n?`<b>${plural(n,"rooftop")}</b> open in ${where} right now`:op?`Rooftops in ${where} open from <b>${op}</b>`:`Nothing’s open in ${where} right now`}</span>`}
 // The name grows on tall phones (--hs). If something extra shows (the Hit list row), scale it back until it all fits.
 function fitHome(){const v=$("v-home");if(!v||!v.offsetParent)return;let k=1;v.style.setProperty("--hs",k);
   while(k>0&&v.scrollHeight>v.clientHeight+1){k=Math.max(0,+(k-.1).toFixed(2));v.style.setProperty("--hs",k)}
@@ -879,39 +879,39 @@ function fitHome(){const v=$("v-home");if(!v||!v.offsetParent)return;let k=1;v.s
   if(im&&lg.offsetParent&&tb&&tb.offsetHeight&&sp){lg.style.top="0px";const p0=lg.getBoundingClientRect().top,rg=document.createRange();rg.selectNodeContents(sp);const sr=rg.getBoundingClientRect(),top=sr.top+.483*sr.height,H=Math.max(300,Math.round(tb.getBoundingClientRect().top+28-top));
     im.style.height=H+"px";const vw=v.clientWidth||innerWidth,W=H*477/600;lg.style.right=Math.round(vw*.91-W)+"px";{const d=im.getBoundingClientRect().left-v.getBoundingClientRect().left-vw*.09;if(Math.abs(d)>1)lg.style.right=Math.round(vw*.91-W+d)+"px"}lg.style.top=Math.round(top-p0)+"px"}}
 addEventListener("resize",()=>{if(S.route==="home")fitHome()});
-// The first time each mode is played, its rules come up first (with the demo spin), then "Let's play" carries on.
+// The first time each mode is played, its rules come up first (with the demo spin), then "Let’s play" carries on.
 function firstRules(k,show,start){if((S.seenHow||{})[k]){start();return}show(start)}
 // Away from the cities we cover, starting a game goes to the "not in your city yet" sheet instead.
 const farAway=()=>!S.test&&here&&!nearLive(here);
-// Starting something while a game's on: go back to it, or end it (it's saved) and start the new one
+// Starting something while a game’s on: go back to it, or end it (it’s saved) and start the new one
 function playingSheet(next){const g=S.game;
-  sheet(`<h3>You've got a crawl going</h3><p class="note" style="margin:6px 0 14px">Your ${CR(g)?"R&amp;R crawl":"crawl"} is still on.</p><div class="acts"><button class="btn" type="button" id="pgBack">Back to it</button><button class="btn line" type="button" id="pgNew">End it and start a new one</button></div>`,()=>{
+  sheet(`<h3>You’ve got a crawl going</h3><p class="note" style="margin:6px 0 14px">Your ${CR(g)?"R&amp;R crawl":"crawl"} is still on.</p><div class="acts"><button class="btn" type="button" id="pgBack">Back to it</button><button class="btn line" type="button" id="pgNew">End it and start a new one</button></div>`,()=>{
     $("pgBack").onclick=()=>{closeSheet();go("play")};
     $("pgNew").onclick=()=>{closeSheet();if(G().started)endGame(now());else{S.game=null;save();stopWatch()}next()}})}
 $("newGame").onclick=()=>{if(S.game){playingSheet(startWizard);return}if(farAway()){farSheet();return}if(firstPlayDue()){firstPlaySheet();return}startWizard()};
 // Before the first real crawl: the safety basics, agreed once.
 function safetySheet(next){sheet(`<h3>Before you head out</h3><div class="safe">
-  <p><b>Walk, don't run.</b> The clock never needs you to rush. If time's up on the way, the rooftop still counts.</p>
+  <p><b>Walk, don’t run.</b> The clock never needs you to rush. If time’s up on the way, the rooftop still counts.</p>
   <p><b>Drinking is optional.</b> Water, soft drinks or nothing all count. Know your limit.</p>
-  <p><b>Eyes up at roads.</b> Check the app when you've stopped, not while you're crossing.</p>
+  <p><b>Eyes up at roads.</b> Check the app when you’ve stopped, not while you’re crossing.</p>
   <p><b>Never drive after drinking.</b> Look after each other and get everyone home.</p></div>
-  <p class="note">You're 18+ and you agree to the <a href="terms.html" target="_blank" rel="noopener">terms of use</a>. You're responsible for your own safety on a crawl.</p>
-  <div class="acts"><button class="btn" type="button" id="sfOk">I'm 18+ and I agree</button></div>`,()=>{$("sfOk").onclick=()=>{S.safeOK=Date.now();save();track("safety_ok");closeSheet();next()}})}
-// Before anyone's played anything: ask straight up whether they're heading out or trying it first.
+  <p class="note">You’re 18+ and you agree to the <a href="terms.html" target="_blank" rel="noopener">terms of use</a>. You’re responsible for your own safety on a crawl.</p>
+  <div class="acts"><button class="btn" type="button" id="sfOk">I’m 18+ and I agree</button></div>`,()=>{$("sfOk").onclick=()=>{S.safeOK=Date.now();save();track("safety_ok");closeSheet();next()}})}
+// Before anyone’s played anything: ask straight up whether they’re heading out or trying it first.
 function firstPlayDue(){return !S.firstPlay&&!S.test&&!readH(HKEY).length}
 function firstPlaySheet(){sheet(`<h3>Heading out now?</h3><p class="note">Trying it from home first? A practice crawl plays anywhere.</p><div class="acts"><button class="btn" type="button" id="fpOut">Heading out now</button><button class="btn line" type="button" id="fpDemo">Try a practice crawl</button></div>`,()=>{
   $("fpOut").onclick=()=>{S.firstPlay=1;save();closeSheet();track("first_play",{pick:"out"});startWizard()};
   $("fpDemo").onclick=()=>{S.firstPlay=1;save();closeSheet();track("first_play",{pick:"demo"});startDemo()}})}
 if($("quickGo"))$("quickGo").onclick=()=>{if(S.game){playingSheet(()=>firstRules("rr",cruiseHow,()=>{S.quick={step:0,from:null};go("quick")}));return}if(farAway()){farSheet();return}firstRules("rr",cruiseHow,()=>{if(!S.safeOK&&!S.test){safetySheet(()=>{S.quick={step:0,from:null};go("quick")});return}S.quick={step:0,from:null};go("quick")})};
-// Test mode is hidden: tap the logo 10 times fast to switch it on or off. Settings only shows Testing while it's on.
+// Test mode is hidden: tap the logo 10 times fast to switch it on or off. Settings only shows Testing while it’s on.
 (()=>{let n=0,t0=0;[$("logo"),$("heroBrand")].forEach(el=>el.addEventListener("click",()=>{const t=Date.now();n=t-t0<700?n+1:1;t0=t;if(n>=10){n=0;S.test=!S.test;if(!S.test){S.ff=0;S.fake=null}save();if(CLP)location.reload();else render()}}))})();
 if($("rrIcon"))$("rrIcon").innerHTML=CHEERS_ART().replace('class="ia-cheers"','class="ia-cheers mcheers"').replace('viewBox="0 0 48 48"','viewBox="4 0 40 40"');
-document.querySelector(".city").innerHTML=document.querySelector(".city").innerHTML.replace("${PIN}",I.pin.replace('<svg','<svg width="16" height="16"'));
+{const ct=document.querySelector(".city");if(ct)ct.innerHTML=ct.innerHTML.replace("${PIN}",I.pin.replace('<svg','<svg width="16" height="16"'))}
 
 
 /* ---------- one-off spin: one random rooftop, no clock, no scorecard ---------- */
 /* ---------- Just the one: where → how far / which area → spin. No clock, no scorecard. ---------- */
-const QR=1.5; // km around an area's centre
+const QR=1.5; // km around an area’s centre
 const QDIST=[{r:1,t:"A short walk",s:"Within 1 km, about 12 minutes"},{r:2,t:"A decent walk",s:"Within 2 km, about 25 minutes"},{r:5,t:"Happy to Uber",s:"Within 5 km"}];
 function quickSet(q){ // every rooftop that could come up, open or not
   if(!q||!q.from)return [];
@@ -925,11 +925,11 @@ function quickPool(q,t){const P=quickSet(q).filter(v=>openOK(v,t));const fresh=P
 const wantList=()=>VENUES.filter(v=>S.want[v.id]&&!v.tempClosed&&cityOf(v)===S.city);
 const favList=()=>VENUES.filter(v=>S.fav[v.id]&&!v.tempClosed&&cityOf(v)===S.city);
 const listOf=k=>k==="fav"?favList():wantList(),listName=k=>k==="fav"?"Favourites":"Hit list";
-const listOpt=(t,on)=>{const L=wantList(),o=L.filter(v=>openOK(v,t)).length;return `<button class="opt" type="button" role="radio" aria-checked="${!!on}" id="qList"><span class="ic">${I.sparkle}</span><span class="t"><b>My Hit list</b><small>Rooftops you want to try</small></span>${L.length?`<span class="n"><b>${o}</b><small>open</small></span>`:`<span class="n"><small>Make one</small></span>`}</button>`};
+const listOpt=(t,on)=>{const L=wantList(),o=L.filter(v=>openOK(v,t)).length;return `<button class="opt" type="button" role="radio" aria-checked="${!!on}" id="qList"><span class="ic">${I.sparkle}</span><span class="t"><b>Hit list</b><small>Rooftops you want to try</small></span>${L.length?`<span class="n"><b>${o}</b><small>open</small></span>`:`<span class="n"><small>Make one</small></span>`}</button>`};
 const quickLabel=q=>q.from.type==="list"?listName(q.from.list):q.from.type==="me"?`Near you · ${q.r} km`:q.from.type==="all"?"Anywhere in "+S.city:q.from.name;
 // Setting up a zone only needs to know roughly where you are. Use a fix from the last 10 minutes if there is one
 // (the app grabs one on open), otherwise take whichever answer comes first: a rough network fix (a second or two)
-// or the GPS. Waiting on a full GPS lock here was the long "Finding you…" before R&R's map showed.
+// or the GPS. Waiting on a full GPS lock here was the long "Finding you…" before R&R’s map showed.
 function quickFix(){
   if(S.test&&S.fake)return getOnce();
   if(here&&here.t&&Date.now()-here.t<10*60000){pickCity(here);return Promise.resolve(here)}
@@ -942,11 +942,11 @@ const fixFresh=()=>!!(here&&here.t&&Date.now()-here.t<10*60000);
 async function quickNearMe(){
   const q=S.quick;q.note=null;
   try{const p=await quickFix();q.from={type:"me",name:"Near you",lat:p.lat,lng:p.lng};if(!q.z||dist(q.z,p)>5000){q.z={lat:p.lat,lng:p.lng,r:q.z?q.z.r:2};
-      // nothing open within 2 km of you: start on the closest city's CBD, same as timed
+      // nothing open within 2 km of you: start on the closest city’s CBD, same as timed
       const t=now();if(rrPool({lat:p.lat,lng:p.lng,r:2},t,false).open.length<1){const city=nearLive(p)||S.city,O=VENUES.filter(v=>cityOf(v)===city&&!S.nfu[v.id]&&!v.tempClosed&&openOK(v,t)),best=O.length;
         const c=GAME_AREAS(city).find(a=>a.name==="The City")||GAME_AREAS(city)[0]||CITIES.find(x=>x.name===city);
-        q.z={lat:c.lat,lng:c.lng,r:2};q.from={type:"pick",name:null,lat:c.lat,lng:c.lng};if(!best)q.far="Nothing's open right now. Showing the city centre."}}q.step=1}
-  catch(e){q.note="Couldn't find your location. Try again, or spin from your Hit list."}
+        q.z={lat:c.lat,lng:c.lng,r:2};q.from={type:"pick",name:null,lat:c.lat,lng:c.lng};if(!best)q.far="Nothing’s open right now. Showing the city centre."}}q.step=1}
+  catch(e){q.note="Couldn’t find your location. Try again, or spin from your Hit list."}
   save();renderQuick();
 }
 // smooth distance slider: 0–970 = 500 m to 15 km (finer at the short end), the last bit = the whole city (r 0)
@@ -968,7 +968,7 @@ window.addEventListener("resize",()=>{if(S.route==="wiz"||S.route==="quick")fitM
 let SUBS=null;const subs=()=>SUBS||(SUBS=Object.values(VENUES.reduce((m,v)=>{const k=cityOf(v)+"|"+v.area,o=m[k]||(m[k]={name:v.area,city:cityOf(v),lat:0,lng:0,n:0});o.lat+=v.lat;o.lng+=v.lng;o.n++;return m},{})).map(o=>({...o,lat:o.lat/o.n,lng:o.lng/o.n})));
 // a crawl belongs to the city its zone is in, whatever city the app was last showing
 function zoneCity(p){const c=p&&cityAt(p);if(c&&c!==S.city){S.city=c;S.cityManual=false;save()}}
-// whichever city the circle sits in becomes the app's city (like changing your address in Uber Eats)
+// whichever city the circle sits in becomes the app’s city (like changing your address in Uber Eats)
 function cityAt(p){let b=null,bd=1e12;VENUES.forEach(v=>{const d=dist(p,v);if(d<bd){bd=d;b=v}});return b&&bd<40000?cityOf(b):null}
 function followCity(p){const c=cityAt(p);if(!c||c===S.city)return false;S.city=c;S.cityManual=true;S.cityManualRun=RUN;save();toast(`<span>Now in <b>${esc(cityIn(c))}</b></span>`,2500);return true}
 // a smooth range lo..hi km (log scale); R&R adds "All" at the end
@@ -980,7 +980,7 @@ const zRange=o=>{if(!o||!o.lo)return {toR:rrToR,toX:rrToX,raw:x=>x>=RRALL?0:0.5*
     return {toR,toX,raw,ticks:o.ticks,all:false,max:n*F,snap:r=>Math.round(Math.round((r-o.lo)/o.step)*o.step*10+o.lo*10)/10}}
   const k=Math.log(o.hi/o.lo),toR=x=>Math.round(o.lo*Math.exp(k*x/RRMAX)*10)/10,toX=r=>Math.round(Math.log(Math.max(o.lo,Math.min(o.hi,r))/o.lo)/k*RRMAX);
   return {toR,toX,raw:x=>o.lo*Math.exp(k*x/RRMAX),ticks:o.ticks,all:false,max:RRMAX,snap:r=>Math.round(r*20)/20}};
-const rrZoneHTML=o=>{const Z=zRange(o),sr=`<button class="rrme" type="button" id="rrHome" aria-label="Back to where I am" hidden>${I.target}</button>
+const rrZoneHTML=o=>{const Z=zRange(o),sr=`<button class="rrme" type="button" id="rrHome" aria-label="Back to your location" hidden>${I.target}</button>
       <div class="msearch">${I.search}<div id="rrQ" class="sfield" contenteditable="plaintext-only" role="searchbox" inputmode="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" data-hint="${o&&o.searchHint||"Search a suburb"}"></div></div><div class="mres" id="rrRes" hidden></div>`;
   return (o&&o.row?`<div class="rrmap stack">${sr}<div class="map rrcanvas"><div id="rrMap"></div><i class="rrpin" id="rrPin"></i><button class="mcard" type="button" id="rrCard" hidden></button></div></div>`
     :`<div class="map rrmap"><div id="rrMap"></div><i class="rrpin" id="rrPin"></i>${sr}<button class="mcard" type="button" id="rrCard" hidden></button></div>`)+`
@@ -993,9 +993,9 @@ const rrZoneHTML=o=>{const Z=zRange(o),sr=`<button class="rrme" type="button" id
 // room the suburb search takes at the top of a zone map (used top and bottom so the circle stays in the middle)
 const ZONEK=1.3;   // zone maps leave a ring of map around the circle, so the bars just outside it show
 const ZPAD=()=>{const fv=document.querySelector(".fsv .rrmap");if(fv){const m=fv.getBoundingClientRect(),tops=[...fv.querySelectorAll(".msearch,.mchips,.fsbanner")].filter(x=>x.offsetParent).map(x=>x.getBoundingClientRect().bottom),pl=fv.querySelector(".fspill");
-    // the same room top and bottom: the circle's centre has to stay the map's centre (that's where the zone is)
-    // (R&R's All / Hit list tabs don't count: they'd make its circle smaller than timed's, and the ring of map around it clears them)
-    // (the map itself is screen-tall and centred on this box, so add the part of it the box doesn't show)
+    // the same room top and bottom: the circle’s centre has to stay the map’s centre (that’s where the zone is)
+    // (R&R’s All / Hit list tabs don’t count: they’d make its circle smaller than timed’s, and the ring of map around it clears them)
+    // (the map itself is screen-tall and centred on this box, so add the part of it the box doesn’t show)
     const me_=$("rrMap"),ex=me_?Math.max(0,(me_.offsetHeight-fv.clientHeight)/2):0;
     return Math.round(ex+Math.max(Math.max(m.top,...tops)-m.top+12,m.bottom-(pl&&pl.offsetParent?pl.getBoundingClientRect().top:m.bottom-40)+12))}
   const s_=document.querySelector(".rrmap .zsearch,.rrmap .msearch,.rrmap input,.rrmap [role=searchbox]"),m_=$("rrMap");if(!s_||!m_)return 0;const d=s_.getBoundingClientRect().bottom-m_.getBoundingClientRect().top;return d>0?Math.round(d)+6:0};   // no search bar (Your zone): no extra room
@@ -1016,7 +1016,7 @@ function rrZoneBind(z,me,newOnly,onPaint,o){const Z=zRange(o),pool=o&&o.pool||rr
     rrMap.ring(z.r?z:null,z.r);if(me)rrMap.me(me)};
   // Pinch or scroll to zoom and the distance changes with it: the circle keeps its size on screen (same as the slider).
   // Past the smallest or biggest distance, the map settles back on the whole circle when you let go.
-  // base: the map's scale when the circle last filled the view. prog: a fit we started ourselves, until its map stops moving.
+  // base: the map’s scale when the circle last filled the view. prog: a fit we started ourselves, until its map stops moving.
   let base=null,prog=0,clamped=false,pinKey="";const lo=Z.toR(0),hi=Z.all?Z.toR(RRALL-1):Z.toR(Z.max);
   const ours=()=>prog&&Date.now()<prog;
   const setBase=()=>{if(rrMap&&rrMap.mpp)base={r:z.r,mpp:rrMap.mpp()}};
@@ -1027,7 +1027,7 @@ function rrZoneBind(z,me,newOnly,onPaint,o){const Z=zRange(o),pool=o&&o.pool||rr
   $("rrR").oninput=()=>{cancelAnimationFrame(tw);const r0=z.r;if(!base&&r0)setBase();const x=+$("rrR").value;z.r=Z.raw?Z.raw(x):Z.toR(x);
     if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint(true)});
     if(rrMap&&rrMap.setMpp&&z.r&&r0&&base&&base.r){const want=base.mpp*z.r/base.r;if(want>rrMap.mpp()*1.001){prog=Date.now()+400;rrMap.setMpp(want)}}};
-  // while a finger's on the slider, setup keeps the panel's rows as they are (see wizSlot); they settle when it lifts
+  // while a finger’s on the slider, setup keeps the panel’s rows as they are (see wizSlot); they settle when it lifts
   {const el=$("rrR"),up=()=>{if(!zSliding)return;zSliding=false;setTimeout(()=>paint(true),0)};el.addEventListener("pointerdown",()=>{zSliding=true});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>el.addEventListener(ev,up));el.addEventListener("touchend",up,{passive:true})}
   $("rrR").onchange=()=>{const el=$("rrR"),x0=+el.value,r1=Z.toR(x0),x1=Z.toX(r1),r0=z.r,t0=performance.now(),D=140;
     const done=()=>{el.value=x1;z.r=r1;save();paint(true);fit()};
@@ -1044,7 +1044,7 @@ function rrZoneBind(z,me,newOnly,onPaint,o){const Z=zRange(o),pool=o&&o.pool||rr
   let lastP=null,cardAt=0;
   ["pointerdown","touchstart","mousedown","wheel","dblclick"].forEach(ev=>card.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));swipeHide(card);
   // the bars in the circle, in a panel from the bottom like everything else
-  // (a full-screen setup panel with its own list keeps its See list: it opens the panel's list, not this sheet)
+  // (a full-screen setup panel with its own list keeps its See list: it opens the panel’s list, not this sheet)
   {const nb0=$("rrNB");if(!(nb0&&nb0.classList.contains("fspill")))nb0.onclick=()=>{if(!lastP)return;if(o&&o.listSheet){o.listSheet(lastP);return}const t=now(),y=me||you(),back=inSheet&&o&&o.reopen;
     const L=lastP.all.slice().sort((a,b)=>(openOK(b,t)?1:0)-(openOK(a,t)?1:0)||(y?dist(y,a)-dist(y,b):a.name.localeCompare(b.name)));
     const sk=o&&o.skip&&o.skip.show()?`<button class="toggle" type="button" id="mlSkip" role="switch" aria-checked="${!!o.skip.get()}" style="margin:4px 0 10px"><span class="t"><b>Skip visited rooftops${o.skip.n&&o.skip.n()?` <span class="skn">${o.skip.n()}</span>`:""}</b></span><span class="sw"></span></button>`:"";
@@ -1084,11 +1084,11 @@ function rrZoneBind(z,me,newOnly,onPaint,o){const Z=zRange(o),pool=o&&o.pool||rr
       const r0=base.r*m.mpp()/base.mpp,r=Z.snap(Math.max(lo,Math.min(hi,r0)));clamped=r0<lo*.97||r0>hi*1.03;if(r0<lo*.97&&o&&o.onShrink)o.onShrink();if(r===z.r)return;
       z.r=r;$("rrR").value=Z.toX(r);paint(false)});
     m.onTap(()=>{if(Date.now()-cardAt>500)card.hidden=true});
-    // the map's box changes size (keyboard, a toggle opening below): put the whole circle back in view
-    fit();paint(true);   // after the listeners, so the first fit's scale is caught (otherwise your first pinch did nothing)
+    // the map’s box changes size (keyboard, a toggle opening below): put the whole circle back in view
+    fit();paint(true);   // after the listeners, so the first fit’s scale is caught (otherwise your first pinch did nothing)
     if(window.ResizeObserver){let h0=el.offsetHeight,rt=0;const ro=new ResizeObserver(()=>{if(!document.contains(el)){ro.disconnect();return}const h=el.offsetHeight;if(Math.abs(h-h0)<4)return;h0=h;clearTimeout(rt);rt=setTimeout(()=>{if(rrMap===m){m.resize();fit()}},120)});ro.observe(el)}
   });
-  // the zone changed from outside (R&R's list tabs): slider, dots, circle and map in one go
+  // the zone changed from outside (R&R’s list tabs): slider, dots, circle and map in one go
   const refit=()=>{$("rrR").value=Z.toX(z.r);pinKey="";paint(true);fit()};
   return {paint,refit};
 }
@@ -1102,7 +1102,7 @@ function rrZoneSheet(mode,keep){const g=G();if(!g||!CR(g))return;clearInactiveZo
   const z=keep||(cz.type==="spot"?{lat:cz.lat,lng:cz.lng,r:cz.r||2}:cz.type==="all"?{lat:me.lat,lng:me.lng,r:0}:{lat:me.lat,lng:me.lng,r:cz.r||2});
   const nowTxt=cz.type==="list"?"your Hit list":zoneTxt(g);
   const apply=(nc,label)=>{g.cz=nc;if(nc.r)g.radius=nc.r;if(g.areas[g.areas.length-1]!==label)g.areas.push(label);save();closeSheet();if(rrMap){rrMap.remove();rrMap=null}renderPlay()};
-  sheet(`<div class="rzsheet rz-${m}"><div class="lshead"><h3 tabindex="-1" autofocus style="outline:0">Spin zone</h3><p class="note" style="margin:2px 0 10px">Now spinning: <b style="color:var(--text)">${nowTxt}</b></p>
+  sheet(`<div class="rzsheet rz-${m}"><div class="lshead"><h3 tabindex="-1" autofocus style="outline:0">Spin zone</h3><p class="note" style="margin:2px 0 10px">Spinning from <b style="color:var(--text)">${nowTxt}</b></p>
     <div class="seg"><button type="button" data-m="map" aria-pressed="${m==="map"}">Area${cur==="map"?' <i class="segdot"></i>':""}</button><button type="button" data-m="list" aria-pressed="${m==="list"}">Hit list${cur==="list"?' <i class="segdot"></i>':""}</button></div>
     ${m==="list"?`<p class="note" id="rzCount" style="margin:10px 0 8px"></p><div class="lsearch">${I.search}<div id="lsQ" class="sfield" contenteditable="plaintext-only" role="searchbox" inputmode="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" data-hint="Search rooftops"></div><button class="lsclr" type="button" id="lsClr" hidden aria-label="Clear">${I.x}</button></div>`:""}</div>
     ${m==="map"?`<div style="margin-top:12px">${rrZoneHTML()}</div>`:`<div class="lsitems" id="lsItems"></div>`}
@@ -1128,7 +1128,7 @@ function rrZoneSheet(mode,keep){const g=G();if(!g||!CR(g))return;clearInactiveZo
   });
 }
 function renderQuick(){
-  // R&R setup is one screen: the map, with what's in play as pills on it (open count, Hit list, Skip visited)
+  // R&R setup is one screen: the map, with what’s in play as pills on it (open count, Hit list, Skip visited)
   if(farAway()&&!S.game){S.quick=null;go("home");setTimeout(farSheet,150);return}
   const q=S.quick||(S.quick={step:1,from:null}),b=$("v-quick"),t=now();
   if(!S.game)$("stage").innerHTML="";
@@ -1140,10 +1140,10 @@ function renderQuick(){
   const top=`<div class="wtop"><button class="iconbtn" id="qBack" type="button" aria-label="Back">${I.back}</button><div class="prog"><i style="width:100%"></i></div><button class="iconbtn" id="qClose" type="button" aria-label="Close">${I.x}</button></div>`;
   const head=`<div><h1 class="q qmap">Rest &amp; Roulette</h1><p class="sub qpace">Crawl at your own pace.</p></div>`;
   const bindTop=()=>{$("qBack").onclick=()=>{S.quick=null;S.wiz={step:0,len:60,rr:true,radius:1};save();go("wiz")};$("qClose").onclick=()=>{S.quick=null;go("home")}};
-  // Looking at another city? Start in that city. Otherwise start where you are (or the city centre if we can't find you).
+  // Looking at another city? Start in that city. Otherwise start where you are (or the city centre if we can’t find you).
   const hp=S.test&&S.fake?S.fake:here,away=!!hp&&nearLive(hp)!==S.city;
   const cityStart=()=>{const a=GAME_AREAS(S.city)[0]||CITIES.find(c=>c.name===S.city);q.from={type:"pick",name:null,lat:a.lat,lng:a.lng};q.z={lat:a.lat,lng:a.lng,r:q.z&&q.z.r||2}};
-  if(q.note&&!q.from){q.note=null;cityStart();q.far="Couldn't find you. Drag the map to where you'll start."}
+  if(q.note&&!q.from){q.note=null;cityStart();q.far="Couldn’t find your location. Drag the map to where you’ll start."}
   if(!q.from&&!away&&!q.far&&(fixFresh()||(S.test&&S.fake))){const p=S.test&&S.fake?S.fake:here;q.from={type:"me",name:"Near you",lat:p.lat,lng:p.lng};
     if(!q.z||dist(q.z,p)>5000){q.z={lat:p.lat,lng:p.lng,r:q.z?q.z.r:2};const t=now();if(rrPool({lat:p.lat,lng:p.lng,r:2},t,false).open.length<1){q.from=null;q.z=null}}if(q.from){q.step=1;save()}}   // nothing open near you: the usual path picks the city centre
   if(!q.from){b.classList.remove("fsv");
@@ -1157,7 +1157,7 @@ function renderQuick(){
     return}
   const pick=q.from.type==="pick",me=q.from.type==="me"?{lat:q.from.lat,lng:q.from.lng}:null;
   if(!q.z)q.z={lat:q.from.lat,lng:q.from.lng,r:2};
-  if(!q.z.r&&!q.z.all)q.z.r=2;   // a circle from the start, so it's clear the distance can change
+  if(!q.z.r&&!q.z.all)q.z.r=2;   // a circle from the start, so it’s clear the distance can change
   // Lists: Hit list or Favourites as the whole pool. A tab shows whenever the list has rooftops in this city, open or not;
   // if too few are open, the button at the bottom says so. Skip visited only with all rooftops.
   tickOff();if(q.hl&&!q.list)q.list="want";delete q.hl;
@@ -1171,22 +1171,22 @@ function renderQuick(){
   b.innerHTML=top+head+rrZoneHTML({searchHint:"Search a suburb"}).replace('<button class="mcard"',chips+'<button class="mcard"');
   bindTop();
   const visN=z=>q.list?0:rrPool(z,now(),false).all.filter(v=>!isNew(v.id)).length;
-  // Skip visited on the panel under the distance, like timed setup's Skip row:
+  // Skip visited on the panel under the distance, like timed setup’s Skip row:
   // label, the rooftops named in amber underneath, then the control. Each only when it has rooftops in the circle.
   function rrOpts(z){const panel=b.querySelector(".fspanel"),sl=panel&&panel.querySelector(".rrslide");if(!sl)return;
     let o=$("rrOpts");if(!o){o=document.createElement("div");o.id="rrOpts";o.className="fsopts";sl.after(o)}
     const t=now(),y=me||you()||z,byD=a=>a.slice().sort((u,w)=>dist(y,u)-dist(y,w)),
       nm=a=>esc(a[0].name)+(a.length>1?` + ${a.length-1} other${a.length>2?"s":""}`:"");
     const vis=q.list?[]:byD(rrPool(z,t,false).open.filter(v=>!isNew(v.id))),
-      pas=[];   // the Pass list is a standing choice, not a per-crawl one: it's set on the rooftop or when skipping, not here
-    // Skip visited is always there with all rooftops in play (so the slider never jumps), greyed when there's none to skip
+      pas=[];   // the Pass list is a standing choice, not a per-crawl one: it’s set on the rooftop or when skipping, not here
+    // Skip visited is always there with all rooftops in play (so the slider never jumps), greyed when there’s none to skip
     o.innerHTML=(!q.list?`<button class="fsopt${vis.length?"":" dis"}" id="rrSkip" type="button" role="switch" aria-checked="${!!q.newOnly}" aria-pressed="${!!q.newOnly}" aria-disabled="${!vis.length}"><span class="l"><span class="lt">Skip visited rooftops</span><span class="ln">${vis.length?nm(vis):"None to skip"}</span></span><i class="dv" aria-hidden="true"></i><span class="sw"></span></button>`:"")
       +(pas.length?`<button class="fsopt fspass" id="rrPass" type="button"><span class="l"><span class="lt">Pass list</span><span class="ln">${nm(pas)}</span></span><i class="dv" aria-hidden="true"></i><svg class="cr chv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`:"");
     o.hidden=!o.innerHTML;
     if($("rrSkip"))$("rrSkip").onclick=()=>{if($("rrSkip").classList.contains("dis"))return;q.newOnly=!q.newOnly;S.last.rrNew=q.newOnly;save();if(qZB)qZB.paint(true)};
     if($("rrPass"))$("rrPass").onclick=()=>listSheet("nfu",null,()=>{if(qZB)qZB.paint(true)})}
   qZB=rrZoneBind(q.z,me,()=>!q.list&&!!q.newOnly,(P,z,moved)=>{
-    q.z.all=!z.r;   // remember a deliberate "All" so a redraw doesn't put the circle back
+    q.z.all=!z.r;   // remember a deliberate "All" so a redraw doesn’t put the circle back
     {const tb=document.querySelector('.fstabs [data-k=""] span');if(tb)tb.textContent=rrPool(z,now(),!!q.newOnly).open.length}
     $("rrNB").hidden=!(q.newOnly&&!q.list?rrPool(z,now(),false):P).open.length;rrOpts(z);
     const nOpen=P.open.length,few=q.list?nOpen<2:!nOpen;
@@ -1196,20 +1196,20 @@ function renderQuick(){
       else q.from=z.r?(moved||pick?{type:"spot",name:"Around "+nearestSuburb(z),lat:z.lat,lng:z.lng}:Object.assign({},q.from)):{type:"all",name:"Anywhere"};
       q.r=z.r||null;q.z=z;if(whoOn()){q.who=1;save();renderQuick()}else{save();startCruise()}})},
     Object.assign({pool:(z,t,n)=>q.list?listPool(z,t,n):rrPool(z,t,n),allLbl:()=>q.list?"Your whole "+listName(q.list):"",pinSet:()=>q.list?wl():null,locate:me?null:()=>{const h=S.test&&S.fake?S.fake:here;if(h&&nearLive(h)===S.city){q.from={type:"me",lat:h.lat,lng:h.lng};q.z={lat:h.lat,lng:h.lng,r:q.z&&q.z.r||2};save();renderQuick();return}
-      if(h){toast("You're not near "+esc(S.city)+" right now.",3000);return}q.from=null;save();renderQuick()},   // the locate button, same as timed: back to where you are
+      if(h){toast("You’re not near "+esc(S.city)+" right now.",3000);return}q.from=null;save();renderQuick()},   // the locate button, same as timed: back to where you are
       skip:{n:()=>rrPool(q.z,now(),false).open.filter(v=>!isNew(v.id)).length,show:()=>!q.list&&visN(q.z)>0,get:()=>!!q.newOnly,set:v=>{q.newOnly=v;S.last.rrNew=v;save()}}}));
   // full screen: Spin from (a dropdown) and Skip visited up top under search, the open count as the See list pill
   {const cv=$("rrMap").parentElement;
-    // a one-off message (nothing open near you, couldn't find you): the same note as everywhere else, gone on its own or with a swipe
+    // a one-off message (nothing open near you, couldn’t find you): the same note as everywhere else, gone on its own or with a swipe
     if(q.far){const m=q.far;q.far=null;save();setTimeout(()=>toast(esc(m),4500),350)}}
   b._fsList=()=>{const z=q.z,t=now(),y=me||you()||z,P=q.list?listPool(z,t,false):rrPool(z,t,!!q.newOnly),L=P.open.slice().sort((a,c)=>dist(y,a)-dist(y,c));
     return {title:`${L.length} rooftop${L.length===1?"":"s"} open in your zone`,top:"",html:`<div class="card zlist">${L.map(v=>{const o=openState(v,t);return `<div class="zrow"><button class="t zopen" type="button" data-z="${v.id}"><b>${esc(v.name)}</b><small>${esc(v.area)} · <span class="op">Open til ${clock12(o.closeAt)}</span></small></button><span class="zd">${mOrKm(dist(y,v))}</span></div>`}).join("")}</div>`,
       bind(root,again){const pb=root.querySelector(".fspass");if(pb)pb.onclick=()=>listSheet("nfu",null,()=>{if(qZB)qZB.paint(true);again()});const sb=root.querySelector(".fsskip");if(sb)sb.onclick=()=>{q.newOnly=!q.newOnly;S.last.rrNew=q.newOnly;save();if(qZB)qZB.paint(true);again()};root.querySelectorAll("[data-z]").forEach(x=>x.onclick=()=>barSheet(byId(x.dataset.z)))}}};
   fsLayout(b,b);rrOpts(q.z);
   b.querySelectorAll(".fstabs [data-k]").forEach(x=>{["pointerdown","touchstart"].forEach(ev=>x.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));x.onclick=()=>{const k=x.dataset.k||null;if(k===q.list)return;
-    // switching tabs swaps the dots and refits the zone in place (no rebuild): a list's circle fits just its open rooftops,
+    // switching tabs swaps the dots and refits the zone in place (no rebuild): a list’s circle fits just its open rooftops,
     // and All goes back to the distance you had before
-    // the circle moves to sit over the list's open rooftops (centred on them, not on you), sized to just fit them
+    // the circle moves to sit over the list’s open rooftops (centred on them, not on you), sized to just fit them
     if(k){if(!q.list)q.allZ={lat:q.z.lat,lng:q.z.lng,r:q.z.r};
       const L0=listOf(k),L1=L0.filter(v=>openOK(v,now())),L=L1.length?L1:L0;   // all closed: frame the whole list so you can see where they are
       if(q.z.r&&L.length){const la=L.map(v=>v.lat),ln=L.map(v=>v.lng),c={lat:(Math.min(...la)+Math.max(...la))/2,lng:(Math.min(...ln)+Math.max(...ln))/2},
@@ -1224,7 +1224,7 @@ function renderQuick(){
 let qZB=null;
 const beenTxt=n=>n?`${plural(n,"rooftop")} on your Visited list`:"Your Visited list is empty";
 // The Been list, right where you set up: yours ticked, tap to take one off, search to add more.
-// Bars from past games stay on (they're your history), like on the Rooftops tab.
+// Bars from past games stay on (they’re your history), like on the Rooftops tab.
 function beenInline(box,onChange){
   const c=collectedMap(),has=id=>!!(S.been[id]||c[id]);
   box.innerHTML=`<div class="lsearch">${I.search}<div id="bpQ" class="sfield" contenteditable="plaintext-only" role="searchbox" inputmode="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" data-hint="Search to add a bar"></div><button class="lsclr" type="button" id="bpClr" hidden aria-label="Clear">${I.x}</button></div><div class="bpitems" id="bpItems"></div>`;
@@ -1234,7 +1234,7 @@ function beenInline(box,onChange){
     $("bpClr").hidden=!q.value;
     $("bpItems").innerHTML=L.length?L.map(v=>{const on=has(v.id),fixed=!!c[v.id]&&!S.been[v.id];
       return `<button class="lsrow lspick" type="button" data-t="${v.id}" ${fixed?"disabled":""}><span class="t"><b>${esc(v.name)}</b><small>${esc(v.area)}${fixed?" · Visited on a crawl":""}</small></span><span class="pl${on?" on":""}">${on?TICK:I.plus}</span></button>`}).join("")
-      :`<div class="lsempty">${s_?`No rooftops match "${esc(q.value.trim())}".`:"Nothing here yet. Search to add rooftops you've been to."}</div>`;
+      :`<div class="lsempty">${s_?`No rooftops match "${esc(q.value.trim())}".`:"Nothing here yet. Search to add rooftops you’ve been to."}</div>`;
     $("bpItems").querySelectorAll("[data-t]").forEach(b=>{b.onpointerdown=e=>{if(document.activeElement===q)e.preventDefault()};
       b.onclick=()=>{const id=b.dataset.t;if(S.been[id])delete S.been[id];else{S.been[id]=Date.now();buzz(10)}save();paint();onChange()}})};
   q.oninput=paint;$("bpClr").onclick=()=>{q.value="";paint();q.blur()};paint()}
@@ -1260,14 +1260,14 @@ function quickSpin(vel){
 }
 
 /* ---------- wizard: where → how long → zone size → your zone ---------- */
-// your record for a game length, once you've played it
+// your record for a game length, once you’ve played it
 const pbHTML=len=>{const b=H.filter(r=>r.mode!=="cruise"&&r.len===len).reduce((m,r)=>Math.max(m,new Set((r.visits||[]).filter(v=>v.counted===true).map(v=>v.id)).size),-1);return b<0?"":`<span class="pbtag">PB: ${b}</span>`};
 function startWizard(){if(!S.safeOK&&!S.test){safetySheet(startWizard);return}const at=S.test&&S.fake?S.fake:here;if(at&&cityAt(at))zoneCity(at);S.wiz={step:0,start:null,radius:null,len:S.last.len||60,newOnly:!!S.last.newOnly};go("wiz")}
 const recRadius=len=>len===60?0.5:2;
 const rLabel=r=>r<1?Math.round(r*1000)+" m":r+" km";
 let zMap=null;
 function renderWiz(){
-  const w=S.wiz;if(!w){go("home");return}if(farAway()){S.wiz=null;go("home");setTimeout(farSheet,150);return}if(w.step===2&&!whoOn())w.step=1;if(w.step===3)w.step=1;   // 0 how long → 1 zone → 2 who's coming (when it's on) → start. Decks are a pill on the spin screen.
+  const w=S.wiz;if(!w){go("home");return}if(farAway()){S.wiz=null;go("home");setTimeout(farSheet,150);return}if(w.step===2&&!whoOn())w.step=1;if(w.step===3)w.step=1;   // 0 how long → 1 zone → 2 who’s coming (when it’s on) → start. Decks are a pill on the spin screen.
   $("wBack").innerHTML=I.back;$("wClose").innerHTML=I.x;if(w.step!==1)$("v-wiz").classList.remove("fsv");if(rrMap&&w.step!==1){rrMap.remove();rrMap=null}if(wMapRef){wMapRef.remove();wMapRef=null}
   // steps across the top: done ones show your pick and take you back to change it
   const stVal=[w.rr?"R&R":w.len===60?"1 hr":"2 hrs",w.start?(w.start.type==="me"?(w.z?nearestSuburb(w.z):"Near you"):w.start.name):"Zone"];
@@ -1291,13 +1291,13 @@ function renderWiz(){
       <button class="txtbtn zdemo" type="button" id="lenDemo">Not heading out yet? <span class="amber">Try a practice crawl</span></button>`;
     $("lenDemo").onclick=()=>askDemo(()=>{S.wiz=null});
     body.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{if(b.dataset.l==="rr")w.rr=true;else{w.rr=false;w.len=+b.dataset.l;w.radius=null}save();renderWiz()});
-    // joining a friend's crawl: the quiet way in, at the bottom above Next
-    cta(`${typeof cloudOn==="function"&&cloudOn()?`<button class="txtbtn howlink wjoin" type="button" id="lenJoin">Join a friend's crawl</button>`:""}<button class="btn" id="wNext" type="button" ${w.len||w.rr?"":"disabled"}>Next</button>`,()=>{if($("lenJoin"))$("lenJoin").onclick=()=>joinScan();$("wNext").onclick=()=>{
+    // joining a friend’s crawl: the quiet way in, at the bottom above Next
+    cta(`${typeof cloudOn==="function"&&cloudOn()?`<button class="txtbtn howlink wjoin" type="button" id="lenJoin">Join a friend’s crawl</button>`:""}<button class="btn" id="wNext" type="button" ${w.len||w.rr?"":"disabled"}>Next</button>`,()=>{if($("lenJoin"))$("lenJoin").onclick=()=>joinScan();$("wNext").onclick=()=>{
       if(w.rr){S.wiz=null;save();track("rr_from_setup",{});firstRules("rr",cruiseHow,()=>{S.quick={step:0,from:null};go("quick")});return}
       w.step=1;save();renderWiz()}});
   }
   if(w.step===1){
-    // drag the circle where you're starting; the size moves in 100 m steps within what this game length allows
+    // drag the circle where you’re starting; the size moves in 100 m steps within what this game length allows
     const R1=w.len===60?{lo:.5,hi:1,step:.1,ticks:[[.5,"Less travel"],[1,"More rooftops"]]}:{lo:.5,hi:2,step:.1,ticks:[[.5,"Less travel"],[2,"More rooftops"]]};
     R1.searchHint="Search where you’re going";   // search floats on the map; the open count sits beside the distance, like R&R
     const me=w.me||null;
@@ -1313,12 +1313,12 @@ function renderWiz(){
     const zb=rrZoneBind(w.z,me,()=>!!w.newOnly,(P,z,moved,settled)=>{
       const t=now(),location=me||you(),far=!location||dist(location,z)>Math.max(2000,z.r*1000+1000);
       const ok=P.open.length>=2;
-      // open before skipping visited: if skipping is what leaves too few, the Skip row stays (that's the fix), not the note
+      // open before skipping visited: if skipping is what leaves too few, the Skip row stays (that’s the fix), not the note
       const P0=w.newOnly?pool(z,t,false):P,skipBlock=!ok&&P0.open.length>=2;
       // not enough open: say so, offer the nearest area that works, and put the demo front and centre
       const op=!ok&&P.all.length?nextOpen(P.all,t):null,sug=$("zoneSuggest");
       $("rrNB").hidden=!P0.open.length;   // the warning says it all (and the setup screen has to fit without scrolling)
-      // the note and Skip visited share one slot; while you're sliding, whichever's showing stays till you let go
+      // the note and Skip visited share one slot; while you’re sliding, whichever’s showing stays till you let go
       const warn=!ok&&!skipBlock,mode=zSliding&&wizSlot?wizSlot:(warn?"warn":"skip");wizSlot=mode;
       $("zWarn").hidden=false;$("zWarn").classList.toggle("off",mode!=="warn");$("zWarn").setAttribute("aria-hidden",String(mode!=="warn"));{const fo=$("zSkipC")&&$("zSkipC").parentElement;if(fo&&fo.classList.contains("fsopts"))fo.classList.toggle("off",mode==="warn")}
       sug.hidden=false;if(warn){sug.classList.add("off");$("zWarnT").textContent=P.open.length===1?"Only 1 rooftop open here at the moment":!P.all.length?"No rooftops here":op?`No rooftops open here till ${op}`:"No rooftops open here at the moment";
@@ -1327,13 +1327,13 @@ function renderWiz(){
         if(c_.length){const {area,open}=c_[0];sug.classList.remove("off");sug.innerHTML=`${I.move}<span>Go to ${esc(area.name)}</span><i class="sep"></i><small>${open} open</small>`;sug.setAttribute("aria-label",`Go to ${area.name}, ${open} open`);sug.onclick=()=>{w.z={lat:area.lat,lng:area.lng,r:z.r};save();renderWiz()}}
         else if(!sug.innerHTML)sug.innerHTML=`${I.move}<span>&nbsp;</span>`}   // nothing to suggest: the button keeps its room, unseen
       else{sug.classList.add("off");if(!sug.innerHTML)sug.innerHTML=`${I.move}<span>&nbsp;</span><small>0 open</small>`}
-      sug.classList.toggle("off",mode!=="warn"||sug.classList.contains("off"));   // the Go to pill only while the note's up; back to the open count once rooftops are open
+      sug.classList.toggle("off",mode!=="warn"||sug.classList.contains("off"));   // the Go to pill only while the note’s up; back to the open count once rooftops are open
       if(!sug.classList.contains("off"))$("rrNB").hidden=true;
-      // Skip visited: always on the panel, greyed when none of the open rooftops here are ones you've been to
+      // Skip visited: always on the panel, greyed when none of the open rooftops here are ones you’ve been to
       {const c=collectedMap(),bl=playable(inCircle(z,z.r),false).filter(v=>c[v.id]);
         const ch=$("zSkipC"),bop=bl.filter(v=>openOK(v,now())).sort((x,y)=>dist(z,x)-dist(z,y)),bo=bop.length;ch.hidden=false;ch.setAttribute("aria-pressed",String(!!w.newOnly));
         ch.classList.toggle("dis",!bo);ch.setAttribute("aria-disabled",String(!bo));
-        // the visited rooftops by name, in yellow: tap the words to see them all (no spoiler: you've been)
+        // the visited rooftops by name, in yellow: tap the words to see them all (no spoiler: you’ve been)
         const lt=bo?esc(bop[0].name)+(bo>1?` + ${bo-1} other${bo>2?"s":""}`:""):"None to skip";if($("zSkipL"))$("zSkipL").innerHTML=lt;if($("zSkipN")){$("zSkipN").textContent=bo;$("zSkipN").hidden=!bo}}
       w.start={type:me&&!moved?"me":"area",name:me&&!moved?"you":nearestSuburb(z),lat:z.lat,lng:z.lng};
       w.radius=z.r;w.zN={open:P.open.length,all:P.all.length};
@@ -1384,8 +1384,8 @@ function fsLayout(view,host,opt){opt=opt||{};const noList=opt.list===false;view.
   const fill=()=>{const L=prov();if(!L)return;lw.querySelector(".n").textContent=L.title;bx.innerHTML=(L.top||"")+`<div class="fsrows">${L.html}</div>`;if(L.bind)L.bind(bx,fill);
     if(full){const s=listSpan();if(s!==span){span=s;if(u>1)apply(u)}}};
   view._fsFill=()=>{if(u>1.01)fill()};
-  // the map never resizes while the panel moves (that's what made it stutter): it's sized to the whole screen once,
-  // and just slides so its centre (the zone's centre) stays in the middle of the visible part
+  // the map never resizes while the panel moves (that’s what made it stutter): it’s sized to the whole screen once,
+  // and just slides so its centre (the zone’s centre) stays in the middle of the visible part
   const mapEl=box.querySelector("#rrMap");let mvh=0;
   const mapSize=()=>{mvh=view.clientHeight||innerHeight;if(mapEl)mapEl.style.setProperty("--fsmh",mvh+"px")};
   // ...and its centre sits halfway between whatever floats on top (search, tabs) and the open pill, so the circle looks centred in the space you can see
@@ -1394,17 +1394,17 @@ function fsLayout(view,host,opt){opt=opt||{};const noList=opt.list===false;view.
   let zo=0;
   const mapSync=()=>{if(!mapEl)return;zo=zoff();const y=Math.round((box.clientHeight-mvh)/2+zo);mapEl.style.transform=`translate3d(0,${y}px,0)`;const pin=box.querySelector("#rrPin");if(pin)pin.style.transform=`translateY(${Math.round(zo)}px)`};
   mapSize();mapSync();[60,300,900].forEach(t=>setTimeout(()=>{if(view.isConnected&&!moving)mapSync()},t));if(window.ResizeObserver)new ResizeObserver(()=>{if(!moving)mapSync()}).observe(box);addEventListener("resize",()=>{if(!view.isConnected)return;mapSize();mapSync();if(rrMap)rrMap.resize()});
-  // timed, before you've seen the list: the panel settles into a small spoiler card (no list behind it, nothing to peek at).
+  // timed, before you’ve seen the list: the panel settles into a small spoiler card (no list behind it, nothing to peek at).
   // Everything about the card (its height, the crossfade back to the controls, the map) runs off one spring, same as the rest of the panel.
   let gH=0,hb=null,hraf=0,cH=0;
   const gated=()=>panel.classList.contains("gated");
-  // while the card's up, the main button becomes Keep it a surprise (same place, its words crossfade): that's the pick we want
+  // while the card’s up, the main button becomes Keep it a surprise (same place, its words crossfade): that’s the pick we want
   const ctaSwap=on=>{const b=document.querySelector("#cta:not([hidden]) .btn");if(!b)return;if(on===!!b._gk)return;const fade=()=>{try{b.animate([{opacity:1},{opacity:0,offset:.45},{opacity:0,offset:.55},{opacity:1}],{duration:260,easing:"ease"})}catch(e){}};
     if(on){b._gk={h:b.innerHTML,c:b.onclick,d:b.disabled};fade();setTimeout(()=>{b.innerHTML="Keep it a surprise"},110);b.disabled=false;b.onclick=e=>{e.stopPropagation();gateOut(1)}}
     else{const k=b._gk;b._gk=null;fade();setTimeout(()=>{b.innerHTML=k.h},110);b.onclick=k.c;b.disabled=k.d}};
   const gate=on=>{cancelAnimationFrame(hraf);panel.classList.remove("gleave");if(!on){hb=null;panel.classList.remove("gated");panel.style.height="";panel.style.removeProperty("--gp");ctaSwap(false);return}const L_=prov();gt.querySelector(".fsgh .n").textContent=L_?L_.title:"";panel.classList.add("gated");ctaSwap(true)};
   const tuckH=()=>base-tot();
-  // H: the card's height. Above the card it fades back into the controls; below it, into the tucked panel
+  // H: the card’s height. Above the card it fades back into the controls; below it, into the tucked panel
   // (the card is the same height as the controls: dragging it up fades back to them over the first 70px, gp can also be driven directly)
   const cardFrame=(H,gp)=>{cH=H;panel.style.height=Math.round(H)+"px";const up=gp!=null?gp:cl((H-gH)/70),dn=cl((gH-H-4)/Math.max(1,gH-tuckH()-4)),k=Math.max(up,dn);
     panel.style.setProperty("--gp",k.toFixed(3));const f=1-dn;parts.forEach((x,i)=>{x.style.maxHeight=(full[i]*f)+"px";x.style.opacity=f});
@@ -1415,7 +1415,7 @@ function fsLayout(view,host,opt){opt=opt||{};const noList=opt.list===false;view.
     hraf=requestAnimationFrame(step)};
   const gateIn=v0=>{cancelAnimationFrame(raf);moving=false;tease=false;u=1;measure();cH=panel.offsetHeight;gate(true);
     gH=base;cardFrame(cH,0);hspring(gH,{v:v0||0,k:300,z:.55})};
-  // back to the controls (or tucked away), landing exactly where the panel's own layout puts it
+  // back to the controls (or tucked away), landing exactly where the panel’s own layout puts it
   const gateOut=(to,v0)=>{if(!gated())return;measure();const t=to===0?tuckH():base,g0=+(panel.style.getPropertyValue("--gp")||0);ctaSwap(false);
     hspring(t,{v:v0||0,gp:to===0?null:el=>Math.max(g0,cl(el/240)),done:()=>{u=to===0?0:1;moving=true;apply(u);gate(false);moving=false;apply(u)}})};
   const measure=()=>{full=parts.map(x=>{const o=x.style.maxHeight;x.style.maxHeight="none";const h=x.scrollHeight;x.style.maxHeight=o;return h});
@@ -1454,7 +1454,7 @@ function fsLayout(view,host,opt){opt=opt||{};const noList=opt.list===false;view.
     if(to>1&&u<=1.01){fill();bx.scrollTop=0}anim(to,o);
     hd.setAttribute("aria-expanded",String(to>=1));hd.setAttribute("aria-label",to>1?"Show less":"Show more")};
   view._fsSet=set;
-  // timed, before you've seen the list: the panel lifts a little, springs back and the spoiler question pops out where the controls are
+  // timed, before you’ve seen the list: the panel lifts a little, springs back and the spoiler question pops out where the controls are
   // the panel lifts, springs back and settles into the spoiler card
   const tease1=(drag,v0)=>{measure();if(drag){gateIn(v0);return}tease=true;anim(1,{v:1000,k:300,z:.5,onPeak:()=>gateIn()})};
   const open=()=>{if(gated())return;if(needGate()){if(Math.abs(u-1)>.01)set(1,{done:()=>tease1()});else tease1()}else set(2)};view._fsOpen=open;
@@ -1473,7 +1473,7 @@ function fsLayout(view,host,opt){opt=opt||{};const noList=opt.list===false;view.
     let P=Math.max(0,px(u0)-d);if(cap<2){const T=px(1);if(P>T)P=T+rub(P-T);tease=P>T+.5}else{P=Math.min(px(2)+rub(Math.max(0,P-px(2))),P);tease=false}
     moving=true;apply(inv(P));return true};
   const dEnd=y=>{if(y0==null)return;const d=y-y0;y0=null;
-    // a tap (or a tap with a wobble) on the card mustn't leave its settle half done, or swallow the tap
+    // a tap (or a tap with a wobble) on the card mustn’t leave its settle half done, or swallow the tap
     if(!moved){if(card&&gated()&&Math.abs(cH-gH)>.5)hspring(gH,{z:.8});card=false;return}if(Math.abs(d)>=16)swiped=Date.now();moving=false;
     let vy=0;if(smp.length>1){const a=smp[0],b=smp[smp.length-1];if(b[0]-a[0]>8)vy=(b[1]-a[1])/((b[0]-a[0])/1000)}
     if(performance.now()-(smp.length?smp[smp.length-1][0]:0)>80)vy=0;
@@ -1489,7 +1489,7 @@ function fsLayout(view,host,opt){opt=opt||{};const noList=opt.list===false;view.
     if(to===2&&cap<2)to=1;
     set(to,{v:Math.max(-4000,Math.min(4000,vp))})};
   panel.addEventListener("pointerdown",e=>{if(e.pointerType==="touch"&&e.target.closest(".fslb"))return;if(e.target.closest(".fslb,input,.rrrange,select,textarea"))return;dStart(e.clientY)},{passive:true});
-  // a drag that started on a switch or button isn't a tap on it
+  // a drag that started on a switch or button isn’t a tap on it
   panel.addEventListener("click",e=>{if(Date.now()-swiped<400&&!e.target.closest(".fshandle")){e.stopPropagation();e.preventDefault()}},true);
   panel.addEventListener("pointermove",e=>dMove(e.clientY),{passive:true});
   panel.addEventListener("pointerup",e=>dEnd(e.clientY),{passive:true});panel.addEventListener("pointercancel",e=>dEnd(e.clientY),{passive:true});
@@ -1517,16 +1517,16 @@ function fsOpts(){const panel=document.querySelector(".fsv .fspanel");if(!panel)
   // so the slider never moves under your finger when one swaps for the other
   {const zs=$("zoneSuggest"),box=panel.parentElement&&panel.parentElement.querySelector("#rrNB");if(zs&&box){zs.className="fspill fsgo"+(zs.classList.contains("off")?" off":"");box.after(zs)}}
   const zw=$("zWarn");if(zw&&sk){const slot=document.createElement("div");slot.className="fsslot";slot.append(o,zw);
-    // an unseen copy of the note at its tallest (with its Move to button) holds the slot's height, whatever's showing
+    // an unseen copy of the note at its tallest (with its Move to button) holds the slot’s height, whatever’s showing
     const gh=zw.cloneNode(true);gh.removeAttribute("id");gh.className="zwarn zghost";gh.setAttribute("aria-hidden","true");gh.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id"));gh.querySelectorAll(".off").forEach(x=>x.classList.remove("off"));gh.querySelectorAll("button").forEach(x=>x.tabIndex=-1);slot.append(gh);(sl||panel.lastChild).after(slot)}
   else (sl||panel.lastChild).after(o)}
 const fsOff=()=>document.querySelectorAll(".view.fsv").forEach(v=>v.classList.remove("fsv"));
 // The bars in the circle. Everything ticked is in; up to 3 vetoes. Tap a name for its page.
 // The bars are a surprise by default: a spoiler warning first, then the list (with vetoes) for anyone who wants it.
-function wizSpoiler(then){then=typeof then==="function"?then:wizBars;const w=S.wiz;if(w&&w.spoiled){then();return}if(w){w.spoiled=1;save()}sheet(`<h3>Spoiler alert</h3><p class="note" style="margin:6px 0 14px">This shows every rooftop in your zone. Half the fun is not knowing where you'll end up.</p>
+function wizSpoiler(then){then=typeof then==="function"?then:wizBars;const w=S.wiz;if(w&&w.spoiled){then();return}if(w){w.spoiled=1;save()}sheet(`<h3>Spoiler alert</h3><p class="note" style="margin:6px 0 14px">This shows every rooftop in your zone. Half the fun is not knowing where you’ll end up.</p>
     <div class="acts"><button class="btn" type="button" id="spKeep">Keep it a surprise</button><button class="btn line" type="button" id="spShow">Show me anyway</button></div>`,()=>{
     $("spKeep").onclick=closeSheet;$("spShow").onclick=()=>{closeSheet();setTimeout(then,200)}})}
-// the timed zone's rooftops, with veto ticks: in the panel's list, and in the sheet
+// the timed zone’s rooftops, with veto ticks: in the panel’s list, and in the sheet
 function wizRows(){const w=S.wiz;if(!w||!w.z)return {html:"",n:0,bind(){}};const MAXOUT=3,excl=w.excl||(w.excl=[]),col=collectedMap(),t=now();
   const all=playable(inCircle(w.z,w.z.r),false).sort((x,y)=>{const ox=openState(x,t).open,oy=openState(y,t).open,bx=!isNew(x.id,col),by=!isNew(y.id,col);return ox!==oy?(ox?-1:1):bx!==by?(bx?1:-1):x.name.localeCompare(y.name)});
   const html=all.map(v=>{const o=openState(v,t),out=excl.includes(v.id),been=!isNew(v.id,col),skip=w.newOnly&&!!col[v.id],dim=out||skip||!o.open;
@@ -1550,8 +1550,8 @@ function wizBars(){const w=S.wiz;if(!w||!w.z)return;const MAXOUT=3,excl=w.excl||
       $("zList").querySelectorAll("[data-z]").forEach(b=>{b.onclick=()=>zoneBarSheet(byId(b.dataset.z),wizBars);warmOnHold(b,byId(b.dataset.z))})};
     paint();$("zDone").onclick=closeSheet})}
 
-// Vetoes (timed setup): up to 3 rooftops sat out of this crawl. The tick in the list, the button on a rooftop's card and the tick in
-// Visited rooftops all flip the same thing, so they always agree and it can't be used twice.
+// Vetoes (timed setup): up to 3 rooftops sat out of this crawl. The tick in the list, the button on a rooftop’s card and the tick in
+// Visited rooftops all flip the same thing, so they always agree and it can’t be used twice.
 const VETOS=3;
 function vetoToggle(id){const w=S.wiz;if(!w)return;const excl=w.excl||(w.excl=[]),i=excl.indexOf(id);if(i>=0)excl.splice(i,1);else if(excl.length<VETOS)excl.push(id);else return;
   save();buzz(10);if(wizRepaint)wizRepaint();const vw=$("v-wiz");if(vw&&vw._fsFill)vw._fsFill()}
@@ -1559,7 +1559,7 @@ const vetoUsed=()=>{const n=((S.wiz&&S.wiz.excl)||[]).length;return n?`${n} of $
 const vetoTick=(v,o,skip)=>{const w=S.wiz,excl=(w&&w.excl)||[],out=excl.includes(v.id);if(skip||!o.open)return "";
   return `<button class="tickbtn${out?"":" on"}" type="button" data-x="${v.id}" aria-pressed="${!out}" aria-label="${out?"Put "+esc(v.name)+" back in":"Sit "+esc(v.name)+" out"}" ${!out&&excl.length>=VETOS?"disabled":""}>${out?"":TICK}</button>`};
 const TICK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-// the rooftops in a zone you've already been to (no spoiler card: you know them)
+// the rooftops in a zone you’ve already been to (no spoiler card: you know them)
 function visitedSheet(z){if(!z)return;const col=collectedMap(),t=now(),w=S.wiz,skip=!!(w&&w.newOnly),bl=playable(inCircle(z,z.r),false).filter(v=>col[v.id]).sort((a,b)=>{const oa=openState(a,t).open,ob=openState(b,t).open;return oa!==ob?(oa?-1:1):a.name.localeCompare(b.name)});
   const out=id=>((w&&w.excl)||[]).includes(id);
   sheet(`<h3>Visited rooftops in your zone</h3><p class="note" style="margin:2px 0 10px">${skip?"Skip visited is on. None of these will come up.":"Untick one to sit it out.<br>"+vetoUsed()+"."}</p><div class="card zlist">${bl.map(v=>{const o=openState(v,t),st=out(v.id)?"Vetoed":o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today");
@@ -1580,7 +1580,7 @@ async function useMe(){
   try{
     const p=await getOnce();const n=openIn(p,1.5).length,tot=playable(inCircle(p,1.5),false).length;
     w.me={lat:p.lat,lng:p.lng};if(tot>=3){const r_=w.z?w.z.r:null;zoneCity(p);w.z={lat:p.lat,lng:p.lng,r:r_}}w.meNote=null;
-  }catch(e){w.meNote="Couldn't find your location."}
+  }catch(e){w.meNote="Couldn’t find your location."}
   save();go("wiz");
 }
 $("wBack").onclick=()=>{const w=S.wiz;if(w.step===2){w.step=1;save();renderWiz();return}if(w.step===1||w.step===3){w.step=0;save();renderWiz();return}if(w.step>0)w.step--;else{go("home");return}save();renderWiz()};
@@ -1591,7 +1591,7 @@ async function tryStart(noLoc){
   tryStart.busy=1;try{await tryStart2(noLoc)}finally{tryStart.busy=0;const b=$("wStart");if(b)b.classList.remove("busy")}}
 async function tryStart2(noLoc){
   // Straight to the spinner. A fix from the last few minutes (setup just found you) is all we need to start:
-  // waiting on a fresh GPS lock here was the pause after tapping Start. The crawl's own watcher takes it from there.
+  // waiting on a fresh GPS lock here was the pause after tapping Start. The crawl’s own watcher takes it from there.
   const fresh=!!(here&&here.t&&Date.now()-here.t<10*60000);
   if(!S.test&&!noLoc&&!fresh){const st=await permState(true);if(st==="denied"){noLocSheet(tryStart);return}if(st!=="granted"&&!here){S.permNext="start";go("perm");return}}
   const w=S.wiz;
@@ -1610,15 +1610,15 @@ async function tryStart2(noLoc){
 
 // Location blocked as a round starts: say what that means, then let them turn it on or play without it.
 function noLocSheet(go_){
-  sheet(`<h3>Location's off</h3><p class="note" style="margin:6px 0 14px">Tap <b>I'm here</b> at each rooftop instead. Your crawl card shows rooftops and total time, but no route or timings.</p>
+  sheet(`<h3>Location’s off</h3><p class="note" style="margin:6px 0 14px">Tap <b>I’m here</b> at each rooftop instead. Your crawl card shows rooftops and total time, but no route or timings.</p>
     <div class="acts"><button class="btn" type="button" id="nlOn">Turn on location</button><button class="btn line" type="button" id="nlGo">Play without it</button></div>`,()=>{
     $("nlOn").onclick=()=>{closeSheet();S.permNext=go_===startCruise?"cruise":"start";go("perm")};
     $("nlGo").onclick=()=>{closeSheet();go_(true)}})}
 /* ---------- permission primer ---------- */
-const PERM_SUB="Find rooftops near you and check in automatically when you arrive. Nothing to tap mid-crawl.";
+const PERM_SUB="Find rooftops near you and log each visit when you arrive. Nothing to tap mid-crawl.";
 let permOk=false;   // location came on after a trip to settings: show it, and let them carry on with Continue
 function renderPerm(){$("pBack").innerHTML=I.back;$("permArt").innerHTML=permOk?I.check:I.pin;$("permArt").classList.toggle("ok",permOk);$("permWarn").hidden=true;
-  $("permT").textContent=permOk?"Location's on":"Turn on location";$("permS").textContent=permOk?"You're good to go.":PERM_SUB;$("permGo").textContent=permOk?"Continue":"Allow location"}
+  $("permT").textContent=permOk?"Location’s on":"Turn on location";$("permS").textContent=permOk?"You’re good to go.":PERM_SUB;$("permGo").textContent=permOk?"Continue":"Allow location"}
 $("pBack").onclick=()=>{permOk=false;go(S.permNext==="cruise"||S.permNext==="rr-me"?"quick":"wiz")};
 let permBack=false;
 document.addEventListener("visibilitychange",()=>{if(document.hidden||!permBack)return;permBack=false;if(S.route==="perm")permTry(true)});
@@ -1634,7 +1634,7 @@ async function permTry(fromSettings){const t0=Date.now(),pb=$("permGo");
   if(permTry.busy)return;permTry.busy=1;pb.disabled=true;pb.textContent="Finding you…";
   const reset=()=>{permTry.busy=0;pb.disabled=false;if(S.route==="perm")renderPerm()};
   try{
-    // iPhone: wait for their answer to the phone's prompt first, then look for them
+    // iPhone: wait for their answer to the phone’s prompt first, then look for them
     if(IOSNAT&&!fromSettings){const st=await iosAsk();if(st==="denied")throw {code:1}}
     // allowed but the GPS is slow: carry on anyway. The crawl keeps looking for you in the background.
     await getOnce().catch(async e=>{if(e&&e.code===1)throw e;if((await permState())==="granted")return null;throw e});
@@ -1645,11 +1645,11 @@ async function permTry(fromSettings){const t0=Date.now(),pb=$("permGo");
     const w=$("permWarn");w.hidden=false;
     w.innerHTML=e&&e.code===1?(NATIVE?`<b>Location is off for Rooftop Roulette.</b> Turn it on in settings, then come back.<button class="btn line sm" type="button" id="permSet" style="margin-top:10px">Open settings</button>`
         :`<b>Location is blocked.</b> In Chrome, tap the icon left of the web address → <b>Permissions</b> → <b>Location</b> → Allow. Then tap the button again.`)
-      :`<b>Couldn't find you.</b> Make sure Location is switched on for your phone, then try again.`;
-    // In the app: go straight to the app's settings page, and try again by itself when they come back
-    const toSettings=()=>{permBack=true;openAppSettings().catch(err=>{permBack=false;anErr("SettingsOpen",(err&&err.message)||String(err),err&&err.stack);toast("Couldn't open settings. Go to Settings → Apps → Rooftop Roulette.",4000)})};
+      :`<b>Couldn’t find your location.</b> Make sure Location is switched on for your phone, then try again.`;
+    // In the app: go straight to the app’s settings page, and try again by itself when they come back
+    const toSettings=()=>{permBack=true;openAppSettings().catch(err=>{permBack=false;anErr("SettingsOpen",(err&&err.message)||String(err),err&&err.stack);toast("Couldn’t open settings. Go to Settings → Apps → Rooftop Roulette.",4000)})};
     if($("permSet"))$("permSet").onclick=toSettings;
-    // a refusal that comes back instantly means the phone didn't even ask (it's been turned off), so open settings for them
+    // a refusal that comes back instantly means the phone didn’t even ask (it’s been turned off), so open settings for them
     if(NATIVE&&e&&e.code===1&&!fromSettings&&Date.now()-t0<900)toSettings();
     if(e&&e.code===1&&(S.permNext==="start"||S.permNext==="cruise")){const fn=S.permNext==="start"?tryStart:startCruise;
       w.insertAdjacentHTML("beforeend",`<button class="btn line sm" type="button" id="permNo" style="margin-top:10px">Play without location</button>`);
@@ -1661,12 +1661,12 @@ async function permTry(fromSettings){const t0=Date.now(),pb=$("permGo");
 const G=()=>S.game;
 const atVisit=()=>{const g=G();return g&&g.visits.find(v=>v.leftAt==null&&!v.dep)};
 const leaving=()=>{const g=G();return g&&g.visits.find(v=>v.leftAt==null&&v.dep)};   // spun, still at the bar until we see you go
-// when you left, if we didn't see it happen: the last time the phone went in your pocket after the spin
+// when you left, if we didn’t see it happen: the last time the phone went in your pocket after the spin
 const awayNow=()=>!document.hidden&&Date.now()-resumedAt<45000&&awayGap>=60000;
 const leftGuess=d=>Math.max(d.dep,d.hid&&d.hid>=d.dep?d.hid:d.dep);
 const visited=id=>{const g=G();return !!g&&g.visits.some(v=>v.id===id)};   // safe if the crawl ended while a sheet was still open
 // A freeze pushes the end back and holds the clock still until it runs out. A free trip (moving zone, starting away) ends early
-// when you arrive or spin again, and hands back whatever it didn't use.
+// when you arrive or spin again, and hands back whatever it didn’t use.
 const frozen=g=>!!(g&&g.frz&&now()<g.frz.until);
 const remaining=()=>{const g=G();return g.started?(frozen(g)?g.endsAt-g.frz.until:g.endsAt-now()):g.len*60000};
 function startFreeze(g,ms,trip){g.endsAt+=ms;g.frz={from:now(),until:now()+ms,trip:!!trip}}
@@ -1675,7 +1675,7 @@ const CR=g=>!!(g&&g.mode==="cruise");
 const RR_AUTO=3*3600000; // R&R nights wrap up on their own after 3 hours
 
 // R&R: where spins can land. Near me = within your distance of where you are now.
-// A region or anywhere = that part of town, kept to bars within 2 km of you once you're out (if there are any).
+// A region or anywhere = that part of town, kept to bars within 2 km of you once you’re out (if there are any).
 function cruiseSet(g){
   if(g.cz.type==="list")return listOf(g.cz.list).filter(v=>!g.cz.r||g.cz.lat==null||dist(g.cz,v)<=g.cz.r*1000);
   const c_=collectedMap(),base=VENUES.filter(v=>!S.nfu[v.id]&&!v.tempClosed&&(!g.newOnly||isNew(v.id,c_))),here_=fromPoint();
@@ -1693,9 +1693,9 @@ window.addEventListener("resize",()=>fitFacts());
 const _renderPlay=renderPlay;renderPlay=function(){const r=_renderPlay.apply(this,arguments);fitFacts();return r};
 function fitZoneLbl(){const b=$("mixZone");if(!b)return;b.style.fontSize="";let f=13;while(b.scrollWidth>b.clientWidth+1&&f>10){f-=.5;b.style.fontSize=f+"px"}}
 window.addEventListener("resize",()=>fitZoneLbl());
-// before the first spin: the crawl's zone, size and length, with Invite beside them (everyone's together, the clock hasn't started)
+// before the first spin: the crawl’s zone, size and length, with Invite beside them (everyone’s together, the clock hasn’t started)
 const mixInv=g=>{try{return !g.visits.length&&!g.demo&&!g.follow&&cloudOn()}catch(e){return false}};
-// Before the clock starts, the pills are the crawl's settings: tap one to change just that (a sheet, or the zone map), nothing else.
+// Before the clock starts, the pills are the crawl’s settings: tap one to change just that (a sheet, or the zone map), nothing else.
 // a small down arrow on each pill: tap to change it
 const MIX_DD='<svg class="dd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 const mixPre=g=>!g.started&&!g.visits.length&&!g.demo&&!g.follow;
@@ -1709,7 +1709,7 @@ const mixInvLbl=j=>j?`${MIX_PPLI} ${j} joined · Invite more`:`${MIX_INVI} Invit
 const mixInvBig=g=>mixInv(g)&&!g.visits.length?`<button class="btn invbig" type="button" data-mxinv="1">${mixInvLbl(mixJoined(g))}</button>`:"";
 function paintMixInv(){const g=G();if(!g)return;const j=mixJoined(g);document.querySelectorAll("[data-mxinv]").forEach(b=>{const h=mixInvLbl(j);if(b._h!==h){b._h=h;b.innerHTML=h}})}   // only when it changes: a redraw mid-tap loses the tap
 // the zone sits under the spinner before the clock starts (where Move zone goes once it has)
-// a suburb's short form for tight spots: Sydney CBD → Syd CBD, North Sydney → Nth Sydney
+// a suburb’s short form for tight spots: Sydney CBD → Syd CBD, North Sydney → Nth Sydney
 const shortSub=n=>{n=String(n||"");const city={Sydney:"Syd",Melbourne:"Melb",Brisbane:"Bris",Adelaide:"Adel",Canberra:"Canb"};
   let s_=n.replace(/^(Sydney|Melbourne|Brisbane|Adelaide|Canberra) CBD$/,(m,c)=>city[c]+" CBD").replace(/\bNorth\b/g,"Nth").replace(/\bSouth\b/g,"Sth").replace(/\bEast\b/g,"E.").replace(/\bWest\b/g,"W.").replace(/\bMount\b/g,"Mt").replace(/\bPoint\b/g,"Pt").replace(/\bSaint\b/g,"St");
   return s_};
@@ -1719,7 +1719,7 @@ new MutationObserver(rs=>{if(rs.every(r=>r.target.closest&&r.target.closest(".zt
 addEventListener("resize",()=>fitZt());
 const mixZoneHTML=g=>CR(g)||!mixPre(g)?"":`<div class="mixzone"><button class="mixp" type="button" data-mx="zone">${I.pin}<span class="zt">${esc(g.areas[g.areas.length-1])} · ${rLabel(g.radius)}</span>${MIX_CV}</button></div>`;
 const mixDeckLbl=()=>{if(!anyOwned())return "Originals";const on=(freeOn()?["free"]:[]).concat(PACKS.filter(p=>packOn(p.id)).map(p=>p.id));return on.length===1?(on[0]==="free"?"Originals":esc(deckName(on[0]))):on.length+" decks"};
-// R&R's zone pill: where (or Anywhere) and how far
+// R&R’s zone pill: where (or Anywhere) and how far
 const crZone=g=>{const cz=g.cz;if(cz.type==="all"||(cz.type==="list"&&!(cz.r&&cz.lat!=null)))return {a:"Anywhere",r:""};
   return {a:cz.type==="me"?"Near you":esc(nearestSuburb(cz.lat!=null?cz:fromPoint())),r:rLabel(cz.r||g.radius||2)}};
 const crPoolLbl=g=>g.cz.type==="list"?listName(g.cz.list):"All rooftops";
@@ -1753,11 +1753,11 @@ function lenSheet(g){sheet(`<h3>How long?</h3><div class="opts" style="margin-to
     <button class="opt" type="button" role="radio" data-l="60" aria-checked="${g.len===60}"><span class="ic">${I.pair}</span><span class="t"><b>1 hour <span class="ppl">Best for 2–3</span></b><small>A few rooftops, quick drinks.</small></span></button>
     <button class="opt" type="button" role="radio" data-l="120" aria-checked="${g.len===120}"><span class="ic">${I.group}</span><span class="t"><b>2 hours <span class="ppl">Best for 4+</span></b><small>More rooftops or longer stays.</small></span></button></div>`,
   ()=>{$("sheetBody").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{const l=+b.dataset.l;if(G()!==g||!mixPre(g)){closeSheet();return}g.len=l;S.last=Object.assign({},S.last||{},{len:l});save();closeSheet();renderPlay();if(typeof liveSync==="function"&&g.live)liveSync(true).catch(()=>{})})})}
-// Who's coming?: the last step of setup (after the zone), so it never gets between you and the first spin.
-// Starting the crawl is the skip; skip it three crawls running and it stops asking (the Invite pill's always on the spin screen).
-const whoOn=()=>false;   // (the Who's coming? step is retired: the spin screen's big Invite button does the nudge)
+// Who’s coming?: the last step of setup (after the zone), so it never gets between you and the first spin.
+// Starting the crawl is the skip; skip it three crawls running and it stops asking (the Invite pill’s always on the spin screen).
+const whoOn=()=>false;   // (the Who’s coming? step is retired: the spin screen’s big Invite button does the nudge)
 function whoStep(host,st,start){
-  host.innerHTML=`<div><h1 class="q">Who's coming?</h1><p class="sub" style="margin:6px 0 0">Friends follow along and get the recap.</p></div><div class="whobox" id="whoBox"></div>`;
+  host.innerHTML=`<div><h1 class="q">Who’s coming?</h1><p class="sub" style="margin:6px 0 0">Friends follow along and get the recap.</p></div><div class="whobox" id="whoBox"></div>`;
   cta(`<button class="btn" id="whoGo" type="button">Start the crawl</button>`,()=>{$("whoGo").onclick=()=>{let j=0;try{j=memN(liveDoc)}catch(e){}
     S.whoSkips=st.invited||j?0:(S.whoSkips||0)+1;save();start()}});
   whoFill(st)}
@@ -1770,14 +1770,14 @@ async function whoFill(st){const box=$("whoBox");if(!box)return;const acted=()=>
   const P=await invParts(id,acted);if(!$("whoBox"))return;box.innerHTML=P.html;P.bind(box);const sb=box.querySelector('[data-iv="send"]');if(sb)sb.classList.add("dark")}   // Start the crawl is the one amber button here
 function fromPoint(){const y=you();if(y)return y;const a=atVisit();if(a)return byId(a.id);const g=G();return g.visits.length?byId(g.visits[g.visits.length-1].id):g.startPos}
 function basePool(){const g=G(),t=now(),skipped=(g.skipped||[]).concat(g.excluded||[]);
-  // first spin from a rooftop: don't send them to the one they're already standing in
+  // first spin from a rooftop: don’t send them to the one they’re already standing in
   const y=!g.visits.length&&!g.target?(you()||g.startPos):null,slack=y?Math.min(y.acc||0,40):0,here_=y?VENUES.filter(v=>dist(y,v)-slack<=CHECKIN_M).map(v=>v.id):[];
   return (CR(g)?cruiseSet(g):playable(inCircle(g.center,g.radius),g.newOnly)).filter(v=>!visited(v.id)&&v.id!==g.target&&!skipped.includes(v.id)&&!here_.includes(v.id)&&openOK(v,t))}
 const walkMin=(a,b)=>Math.max(1,Math.round(dist(a,b)*1.3/80));
-// Playing without location: "I'm here" opens once they could realistically be there: a third of the walk
+// Playing without location: "I’m here" opens once they could realistically be there: a third of the walk
 // (an Uber, with the wait, still takes about that), so nobody taps straight through a crawl
 const hereAt=g=>{const v=byId(g.target),f=g.targetFrom||g.startPos||v;return (g.targetAt||0)+Math.round(walkMin(f,v)*60000/3)};
-const hereLbl=g=>{const w=hereAt(g)-now();return w>0?`${I.pin} I'm here <small class="hin">in ${w>=60000?Math.ceil(w/60000)+" min":Math.ceil(w/1000)+"s"}</small>`:`${I.pin} I'm here`};
+const hereLbl=g=>{const w=hereAt(g)-now();return w>0?`${I.pin} I’m here <small class="hin">in ${w>=60000?Math.ceil(w/60000)+" min":Math.ceil(w/1000)+"s"}</small>`:`${I.pin} I’m here`};
 // more than a 45-minute walk: show a rough drive time with a car instead
 const travelHTML=(a,b)=>{const w=walkMin(a,b);if(w<=45)return `${I.walk} ${w} min walk`;const d=Math.round(dist(a,b)/1000*1.25/50*60)+4;return `${I.car} ${d<60?d+" min":Math.floor(d/60)+"h"+(d%60?" "+d%60+"m":"")} drive`};
 const tripMin=walkMin; // walking pace keeps final-stretch spins reachable
@@ -1810,7 +1810,7 @@ function onLocation(){liveNote();alertSync();if(S.game&&S.game.live)liveSync(fal
     const v=byId(g.target);
     if(dist(y,v)-slack<=CHECKIN_M){logArrival(false);return}
   }
-  // don't redraw the screen mid-reveal (it would wipe the card transition); catch up once it's done
+  // don’t redraw the screen mid-reveal (it would wipe the card transition); catch up once it’s done
   if(S.route==="play"){if(Date.now()<revealEnd)afterReveal(()=>{if(S.route==="play"&&!spinning)renderPlay()});else renderPlay()}
 }
 let spinning=false,animateId=null,reel=null;
@@ -1825,9 +1825,9 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor
 function makeReel(el,names,o){
   const PH=(o&&o.ph)||PH0;
   o=o||{};
-  // The list round the drum. No name sits within GAP rows of itself (7 rows show at once). Small pools can't
-  // manage that, so they get as much space as they can. Before each spin, the stretch it's about to roll
-  // through is rewritten the same way, with the winner dropped in where it'll stop.
+  // The list round the drum. No name sits within GAP rows of itself (7 rows show at once). Small pools can’t
+  // manage that, so they get as much space as they can. Before each spin, the stretch it’s about to roll
+  // through is rewritten the same way, with the winner dropped in where it’ll stop.
   const U=[...new Set(names)],GAP=Math.max(1,Math.min(12,U.length-2)),LEN=Math.max(260,U.length+1);
   const clash=(A,i,nm)=>{for(let d=1;d<=GAP;d++){if(A[(i-d+A.length)%A.length]===nm||A[(i+d)%A.length]===nm)return true}return false};
   const pickFrom=(ban,fallback)=>{let c=U.filter(x=>!ban.has(x));if(!c.length)c=U.filter(x=>x!==fallback);if(!c.length)c=U;return c[Math.floor(Math.random()*c.length)]};
@@ -1837,7 +1837,7 @@ function makeReel(el,names,o){
   const R={p:0,busy:false,raf:0,rest:0},mod=k=>((k%L.length)+L.length)%L.length,WR=new Map();
   el.classList.add("reel");el.classList.remove("won");
   /* A bulging lens: one layer of names, never clipped. Each name grows smoothly as it nears the middle of the
-     window and is only full size dead centre. On the way in it's squashed top-to-bottom (the edge of a rounded
+     window and is only full size dead centre. On the way in it’s squashed top-to-bottom (the edge of a rounded
      lens squeezes more in that direction), and it swaps from the fine weight to the bold one as it swells.
      Names are spread further apart near the middle so a big name never runs into its neighbours. */
   el.innerHTML=`<div class="frame"><i class="ffl"></i></div>${[...Array(13)].map(()=>`<div class="row"><span class="t"></span><span class="b"></span></div>`).join("")}${o.hint?`<div class="hint" aria-hidden="true"><i></i></div>`:""}`;
@@ -1852,16 +1852,16 @@ function makeReel(el,names,o){
     const now_=performance.now(),spd=Math.abs(R.p-lastP)/Math.max(1,now_-lastT)*1000;lastP=R.p;lastT=now_;
     const fNow=Math.floor(R.p),fPrev=Math.floor(lastFl),crossed=fNow!==fPrev?Math.max(fNow,fPrev):null;lastFl=R.p;
     if(crossed!==null){if(!o.quiet){tick(560+Math.random()*80);buzz(3)}
-      // the slot's lights flash with every name that passes: a fast flicker at speed, slow blinks as it winds down
+      // the slot’s lights flash with every name that passes: a fast flicker at speed, slow blinks as it winds down
       if(frame&&frame.animate&&!R.landing){const dur=Math.round(Math.min(240,Math.max(70,900/Math.max(spd,1))));const fi=Math.min(1,.4+.6*Math.min(1,7/Math.max(spd,1)));frame._fl=performance.now();frame._fd=dur;frame._fi=fi;   // softer at full speed, full strength on the last few names
         const fg=frame.firstChild;if(fg)fg.animate([{opacity:fi},{opacity:0}],{duration:dur,easing:"ease-out"})}}
-    // the slot is pushed out while a name sits in its catch, and springs back once it's rolled past (same range as the name's own zoom)
+    // the slot is pushed out while a name sits in its catch, and springs back once it’s rolled past (same range as the name’s own zoom)
     if(frame){const fin=Math.abs(R.p-Math.round(R.p))<.14&&spd<12&&!R.landing;if(fin!==frame._in){frame._in=fin;frame.style.transition="transform .2s cubic-bezier(.3,1.5,.5,1)";frame.style.transform=fin?"scale(1.025,1.09)":""}
-      frame.classList.toggle("held",fin&&!!R.down)}   // dragging slowly: the light holds while a name's in the slot
+      frame.classList.toggle("held",fin&&!!R.down)}   // dragging slowly: the light holds while a name’s in the slot
     // once the placeholder has scrolled out of sight, it becomes a bar like the rest
     if(moved&&L[0]===PH&&Math.abs(R.p-Math.round(R.p/L.length)*L.length)>4){L[0]=U[0];swapIn(0)}
     const fl=Math.floor(R.p);
-    // each name keeps the same element for as long as it's on screen, so its zoom state travels with it
+    // each name keeps the same element for as long as it’s on screen, so its zoom state travels with it
     RAD=Math.max(190,(el.clientHeight||290)*.6);
     for(let k=fl-6;k<=fl+6;k++){const r=rows[((k%13)+13)%13],d=k-R.p,a=Math.abs(d),n=L[mod(k)],t=r.firstChild,bo=r.lastChild;
       if(r._k!==k){r._k=k;r._in=false;[t,bo].forEach(x=>{x.style.transition="none";x.style.transform=""})}
@@ -1877,14 +1877,14 @@ function makeReel(el,names,o){
       r.classList.toggle("c",a<.5);
       // a quick press-and-release as each name clicks into the middle, once the reel is slow enough to see it
       // a small catch at the apex: inside this tiny range the name sits zoomed in, and it springs back
-      // when it's dragged or rolled off. On a fast spin it doesn't catch at all.
+      // when it’s dragged or rolled off. On a fast spin it doesn’t catch at all.
       const inR=a<.14&&spd<12&&!R.landing;
       if(inR!==r._in){r._in=inR;[t,bo].forEach(x=>{x.style.transition="transform .2s cubic-bezier(.3,1.5,.5,1)";x.style.transform=inR?"scale(1.12)":""})}
     }};
   draw();R.redraw=draw;
   const anim=(dur,fn,end)=>{cancelAnimationFrame(R.raf);const t0=performance.now();let tp=t0,n=0,slow=0;const f=t=>{const u=Math.min(1,(t-t0)/dur);if(t-tp>22)slow++;n++;tp=t;fn(u);draw();if(u<1)R.raf=requestAnimationFrame(f);else{if(dur>1500&&n>30)liteCheck(slow/n);end&&end()}};R.raf=requestAnimationFrame(f)};
   R.bounce=()=>{const p0=R.p,to=R.rest;R.busy=true;anim(380,u=>{const c=1.7,x=u-1;R.p=p0+(to-p0)*(1+(c+1)*x*x*x+c*x*x)},()=>{R.p=to;draw();R.busy=false;const h=el.querySelector(".hint");if(h)h.classList.remove("off")})};
-  // a follower's reel: rolls at a steady speed until the host's result comes in, then spinTo winds it down onto it
+  // a follower’s reel: rolls at a steady speed until the host’s result comes in, then spinTo winds it down onto it
   R.roll=v=>{cancelAnimationFrame(R.raf);moved=true;R.busy=true;el.classList.add("going");const h=el.querySelector(".hint");if(h)h.remove();
     let t0=performance.now();const f=t=>{R.p+=v*Math.min(.05,(t-t0)/1000);t0=t;draw();R.raf=requestAnimationFrame(f)};R.raf=requestAnimationFrame(f)};
   R.stop=()=>cancelAnimationFrame(R.raf);
@@ -1894,9 +1894,9 @@ function makeReel(el,names,o){
     const extra=v0>VC?Math.min(30,(v0-VC)*.5):0, Dd=Math.max(7,vs*vs/24);   // 24 = 2 × friction (12 rows/s²)
     let k=Math.round(R.p+dir*(extra+Dd));
     if(opt.dur){const Tdj=2.5*Dd/vs;k=Math.round(R.p+dir*(Math.max(0,opt.dur-Tdj)*vs+Dd))}
-    // rewrite everything between just off-screen now and just past where it'll stop (all out of sight)
+    // rewrite everything between just off-screen now and just past where it’ll stop (all out of sight)
     const top=Math.round(R.p)+dir*5;
-    // on a short spin the rows still on screen sit close to the stop: if the winner's among them, roll a bit further
+    // on a short spin the rows still on screen sit close to the stop: if the winner’s among them, roll a bit further
     for(let guard=0;guard<GAP+2;guard++){const a=top-dir,b=k-dir*GAP;let near=false;if(dir*(a-b)>=0)for(let j=Math.min(a,b);j<=Math.max(a,b);j++)if(L[mod(j)]===name)near=true;if(!near)break;k+=dir}
     // try stopping a row or two further if that lets every name keep its distance (matters for tiny pools)
     const attempt=kk=>{const end=kk+dir*(4+2*GAP),seq={},get=j=>seq[j]!==undefined?seq[j]:L[mod(j)];let fails=0;
@@ -1936,7 +1936,7 @@ function makeReel(el,names,o){
   return R;
 }
 /* The landing: the name punches out of the wheel, way bigger than the wheel can hold, and shakes like an
-   earthquake while the rest of the screen drops back into shadow behind a soft gold bloom. Then it's pulled
+   earthquake while the rest of the screen drops back into shadow behind a soft gold bloom. Then it’s pulled
    straight from there into its spot on the card, so it all reads as one move. */
 function punchLand(el,frame,name,done){
   const c=el.querySelector(".row.c .b"),row=c.parentElement,cs=getComputedStyle(c),r0=c.getBoundingClientRect(),fr=frame.getBoundingClientRect();
@@ -1974,7 +1974,7 @@ function punchLand(el,frame,name,done){
 let revealEnd=0;
 const afterReveal=fn=>setTimeout(fn,Math.max(0,revealEnd-Date.now()));
 function reveal(info,scope,o){o=o||{};
-  /* Landing → card: the slot (as it looks, dark with the yellow outline) grows to the card's size and spot,
+  /* Landing → card: the slot (as it looks, dark with the yellow outline) grows to the card’s size and spot,
      the landed name rides along into the title position, then the card fades in over the top. */
   const card=o.card||scope.querySelector(".bar,.camtgt,.wsc");if(!card||!card.animate)return;
   if(!info){card.animate([{opacity:0},{opacity:1}],{duration:220});return}
@@ -2012,17 +2012,17 @@ function reelNote(){return "Flick to spin. Harder flick, longer spin."}
 // Leaving a bar inside 3 minutes: ask whether it counts before heading on.
 function noneLeft(){const g=G();sheet(`<h3>Nothing else open nearby</h3><p class="note">${g.cz.type==="me"||g.cz.type==="spot"?`No other rooftops are open within ${kmTxt(g.cz.r)} of ${g.cz.type==="me"?"you":esc(g.cz.name.replace(/^Around /,""))} right now.`:"No other rooftops are open in this part of town right now."} Wrap it up, or stay where you are.</p><div class="acts"><button class="btn" type="button" id="nlE">End the crawl</button><button class="btn dark" type="button" id="nlS">Stay put</button></div>`,()=>{$("nlS").onclick=closeSheet;$("nlE").onclick=()=>{closeSheet();endGame(now())}})}
 function farBarSheet(g,rushing){const v=byId(g.target),y=you();
-  sheet((rushing?`<h3>Trying it from home?</h3><p class="note">Re-spins cost time on a real crawl. A practice crawl plays anywhere.</p>`:`<h3>You're not near this rooftop</h3><p class="note">${esc(v.name)} is ${mOrKm(dist(y,v))} away. Playing from home? A practice crawl plays anywhere.</p>`)+`<div class="acts"><button class="btn" type="button" id="fbDemo">Switch to a practice crawl</button><button class="btn dark" type="button" id="fbKeep">Keep going</button></div>`,()=>{
+  sheet((rushing?`<h3>Trying it from home?</h3><p class="note">Re-spins cost time on a real crawl. A practice crawl plays anywhere.</p>`:`<h3>You’re not near this rooftop</h3><p class="note">${esc(v.name)} is ${mOrKm(dist(y,v))} away. Playing from home? A practice crawl plays anywhere.</p>`)+`<div class="acts"><button class="btn" type="button" id="fbDemo">Switch to a practice crawl</button><button class="btn dark" type="button" id="fbKeep">Keep going</button></div>`,()=>{
     $("fbKeep").onclick=closeSheet;
     $("fbDemo").onclick=()=>{closeSheet();if(G()!==g||g.visits.length)return;track("far_bar_demo",{});stopWatch();S.game=null;save();startDemo()}})}
 function askDrink(a0,then){const v=byId(a0.id);
-  sheet(`<h3>Did you have a drink at ${esc(v.name)}?</h3><div class="acts"><button class="btn" type="button" id="dY">Yes, count it</button><button class="btn dark" type="button" id="dN">No, don't count it</button><button class="btn line" type="button" id="dS">Stay a bit longer</button></div>`,()=>{
+  sheet(`<h3>Did you have a drink at ${esc(v.name)}?</h3><div class="acts"><button class="btn" type="button" id="dY">Count it</button><button class="btn dark" type="button" id="dN">Don’t count it</button><button class="btn line" type="button" id="dS">Stay a bit longer</button></div>`,()=>{
     $("dS").onclick=closeSheet;
     $("dY").onclick=()=>{closeSheet();a0._ans=true;save();then()};
     $("dN").onclick=()=>{closeSheet();a0._ans=false;save();then()};
   })}
 function gameReelNames(){const g=G(),P=spinPool().pool.map(v=>v.name);if(P.length>=6)return P;return P.concat(inCircle(g.center,g.radius).filter(v=>!v.tempClosed).map(v=>v.name)).concat(P.length?[]:VENUES.slice(0,10).map(v=>v.name))}
-// Which bar's spin is the jackpot. Never bar 1. 1 hour: bar 3 or 4. 2 hours: bar 3, 4 or 5.
+// Which bar’s spin is the jackpot. Never bar 1. 1 hour: bar 3 or 4. 2 hours: bar 3, 4 or 5.
 // Owed one (first real crawl, or the last timed crawl ended without a jackpot): bar 2 is possible too.
 function jpOwed(){const L=H.filter(r=>r.mode!=="cruise"&&!r.shared&&!r.demo).sort((a,b)=>(b.startedAt||0)-(a.startedAt||0));return !L.length||!L[0].jp}
 function jpPlan(g){const lo=jpOwed()?2:3,hi=g.len===60?4:5;return lo+Math.floor(Math.random()*(hi-lo+1))}
@@ -2038,7 +2038,7 @@ function doSpin(force,vel){
   if(firstSpin&&!g.demo&&!CR(g)&&!g.frz){startFreeze(g,45*60000,true);g.frz.until=g.endsAt-g.len*60000;g.frz.zone=true;g.frz.start=true}
   if(!g.demo&&!CR(g)&&!g.jp){if(g.jpAt==null)g.jpAt=jpPlan(g);
     const n=g.visits.length+1;   // the spin for bar n
-    const late=g.len!==60&&n>=4&&remaining()<45*60000;   // 2 hours: bar 4 with under 45 minutes left gets it, so it isn't missed
+    const late=g.len!==60&&n>=4&&remaining()<45*60000;   // 2 hours: bar 4 with under 45 minutes left gets it, so it isn’t missed
     if((n>=g.jpAt||late)&&spinPool().pool.length){jackpotSpin(vel);return}}
   const {pool:P}=spinPool();
   if(!P.length){save();renderPlay();if(CR(g))noneLeft();else openMove(true);return false}
@@ -2053,24 +2053,24 @@ function doSpin(force,vel){
       const others=shuffle(P.filter(v=>v.id!==pick.id)).slice(0,2),opts=[pick,...others];g.pick3=false;spinning=false;save();
       opts.forEach(v=>barPhoto(v));
       const choose=v=>{closeSheet();g.target=v.id;g.targetAt=now();g.targetFrom={lat:from.lat,lng:from.lng};g.reelOpen=false;animateId=v.id;rollWild(g,v.id);save();renderPlay();onLocation()};
-      sheet(`<h3>Pick from 3</h3><p class="note">Your wildcard. Choose where you're heading.</p><div class="acts">${opts.map(v=>{const o=openState(v,now());return `<button class="opt" type="button" data-p3="${v.id}"><span class="ic">${I.pin}</span><span class="t"><b>${esc(v.name)}</b><small>${walkMin(from,v)} min walk · ${mOrKm(dist(from,v))}${o.open?" · til "+clock12(o.closeAt):""}</small></span></button>`}).join("")}</div>`,
+      sheet(`<h3>Pick from 3</h3><p class="note">Your wildcard. Choose where you’re heading.</p><div class="acts">${opts.map(v=>{const o=openState(v,now());return `<button class="opt" type="button" data-p3="${v.id}"><span class="ic">${I.pin}</span><span class="t"><b>${esc(v.name)}</b><small>${walkMin(from,v)} min walk · ${mOrKm(dist(from,v))}${o.open?" · til "+clock12(o.closeAt):""}</small></span></button>`}).join("")}</div>`,
         ()=>document.querySelectorAll("[data-p3]").forEach(b=>b.onclick=()=>choose(byId(b.dataset.p3))));
       $("sheet").addEventListener("close",()=>{if(!g.target)choose(pick)},{once:true});  // closed without choosing: take the one it landed on
     });
     return;
   }
   const T_=reel.spinTo(pick.name,vel===undefined?-(30+Math.random()*20):vel,info=>{g.target=pick.id;g.targetAt=now();g.targetFrom={lat:from.lat,lng:from.lng};g.reelOpen=false;animateId=null;if(!CR(g))rollWild(g,pick.id);spinning=false;save();renderPlay();reveal(info,$("stage"));onLocation();dealWild(900)});
-  // followers' reels stop on it at the same moment as this one (their screens don't show it any earlier)
+  // followers' reels stop on it at the same moment as this one (their screens don’t show it any earlier)
   // counted from when the reel actually starts moving (redrawing and the camera can hold it up a moment after the tap)
   if(g.live&&T_){g.spinRes={at:g.spinAt,id:pick.id,land:now()+Math.round(T_*1000)};save();if(typeof liveSync==="function")liveSync(true)}
 }
 /* ---------- the Jackpot: once a timed game, a longer gold spin that pays out one of five rewards ---------- */
 const JACKPOTS=[
-  {k:"call",t:"Your call",d:"Pick your next rooftop from three. You've got 20 seconds.",go:"Show me"},
-  {k:"freeze",t:"Time freeze",d:"The clock's frozen for 10 minutes. Stay for another, or go somewhere further.",go:"Spin for your rooftop"},
-  {k:"spins",t:"Free spins",d:"Your next 3 re-spins don't cost a thing.",go:"Spin for your rooftop"},
-  {k:"short",t:"Shortcut",d:"Your next rooftop is the closest one that's open.",go:"Show me"},
-  {k:"dealer",t:"Dealer's choice",d:"You pick the wildcard for your next rooftop.",go:"Pick it"}];
+  {k:"call",t:"Your call",d:"Pick your next rooftop from three. You’ve got 20 seconds.",go:"Show me"},
+  {k:"freeze",t:"Time freeze",d:"The clock’s frozen for 10 minutes. Stay for another, or go somewhere further.",go:"Spin for your rooftop"},
+  {k:"spins",t:"Free spins",d:"Your next 3 re-spins don’t cost a thing.",go:"Spin for your rooftop"},
+  {k:"short",t:"Shortcut",d:"Your next rooftop is the closest one that’s open.",go:"Show me"},
+  {k:"dealer",t:"Dealer’s choice",d:"You pick the wildcard for your next rooftop.",go:"Pick it"}];
 function jackpotSpin(vel){
   const g=G(),opts=JACKPOTS.filter(j=>j.k!==S[WK("lastJP")]),j=(S.test&&S.forceJP&&JACKPOTS.find(x=>x.k===S.forceJP))||opts[Math.floor(Math.random()*opts.length)];
   g.jp={k:j.k,at:now(),leg:g.visits.length,claimed:false};S[WK("lastJP")]=j.k;g.spinAt=now();spinning=true;save();track("jackpot",{kind:j.k,leg:g.visits.length});
@@ -2078,7 +2078,7 @@ function jackpotSpin(vel){
     $("stage").innerHTML=`<div class="ready">${mixlineHTML(g)}<div id="reelBox"></div><div class="poolnum">&nbsp;</div></div>`;
     reel=makeReel($("reelBox"),gameReelNames(),{});
   }
-  // the card's button claims it straight from the jackpot layer
+  // the card’s button claims it straight from the jackpot layer
   const ctx=jackpotCtx();
   ctx.onLand=()=>{if(j.k==="freeze"){applyJackpot(g,j);save();renderClock()}};   // the real clock freezes the moment it lands
   jackpotRun($("reelBox"),reel,vel,j,res=>{spinning=false;applyJackpot(g,j);g.jp.claimed=true;save();
@@ -2087,17 +2087,17 @@ function jackpotSpin(vel){
     if(j.k==="dealer"){g.dealt={leg:g.visits.length,text:res.wild||null,shown:true};save();renderPlay();doSpin(true);return}
     renderPlay();doSpin(true)},ctx);
 }
-/* The takeover. The moment the wheel's flicked it lifts out of the page (bigger, tilted, gold), the rest drops
+/* The takeover. The moment the wheel’s flicked it lifts out of the page (bigger, tilted, gold), the rest drops
    into the dark, warm light swells in from the sides, streaks race past, and the riser builds from the first
    moment to the last. The bars spin as normal, for longer; it lands on the reward, which punches out like a bar
-   name does and then flies into a card in the middle of the screen. The card's button carries on the game. */
+   name does and then flies into a card in the middle of the screen. The card’s button carries on the game. */
 function jackpotRun(box,R_,vel,j,done,ctx){
   ac();
   const r=box.getBoundingClientRect(),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ov=document.createElement("div");ov.className="jpx";
   ov.innerHTML=`<i class="jpx-bg"></i><i class="jpx-glow l"></i><i class="jpx-glow r"></i><div class="jpx-streaks"></div>`;
   document.body.appendChild(ov);
-  const filming=!!CAM.rec;   // filming a jackpot on an older phone: drop the streaks (they're not in the clip) and go lighter on confetti
+  const filming=!!CAM.rec;   // filming a jackpot on an older phone: drop the streaks (they’re not in the clip) and go lighter on confetti
   if(!calm&&!filming){const st=ov.querySelector(".jpx-streaks");for(let i=0;i<(S.lite?8:18);i++){const e=document.createElement("i"),left=i%2?78+Math.random()*20:Math.random()*20;
     Object.assign(e.style,{left:left+"vw",height:(40+Math.random()*90)+"px",animationDuration:(.45+Math.random()*.5)+"s",animationDelay:(-Math.random())+"s",opacity:.25+Math.random()*.5});st.appendChild(e)}}
   const ph=document.createElement("div");ph.style.height=r.height+"px";box.parentNode.insertBefore(ph,box);
@@ -2111,7 +2111,7 @@ function jackpotRun(box,R_,vel,j,done,ctx){
   const T=R_.spinTo(j.t,Math.min(-40,vel||-40),info=>{
     ov.classList.add("won");confetti(ov,filming||S.lite?18:0);ctx.onLand&&ctx.onLand();
     const fl=document.createElement("i");fl.className="jpx-flash";ov.appendChild(fl);fl.animate([{opacity:.9},{opacity:0}],{duration:600,easing:"ease-out",fill:"forwards"}).onfinish=()=>fl.remove();
-    // the card, in the middle of the screen, built the same way as a bar's card
+    // the card, in the middle of the screen, built the same way as a bar’s card
     const wrap=document.createElement("div");wrap.className="jpcard-wrap";
     wrap.innerHTML=`<div class="bar jpcard jc-${j.k}"><span class="eyebrow">Jackpot</span><h2>${esc(j.t)}</h2>${jvHTML(j,ctx)}<p>${esc(jvText(j))}</p>${jvActs(j)}</div>`;
     ov.appendChild(wrap);
@@ -2122,13 +2122,13 @@ function jackpotRun(box,R_,vel,j,done,ctx){
     const choose=res=>{if(gone)return;gone=true;ctx.stop&&ctx.stop();
       ov.animate([{opacity:1},{opacity:0}],{duration:300,fill:"forwards"}).onfinish=()=>{ov.remove();ph.remove();done&&done(res||{})}};
     const go=card.querySelector("#jvGo");if(go&&j.k!=="dealer")go.onclick=()=>choose({});
-    setTimeout(()=>jvRun(j,card,ctx,choose),680);   // once the card's settled
+    setTimeout(()=>jvRun(j,card,ctx,choose),680);   // once the card’s settled
   },{jackpot:true,dur:6.5,onLand:()=>stopRiser()});
   stopRiser=riser(T);whoosh();   // timed to this exact spin, so it peaks and cuts as the wheel stops
   (()=>{const pat=[];let t=0;const end=T*1000-120;while(t<end){const q=t/end,on=Math.round(10+q*32),off=Math.round(380-q*330);pat.push(on,off);t+=on+off}buzz(pat)})();
 }
 /* What sits in the middle of each jackpot card: a little graphic that plays once the card lands.
-   Your call and Dealer's choice are the choice itself, made right there on the card. */
+   Your call and Dealer’s choice are the choice itself, made right there on the card. */
 function jvHTML(j,ctx){
   if(j.k==="call")return `<div class="jv-count"><b id="jvSec">20</b><small>seconds</small></div><div class="jv jv-call">${ctx.bars.map((v,i)=>`<button class="jv-tile" type="button" data-i="${i}" disabled><span class="jv-f">?</span><span class="jv-b"><i class="jv-ph"></i><b>${esc(v.name)}</b><small>${ctx.from?walkMin(ctx.from,v)+" min walk":esc(v.area)}</small></span></button>`).join("")}</div><div class="jv-timer"><i></i></div>`;
   if(j.k==="freeze"){
@@ -2161,17 +2161,17 @@ function jvRun(j,card,ctx,choose){
   if(j.k==="short"){card.querySelector(".jv-short").classList.add("on");sfx("path")}
   if(j.k==="dealer"){const cs=q(".jv-card");cs.forEach((c,i)=>setTimeout(()=>{c.classList.add("dealt");sfx("deal")},i*120));
     cs.forEach((c,i)=>setTimeout(()=>{c.classList.add("on");sfx("flip")},500+i*260));
-    // tap a card: it flips over to show what you're in for; tap another to swap; then lock it in
+    // tap a card: it flips over to show what you’re in for; tap another to swap; then lock it in
     let pickI=-1;const go=card.querySelector("#jvGo"),txt=card.querySelector(":scope>p");
     const flip=(c,html)=>{const b=c.querySelector(".jv-b");b.animate([{transform:"rotateY(180deg) scaleX(1)"},{transform:"rotateY(180deg) scaleX(0)"}],{duration:140,easing:"ease-in"}).onfinish=()=>{b.innerHTML=html;b.querySelectorAll(".jv-face b").forEach(x=>fitLine(x,11));{const t=b.querySelector(".jv-txt");if(t){let f=parseFloat(getComputedStyle(t).fontSize);while(t.scrollHeight>b.clientHeight-16&&f>10){f-=.5;t.style.fontSize=f+"px"}}}b.animate([{transform:"rotateY(180deg) scaleX(0)"},{transform:"rotateY(180deg) scaleX(1)"}],{duration:180,easing:"ease-out"})}};
     setTimeout(()=>cs.forEach(c=>{c.disabled=false;c.onclick=()=>{const i=+c.dataset.i;if(i===pickI)return;
       if(pickI>=0){const p=cs[pickI];p.classList.remove("picked");flip(p,`<span class="jv-face">${wildFace(ctx.wilds[pickI])}</span>`)}
       pickI=i;c.classList.add("picked");card.classList.add("haspick");sfx("flip");buzz(10);flip(c,`<span class="jv-txt"><b>${esc((WNAME[ctx.wilds[i]]||["Wildcard"])[0])}</b>${esc(wShort(ctx.wilds[i]))}</span>`);
-      if(txt)txt.textContent="That's the one for your next rooftop.";if(go)go.hidden=false}}),500+3*260+200);
+      if(txt)txt.textContent="That’s the one for your next rooftop.";if(go)go.hidden=false}}),500+3*260+200);
     if(go){go.hidden=true;go.onclick=()=>{if(pickI>=0)choose({wild:ctx.wilds[pickI]})}}}
 }
 // what the card says under the graphic, and its button
-const jvText=j=>j.k==="call"?"Pick one before the timer runs out.":j.k==="dealer"?"Tap a card to see what you're in for.":j.d;
+const jvText=j=>j.k==="call"?"Pick one before the timer runs out.":j.k==="dealer"?"Tap a card to see what you’re in for.":j.d;
 const jvActs=j=>j.k==="call"?"":j.k==="dealer"?`<button class="btn dark" type="button" id="jvGo" hidden>Lock it in</button>`:`<button class="btn dark" type="button" id="jvGo">${j.go}</button>`;
 function jackpotCtx(){   // the real numbers, for a game in progress
   const g=G(),from=fromPoint(),P=spinPool().pool.slice(),near=P.slice().sort((a,b)=>dist(from,a)-dist(from,b))[0];
@@ -2209,10 +2209,10 @@ function jackpotSheet(){
   const g=G();if(!g||!g.jp||g.jp.claimed)return;const j=JACKPOTS.find(x=>x.k===g.jp.k);
   if(!g.jp.applied){applyJackpot(g,j);save();renderClock()}
   let acted=false;const act=()=>{if(acted)return;acted=true;g.jp.claimed=true;save();
-    // Your call and Dealer's choice open their own pop-up in place, so this one doesn't close (its close would end theirs)
+    // Your call and Dealer’s choice open their own pop-up in place, so this one doesn’t close (its close would end theirs)
     if(j.k!=="call"&&j.k!=="dealer")closeSheet();claimJackpot(j.k)};
   sheet(`<div class="jpbox"><div class="jpk">Jackpot</div><h3>${j.t}</h3><p class="note">${j.d}</p></div><button class="btn" type="button" id="jpGo">${j.go}</button>`,
-    ()=>{$("jpGo").onclick=act;$("sheet").addEventListener("close",act,{once:true})});   // swiped away: carry on as if they'd tapped
+    ()=>{$("jpGo").onclick=act;$("sheet").addEventListener("close",act,{once:true})});   // swiped away: carry on as if they’d tapped
 }
 function claimJackpot(k){
   if(k==="call")return yourCall();
@@ -2239,7 +2239,7 @@ function shortcut(){
 function dealerChoice(){
   const g=G(),cards=shuffle(deckCards()).slice(0,3);let done=false;
   const pick=text=>{if(done)return;done=true;g.dealt={leg:g.visits.length,text};save();closeSheet();renderPlay();doSpin(true)};
-  sheet(`<h3>Dealer's choice</h3><p class="note">Pick the wildcard for your next rooftop.</p>
+  sheet(`<h3>Dealer’s choice</h3><p class="note">Pick the wildcard for your next rooftop.</p>
     <div class="acts">${cards.map((c,i)=>`<button class="opt dealt" type="button" data-dc="${i}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${WIC[(WNAME[c]||[0,"star"])[1]]}</svg></span><span class="t"><b>${esc((WNAME[c]||["Wildcard"])[0])}</b><small>${esc(wShort(c))}</small></span></button>`).join("")}
     </div>`,()=>{
     document.querySelectorAll("[data-dc]").forEach(b=>b.onclick=()=>pick(cards[+b.dataset.dc]));
@@ -2283,19 +2283,19 @@ function camSync(asked){
   const g=G(),spot=!!g&&!g.ended&&(spinning||!g.target&&(!atVisit()||g.reelOpen));
   const want=!!CAM.once&&S.route==="play"&&!document.hidden&&!!g&&(spot||!!CAM.rec);
   if(want&&!CAM.stream&&!CAM.busy){
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){CAM.once=false;toast("This browser can't use the camera",3500);return}
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){CAM.once=false;toast("This browser can’t use the camera",3500);return}
     CAM.busy=true;
     navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1920},height:{ideal:1080}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2},sampleRate:{ideal:48000}}}).then(st=>{
       CAM.busy=false;if(!(CAM.once&&S.route==="play"&&!document.hidden)){st.getTracks().forEach(t=>t.stop());return}
       CAM.stream=st;let v=$("camVid");if(!v){v=document.createElement("video");v.id="camVid";v.poster=NOPOSTER;v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");document.body.prepend(v)}
       v.classList.remove("on");v.onplaying=()=>v.classList.add("on");v.srcObject=st;v.play().catch(()=>{});CAM.vid=v;document.body.classList.add("camon");fitPlay();
-      // Android's web view sometimes hands over a stuck picture the first time (often right after the permission prompt).
-      // If the picture hasn't started moving in 2.5 s, drop it and open the camera again, once, the same as closing and reopening it.
+      // Android’s web view sometimes hands over a stuck picture the first time (often right after the permission prompt).
+      // If the picture hasn’t started moving in 2.5 s, drop it and open the camera again, once, the same as closing and reopening it.
       const t0=v.currentTime;setTimeout(()=>{if(CAM.stream!==st||CAM.retried)return;if(v.videoWidth&&v.currentTime>t0+.2&&!v.paused)return;
         CAM.retried=true;if(CAM.rec)camStop(true);st.getTracks().forEach(t=>t.stop());CAM.stream=null;v.srcObject=null;v.classList.remove("on");camSync()},2500);
-    }).catch(e=>{CAM.busy=false;CAM.once=false;if(S.route==="play"&&!spinning)renderPlay();toast(e&&e.name==="NotAllowedError"?(NATIVE?"Camera's off for Rooftop Roulette. Allow it in your phone's settings.":"Camera blocked. Allow it in Chrome's site settings."):"Couldn't start the camera.",4000)});
+    }).catch(e=>{CAM.busy=false;CAM.once=false;if(S.route==="play"&&!spinning)renderPlay();toast(e&&e.name==="NotAllowedError"?(NATIVE?"Camera’s off for Rooftop Roulette. Allow it in your phone’s settings.":"Camera blocked. Allow it in Chrome’s site settings."):"Couldn’t start the camera.",4000)});
   }
-  // the camera layout goes up the moment it's asked for, before the picture arrives, so the plain wheel never flashes up
+  // the camera layout goes up the moment it’s asked for, before the picture arrives, so the plain wheel never flashes up
   if(CAM.once&&spot&&S.route==="play"&&!document.body.classList.contains("camon")){document.body.classList.add("camon");if(!spinning)fitPlay()}
   if(!CAM.once&&!CAM.rec&&!CAM.stream&&!CAM.busy&&document.body.classList.contains("camon")){document.body.classList.remove("camon");if(S.route==="play"&&!spinning){renderPlay();fitPlay()}}
   if(!want&&CAM.stream&&(!CAM.once||document.hidden||S.route!=="play")){if(CAM.rec)camStop(CAM.spun===false);CAM.stream.getTracks().forEach(t=>t.stop());CAM.stream=null;CAM.retried=false;const v=$("camVid");if(v){v.srcObject=null;v.remove()}document.body.classList.remove("camon");if(S.route==="play"){if(!spinning)renderPlay();fitPlay()}}
@@ -2305,7 +2305,7 @@ setInterval(()=>{
   {const g=G(),spot=!!g&&!g.ended&&(spinning||!g.target&&(!atVisit()||g.reelOpen));if(CAM.once&&!CAM.rec&&!spinning&&g&&!spot&&!($("sheet")&&$("sheet").open)&&Date.now()-(CAM.onceAt||0)>1500)CAM.once=false}   // backed out (closed the re-spin or drink question): no camera next time
   camSync();
   if(!CAM.stream){camRecPill();camLight(false);return}   // camera closed: the recording pill and light go with it
-  const jpDone=!!document.querySelector(".jpx.won"),busy=!jpDone&&(spinning||!!document.querySelector(".jpx"));   // a jackpot's done once its card is up (spinning stays on until it's claimed)
+  const jpDone=!!document.querySelector(".jpx.won"),busy=!jpDone&&(spinning||!!document.querySelector(".jpx"));   // a jackpot’s done once its card is up (spinning stays on until it’s claimed)
   if(!CAM.rec&&spinning&&!jpDone){camStart();CAM.spun=true}
   else if(!CAM.rec&&CAM.once&&CAM.vid&&CAM.vid.videoWidth&&CAM.vid.currentTime>0&&!CAM.vid.paused&&!document.hidden){camStart();CAM.spun=false}
   else if(CAM.rec){if(spinning&&!jpDone)CAM.spun=true;
@@ -2329,7 +2329,7 @@ document.addEventListener("pointerdown",e=>{if(CAM.stream&&!CAM.rec&&e.isTrusted
 const camGrab=t=>!!t.closest&&(!!t.closest("#camSwipe")||document.body.classList.contains("camon")&&!!t.closest("#v-play,.appbar")&&!t.closest("button,a,input,.reel,.camtgt,.wild,.bar,dialog"));
 document.addEventListener("pointerdown",e=>{const sw=camGrab(e.target),rb=$("reelBox");if(!sw||!rb||spinning||rb.closest(".jpx"))return;e.preventDefault();
   rb.dispatchEvent(new PointerEvent("pointerdown",{pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:true,clientX:e.clientX,clientY:e.clientY,bubbles:true}))});
-// the light round the screen when you film a spin: auto (only when it's dark), on, or off. Tap the bolt on the camera to cycle.
+// the light round the screen when you film a spin: auto (only when it’s dark), on, or off. Tap the bolt on the camera to cycle.
 const flashMode=()=>S.camLight==="on"?"on":S.camLight===false?"off":"auto";
 const FLASHI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z"/></svg>';
 function flashTap(e){if(e)e.stopPropagation();const m=flashMode(),nx=m==="auto"?"on":m==="on"?false:true;S.camLight=nx;save();buzz(10);
@@ -2342,7 +2342,7 @@ function camStart(){
   // is it dark? (judged once, before the light comes on)
   try{const t=document.createElement("canvas");t.width=t.height=24;const tx=t.getContext("2d",{willReadFrequently:true});tx.drawImage(CAM.vid,0,0,24,24);const d=tx.getImageData(0,0,24,24).data;let L=0;for(let i=0;i<d.length;i+=4)L+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];CAM.dark=L/(d.length/4)<70}catch(e){CAM.dark=false}
   const out=cv.captureStream(0),vtrack=out.getVideoTracks()[0];
-  // sound: your mic plus the app's own clicks and chimes
+  // sound: your mic plus the app’s own clicks and chimes
   const a=ac();let mix=null;
   if(a&&a.createMediaStreamDestination){try{mix={d:a.createMediaStreamDestination(),m:CAM.stream.getAudioTracks().length?a.createMediaStreamSource(CAM.stream):null};if(mix.m)mix.m.connect(mix.d);mix.g=a.createGain();mix.g.gain.value=.7;OUT(a).connect(mix.g);mix.g.connect(mix.d);mix.j=a.createGain();mix.j.gain.value=.7;OUTJ(a).connect(mix.j);mix.j.connect(mix.d);mix.d.stream.getAudioTracks().forEach(t=>out.addTrack(t))}catch(e){mix=null}}
   if(!mix)CAM.stream.getAudioTracks().forEach(t=>out.addTrack(t));
@@ -2350,14 +2350,14 @@ function camStart(){
   let rec;try{rec=new MediaRecorder(out,mt?{mimeType:mt,videoBitsPerSecond:12e6,audioBitsPerSecond:160000}:{})}catch(e){return}
   const parts=[],gid=G().id;rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
   rec.onstop=async()=>{setTimeout(()=>{CAM.saving=false},400);if(mix){try{OUT(a).disconnect(mix.g);mix.g.disconnect();OUTJ(a).disconnect(mix.j);mix.j.disconnect()}catch(e){}try{mix.m&&mix.m.disconnect()}catch(e){}}if(rec._drop)return;let type=rec.mimeType||mt||"video/webm",blob=new Blob(parts,{type});if(blob.size<2000)return;
-    if(/mp4/.test(type)){try{const flat=mp4Flat(await blob.arrayBuffer());if(flat){blob=new Blob([flat],{type:"video/mp4"});type="video/mp4"}}catch(e){console.warn("clip: couldn't flatten",e)}}   // proper length in the gallery and on Instagram
-    const at=Date.now();const auto=NATIVE&&S.clipAuto!==false?nativeSaveVideo(blob,clipFile(blob,type,at).name).then(()=>true).catch(e=>{console.warn(e);toast("Clip kept in the app. Couldn't save it to your gallery.",4000);return false}):Promise.resolve(false);
+    if(/mp4/.test(type)){try{const flat=mp4Flat(await blob.arrayBuffer());if(flat){blob=new Blob([flat],{type:"video/mp4"});type="video/mp4"}}catch(e){console.warn("clip: couldn’t flatten",e)}}   // proper length in the gallery and on Instagram
+    const at=Date.now();const auto=NATIVE&&S.clipAuto!==false?nativeSaveVideo(blob,clipFile(blob,type,at).name).then(()=>true).catch(e=>{console.warn(e);toast("Clip kept in the app. Couldn’t save it to your gallery.",4000);return false}):Promise.resolve(false);
     if(NATIVE&&!(S.clipAuto!==false))nativeFile(blob,clipFile(blob,type,at).name).catch(()=>{});
     track("clip_recorded",{seconds:Math.round((Date.now()-CAM.t0)/1000),gallery:NATIVE&&S.clipAuto!==false});
-    clipPut({id:"c"+at,game:gid,at,type,blob}).then(()=>auto).then(inGal=>{if(inGal)clipPut({id:"c"+at,game:gid,at,type,blob,gal:true}).catch(()=>{});const g_=G();if(g_&&g_.id===gid){g_.clipN=(g_.clipN||0)+1;save()}camSaved(blob,type,at,inGal)}).catch(()=>toast("Couldn't save the clip. Phone storage might be full.",4000))};
+    clipPut({id:"c"+at,game:gid,at,type,blob}).then(()=>auto).then(inGal=>{if(inGal)clipPut({id:"c"+at,game:gid,at,type,blob,gal:true}).catch(()=>{});const g_=G();if(g_&&g_.id===gid){g_.clipN=(g_.clipN||0)+1;save()}camSaved(blob,type,at,inGal)}).catch(()=>toast("Couldn’t save the clip. Phone storage might be full.",4000))};
   CAM.rec=rec;CAM.t0=Date.now();CAM.idleAt=0;rec.start(1000);
   let next=0;const FR=1000/30,frame=()=>{camDraw();if(vtrack&&vtrack.requestFrame)vtrack.requestFrame()};
-  const loop=t=>{if(CAM.rec!==rec)return;if(!next)next=t;if(t>=next-6){frame();next+=FR;if(t-next>FR*2)next=t+FR}requestAnimationFrame(loop)};frame();requestAnimationFrame(loop);   // 30fps on a fixed beat, so playback doesn't stutter
+  const loop=t=>{if(CAM.rec!==rec)return;if(!next)next=t;if(t>=next-6){frame();next+=FR;if(t-next>FR*2)next=t+FR}requestAnimationFrame(loop)};frame();requestAnimationFrame(loop);   // 30fps on a fixed beat, so playback doesn’t stutter
 }
 /* Chrome records fragmented MP4 with no duration in the header: galleries and Instagram read it as a few seconds.
    This rewrites it as a plain MP4 (one moov up front with full sample tables, then the media). */
@@ -2431,7 +2431,7 @@ let SHARED=null;
 let SHARED_CODE=null;
 async function openCrawlCode(code){if(!code)return;
   try{const r=await unpackCrawl(code);SHARED=r;SHARED_CODE=code;S.lastEnd=r.id;S.route="end";track("crawl_link_open",{in_tab:readH(HKEY).some(x=>x.id===r.id),native:NATIVE});render()}
-  catch(e){toast("That crawl link didn't work",3500)}}
+  catch(e){toast("That crawl link didn’t work",3500)}}
 async function openSharedFromHash(){const code=crawlCode(location.hash)||crawlCode(location.search);if(!code)return;
   await openCrawlCode(code);history.replaceState(null,"",location.pathname+location.search.replace(/[?&]crawl=[A-Za-z0-9_-]+/,"").replace(/^&/,"?"))}
 function addSharedToTab(){const r=SHARED;if(!r)return;const L=readH(HKEY);if(!L.some(x=>x.id===r.id)){L.push(r);L.sort((x,y)=>y.startedAt-x.startedAt);writeH(HKEY,L)}
@@ -2444,7 +2444,7 @@ function camSaved(blob,type,at,inGal){S.tips=S.tips||{};if(!S.tips.camSwipe){S.t
   p.innerHTML=`<video poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" src="${u}" muted playsinline autoplay loop></video><span class="cpt"><b>Clip recorded</b><small>On your crawl card</small></span><button type="button" data-a="save">Save</button><button type="button" data-a="share" class="pri">Share</button>`;
   document.body.appendChild(p);requestAnimationFrame(()=>p.classList.add("on"));
   const bye=()=>{clearTimeout(camPopT);p.classList.remove("on");setTimeout(()=>{p.remove();URL.revokeObjectURL(u)},250)};
-  // it stays up while you use it, and goes a few seconds after you're done (or swipe it away)
+  // it stays up while you use it, and goes a few seconds after you’re done (or swipe it away)
   const later=ms=>{clearTimeout(camPopT);camPopT=setTimeout(bye,ms)};const sv=p.querySelector('[data-a="save"]');if(inGal)savedState(sv);
   sv.onclick=()=>{clearTimeout(camPopT);saveTap(sv,()=>clipSave(blob,type,at,true)).then(()=>later(5000))};
   p.querySelector('[data-a="share"]').onclick=e=>{clearTimeout(camPopT);shareTap(e.currentTarget,()=>clipShare(blob,type,at)).then(()=>later(5000))};
@@ -2502,7 +2502,7 @@ function camPaint(x,k,ox,oy,roots){
   roots.forEach(r=>{if(r&&r.isConnected)node(r)});
 }
 function camDraw(){
-  // 9:16 for Stories: the camera fills the frame, the game is scaled to the frame's height and centred
+  // 9:16 for Stories: the camera fills the frame, the game is scaled to the frame’s height and centred
   const cv=CAM.cv,x=cv.getContext("2d"),W=cv.width,H=cv.height,k=Math.min(H/innerHeight,W/innerWidth),ox=(W-innerWidth*k)/2,v=CAM.vid;
   x.fillStyle="#000";x.fillRect(0,0,W,H);
   if(v&&v.videoWidth){const s_=Math.max(W/v.videoWidth,H/v.videoHeight),dw=v.videoWidth*s_,dh=v.videoHeight*s_;x.save();x.translate(W,0);x.scale(-1,1);x.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh);x.restore()}
@@ -2525,7 +2525,7 @@ function camDraw(){
   const cl=$("camLoc");if(cl&&cl.offsetParent){const r=cl.getBoundingClientRect();rrect(r,r.height/2,"rgba(11,13,18,.62)");cl.querySelectorAll("svg").forEach(icon);cl.querySelectorAll("i").forEach(e=>txt(e))}
   // clock pill
   const ck=$("clock");if(ck&&ck.offsetParent&&getComputedStyle(ck).visibility!=="hidden"){const r=ck.getBoundingClientRect();const pill=getComputedStyle(ck).backgroundColor;if(pill&&pill!=="rgba(0, 0, 0, 0)"&&pill!=="transparent")rrect(r,r.height/2,"rgba(11,13,18,.62)");x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=12*k;x.shadowOffsetY=2*k;[...ck.children].filter(c=>c.offsetParent&&getComputedStyle(c).display!=="none").forEach(c=>txt(c));x.restore()}
-  // the reel, as it sits on screen (or as it landed, once it's gone)
+  // the reel, as it sits on screen (or as it landed, once it’s gone)
   const rb=document.querySelector(".reel");
   if(rb&&rb.offsetParent!==null||rb&&rb.closest(".jpx")){const R_=rb.getBoundingClientRect(),ops=[];
     if(false)ops.push(()=>{const w=Math.round(R_.width*k),h=Math.round(R_.height*k);let t=CAM.shade;if(!t||t.width!==w||t.height!==h){t=CAM.shade=document.createElement("canvas");t.width=w;t.height=h;const c=t.getContext("2d");
@@ -2561,29 +2561,29 @@ const clipAll=()=>clipDB().then(db=>new Promise(res=>{const q=db.transaction("cl
 const mbTxt=b=>b<1e6?Math.max(1,Math.round(b/1e3))+" KB":b<1e9?(b/1e6).toFixed(b<1e7?1:0)+" MB":(b/1e9).toFixed(1)+" GB";
 const clipList=gid=>clipDB().then(db=>new Promise(res=>{const st=db.transaction("clips").objectStore("clips");const q=st.indexNames.contains("game")?st.index("game").getAll(gid):st.getAll();q.onsuccess=()=>res(q.result.filter(c=>c.game===gid).sort((a,b)=>a.at-b.at));q.onerror=()=>res([])})).catch(()=>[]);
 const clipDel=id=>clipDB().then(db=>new Promise(res=>{const t=db.transaction("clips","readwrite");t.objectStore("clips").delete(id);t.oncomplete=res;t.onerror=res}));
-/* in the native app the browser's share and download don't exist: use the phone's own share sheet and gallery */
+/* in the native app the browser’s share and download don’t exist: use the phone’s own share sheet and gallery */
 const CAPX=window.Capacitor,NATIVE=!!(CAPX&&CAPX.isNativePlatform&&CAPX.isNativePlatform());
 // in the app: a crawl link tapped in a chat opens here (App Links / Universal Links, or the "Open in the app" button)
 if(NATIVE&&CAPX.Plugins&&CAPX.Plugins.App){const A=CAPX.Plugins.App;
   try{A.addListener("appUrlOpen",e=>openCrawlCode(crawlCode(e&&e.url)))}catch(e){}
   try{A.getLaunchUrl&&A.getLaunchUrl().then(o=>{const c=crawlCode(o&&o.url);if(c)setTimeout(()=>openCrawlCode(c),300)}).catch(()=>{})}catch(e){}}
-// a crawl link opened in a phone browser (an old link, or inside Instagram's browser): offer to open it in the app
+// a crawl link opened in a phone browser (an old link, or inside Instagram’s browser): offer to open it in the app
 const ANDROID_WEB=!NATIVE&&/Android/i.test(navigator.userAgent);
 function openInApp(){const c=SHARED_CODE;if(!c)return;track("crawl_link_app");
   location.href=`intent://rooftoproulette.com/crawl/?crawl=${c}#Intent;scheme=https;package=com.rooftoproulette.app;S.browser_fallback_url=${encodeURIComponent(SHARE_BASE+"#crawl="+c)};end`}
-// Native plugins: the plugin's own object when the bridge made one, otherwise straight calls through the bridge
+// Native plugins: the plugin’s own object when the bridge made one, otherwise straight calls through the bridge
 const PLG=NATIVE?new Proxy({},{get:(_,pl)=>{const o=CAPX.Plugins&&CAPX.Plugins[pl];if(o)return o;
   return new Proxy({},{get:(_,m)=>opts=>typeof CAPX.nativePromise==="function"?CAPX.nativePromise(pl,m,opts||{}):Promise.reject(new Error("no bridge"))})}}):{};
 const b64of=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]);fr.onerror=rej;fr.readAsDataURL(blob)});
-/* the clip/photo written to the app's temp folder for the share sheet and gallery: written once per file and reused,
+/* the clip/photo written to the app’s temp folder for the share sheet and gallery: written once per file and reused,
    since turning a clip into text for the bridge is what made Share take ~5 s */
 const nfDone=new WeakMap();
 function nativeFile(blob,name){let m=nfDone.get(blob);if(!m){m=new Map();nfDone.set(blob,m)}
   if(!m.has(name))m.set(name,(async()=>{const r=await PLG.Filesystem.writeFile({path:name,data:await b64of(blob),directory:"CACHE"});return r.uri})().catch(e=>{m.delete(name);throw e}));
   return m.get(name)}
-/* instant feedback on a tap that kicks off slow work: buzz, the button shows what's happening, can't be double-tapped */
-// Save and Share work like other apps' buttons: Share just opens the phone's share sheet (no "Opening…" label),
-// and Save shows it's working, then turns into a ticked "Saved" that stays put. A failed save goes back to Save.
+/* instant feedback on a tap that kicks off slow work: buzz, the button shows what’s happening, can’t be double-tapped */
+// Save and Share work like other apps' buttons: Share just opens the phone’s share sheet (no "Opening…" label),
+// and Save shows it’s working, then turns into a ticked "Saved" that stays put. A failed save goes back to Save.
 function shareTap(btn,work){if(!btn||btn.dataset.go)return Promise.resolve();buzz(10);btn.dataset.go=1;return Promise.resolve().then(work).catch(()=>{}).finally(()=>{delete btn.dataset.go})}
 function savedState(btn){btn.disabled=true;btn.classList.add("done");btn.setAttribute("aria-label","Saved");btn.innerHTML=`${I.check}<span>Saved</span>`}
 function saveTap(btn,work){if(!btn||btn.disabled)return Promise.resolve(false);buzz(10);btn.disabled=true;btn.classList.add("busy");
@@ -2593,10 +2593,10 @@ function tapBusy(btn,label,work){if(!btn||btn.classList.contains("busy"))return 
 async function nativeShare(blob,name,title,text,onOpen){const uri=await nativeFile(blob,name),o={files:[uri],title:title||"Rooftop Roulette"};if(text)o.text=text;if(onOpen)onOpen();await PLG.Share.share(o)}
 let galleryAlbum=null;
 /* once per launch on Android: move anything an older build left in the app-owned Android/media album into the real gallery album */
-if(NATIVE&&CAPX.getPlatform()==="android")setTimeout(()=>{PLG.Gallery.rescue().then(r=>{if(r&&r.moved)toast(`Moved ${r.moved} saved ${r.moved===1?"clip or photo":"clips and photos"} to your gallery.`,4000)}).catch(()=>{})},5000);
-/* Android: save into the phone's shared Movies/Pictures "Rooftop Roulette" album via our Gallery plugin, so files
-   belong to the phone and survive the app being deleted. (The Media plugin's Android albums live in Android/media/<app>,
-   which Android wipes on uninstall: that's how clips from earlier builds were lost.) Older APKs without the Gallery
+if(NATIVE&&CAPX.getPlatform()==="android")setTimeout(()=>{PLG.Gallery.rescue().then(r=>{if(r&&r.moved)toast(`Moved ${r.moved} saved ${r.moved===1?"clip or photo":"clips and photos"} to your gallery`,4000)}).catch(()=>{})},5000);
+/* Android: save into the phone’s shared Movies/Pictures "Rooftop Roulette" album via our Gallery plugin, so files
+   belong to the phone and survive the app being deleted. (The Media plugin’s Android albums live in Android/media/<app>,
+   which Android wipes on uninstall: that’s how clips from earlier builds were lost.) Older APKs without the Gallery
    plugin fall back to the Media plugin. iPhone: the Media plugin saves to Photos, which already survives. */
 async function galleryPut(blob,name,kind){const uri=await nativeFile(blob,name);
   try{return await PLG.Gallery.save({path:uri,name,kind})}catch(e){if(/not implemented|no bridge|UNIMPLEMENTED/i.test(String(e&&(e.code||e.message)||e)))return null;throw e}}
@@ -2614,11 +2614,11 @@ async function nativeSavePhoto(blob,name){
 async function nativeAlbum(){if(galleryAlbum)return galleryAlbum;const find=async()=>((await PLG.Media.getAlbums()).albums||[]).find(a=>a.name==="Rooftop Roulette");let a=await find();if(!a){await PLG.Media.createAlbum({name:"Rooftop Roulette"});a=await find()}galleryAlbum=a&&a.identifier;return galleryAlbum}
 function clipFile(blob,type,at){const ext=/mp4/.test(type)?"mp4":"webm",d=new Date(at||Date.now()),z=n=>String(n).padStart(2,"0");return new File([blob],`rooftop-roulette-${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.${ext}`,{type:type.split(";")[0]})}
 const errOf=e=>String((e&&(e.message||e.code))||e||"unknown error").slice(0,140);
-function clipSave(blob,type,at,quiet){if(NATIVE){const f=clipFile(blob,type,at);return nativeSaveVideo(blob,f.name).then(()=>{if(!quiet)toast("Saved to your gallery",2500);return true}).catch(e=>{console.warn(e);toast("Couldn't save to your gallery. Try again.",4000);return false})}
+function clipSave(blob,type,at,quiet){if(NATIVE){const f=clipFile(blob,type,at);return nativeSaveVideo(blob,f.name).then(()=>{if(!quiet)toast("Saved to your gallery",2500);return true}).catch(e=>{console.warn(e);toast("Couldn’t save to your gallery. Try again.",4000);return false})}
   const f=clipFile(blob,type,at),u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
-function clipShare(blob,type,at,text){const f=clipFile(blob,type,at);if(NATIVE)return new Promise(open=>{nativeShare(blob,f.name,"Rooftop Roulette",text,open).catch(e=>{console.warn(e);open();if(!/cancel/i.test(errOf(e)))toast("Couldn't share the clip. Try again.",4000)})});const o=text?{files:[f],text}:{files:[f]};if(navigator.canShare&&navigator.canShare(o))navigator.share(o).catch(()=>{});else clipSave(blob,type,at)}
+function clipShare(blob,type,at,text){const f=clipFile(blob,type,at);if(NATIVE)return new Promise(open=>{nativeShare(blob,f.name,"Rooftop Roulette",text,open).catch(e=>{console.warn(e);open();if(!/cancel/i.test(errOf(e)))toast("Couldn’t share the clip. Try again.",4000)})});const o=text?{files:[f],text}:{files:[f]};if(navigator.canShare&&navigator.canShare(o))navigator.share(o).catch(()=>{});else clipSave(blob,type,at)}
 function clipsSheet(gid){clipList(gid).then(L=>{const urls=L.map(c=>URL.createObjectURL(c.blob));
-  sheet(`<h3>Clips</h3><p class="note">Your spins from this crawl. They're saved on this phone.</p><div class="clips">${L.map((c,i)=>`<div class="clip"><video poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" src="${urls[i]}#t=0.1" controls playsinline preload="metadata"></video><div class="clipb"><span class="small">${(d=>clock12(d.getHours()*60+d.getMinutes()))(new Date(c.at))}</span><button class="btn sm" type="button" data-cs="${i}">Share</button><button class="btn sm dark" type="button" data-cv="${i}">Save</button><button class="btn sm line" type="button" data-cd="${i}" aria-label="Delete">Delete</button></div></div>`).join("")}</div>`,()=>{
+  sheet(`<h3>Clips</h3><p class="note">Your spins from this crawl. They’re saved on this phone.</p><div class="clips">${L.map((c,i)=>`<div class="clip"><video poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" src="${urls[i]}#t=0.1" controls playsinline preload="metadata"></video><div class="clipb"><span class="small">${(d=>clock12(d.getHours()*60+d.getMinutes()))(new Date(c.at))}</span><button class="btn sm" type="button" data-cs="${i}">Share</button><button class="btn sm dark" type="button" data-cv="${i}">Save</button><button class="btn sm line" type="button" data-cd="${i}" aria-label="Delete">Delete</button></div></div>`).join("")}</div>`,()=>{
     document.querySelectorAll("[data-cs]").forEach(b=>b.onclick=()=>{const c=L[+b.dataset.cs];shareTap(b,()=>clipShare(c.blob,c.type,c.at))});
     document.querySelectorAll("[data-cv]").forEach(b=>b.onclick=()=>{const c=L[+b.dataset.cv];saveTap(b,()=>clipSave(c.blob,c.type,c.at,true))});
     document.querySelectorAll("[data-cd]").forEach(b=>b.onclick=()=>{const c=L[+b.dataset.cd];clipDel(c.id).then(()=>{closeSheet();if(S.route==="end")renderEnd();clipList(gid).then(n=>{if(n.length)clipsSheet(gid)})})});
@@ -2637,7 +2637,7 @@ function fitPlay(){
 }
 addEventListener("resize",()=>{if(S.route==="play")fitPlay()});
 const countShown=g=>{const a=g.visits.find(v=>v.leftAt==null);return g.visits.filter(v=>v.counted===true).length+(a&&a._inCount&&a.counted!==true?1:0)};
-/* When the bar you're at goes on the board (3 minutes in, or the first time the app's open after that):
+/* When the bar you’re at goes on the board (3 minutes in, or the first time the app’s open after that):
    its name pops up off the card, the drinks counter swings open like a little door, the name gets sucked
    in, and the door snaps shut as the number ticks over. Once per rooftop. */
 /* "It counts": the name pops off the card, the pill opens like a little door, the name gets
@@ -2651,7 +2651,7 @@ function flyToCounter(force,lead){
     a._inCount=true;save();const b2=pc.querySelector("b");if(b2)b2.textContent=countShown(g);
     S.tips=S.tips||{};if(!S.tips.night&&!pc.querySelector(".cnudge"))pc.insertAdjacentHTML("beforeend",`<span class="cnudge">Your crawl</span>`)}});   // the nudge lands right after the first bar counts
 }
-// the "it counts" animation itself: the host's crawl screen and a follower's both use it. z lifts it over the follow screen.
+// the "it counts" animation itself: the host’s crawl screen and a follower’s both use it. z lifts it over the follow screen.
 function countFly(o){const pc=o.pc,lead=o.lead,Z=o.z||0;
   const tm=[],fx=[];let h=null,over=false;
   const at=(ms,f)=>tm.push(setTimeout(()=>{if(!over)f()},ms));
@@ -2744,11 +2744,11 @@ function rackUp(box,n){
     lb.animate([{transform:"scale(1)"},{transform:`scale(${k===n?1.45:1.18})`,textShadow:"0 0 20px rgba(245,184,61,.8)",offset:.35},{transform:"scale(1)"}],{duration:k===n?420:180,easing:"ease-out"})});
   at(shut+300+(n-1)*110+520,finish);
 }
-/* Tap the drinks counter: tonight's bars, your zone, and what's left to spin.
-   Followers of a live crawl get the same sheet (fo: {g, t, who, prev}) with the host's rooftops, minus anything that changes the crawl. */
+/* Tap the drinks counter: tonight’s bars, your zone, and what’s left to spin.
+   Followers of a live crawl get the same sheet (fo: {g, t, who, prev}) with the host’s rooftops, minus anything that changes the crawl. */
 let ngMap=null;
 const ZONEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity=".16"/></svg>';
-// when you got to a bar, on the crawl city's clock
+// when you got to a bar, on the crawl city’s clock
 const arrTime=(ts,city)=>clock12(sydAt(ts,TZ[city||"Sydney"]).min);
 function nightSheet(fo){
   fo=fo&&fo.g?fo:null;const g=fo?fo.g:G();if(!g)return;if(!fo&&!S.tips.night){S.tips.night=1;save();renderPlay()}
@@ -2759,7 +2759,7 @@ function nightSheet(fo){
   const back=fo?()=>nightSheet(fo.fresh?fo.fresh():fo):()=>nightSheet(),title=fo?(fo.prev?"Your crawl":`${who}'s crawl`):"Your crawl";
   const rows=arr.map((v,i)=>[v,i]).reverse().map(([v,i])=>{const b=byId(v.id);if(!b)return "";const here=v.leftAt==null,ms=(v.leftAt||t)-v.arrivedAt,ok=!here&&v.counted===true;
     // the tick says it counted, so the time it was logged sits beside it. Where you are now, the time on the right is still ticking: no arrival time.
-    const st=here?"You're here":v.counted===false?`${arrTime(v.arrivedAt,g.city)} · Didn't count`:v.counted===true?arrTime(v.arrivedAt,g.city):fo&&!fo.prev?`${arrTime(v.arrivedAt,g.city)} · Not counted yet`:"Waiting on you";
+    const st=here?"You’re here":v.counted===false?`${arrTime(v.arrivedAt,g.city)} · Didn’t count`:v.counted===true?arrTime(v.arrivedAt,g.city):fo&&!fo.prev?`${arrTime(v.arrivedAt,g.city)} · Not counted yet`:"Waiting on you";
     const JD=g.jp&&typeof JACKPOTS!=="undefined"&&JACKPOTS.find(x=>x.k===g.jp.k),jp=JD&&g.visits.indexOf(v)===g.jp.leg,w=typeof fvWildAt==="function"?fvWildAt(g,v.id):"";
     const tags=(jp?`<span class="jpcoin" title="Jackpot · ${esc(JD.t)}">${jpIcon(JD.k)}</span>`:"")+(w?`<span class="wcd-card wsm">${wFace(w)}<b>${esc(wNm(w))}</b></span>`:"");
     return `<button class="ngrow${v.counted===false?" x":""}" type="button" data-b="${b.id}">${vthumb(b,i+1)}<span class="t"><b>${esc(b.name)}${S.fav[b.id]?`<i class="fv">${HRTF}</i>`:""}</b><small class="${ok?"ok":""}">${st}${ok?" ✓":""}</small></span>${tags?`<span class="ngtags">${tags}</span>`:""}<span class="d">${hmm(ms)}</span></button>`}).join("");
@@ -2772,8 +2772,8 @@ function nightSheet(fo){
     $("ngX").onclick=closeSheet;
     const open=id=>{const v=byId(id),vi=arr.find(x=>x.id===id);if(!v)return;const here=vi&&vi.leftAt==null;
       const ms=vi?(vi.leftAt||(fo?fo.t:now()))-vi.arrivedAt:0;
-      const visit=!vi?"":fo&&!fo.prev?`Got there ${arrTime(vi.arrivedAt,g.city)} · ${here?hmm(ms)+" so far":hmm(ms)}${vi.counted===true?" ✓":vi.counted===false?" · Didn't count":""}`
-        :`${here?"Here for":"You were here"} ${hmm(ms)}${vi.counted===true?" · Counted ✓":vi.counted===false?" · Didn't count":""}`;
+      const visit=!vi?"":fo&&!fo.prev?`Got there ${arrTime(vi.arrivedAt,g.city)} · ${here?hmm(ms)+" so far":hmm(ms)}${vi.counted===true?" ✓":vi.counted===false?" · Didn’t count":""}`
+        :`${here?"Here for":"You were here"} ${hmm(ms)}${vi.counted===true?" · Counted ✓":vi.counted===false?" · Didn’t count":""}`;
       barSheet(v,null,{lite:true,back,backTxt:title,visit})};
     $("sheetBody").querySelectorAll(".ngrow").forEach(x=>{x.onclick=()=>open(x.dataset.b);
       const vis_=arr.find(y=>y.id===x.dataset.b);if(fo||!vis_||g.demo)return;
@@ -2802,12 +2802,12 @@ document.addEventListener("click",e=>{const b=e.target.closest(".tip button");if
 function sheet(html,bind){backArm();{const d_=$("sheet");if(!d_.open){d_.classList.add("fresh");clearTimeout(d_._fr);d_._fr=setTimeout(()=>d_.classList.remove("fresh"),380);sheetFree()}}
   const d=$("sheet"),h0=d.open?d.getBoundingClientRect().height:0;if(d.open)sheetFree();
   d.classList.remove("full","tq");$("sheetBody").innerHTML=html;fillPhotos($("sheetBody"));if(bind)bind();if(!d.open)d.showModal();
-  // already open: ease from the old height to the new one (one pop-up leading to the next shouldn't jump)
+  // already open: ease from the old height to the new one (one pop-up leading to the next shouldn’t jump)
   if(h0&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const h1=d.getBoundingClientRect().height;if(Math.abs(h1-h0)>6)try{d._noHold=(d._noHold||0)+1;const an=d.animate([{height:h0+"px",overflow:"hidden"},{height:h1+"px",overflow:"hidden"}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});
-    // while it eases, the hold mustn't lock in the in-between height
+    // while it eases, the hold mustn’t lock in the in-between height
     const done=()=>{d._noHold=Math.max(0,(d._noHold||1)-1);sheetHold()};an.onfinish=done;an.oncancel=done}catch(e){}}}
 const closeSheet=()=>{const d=$("sheet");if(d.open)d.close()};
-// A pop-up never shrinks while it's open: tapping an option, opening a deck or a card, a button going away, the wheel
+// A pop-up never shrinks while it’s open: tapping an option, opening a deck or a card, a button going away, the wheel
 // landing. It grows when it needs to and holds its tallest size (within the screen) until it closes.
 function sheetHold(){const d=$("sheet");if(!d.open||d._noHold)return;const cs=getComputedStyle(d),pad=cs.boxSizing==="border-box"?0:parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
   const cap=parseFloat(cs.maxHeight)||innerHeight,h=Math.min(d.getBoundingClientRect().height,cap);if(h>(d._hmax||0)+.5){d._hmax=h;d.style.minHeight=Math.max(0,h-pad)+"px"}}
@@ -2843,11 +2843,11 @@ async function apToggle(ap,k,getList,getGeo,force){
   apOpen=k;ap.classList.add("open");btn.setAttribute("aria-expanded","true");
   let L0;
   if(k==="__me"){body.innerHTML=`<p class="note" style="margin:12px 2px 2px">Finding you…</p>`;body.hidden=false}
-  try{L0=await getList(k)}catch(e){body.innerHTML=`<p class="note" style="margin:12px 2px 2px">Couldn't find your location. Check location is on for this app, then try again.</p>`;body.hidden=false;return}
+  try{L0=await getList(k)}catch(e){body.innerHTML=`<p class="note" style="margin:12px 2px 2px">Couldn’t find your location. Check location is on for this app, then try again.</p>`;body.hidden=false;return}
   if(apOpen!==k)return;
   const t=now(),L=L0.slice().sort((a,b)=>(openOK(b,t)?1:0)-(openOK(a,t)?1:0)||a.name.localeCompare(b.name)),id="apm"+(++apN);
   const st=v=>{const o=openState(v,t);return o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")};
-  body.innerHTML=`${L.length?`<div class="apmap" id="${id}"></div>`:""}${L.length?`<button class="txtbtn apl" type="button" aria-expanded="false">Show the ${L.length} rooftops as a list</button>`:`<p class="note" style="margin:10px 2px 2px">${k==="__want"?"Nothing on your list yet. Tap Pick from my Hit list to add some.":"No rooftops this close. Try a part of town instead."}</p>`}
+  body.innerHTML=`${L.length?`<div class="apmap" id="${id}"></div>`:""}${L.length?`<button class="txtbtn apl" type="button" aria-expanded="false">Show the ${L.length} rooftops as a list</button>`:`<p class="note" style="margin:10px 2px 2px">${k==="__want"?"Nothing on your Hit list yet.":"No rooftops this close. Try a part of town instead."}</p>`}
     <div class="aplist" hidden>${L.map(v=>`<button class="aprow2${openOK(v,t)?"":" off"}" type="button" data-v="${v.id}"><span class="dot${openOK(v,t)?"":" off"}"></span><span class="t"><b>${esc(v.name)}</b><small>${st(v)}</small></span><span class="chev">›</span></button>`).join("")}</div>`;
   body.hidden=false;
   const lb=body.querySelector(".apl"),ll=body.querySelector(".aplist");
@@ -2861,8 +2861,8 @@ async function apToggle(ap,k,getList,getGeo,force){
 // Moving the zone happens right on the crawl map: the circle comes loose, a panel slides up, and you drag it.
 function openMove(free){crawlMap({move:true,free:!!free})}
 /* Practice spin: the real wheel and real rooftops, landing on a card. No game, nothing saved.
-   First time someone taps Play for a mode: rules → Next → practice spin → "Let's play" (or skip).
-   Any other time it hangs off the rules sheet. Opening either one counts as having seen that mode's intro. */
+   First time someone taps Play for a mode: rules → Next → practice spin → "Let’s play" (or skip).
+   Any other time it hangs off the rules sheet. Opening either one counts as having seen that mode’s intro. */
 const demoBtns=next=>next?`<button class="btn" type="button" id="howX" style="margin-top:16px">Next</button>`
   :`<div class="demoacts"><button class="btn line" type="button" id="demoGo">Practice spin</button><button class="btn dark" type="button" id="howX">Got it</button></div>`;
 function bindDemoBtns(back,next){if(next)$("howX").onclick=()=>demoSheet(back,next);else{$("howX").onclick=closeSheet;$("demoGo").onclick=()=>demoSheet(back)}}
@@ -2871,13 +2871,13 @@ function demoSheet(back,next,backLbl){
   sheet(`<h3>Practice spin</h3><p class="note">Real rooftops. No game, nothing saved. Flick the wheel down.</p><div class="demo"><div id="demoBox"></div></div>
     <button class="btn dark" type="button" id="demoBack" style="margin-top:14px">${next?"Start playing":backLbl||"Back to the rules"}</button>`,
     ()=>{$("demoBack").onclick=next?play:back;
-      bindDemo(next?`<div class="demoacts"><button class="btn line" type="button" id="demoAgain">Spin again</button><button class="btn" type="button" id="demoPlay">Let's play</button></div>`:null,
+      bindDemo(next?`<div class="demoacts"><button class="btn line" type="button" id="demoAgain">Spin again</button><button class="btn" type="button" id="demoPlay">Let’s play</button></div>`:null,
         ()=>{if(!next)return;$("demoBack").hidden=true;$("demoPlay").onclick=play})});
 }
 function bindDemo(afterHTML,landed,boxEl){
   const box=boxEl||$("demoBox");if(!box)return;
-  box.addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});   // flicking the wheel shouldn't drag the sheet shut
-  // your city's rooftops, open ones only (falls back to all of them if none are open)
+  box.addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});   // flicking the wheel shouldn’t drag the sheet shut
+  // your city’s rooftops, open ones only (falls back to all of them if none are open)
   const city=playable(VENUES,false).filter(v=>!v.tempClosed&&cityOf(v)===S.city),open_=city.filter(v=>openState(v,now()).open),pool=open_.length>=5?open_:city;
   const mk=()=>{if(box.parentNode&&box.parentNode.classList.contains("demo"))box.parentNode.style.minHeight="";box.innerHTML=`<div id="demoReel" class="demoreel"></div>`;if($("demoBack"))$("demoBack").hidden=false;
     const R=makeReel($("demoReel"),pool.map(v=>v.name),{hint:true,onRelease:vel=>{
@@ -2891,15 +2891,15 @@ function bindDemo(afterHTML,landed,boxEl){
 const HOW={rush:()=>[
     ["Spin","You get a random rooftop in your zone. The clock starts when you reach your first rooftop."],
     ["Get to the rooftop","One drink at each rooftop."],
-    ["Not feeling it?",`Spin again. The first re-spin is free, then it's ${SKIP_COST} minutes off the clock. Can't get in? That re-spin's free.`],
-    ["Stuck somewhere quiet?","Move your zone once a crawl: drag it somewhere new or make it bigger. If it's far, the clock waits."],
-    ["Wildcards, and a jackpot","Some spins come with a little challenge for the next rooftop. And once a game, you'll hit the jackpot."],
+    ["Not feeling it?",`Spin again. The first re-spin is free, then it’s ${SKIP_COST} minutes off the clock. Can’t get in? That re-spin’s free.`],
+    ["Stuck somewhere quiet?","Move your zone once a crawl: drag it somewhere new or make it bigger. If it’s far, the clock waits."],
+    ["Wildcards, and a jackpot","Some spins come with a little challenge for the next rooftop. And once a crawl, you’ll hit the jackpot."],
     ["Beat the clock","Get to your last rooftop before zero and it counts. How many can you fit in?"]],rr:()=>[
   ["Spin","Nearby, or from the Hit list.<br>Re&#8209;spins are free."],
   ["Stay","No clock, wildcards or jackpot.<br>Spin again when ready."],
   ["End the crawl","From the menu, or after 3 hours.<br>Still out? Tap Keep going."],
   ["Get the crawl card","Every rooftop, time and stat from the crawl."]]};
-// R&R's Pass list isn't a step: it sits under the steps on its own
+// R&R’s Pass list isn’t a step: it sits under the steps on its own
 const RR_NOTE=`<div class="hownote"><b>Pass list</b><span>Rooftops to leave out of R&amp;R.<br>Add when skipping, or from the Rooftops tab.</span></div>`;
 // How to play from settings: both modes in one sheet, three-quarters high
 function howToPlay(k){k=k||"rush";
@@ -2930,15 +2930,15 @@ function openMenu(){
     </div>
     <div class="sgrp">
     ${S.test?r("mHome",I.back,"Home (test mode)","Drop this crawl · Not saved to My Tab"):""}
-    <button class="strow danger" type="button" id="mEnd">${I.flag}<span class="t"><b>${g.started?"End crawl":"Cancel crawl"}</b><small>${g.started?(cr?"Finish here · Saved to My Tab":"Stop the clock · Saved to My Tab"):"Back to home · Nothing's saved yet"}</small></span></button>
+    <button class="strow danger" type="button" id="mEnd">${I.flag}<span class="t"><b>${g.started?"End crawl":"Cancel crawl"}</b><small>${g.started?(cr?"Finish here · Saved to My Tab":"Stop the clock · Saved to My Tab"):"Back to home · Nothing’s saved yet"}</small></span></button>
     </div>
   </div>`,()=>{
     $("mMove").onclick=()=>{if(canMove)openMove(free)};if($("mZone"))$("mZone").onclick=()=>crawlMap({move:true,pre:true});
-    if($("mHome"))$("mHome").onclick=()=>{closeSheet();S.game=null;S.wiz=null;S.quick=null;save();stopWatch();go("home")};   // test mode: throw the game away, don't record it
+    if($("mHome"))$("mHome").onclick=()=>{closeSheet();S.game=null;S.wiz=null;S.quick=null;save();stopWatch();go("home")};   // test mode: throw the game away, don’t record it
     $("mHow").onclick=cr?cruiseHow:howSheet;if($("mWild"))$("mWild").onclick=deckSheet;
     $("mSound").onclick=()=>{S.sound=!S.sound;save();$("mSound").setAttribute("aria-checked",String(!!S.sound))};
     if($("mClips"))$("mClips").onclick=()=>clipsSheet(g.id);liveMenuBind();
-    $("mEnd").onclick=()=>{closeSheet();!g.started?askDlg("Cancel the crawl?","It hasn't started yet, so there's nothing to save.","Cancel crawl","Keep it",()=>endGame(now())):askDlg("End the crawl?",`${g.started?(cr?"Your night is saved, with the time you spent at each rooftop.":"Your crawl card is saved. The rooftop you're at counts if your visit's been logged."):"You haven't spun yet, so nothing will be saved."}`,"End crawl",cr?"Keep going":"Keep playing",()=>endGame(now()))};
+    $("mEnd").onclick=()=>{closeSheet();!g.started?askDlg("Cancel the crawl?","Nothing’s saved yet.","Cancel crawl","Keep it",()=>endGame(now())):askDlg("End the crawl?",`${g.started?(cr?"Your night is saved, with the time you spent at each rooftop.":"Your crawl card is saved. The rooftop you’re at counts if your visit’s been logged."):"You haven’t spun yet, so nothing will be saved."}`,"End crawl",cr?"Keep going":"Keep playing",()=>endGame(now()))};
   });
 }
 $("pMenu").onclick=openMenu;$("pMap").onclick=()=>crawlMap();
@@ -2948,8 +2948,8 @@ function cruiseHow(next){next=typeof next==="function"?next:null;sawHow("rr");sh
     ${demoBtns(next)}`,()=>bindDemoBtns(()=>cruiseHow(next),next))}
 function endGame(at,quiet){
   const g=G();if(!g||g.ended)return;
-  document.querySelectorAll(".jpx").forEach(o=>o.remove());spinning=false;   // a jackpot card still up when the clock runs out (or the crawl's ended from the notification) mustn't sit over the crawl card
-  if(S.test&&!g.demo&&!g.started)S.fake=null;   // test mode: the fake spot from this crawl doesn't carry into the next one
+  document.querySelectorAll(".jpx").forEach(o=>o.remove());spinning=false;   // a jackpot card still up when the clock runs out (or the crawl’s ended from the notification) mustn’t sit over the crawl card
+  if(S.test&&!g.demo&&!g.started)S.fake=null;   // test mode: the fake spot from this crawl doesn’t carry into the next one
   if(!g.started){if(g.live&&typeof liveCancel==="function")liveCancel(g.live);S.game=null;save();stopWatch();go("home");return}
   track("crawl_end",{mode:CR(g)?"rr":"rush",bars:g.visits.filter(v=>v.counted===true||(v.leftAt==null&&v.arrivedAt!=null)).length,minutes:Math.round((Math.min(at,g.endsAt)-g.startedAt)/60000),ended_early:at<g.endsAt,city:g.city||null});
   const before=collectedMap();
@@ -2958,7 +2958,7 @@ function endGame(at,quiet){
   const d=leaving();if(d)closeVisit(d,Math.min(t,awayNow()||document.hidden?leftGuess(d):t),"end");
   if(g.target){const y=you(),v=byId(g.target);g.missed={id:v.id,m:y?Math.round(dist(y,v)):null}}
   if(g.loHit){const lv=g.visits[g.visits.length-1];if(lv){lv.counted=true;lv.leftAt=lv.leftAt||lv.arrivedAt;lv.lastOrders=true}g.missed=null}
-  g.ended=true;g.endedAt=t;g.early=early;if(S.test&&!g.demo)S.fake=null;   // (after the last visit's closed: that still uses where you were)
+  g.ended=true;g.endedAt=t;g.early=early;if(S.test&&!g.demo)S.fake=null;   // (after the last visit’s closed: that still uses where you were)
   const rec=JSON.parse(JSON.stringify(g));
   // which bars were new to the collection in this game
   const prevCol={};H.forEach(r=>r.visits.forEach(v=>{if(v.counted===true)prevCol[v.id]=1}));
@@ -2973,7 +2973,7 @@ function endGame(at,quiet){
 /* ---------- play render ---------- */
 const SKIP_COST=2;
 // Manual check-ins only when location is actually off. A weak or quiet signal is ours to fix (locKick), so the player
-// just sees that we're on it.
+// just sees that we’re on it.
 function needManual(g){
   if(S.test||g.demo||!g.target)return false;
   return !!(g.noLoc||locErr===1);
@@ -2984,8 +2984,8 @@ function locWeak(g){
   if(w){if(!weakSince)weakSince=Date.now()}else weakSince=0;
   return w;
 }
-// Last resort, long after we started trying: a small link to check in by hand. Also if they're right by the bar but
-// the GPS hasn't put them inside it (big buildings, bars a few floors up) well after they should've arrived.
+// Last resort, long after we started trying: a small link to check in by hand. Also if they’re right by the bar but
+// the GPS hasn’t put them inside it (big buildings, bars a few floors up) well after they should’ve arrived.
 function hereLink(g){
   if(!g.target||g.demo||S.test||needManual(g)||!g.started)return false;
   if(locWeak(g)&&Date.now()-weakSince>180000)return true;
@@ -2995,8 +2995,8 @@ function hereLink(g){
 }
 function logArrival(manual){
   const g=G();if(!g||!g.target)return;track("arrive",{manual:!!manual,leg:g.visits.length+1});const v=byId(g.target);endTripFreeze(g,true);prewarmAudio();
-  // the phone was away for a while and we only just found out they're here: assume they've done their 3 minutes
-  const late=!g.demo&&!manual&&!document.hidden&&Date.now()-resumedAt<45000&&awayGap>=DWELL_MIN*60000;   // not in a demo or a tapped check-in: they're telling us they're here now
+  // the phone was away for a while and we only just found out they’re here: assume they’ve done their 3 minutes
+  const late=!g.demo&&!manual&&!document.hidden&&Date.now()-resumedAt<45000&&awayGap>=DWELL_MIN*60000;   // not in a demo or a tapped check-in: they’re telling us they’re here now
   let at=now();const d=leaving();
   if(d){const W=walkMin(byId(d.id),v)*60000;let L=late?leftGuess(d):Math.max(d.dep,now()-W);if(late)at=Math.min(now()-DWELL_MIN*60000,Math.max(L+W,d.dep));L=Math.min(L,at);closeVisit(d,L,"walk")}
   else if(late){const est=(g.targetAt||at)+walkMin(g.targetFrom||v,v)*60000;at=Math.min(now()-DWELL_MIN*60000,Math.max(now()-awayGap,est))}
@@ -3008,7 +3008,7 @@ function logArrival(manual){
   if(late){catchUp(v.id);return}
   celebrate(v.id);
 }
-/* Opening the app to find you've arrived and it already counts: one quick beat, not two */
+/* Opening the app to find you’ve arrived and it already counts: one quick beat, not two */
 function catchUp(id){
   const g=G();if(g)delete g.celebrate;animateId=null;buzz(40);save();
   if(S.route!=="play")go("play");else renderPlay();
@@ -3026,13 +3026,13 @@ function celebrate(id){
 const mapHintDue=g=>{if(!g||g.mapSeen||g.follow)return false;return g.visits.some(v=>v._inCount||v.counted===true)};
 function mapTip(){S.tips=S.tips||{};const g=G();if(S.tips.map2||S.tips.mapOpened||!mapHintDue(g)||$("sheet").open||document.querySelector(".camtip,.cnudge"))return;const btn=$("pMap");if(!btn||!btn.offsetParent)return;
   const r=btn.getBoundingClientRect(),tip=document.createElement("button");tip.type="button";tip.className="camtip maptip below";tip.style.top=Math.round(Math.max(r.bottom,r.top+btn.offsetHeight,(btn.closest(".ptop")||btn).getBoundingClientRect().bottom)+8)+"px";tip.style.setProperty("--ax",Math.max(10,Math.round(innerWidth-12-(r.left+r.width/2)-8))+"px");
-  tip.innerHTML=`<i class="camtipx" aria-hidden="true">${I.x}</i><b>Your crawl map</b><span>Every rooftop you've hit, and what's left.</span>`;document.body.appendChild(tip);S.tips.map2=1;save();
-  const t0=Date.now(),off=()=>{tip.remove();document.removeEventListener("pointerdown",away,true)},away=e=>{if(!tip.contains(e.target)&&Date.now()-t0>1500)off()};   // a tap already on its way doesn't close it before it's read
+  tip.innerHTML=`<i class="camtipx" aria-hidden="true">${I.x}</i><b>Your crawl map</b><span>Every rooftop you’ve hit, and what’s left.</span>`;document.body.appendChild(tip);S.tips.map2=1;save();
+  const t0=Date.now(),off=()=>{tip.remove();document.removeEventListener("pointerdown",away,true)},away=e=>{if(!tip.contains(e.target)&&Date.now()-t0>1500)off()};   // a tap already on its way doesn’t close it before it’s read
   tip.onclick=off;document.addEventListener("pointerdown",away,true)}
 function camTip(){const cb=$("camBtn"),g_=G();let tip=document.querySelector(".camtip:not(.maptip)");
   if(!cb||!cb.classList.contains("ontop")||!g_||!g_.visits.length||!S.tips.night||S.tips.cam||CAM.once||document.body.classList.contains("camon")||S.route!=="play"||$("sheet").open){if(tip)tip.remove();return}
   if(!tip){tip=document.createElement("button");tip.type="button";tip.className="camtip";
-    tip.innerHTML=`<i class="camtipx" aria-hidden="true">${I.x}</i><b>Film the spin</b><span>Tap the camera, then spin. It records the spin and everyone's reaction.</span>`;tip.setAttribute("aria-label","Film the spin. Close tip");document.body.appendChild(tip);
+    tip.innerHTML=`<i class="camtipx" aria-hidden="true">${I.x}</i><b>Film the spin</b><span>Tap the camera, then spin. It records the spin and everyone’s reaction.</span>`;tip.setAttribute("aria-label","Film the spin. Close tip");document.body.appendChild(tip);
     const off=()=>{S.tips.cam=1;save();tip.remove();document.removeEventListener("pointerdown",away,true)},away=e=>{if(!tip.contains(e.target))off()};
     tip.onclick=off;document.addEventListener("pointerdown",away,true)}   // gone on the X, the tip itself, or any tap elsewhere (spinning the reel included)
   if(!cb._tip){cb._tip=1;cb.addEventListener("pointerdown",()=>{S.tips.cam=1;save();const t=document.querySelector(".camtip");if(t)t.remove()})}
@@ -3040,8 +3040,8 @@ function camTip(){const cb=$("camBtn"),g_=G();let tip=document.querySelector(".c
   requestAnimationFrame(()=>{const r=cb.getBoundingClientRect();if(!r.width){tip.hidden=true;return}tip.hidden=false;const below=r.top<innerHeight/2;
     tip.style.right=Math.max(8,innerWidth-r.right)+"px";tip.style.top=below?r.bottom+12+"px":"auto";tip.style.bottom=below?"auto":innerHeight-r.top+12+"px";
     tip.classList.toggle("below",below);tip.style.setProperty("--ax",Math.max(10,(innerWidth-r.right)+r.width/2-Math.max(8,innerWidth-r.right)-8)+"px")})}
-/* Smooth changes on the bar card. Same bar, new state (heading there -> you're here, or the "on the board" line turning up):
-   the green border fades in, the card's insides fade across, and anything new below it opens out instead of jumping in,
+/* Smooth changes on the bar card. Same bar, new state (heading there -> you’re here, or the "on the board" line turning up):
+   the green border fades in, the card’s insides fade across, and anything new below it opens out instead of jumping in,
    so the card eases to its new size. */
 const cardKey=c=>{const h=c&&c.querySelector("h2");return h?h.textContent:null};
 function cardSnap(box){if(!box)return null;const c=box.querySelector(":scope>.bar");if(!c)return null;
@@ -3069,17 +3069,17 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
   if(g.visits.length&&!S.tips.night){if(!S.tips.nightAt){S.tips.nightAt=Date.now();save();setTimeout(()=>{S.tips.night=1;save();if(S.route==="play")renderPlay()},8000)}else if(Date.now()-S.tips.nightAt>8000){S.tips.night=1;save()}}
   $("pCount").innerHTML=`${I.glass.replace('<svg','<svg width="18" height="18" style="color:var(--amber-text)"')} <b>${counted}</b><i class="cv">${I.chev||"›"}</i>${g.visits.some(v=>v._inCount||v.counted===true)&&!S.tips.night?`<span class="cnudge">Your crawl</span>`:""}`;
   $("strip").innerHTML=g.visits.map((v,i)=>{const b=byId(v.id),c=v.leftAt==null?"here":v.counted===true?"yes":v.counted===false?"no":"q";return `<span class="pip ${c}">${i+1}. ${esc(b.name)}${c==="yes"?" ✓":""}</span>`}).join("");
-  $("strip").hidden=true;   // tonight's bars live behind the counter (Your night)
+  $("strip").hidden=true;   // tonight’s bars live behind the counter (Your night)
   $("pCount").classList.toggle("nudge",!!g.visits.length&&!S.tips.night);
   renderClock();
   {const cm=$("camMode");if(cm)cm.innerHTML=CR(g)?"R&amp;R":LEN(g.len)}
-  {const lv=g.visits.filter(x=>!x.cant&&x.counted!==false).pop(),cl=$("camLoc");if(cl)cl.innerHTML=`${I.pin}<i>${esc(lv?byId(lv.id).name:nearestSuburb(you()||g.center))}</i>`}   // the bar you're at (or just left); the suburb before the first one
-  {let mt=$("manTag");if(g.noLoc){if(!mt){mt=document.createElement("div");mt.id="manTag";mt.className="mantag";$("v-play").insertBefore(mt,$("v-play").children[2]||null)}mt.innerHTML=`${I.pin} Manual check-ins`}else if(mt)mt.remove()}
+  {const lv=g.visits.filter(x=>!x.cant&&x.counted!==false).pop(),cl=$("camLoc");if(cl)cl.innerHTML=`${I.pin}<i>${esc(lv?byId(lv.id).name:nearestSuburb(you()||g.center))}</i>`}   // the bar you’re at (or just left); the suburb before the first one
+  {let mt=$("manTag");if(g.noLoc){if(!mt){mt=document.createElement("div");mt.id="manTag";mt.className="mantag";$("v-play").insertBefore(mt,$("v-play").children[2]||null)}mt.innerHTML=`${I.pin} Tap I’m here on arrival`}else if(mt)mt.remove()}
   {let db=$("demoBar");if(g.demo){if(!db){db=document.createElement("div");db.id="demoBar";$("v-play").insertBefore(db,$("v-play").children[2]||null)}db.innerHTML=demoBar(g);bindDemoBar(g)}else if(db)db.remove()}
   if(spinning)return;
   const st=$("stage"),a=atVisit(),t=now(),rem=remaining();
   const qi=g.visits.findIndex(v=>v.leftAt!=null&&v.counted===null);
-  const ask=qi>=0?`<div class="ask"><b>Did you have a drink at ${esc(byId(g.visits[qi].id).name)}?</b>${g.visits[qi].walkedOff?`<span class="small">You left without spinning.</span>`:""}<div class="row"><button class="btn sm" type="button" id="aY">Count it</button><button class="btn sm dark" type="button" id="aN">Don't count it</button></div><button class="txtbtn acant" type="button" id="aC">Couldn't get in?</button></div>`:"";
+  const ask=qi>=0?`<div class="ask"><b>Did you have a drink at ${esc(byId(g.visits[qi].id).name)}?</b>${g.visits[qi].walkedOff?`<span class="small">You left without spinning.</span>`:""}<div class="row"><button class="btn sm" type="button" id="aY">Count it</button><button class="btn sm dark" type="button" id="aN">Don’t count it</button></div><button class="txtbtn acant" type="button" id="aC">Couldn’t get in?</button></div>`:"";
   let banner="";
   if(g.started&&rem<=FINAL*60000&&!g.shownFinal){g.shownFinal=true;g.finalBanner=true;save()}
   if(g.finalBanner&&!a)banner=`<div class="banner"><b>Final stretch.</b> Out of time on the way? It still counts.</div>`;
@@ -3090,16 +3090,16 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
   if(a&&!g.reelOpen){
     const v=byId(a.id),o=openState(v,t),d=t-a.arrivedAt,ok=d>=DWELL(),nw=isNew(v.id);
     const cp=cardPhoto(v);
-    st.innerHTML=ask+`<div class="bar at${cp.cls||" photo blank"}${animateId===("at:"+a.id)?" anim":""}"${cp.style}>${cp.cr}<span class="eyebrow">${CR(g)?"You're here":"Visit logged"}${nw?'<span class="newpill">New to you</span>':""}</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="wi">${esc(v.fact)}</div>`:""}
+    st.innerHTML=ask+`<div class="bar at${cp.cls||" photo blank"}${animateId===("at:"+a.id)?" anim":""}"${cp.style}>${cp.cr}<span class="eyebrow">${CR(g)?"You’re here":"Visit logged"}${nw?'<span class="newpill">New to you</span>':""}</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="wi">${esc(v.fact)}</div>`:""}
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><div class="small">Time here</div><div class="dwell" id="dwell">${mmss(d)}</div></div>
       <div class="small" style="text-align:right">${o.open?"Closes "+clock12(o.closeAt):""}</div></div>
       ${g.wild&&g.wild.id===v.id?wild(v.id).replace(' data-pending="1"',''):""}</div>
-      ${CR(g)&&g.nudge&&d>=g.nudge*60000?`<div class="nudge">${I.clock}<span><b>Keen to try another rooftop?</b> Spin whenever you're ready.</span></div>`:""}
+      ${CR(g)&&g.nudge&&d>=g.nudge*60000?`<div class="nudge">${I.clock}<span><b>Keen to try another rooftop?</b> Spin whenever you’re ready.</span></div>`:""}
       ${ok&&g.visits.filter(x=>x.arrivedAt!=null).length>=2&&!g.snapAsk&&!(g.photos||[]).length?`<div class="snap two"><div class="snapt">${I.camera}<span><b>Grab a photo for your crawl card?</b></span><button class="snapx" type="button" id="snapX" aria-label="Not now">${I.x}</button></div><div class="row2"><button class="btn sm" type="button" id="snapIn">${I.camera} Camera</button><button class="btn sm dark" type="button" id="snapGal">${GAL} Gallery</button></div></div>`
-        :(g.photos||[]).length&&!g.snapSeen?`<div class="tip nob soft ok">${I.check}<span><b>Photo saved.</b> It'll be on your story card.</span></div>`
-        :ok?`<div class="tip nob soft ok">${I.check}<span><b>This rooftop's on the board.</b> Spin whenever you're ready.</span></div>`:""}
+        :(g.photos||[]).length&&!g.snapSeen?`<div class="tip nob soft ok">${I.check}<span><b>Photo saved.</b> It’ll be on your story card.</span></div>`
+        :ok?`<div class="tip nob soft ok">${I.check}<span><b>This rooftop’s on the board.</b> Spin whenever you’re ready.</span></div>`:""}
       <div class="spinrow"><button class="btn" type="button" id="spinBtn">Spin for the next one</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div>
-      ${g.demo?"":`<div class="cantrow"><button class="txtbtn" type="button" id="cantBtn">Can't get in?</button></div>`}`;
+      ${g.demo?"":`<div class="cantrow"><button class="txtbtn" type="button" id="cantBtn">Can’t get in?</button></div>`}`;
     if(animateId===("at:"+a.id))animateId=null;
   }else if(g.target){
     const v=byId(g.target),y=you()||g.targetFrom,o=openState(v,t),dm=dist(y,v),nw=isNew(v.id),man=needManual(g),weak=locWeak(g),hl=hereLink(g);
@@ -3117,11 +3117,11 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
       ${g.demo?`<div class="again"><div class="spinrow"><button class="btn again-btn" type="button" id="dWalk">Arrive at rooftop</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div></div>`:""}
       ${g.noLoc||g.demo?"":CR(g)?`<div class="again"><div class="spinrow"><button class="btn line again-btn" type="button" id="skipBtn">${I.redo} Spin again</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div><span class="fine">Not feeling it? Spin again, as often as you like</span></div>`
         :`<div class="again"><div class="spinrow"><button class="btn again-btn locked" type="button" id="lockBtn" aria-disabled="true">${I.clock} Next spin unlocks on arrival</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div><button class="txtbtn skiplink" type="button" id="skipBtn">${fs?`Re-spin (free, ${fs} left)`:`Re-spin (−${SKIP_COST} min)`}</button></div>`}
-      ${man&&!g.noLoc?`<button class="btn line" type="button" id="hereBtn">I'm here</button>`:""}
+      ${man&&!g.noLoc?`<button class="btn line" type="button" id="hereBtn">I’m here</button>`:""}
       ${!man&&weak?`<div class="locfind" role="status"><i class="locspin" aria-hidden="true"></i>Finding your location…</div>`:""}
-      ${!man&&hl?`<button class="txtbtn herelink" type="button" id="hereBtn">Already there? Check in</button>`:""}
-      ${!g.demo&&!CR(g)&&(g.noLoc||man)?tip("enroute-man","Location's off. Tap “I’m here” when you arrive.",false):""}
-      ${CR(g)&&!g.noLoc?tip("enroute","You're checked in when you arrive. Nothing to tap.",false):""}
+      ${!man&&hl?`<button class="txtbtn herelink" type="button" id="hereBtn">Already there? Log your visit</button>`:""}
+      ${!g.demo&&!CR(g)&&(g.noLoc||man)?tip("enroute-man","Location’s off. Tap “I’m here” when you arrive.",false):""}
+      ${CR(g)&&!g.noLoc?tip("enroute","Your visit logs when you arrive. Nothing to tap.",false):""}
 `;}
     if(animateId===v.id)animateId=null;
   }else{
@@ -3134,8 +3134,8 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
 
       ${a?`<button class="btn line" type="button" id="reelBack">Back to ${esc(byId(a.id).name)}</button>`:""}</div>`;
   }
-  {const lb=$("lockBtn");if(lb)lb.onclick=()=>{buzz(15);toast(`Unlocks when you get to <b>${esc(byId(g.target).name)}</b>.`,2600)}}
-  // First bar of a real timed crawl and you're nowhere near it: most likely trying it from home. Ask once.
+  {const lb=$("lockBtn");if(lb)lb.onclick=()=>{buzz(15);toast(`Unlocks when you get to <b>${esc(byId(g.target).name)}</b>`,2600)}}
+  // First bar of a real timed crawl and you’re nowhere near it: most likely trying it from home. Ask once.
   if(g.target&&!g.demo&&!CR(g)&&!g.noLoc&&!g.zoneMoved&&!g.visits.length&&!g.farAsked){const y=you(),v=byId(g.target),far=!!(y&&v&&dist(y,v)>2000);
     if(far){g.farAsked=1;save();const tg=g.target;
       afterReveal(()=>setTimeout(()=>{if(G()!==g||g.target!==tg||g.visits.length||spinning)return;if($("sheet").open){g.farAsked=0;save();return}farBarSheet(g)},700))}}
@@ -3152,7 +3152,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
   st.querySelectorAll(".wild").forEach(w=>w.onclick=e=>{e.stopPropagation();const txt=w.dataset.t||"",m=WMETA[txt];
     if(w.querySelector("[data-wspin]")){wildSpin(txt);return}
     const shown=m&&m.seal&&!wOpenNow(g,g.wild)?"Opens at the rooftop":"";
-    // the card on its own, centred over the crawl: tap outside and you're back on the rooftop
+    // the card on its own, centred over the crawl: tap outside and you’re back on the rooftop
     cardPop(txt,{shown,res:g.wild&&g.wild.res,demo:g.demo,link:!g.demo,from:w.querySelector(".wmini")})});
   st.querySelectorAll(".bar.tapmaps,.camtgt").forEach(c=>c.onclick=e=>{if(e.target.closest("a,button,.wild"))return;window.open(c.dataset.gm,"_blank","noopener")});
   const sb=$("spinBtn");if(sb)sb.onclick=()=>{if(!CR(g)&&g.started&&!basePool().length){openMove(true);return}const open_=()=>{g.reelOpen=true;save();renderPlay()};
@@ -3165,7 +3165,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
     CAM.once=true;CAM.onceAt=Date.now();track("camera_open");document.body.classList.add("camon");const sb_=$("spinBtn"),sk_=$("skipBtn");
     if(sb_)sb_.click();else if(sk_)sk_.click();else{camSync();renderPlay()}}}
   if($("snapX"))$("snapX").onclick=()=>{g.snapAsk=1;save();renderPlay()};
-  const snapGot=f=>shrink(f,1000).then(d=>{const gg=S.game;if(!gg)return;(gg.photos=gg.photos||[]).push(d);if(gg.photos.length>3)gg.photos.shift();gg.snapAsk=1;try{save()}catch(x){gg.photos.pop();toast("Couldn't save the photo. Phone storage is full.")}if(S.route==="play")renderPlay();setTimeout(()=>{if(S.game){S.game.snapSeen=1;save();if(S.route==="play")renderPlay()}},4000)});
+  const snapGot=f=>shrink(f,1000).then(d=>{const gg=S.game;if(!gg)return;(gg.photos=gg.photos||[]).push(d);if(gg.photos.length>3)gg.photos.shift();gg.snapAsk=1;try{save()}catch(x){gg.photos.pop();toast("Couldn’t save the photo. Phone storage is full.")}if(S.route==="play")renderPlay();setTimeout(()=>{if(S.game){S.game.snapSeen=1;save();if(S.route==="play")renderPlay()}},4000)});
   if($("snapIn")){$("snapIn").onclick=()=>pickPhoto(snapGot,true);$("snapGal").onclick=()=>pickPhoto(snapGot,false)}
   if($("reelBack"))$("reelBack").onclick=()=>{if(a)delete a._ans;g.reelOpen=false;save();renderPlay()};
   if($("reelBox")){reel=makeReel($("reelBox"),gameReelNames(),{hint:true,onRelease:v=>doSpin(false,v)});fitPlay();requestAnimationFrame(()=>{if(!spinning)fitPlay()});setTimeout(()=>{if(!spinning)fitPlay()},400)}
@@ -3177,30 +3177,30 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
     const free=(g.freeSkips||0)>0;
     // Second re-spin within a minute of the first spin, before reaching any bar: probably trying it from home.
     const home=!g.noLoc&&!g.visits.length&&!g.farAsked&&(g.respins||[]).length>=1&&now()-g.startedAt<=60000;if(home){g.farAsked=1;save()}
-    sheet(`<h3>Spin again?</h3><p class="note">${free?"This one's free.":`This re-spin costs <b style="color:var(--amber-text)">${SKIP_COST} minutes</b> off the clock${g.skipCost?` (you've used ${g.skipCost} so far)`:""}.`}${home?"<br>Trying it from home? A practice crawl plays anywhere.":""}</p><div class="acts"><button class="btn" type="button" id="sY">${free?"Spin again, free":"Spin again (−"+SKIP_COST+" min)"}</button><button class="btn dark" type="button" id="sN">Keep ${esc(byId(g.target).name)}</button>${home?'<button class="btn line" type="button" id="sD">Switch to a practice crawl</button>':""}</div>`,()=>{$("sN").onclick=closeSheet;
+    sheet(`<h3>Spin again?</h3><p class="note">${free?"This one’s free.":`This re-spin costs <b style="color:var(--amber-text)">${SKIP_COST} minutes</b> off the clock${g.skipCost?` (you’ve used ${g.skipCost} so far)`:""}.`}${home?"<br>Trying it from home? A practice crawl plays anywhere.":""}</p><div class="acts"><button class="btn" type="button" id="sY">${free?"Spin again, free":"Spin again (−"+SKIP_COST+" min)"}</button><button class="btn dark" type="button" id="sN">Keep ${esc(byId(g.target).name)}</button>${home?'<button class="btn line" type="button" id="sD">Switch to a practice crawl</button>':""}</div>`,()=>{$("sN").onclick=closeSheet;
       if($("sD"))$("sD").onclick=()=>{closeSheet();if(G()!==g||g.visits.length)return;track("respin_demo",{});stopWatch();S.game=null;save();startDemo()};$("sY").onclick=()=>{closeSheet();if(free)g.freeSkips--;else{g.endsAt-=SKIP_COST*60000;g.skipCost=(g.skipCost||0)+SKIP_COST}(g.respins=g.respins||[]).push(now());(g.skipped=g.skipped||[]).push(g.target);g.target=null;save();if(remaining()<=0){loop();return}renderPlay()}})};
   {const dw=$("dWalk");if(dw)dw.onclick=()=>{const v=byId(g.target);if(!v)return;g.dpos={lat:v.lat+.0002,lng:v.lng,acc:5};save();animateId="at:"+v.id;onLocation()}}   // demo: arrive without walking
-  const cg=$("cantBtn");if(cg)cg.onclick=()=>{const v=byId(a.id);sheet(`<h3>Couldn't get in to ${esc(v.name)}?</h3><p class="note">Closed, full or not letting groups in gets you a free re-spin${CR(g)?"":", no time lost"}. We'll check the rooftop.</p><div class="acts"><button class="btn" type="button" id="cY">Free re-spin</button><button class="btn dark" type="button" id="cN">We're in</button></div>`,()=>{$("cN").onclick=closeSheet;$("cY").onclick=()=>{closeSheet();a.leftAt=now();a.counted=false;a.cant=true;S.reports.push({id:a.id,at:now()});(g.skipped=g.skipped||[]).push(a.id);save();renderPlay()}})};
+  const cg=$("cantBtn");if(cg)cg.onclick=()=>{const v=byId(a.id);sheet(`<h3>Can’t get in to ${esc(v.name)}?</h3><p class="note">Closed, full or not letting groups in gets you a free re-spin${CR(g)?"":", no time lost"}. We’ll check the rooftop.</p><div class="acts"><button class="btn" type="button" id="cY">Free re-spin</button><button class="btn dark" type="button" id="cN">We’re in</button></div>`,()=>{$("cN").onclick=closeSheet;$("cY").onclick=()=>{closeSheet();a.leftAt=now();a.counted=false;a.cant=true;S.reports.push({id:a.id,at:now()});(g.skipped=g.skipped||[]).push(a.id);save();renderPlay()}})};
   const hb=$("hereBtn");if(hb)hb.onclick=()=>{const v=byId(g.target),far=here?dist(here,v):null;
-    if(g.noLoc){if(now()<hereAt(g)){toast("Check-in opens closer to your arrival time",2600);return}buzz(30);logArrival(true);return}   // playing without location: the tap is the check-in
-    sheet(`<h3>At ${esc(v.name)}?</h3><p class="note">${far!=null&&far>800?`Your phone last placed you ${mOrKm(far)} away, but GPS can be off.`:"Your location isn't coming through properly, so you can log the visit yourself."} Only tap this if you're actually there.</p><div class="acts"><button class="btn" type="button" id="hY">Yes, log my visit</button><button class="btn dark" type="button" id="hN">Not yet</button></div>`,()=>{$("hN").onclick=closeSheet;$("hY").onclick=()=>{closeSheet();logArrival(true)}})};
+    if(g.noLoc){if(now()<hereAt(g)){toast("I’m here unlocks closer to your arrival time",2600);return}buzz(30);logArrival(true);return}   // playing without location: the tap is the check-in
+    sheet(`<h3>At ${esc(v.name)}?</h3><p class="note">${far!=null&&far>800?`Your phone last placed you ${mOrKm(far)} away, but GPS can be off.`:"Your location isn’t coming through properly, so you can log the visit yourself."} Only tap this if you’re actually there.</p><div class="acts"><button class="btn" type="button" id="hY">I’m here</button><button class="btn dark" type="button" id="hN">Not yet</button></div>`,()=>{$("hN").onclick=closeSheet;$("hY").onclick=()=>{closeSheet();logArrival(true)}})};
   const gn=$("gpsNote");
   if(S.test||(G()&&(G().noLoc||G().demo)))gn.textContent="";   // the demo moves you itself: no GPS to wait for
-  else if(locErr===1)gn.innerHTML=`<b style="color:var(--red)">Location is off.</b> Turn it back on so visits log automatically.`;
+  else if(locErr===1)gn.innerHTML=`<b style="color:var(--red)">Location’s off.</b> Turn it back on so visits log automatically.`;
   else if(!here&&!(G()&&G().noLoc))gn.textContent="Finding you…";
   // The phone app tracks with the screen locked. Only a browser (or the app if background tracking failed to start) needs the app left open.
   else gn.textContent=g.target&&!(NATIVE&&bgWatch!==null)?"Keep the app open on the way so your visit logs the moment you arrive.":"";
 }
 // Lighter effects for phones that drop frames on a spin (no extra glow layers, fewer streaks and confetti). Decided by
-// how the wheel actually ran here, not by the phone's age; two slow spins in a row switch it on.
+// how the wheel actually ran here, not by the phone’s age; two slow spins in a row switch it on.
 function liteCheck(slowShare){const was=!!S.lite;S.liteHits=slowShare>.15?(S.liteHits||0)+1:0;if(S.liteHits>=1)S.lite=true;if(!!S.lite!==was){save();document.body.classList.toggle("lite",!!S.lite)}}
 document.body.classList.toggle("lite",!!S.lite);
 function confetti(host,n){if(S.lite&&n==null)n=20;
   const app=host||$("app"),cols=["#F5B83D","#F4F1EA","#4ADE80","#FFD27A"];
   for(let i=0;i<(n||46);i++){const p=document.createElement("i");p.className="cf";p.style.left=(Math.random()*100)+"%";p.style.background=cols[i%4];p.style.animationDelay=(Math.random()*.25)+"s";p.style.setProperty("--x",(Math.random()*160-80)+"px");p.style.setProperty("--r",(Math.random()*720-360)+"deg");app.appendChild(p);setTimeout(()=>p.remove(),1900)}
 }
-const PICK3="Pick from 3. Your next spin lands on three rooftops and you choose.";
-// a short name and a picture for each wildcard, for Dealer's choice
+const PICK3="Pick from 3. Your next spin lands on 3 rooftops and you choose.";
+// a short name and a picture for each wildcard, for Dealer’s choice
 const WIC={glass:'<path d="M5 4h14l-7 8z"/><path d="M12 12v7M8 20h8"/>',two:'<path d="M4 4h6l-1 9a2 2 0 0 1-4 0zM14 4h6l-1 9a2 2 0 0 1-4 0z"/><path d="M7 15v5M17 15v5M5 20h4M15 20h4"/>',
  star:'<path d="M12 3l2.4 5.6 6 .6-4.5 4 1.3 6-5.2-3.1-5.2 3.1 1.3-6-4.5-4 6-.6z"/>',left:'<path d="M15 6l-6 6 6 6"/><path d="M9 12h11"/>',menu:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/><path d="M11 17.5a1.5 1.5 0 1 1 2.4 1.2"/>',
  hand:'<path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6 7-2.5 0-4-1.5-5.5-4L4 13a1.5 1.5 0 0 1 2.5-1.5L8 13"/>',
@@ -3208,20 +3208,20 @@ const WIC={glass:'<path d="M5 4h14l-7 8z"/><path d="M12 12v7M8 20h8"/>',two:'<pa
  coin:'<circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.9 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8M12 16v1.5"/>',
  person:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>',
  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',shirt:'<path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/>'};
-const WNAME={"Bartender's choice for the whole group.":["Bartender's call","glass"],"Order something none of you have tried before.":["First timers","star"],"Everyone orders the same thing.":["Matching","two"],
+const WNAME={"Bartender’s choice for the whole group.":["Bartender’s call","glass"],"Order something none of you have tried before.":["First timers","star"],"Everyone orders the same thing.":["Matching","two"],
  "Pick the drink for the person on your left.":["Pass it left","left"],"Order the drink with the strangest name on the menu.":["Weirdest name","menu"],"Rock-paper-scissors. Loser picks the next round.":["Rock paper","hand"],
- "Whoever's phone is on the lowest battery picks the drinks.":["Low battery","batt"],"Find out what a table nearby is celebrating, and toast them.":["Party crash","party"],"Shots all round.":["Shots","shot"],
- "Cheapest thing on the menu. No exceptions.":["Cheapskate","coin"],"Ask a stranger to pick your round.":["Stranger's pick","person"],"Make a toast. Worst one buys the next round.":["Toastmaster","mic"],
- "Buffalo. Left hand only.":["Buffalo","hand"],"Order whatever the bartender just made for the last person. The whole group.":["Copycat","copy"],"Whoever's wearing the most black picks the round.":["Most black","shirt"]};
+ "Whoever’s phone is on the lowest battery picks the drinks.":["Low battery","batt"],"Find out what a table nearby is celebrating, and toast them.":["Party crash","party"],"Shots all round.":["Shots","shot"],
+ "Cheapest thing on the menu. No exceptions.":["Cheapskate","coin"],"Ask a stranger to pick your round.":["Stranger’s pick","person"],"Make a toast. Worst one buys the next round.":["Toastmaster","mic"],
+ "Buffalo. Left hand only.":["Buffalo","hand"],"Order whatever the bartender just made for the last person. The whole group.":["Copycat","copy"],"Whoever’s wearing the most black picks the round.":["Most black","shirt"]};
 const wildFace=w=>{const[n,ic]=WNAME[w]||["Wildcard","star"];return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${WIC[ic]}</svg><b>${esc(n)}</b>`};
 const WILDS=[
- "Bartender's choice for the whole group.",
+ "Bartender’s choice for the whole group.",
  "Order something none of you have tried before.",
  "Everyone orders the same thing.",
  "Pick the drink for the person on your left.",
  "Order the drink with the strangest name on the menu.",
  "Rock-paper-scissors. Loser picks the next round.",
- "Whoever's phone is on the lowest battery picks the drinks.",
+ "Whoever’s phone is on the lowest battery picks the drinks.",
  "Find out what a table nearby is celebrating, and toast them.",
  "Shots all round.",
  "Cheapest thing on the menu. No exceptions.",
@@ -3229,11 +3229,11 @@ const WILDS=[
  "Make a toast. Worst one buys the next round.",
  "Buffalo. Left hand only.",
  "Order whatever the bartender just made for the last person. The whole group.",
- "Whoever's wearing the most black picks the round."
+ "Whoever’s wearing the most black picks the round."
 ];
 // ---------- Wildcard packs ----------
 // Paid packs join the free deck. Cards are keyed by their rule text, like the free ones, so live crawls,
-// Dealer's choice and the recent-cards list all keep working. Sealed cards show only their name on the way
+// Dealer’s choice and the recent-cards list all keep working. Sealed cards show only their name on the way
 // and open when you get to the bar. Spin cards open with a Spin button that rolls their options on the wheel.
 Object.assign(WIC,{spin:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 3.5v6.5M12 14v6.5M3.5 12H10M14 12h6.5"/>',
  music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
@@ -3277,12 +3277,12 @@ const PACKS=[
   {n:"Flavour spin",ic:"bubbles",t:"Sweet, sour, bitter or fizzy. Everyone orders to match.",spin:["Sweet","Sour","Bitter","Fizzy"],lead:"Everyone orders something"},
   {n:"Glass spin",ic:"coupe",t:"Everyone orders something served in that glass.",spin:["Martini glass","Coupe","Highball","Rocks glass","Wine glass","Flute"],lead:"Everyone drinks from a"},
   {n:"Fruit spin",ic:"citrus",t:"Everyone orders something with that fruit in it.",spin:["Lime","Lemon","Orange","Pineapple","Berries","Passionfruit","Watermelon"],lead:"Everyone orders something with"},
-  {n:"Order spin",ic:"bell",t:"Bartender's choice, a stranger's pick, or the next table's drink.",spin:["Bartender's choice","A stranger's pick","The next table's drink"],lead:"Everyone orders",say:["whatever the bartender picks","whatever a stranger picks","whatever the next table's drinking"]},
+  {n:"Order spin",ic:"bell",t:"Bartender’s choice, a stranger’s pick, or the next table’s drink.",spin:["Bartender’s choice","A stranger’s pick","The next table’s drink"],lead:"Everyone orders",say:["whatever the bartender picks","whatever a stranger picks","whatever the next table’s drinking"]},
   {n:"Shot spin",ic:"shot",t:"Shots all round, half of you, or one of you.",spin:["Everyone","Half of you","One of you"],lead:"Shots for",say:["everyone","half of you","one of you"]},
   {n:"Passport spin",ic:"globe",t:"Spin for a country. Everyone orders a drink from it.",spin:["Mexico","Italy","Australia","Ireland","France"],lead:"Everyone orders a drink from",keep:1},
   {n:"Your spin",ic:"phone",t:"Pass the phone. Everyone spins for their own drink.",spin:SPIN_DRINKS,multi:1,lead:"Everyone spins for their own drink."},
   {n:"Story spin",ic:"book",t:"Your first drink, your holiday drink or your guilty pleasure. Everyone orders their own answer.",spin:["First drink","Holiday drink","Guilty pleasure"],lead:"Everyone orders their",say:["first ever drink","go-to holiday drink","guilty pleasure drink"]},
-  {n:"Usual spin",ic:"repeat",t:"Your usual, the opposite of your usual, or something you've never tried.",spin:["Your usual","The opposite","Something new"],lead:"Everyone orders",say:["their usual","the opposite of their usual","something they've never tried"]},
+  {n:"Usual spin",ic:"repeat",t:"Your usual, the opposite of your usual, or something you’ve never tried.",spin:["Your usual","The opposite","Something new"],lead:"Everyone orders",say:["their usual","the opposite of their usual","something they’ve never tried"]},
   {n:"Mixer spin",ic:"can",t:"Spin for a mixer. Everyone orders something with it.",spin:["Soda","Tonic","Ginger beer","Lemonade","Cola","Juice"],lead:"Everyone orders something with"}]}];
 const WMETA={};PACKS.forEach(p=>p.cards.forEach(c=>{c.p=p.id;WMETA[c.t]=c;WNAME[c.t]=[c.n,c.ic]}));
 const ALLW=WILDS.concat(...PACKS.map(p=>p.cards.map(c=>c.t)));   // free deck first, so the recent-cards list keeps its numbers
@@ -3294,7 +3294,7 @@ const wFull=(m,res)=>m.multi?m.lead+" "+res.join(", "):m.lead+" "+wSay(m,res[res
 const wKey=w=>w&&w.text?w.id+"@"+(w.t0||w.leg||0):"";   // one deal of a card: followers' Your spin results are matched to it
 const liveFollowing=()=>{try{return !!(liveDoc&&!liveDoc.ended&&memN(liveDoc)>0)}catch(e){return false}};   // cloud code loads after this
 const wFill=(m,res)=>m.multi?res.join(" · "):"…"+wSay(m,res[res.length-1])+".";
-// each deck's own mark: on its row, its pack and the cards you haven't landed yet
+// each deck’s own mark: on its row, its pack and the cards you haven’t landed yet
 const deckLogo=id=>{const p=packById(id);return p&&p.logo?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${WIC[p.logo]}</svg>`:I.sparkle};
 // test mode keeps its own pretend purchases, so locked and owned can both be tried
 // RR Dev loads the live site inside the app: packs unlock free there, kept apart from real purchases
@@ -3308,25 +3308,25 @@ const deckCards=()=>deckIdx().map(i=>ALLW[i]);
 const BASE_DECK="Rooftop Originals";   // the deck everyone has, named like the packs
 const deckLbl=()=>{const on=(freeOn()?[BASE_DECK]:[]).concat(PACKS.filter(p=>packOn(p.id)).map(p=>p.name));return on.length===1?on[0]:on.length+" decks"};
 const wSealed=t=>!!(WMETA[t]&&WMETA[t].seal);
-const wShort=t=>wSealed(t)?"Opens at the rooftop":WMETA[t]?wLead(WMETA[t]):t;   // what a card shows before it's opened (Dealer's choice, previews)
+const wShort=t=>wSealed(t)?"Opens at the rooftop":WMETA[t]?wLead(WMETA[t]):t;   // what a card shows before it’s opened (Dealer’s choice, previews)
 const wOpenNow=(g,w)=>!!(g&&w&&(g.visits||[]).some(v=>v.id===w.id&&v.arrivedAt!=null&&v.leftAt==null));
-// The inside of a wildcard box: sealed on the way, the rule once you're there, then what the spin landed on
+// The inside of a wildcard box: sealed on the way, the rule once you’re there, then what the spin landed on
 function wildInner(g,w,o){o=o||{};const m=WMETA[w.text];
   if(!m)return `<i class="wmini" style="--dkc:${deckCol(deckOf(w.text))}">${wFace(w.text)}</i><span><b>${esc(wNm(w.text))}</b>${esc(w.text)}${lastLine(w)}</span>`;
   const here=wOpenNow(g,w),open=!m.seal||here,ic=`<i class="wmini" style="--dkc:${deckCol(deckOf(w.text))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${WIC[m.ic]||WIC.star}</svg></i>`;   // the card itself, small
   if(!open)return `${ic}<span><b>${esc(m.n)}</b>Opens at the rooftop</span>`;
   if(!o.follow&&g&&!g.demo)markPlayed(w.text);
-  // Your spin on a live crawl: anyone following who hasn't spun yet is named, so the host knows it came up on their phones
+  // Your spin on a live crawl: anyone following who hasn’t spun yet is named, so the host knows it came up on their phones
   const pend=m.multi&&g&&g.live&&!o.follow?yourSpinPending(w):[];
   const fi=a=>a.map(x=>`<span class="wamb wfi">${esc(x)}</span>`).join(" · "),spun=m.spin&&!m.multi&&(w.res||[]).length;
   const res=m.multi&&((w.res||[]).length||pend.length)?`${(w.res||[]).length?`<span class="wfill">${fi(w.res)}</span>`:""}${pend.length?`<small class="wpend">Waiting on ${esc(andList(pend))}</small>`:""}`
     :(w.res||[]).length&&!m.spin?`<small class="wres">${w.res.map(esc).join(" · ")}</small>`:"";
   let walk="";if(m.walk&&here&&w.t0){const a=g.visits.find(v=>v.id===w.id&&v.leftAt==null);if(a&&a.arrivedAt>w.t0)walk=`<small class="wres">The walk took ${Math.max(1,Math.round((a.arrivedAt-w.t0)/60000))} min</small>`}
-  // a spin card waiting to be spun: its own button, named for the wildcard so it can't be mistaken for the rooftop spin
+  // a spin card waiting to be spun: its own button, named for the wildcard so it can’t be mistaken for the rooftop spin
   const btn=m.spin&&(here||!m.seal)&&!o.follow&&(m.multi||!(w.res||[]).length)?`<button class="wsbtn" type="button" data-wspin="1">${WHEEL}${m.multi&&g&&g.live&&liveFollowing()?"Spin for anyone not following":m.multi&&(w.res||[]).length?"Spin for the next person":"Spin the wildcard"}</button>`:"";
   return `${ic}<span><b>${esc(m.n)}</b>${esc(wLead(m))}${spun?`<span class="wfill wbig"><span class="wamb wfi">${esc(w.res[w.res.length-1])}</span></span>`:""}${res}${walk}${lastLine(w)}${btn}</span>`}
 const WHEEL=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M12 14v7M4.2 7.5l6 3.5M13.8 13l6 3.5M4.2 16.5l6-3.5M13.8 11l6-3.5"/></svg>`;
-// A spin wildcard's answer as people read it: the finished sentence with the spun part in amber (Your spin: the drinks)
+// A spin wildcard’s answer as people read it: the finished sentence with the spun part in amber (Your spin: the drinks)
 const wSent=(m,res,mine)=>m.multi||mine?`<p class="wsent">${mine?"Your drink: ":""}${res.map(x=>`<span class="wamb wfi">${esc(x)}</span>`).join(" · ")}</p>`
   :`<p class="wsent">${esc(m.lead)} <span class="wamb wfi">${esc(wSay(m,res[res.length-1]))}</span>.</p>`;
 // what a spin wildcard landed on is kept with that deal, so the Wildcards page can show it later
@@ -3351,7 +3351,7 @@ function wildSpin(t,trial,back,mine){const m=WMETA[t];if(!m||!m.spin)return;cons
           // the landed answer comes off the wheel onto its card, same as a rooftop landing
           if(mine)mine(pick);else if(!trial&&G()&&G().wild&&G().wild.text===t){const ww=G().wild;ww.res=m.multi?(ww.res||[]).concat([pick]):[pick];wLogRes(G());save();
             // straight to the card, like a rooftop landing: the pop-up drops away and the answer pops in on the wildcard
-            // exactly the main wheel's landing: it has already punched forward on the wheel; now the pop-up gets out of the way,
+            // exactly the main wheel’s landing: it has already punched forward on the wheel; now the pop-up gets out of the way,
             // the slot grows into the wildcard and the answer rides into its place on the card
             // One continuous move: the card underneath updates, the pop-up fades away around the big answer (no hard cut),
             // and the answer itself flies from the wheel straight into its spot on the wildcard, shrinking as it goes.
@@ -3364,16 +3364,16 @@ function wildSpin(t,trial,back,mine){const m=WMETA[t];if(!m||!m.spin)return;cons
               kids.forEach(k=>fades.push(k.animate([{opacity:1},{opacity:0}],FADE)));
               fades.push(sd.animate([{backgroundColor:getComputedStyle(sd).backgroundColor,boxShadow:"none"},{backgroundColor:"rgba(0,0,0,0)",boxShadow:"none"}],FADE));
               const rg=document.createRange();rg.selectNodeContents(ans);const to=rg.getBoundingClientRect(),as=getComputedStyle(ans);
-              // the flying copy takes the card's exact type (each property set on its own: the "font" shorthand can come back
+              // the flying copy takes the card’s exact type (each property set on its own: the "font" shorthand can come back
               // empty on some phones, which made it fly in small and jump up to size on landing), and its path is measured
-              // end to end, so the last frame is exactly the answer on the card and the swap can't be seen
+              // end to end, so the last frame is exactly the answer on the card and the swap can’t be seen
               const gh=document.createElement("div");gh.className="wsghost";gh.textContent=ans.textContent;
               Object.assign(gh.style,{left:"0px",top:"0px",fontFamily:as.fontFamily,fontWeight:as.fontWeight,fontSize:as.fontSize,fontStyle:as.fontStyle,lineHeight:as.lineHeight,letterSpacing:as.letterSpacing,textTransform:as.textTransform,fontVariant:as.fontVariant,transformOrigin:"0 0",color:as.color});
-              sd.appendChild(gh);const gq=document.createRange();gq.selectNodeContents(gh);const gr=gq.getBoundingClientRect(),nr=info.nr,   // its text, measured the same way as the answer's
+              sd.appendChild(gh);const gq=document.createRange();gq.selectNodeContents(gh);const gr=gq.getBoundingClientRect(),nr=info.nr,   // its text, measured the same way as the answer’s
                 k1=to.height/Math.max(1,gr.height),k0=Math.max(k1,nr.height/Math.max(1,gr.height)),
                 at=(cx,cy,k)=>`translate(${cx-(gr.left+gr.width/2)*k}px,${cy-(gr.top+gr.height/2)*k}px) scale(${k})`,tx=to.left+to.width/2,ty=to.top+to.height/2;
               ans.style.visibility="hidden";
-              // exactly the rooftop landing's ride (reveal): one move off the wheel straight into its spot, same timing and easing, no bounce
+              // exactly the rooftop landing’s ride (reveal): one move off the wheel straight into its spot, same timing and easing, no bounce
               gh.animate([
                 {transform:at(nr.left+nr.width/2,nr.top+nr.height/2,k0),color:info.ink||as.color},
                 {transform:at(tx,ty,k1),color:as.color}],{duration:440,easing:"cubic-bezier(.3,.75,.2,1)",fill:"forwards"}).onfinish=()=>{
@@ -3418,13 +3418,13 @@ function wildSpin(t,trial,back,mine){const m=WMETA[t];if(!m||!m.spin)return;cons
       $("wsOut").innerHTML=`<button class="btn" type="button" id="wsGo">Spin the wildcard</button>`;$("wsGo").onclick=()=>{$("wsOut").innerHTML="";go_()};
     })};
   draw()}
-// The wildcard's answer lands on the bar card: from where it sat in the wheel panel to its spot on the card, scaling down
+// The wildcard’s answer lands on the bar card: from where it sat in the wheel panel to its spot on the card, scaling down
 function flyToStrip(src){const t=[...document.querySelectorAll("#v-play .wild .wfi")].pop();if(!t||!t.animate||!src)return;const to=t.getClientRects()[0]||t.getBoundingClientRect();if(!to.width)return;
   const gh=document.createElement("div");gh.className="wsghost";gh.textContent=src.text;Object.assign(gh.style,{left:src.r.left+"px",top:src.r.top+"px",font:src.font,letterSpacing:src.ls,color:src.color,transformOrigin:"0 0"});
   document.body.appendChild(gh);const gr=gh.getBoundingClientRect(),sc=Math.min(1,to.height/gr.height);
   gh.animate([{transform:"none",opacity:1},{offset:.6,opacity:1},{transform:`translate(${to.left-src.r.left}px,${to.top+to.height/2-gr.height*sc/2-src.r.top}px) scale(${sc})`,opacity:0}],{duration:560,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"}).onfinish=()=>gh.remove();
   t.animate([{opacity:0},{opacity:0,offset:.55},{opacity:1}],{duration:560,easing:"ease-out"});setTimeout(()=>{buzz(15);t.animate([{transform:"scale(1.08)"},{transform:"none"}],{duration:220,easing:"ease-out"})},560)}
-// What's in play: the free deck, packs you own (switch them on or off) and packs you could add
+// What’s in play: the free deck, packs you own (switch them on or off) and packs you could add
 function packsSheet(mid){const g=G();
   const row=p=>packOwned(p.id)?`<button class="toggle pkrow" type="button" role="switch" data-pkt="${p.id}" aria-checked="${packOn(p.id)}"><span class="t"><b>${esc(p.name)}</b><small>${p.cards.length} wildcards · See the cards ›</small></span><span class="sw"></span></button>`
     :`<button class="opt pkrow" type="button" data-pk="${p.id}"><span class="ic">${I.sparkle}</span><span class="t"><b>${esc(p.name)}</b><small>${p.cards.length} wildcards · Preview</small></span><span class="chev">›</span></button>`;
@@ -3448,7 +3448,7 @@ function packSheet(id,back){const p=packById(id);if(!p)return;const own=packOwne
       if(!S.test&&canBuy()&&!rcPrice[PK_PRODUCT[id]])rcInit().then(()=>{const b=$("pkBuy"),pr=rcPrice[PK_PRODUCT[id]];if(b&&pr&&!b.disabled)b.textContent="Get it · "+pr});
       if(!S.test&&canBuy())$("pkBuy").onclick=async()=>{const b=$("pkBuy");b.disabled=true;
         try{if(await buyPack(id)){packToPile(id);if(g)g.wdeck=null;track("pack_buy",{pack:id});refreshDeckLbl();afterBuy(id,back);return}}
-        catch(e){const c=e&&(e.userCancelled||e.code==="1"||/cancel/i.test(e.message||""));if(!c)toast("Couldn't finish that. You haven't been charged.",2600)}
+        catch(e){const c=e&&(e.userCancelled||e.code==="1"||/cancel/i.test(e.message||""));if(!c)toast("Couldn’t finish that. You haven’t been charged.",2600)}
         b.disabled=false};
       if($("pkTry"))$("pkTry").onclick=()=>wildSpin(pv[0].t,true,()=>packSheet(id,back));
       if(S.test||DEVAPP)$("pkBuy").onclick=()=>{packStore()[id]=true;packToPile(id);if(g)g.wdeck=null;save();track("pack_unlock",{pack:id});refreshDeckLbl();afterBuy(id,back)};
@@ -3485,11 +3485,11 @@ async function buyPack(id){const P=await rcInit();if(!P)throw new Error("store")
   const r=await P.getProducts({productIdentifiers:[PK_PRODUCT[id]],type:"NON_SUBSCRIPTION"}),prod=(r.products||[])[0];if(!prod)throw new Error("product");
   const res=await P.purchaseStoreProduct({product:prod});rcApply(res.customerInfo);return packOwned(id)}
 async function restorePacks(){const P=await rcInit();if(!P)return;
-  try{const {customerInfo}=await P.restorePurchases();rcApply(customerInfo);const n=PACKS.filter(p=>packOwned(p.id)).length;toast(n?`Restored ${n} deck${n===1?"":"s"}`:"No decks to restore",2200)}catch(e){toast("Couldn't reach the store. Try again soon.",2400)}}
+  try{const {customerInfo}=await P.restorePurchases();rcApply(customerInfo);const n=PACKS.filter(p=>packOwned(p.id)).length;toast(n?`Restored ${n} deck${n===1?"":"s"}`:"No decks to restore",2200)}catch(e){toast("Couldn’t reach the store. Try again soon.",2400)}}
 if(NATIVE)setTimeout(()=>rcInit(),2500);
 // ---------- The deck ----------
-// Cards you haven't had yet come first, across crawls. With more than one deck on, the decks take turns in a random order
-// (every round deals each deck once, shuffled), so they're dealt evenly and at random. A deck that's run out of new cards
+// Cards you haven’t had yet come first, across crawls. With more than one deck on, the decks take turns in a random order
+// (every round deals each deck once, shuffled), so they’re dealt evenly and at random. A deck that’s run out of new cards
 // sits out until every deck has, then all start over. Never the same card twice in one crawl.
 const freePlayed=()=>WILDS.filter(t=>WP()[t]).length;
 const markDeal=t=>{if(!t)return;if(!WMETA[t]||!WMETA[t].seal)markPlayed(t)};
@@ -3537,8 +3537,8 @@ function wWhere(t){const out=[],L=H.slice(),g=S.game;if(g&&!g.demo&&!g.follow)L.
     if(!id&&(r.wplan||[]).length){const leg=Math.max(...r.wplan.filter(x=>x<(r.visits||[]).length));if(leg>=0&&r.visits[leg])id=r.visits[leg].id}
     out.push({id,at:r.startedAt})});
   return out.sort((a,b)=>b.at-a.at)}
-// The Wildcards screen: one row per deck, like a phone's settings list. Switch it on or off on the right, tap the row to see its cards.
-// Wildcards: a pop-up laid out like Settings (grouped rows, a deck's switch behind a short line, no buttons at the bottom).
+// The Wildcards screen: one row per deck, like a phone’s settings list. Switch it on or off on the right, tap the row to see its cards.
+// Wildcards: a pop-up laid out like Settings (grouped rows, a deck’s switch behind a short line, no buttons at the bottom).
 // Opening a deck swaps the pop-up to that deck, with a back arrow by its name; a card opens the same way from there.
 function shBack(id,title){return `<div class="shback"><button class="spback" type="button" id="${id}" aria-label="Back">${I.back}</button><h3>${title}</h3></div>`}
 function deckSheet(){const toAdd=PACKS.filter(p=>!packOwned(p.id));
@@ -3547,8 +3547,8 @@ function deckSheet(){const toAdd=PACKS.filter(p=>!packOwned(p.id));
     if($("dsMore"))$("dsMore").onclick=()=>{closeSheet();wcPage({store:1,root:1})}})}
 const deckCardsOf=id=>id==="free"?WILDS:packById(id).cards.map(c=>c.t);
 const deckName=id=>id==="free"?BASE_DECK:packById(id).name;
-// one deck opened up: played cards face up, the rest face down with the deck's mark
-// A deck at a glance, centred over wherever you are: what you've played face up, the rest face down. Tap a played card to read it.
+// one deck opened up: played cards face up, the rest face down with the deck’s mark
+// A deck at a glance, centred over wherever you are: what you’ve played face up, the rest face down. Tap a played card to read it.
 function deckPop(id){const pl=WP(),ts=deckCardsOf(id),k=ts.filter(t=>pl[t]).length;let d=$("deckDlg");
   if(!d){d=document.createElement("dialog");d.id="deckDlg";d.className="askdlg dkdlg";document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d)d.close()})}
   d.style.setProperty("--dkc",deckCol(id));
@@ -3566,17 +3566,17 @@ function deckView(id,back){const pl=WP(),ts=deckCardsOf(id),k=ts.filter(t=>pl[t]
     <div class="dk-grid">${ts.map(mini).join("")}</div>`,()=>{
     if($("dvBack"))$("dvBack").onclick=back;
     $("sheetBody").querySelectorAll("[data-dt]").forEach(b=>b.onclick=()=>cardSheet(b.dataset.dt,()=>deckView(id,back),deckName(id)))})}
-// a card's details: the card itself (its mark and name, as it's dealt) with the rule beside it, then where it was played
+// a card’s details: the card itself (its mark and name, as it’s dealt) with the rule beside it, then where it was played
 function cardSheet(t,back,title){const m=WMETA[t],wh=wWhere(t),rule=m?(m.lead?m.t:wLead(m)):t;   // spin cards: the whole rule, not the half-sentence the spin finishes
   sheet(`${back?shBack("cdBack",esc(title||"")):""}<div class="wcd"><div class="wcd-card">${wFace(t)}<b>${esc(wNm(t))}</b></div><div class="wcd-t"><p class="wcd-r">${esc(rule)}</p></div></div>
     ${wh.length?`<div class="sgh">Played</div><div class="wwhere">${wh.map(x=>{const v=x.id&&byId(x.id);return `<div><b>${esc(v?v.name:"Rooftop not recorded")}${(x.res||[]).length?`<em class="wwres">${esc(x.res.join(" · "))}</em>`:""}</b><span>${esc(dateTxt(x.at))}</span></div>`}).join("")}</div>`:""}`,()=>{if($("cdBack"))$("cdBack").onclick=back})}
-// your decks as rows: the deck's mark, name and how much you've played; a switch on the right once you own a pack
+// your decks as rows: the deck’s mark, name and how much you’ve played; a switch on the right once you own a pack
 function deckSwHTML(panel){const pl=WP(),own=anyOwned();
   const row=(k,on)=>{const ts=deckCardsOf(k),n=ts.filter(t=>pl[t]).length;
     return `<div class="dkr${own&&on?" on":""}"><button class="strow dk-open" type="button" data-dv="${k}"><span class="dk-ic"><span class="dkmini" style="--dkc:${deckCol(k)}">${deckLogo(k)}</span></span><span class="t"><b>${esc(deckName(k))}</b><small>${n>=ts.length?"Complete":n+" of "+ts.length+" played"}</small></span>${own||panel?"":`<i class="chev">›</i>`}</button>${own?`<button class="dk-sw" type="button" role="switch" data-dk="${k}" aria-checked="${on}" aria-label="${esc(deckName(k))} in play"><span class="sw"></span></button>`:""}</div>`};
   return `<div class="sgrp dk-on">${row("free",freeOn())}${PACKS.filter(p=>packOwned(p.id)).map(p=>row(p.id,packOn(p.id))).join("")}</div>`}
-// Turning off your last deck: the switch won't move, it shakes, and the row's own line says why, right where you tapped
-// (the way Android settings rows swap their summary line), instead of a small toast at the bottom that's easy to miss.
+// Turning off your last deck: the switch won’t move, it shakes, and the row’s own line says why, right where you tapped
+// (the way Android settings rows swap their summary line), instead of a small toast at the bottom that’s easy to miss.
 function lastDeckNudge(btn){buzz([25,40,25]);const sw=btn.querySelector(".sw");if(sw&&sw.animate)sw.animate([{transform:"translateX(0)"},{transform:"translateX(-5px)"},{transform:"translateX(5px)"},{transform:"translateX(-3px)"},{transform:"translateX(2px)"},{transform:"translateX(0)"}],{duration:360,easing:"ease-out"});
   const row=btn.closest(".dkr")||btn,t=row.querySelector(".t");if(!t)return;let sm=t.querySelector("small");
   if(!sm){sm=document.createElement("small");sm.dataset.was="";t.appendChild(sm)}else if(sm.dataset.was==null)sm.dataset.was=sm.textContent;
@@ -3588,14 +3588,14 @@ function bindDeckSw(root,after,back,panel){root.querySelectorAll("[data-dv]").fo
   if(k==="free"){if(on)S.freeOff=true;else delete S.freeOff}else{S.packOff=S.packOff||{};if(on)S.packOff[k]=true;else delete S.packOff[k]}
   const g=G();if(g)g.wdeck=null;save();b.setAttribute("aria-checked",String(!on));const r=b.closest(".dk-row");if(r)r.classList.toggle("on",!on);refreshDeckLbl();after&&after()})}
 const anyOwned=()=>PACKS.some(p=>packOwned(p.id));
-// corner marks: the card's icon top-left and upside down bottom-right, like a playing card
+// corner marks: the card’s icon top-left and upside down bottom-right, like a playing card
 const pips=svg=>`<i class="cpip tl">${svg}</i><i class="cpip br">${svg}</i>`;
 const deckOf=t=>WILDS.includes(t)?"free":(PACKS.find(p=>p.cards.some(c=>c.t===t))||{}).id||"free";
 const deckProg=k=>{const ts=deckCardsOf(k),n=ts.filter(t=>WP()[t]).length;return n>=ts.length?"Complete":n+" of "+ts.length+" played"};
-// A card, centred over whatever you're on (the crawl, a deck): its mark and name, the rule, its deck and where it was played.
+// A card, centred over whatever you’re on (the crawl, a deck): its mark and name, the rule, its deck and where it was played.
 // Tap outside to close. Mid-crawl it carries one way into the full Wildcards page.
 function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.spin||m.lead?wLead(m):m.t):t),ans=!o.shown&&m&&m.spin&&(o.res||[]).length?(m.multi?o.res:o.res.slice(-1)):[],all=o.demo||o.prev||o.link?[]:wWhere(t),wh=all.slice(0,3),cnt={};all.forEach(x=>(x.res||[]).forEach(r=>cnt[r]=(cnt[r]||0)+1));
-  let d=$("cpop");if(!d){d=document.createElement("dialog");d.id="cpop";d.className="wcpop";document.body.appendChild(d);// a tap anywhere off the card closes it (the backdrop's taps can land on the page itself)
+  let d=$("cpop");if(!d){d=document.createElement("dialog");d.id="cpop";d.className="wcpop";document.body.appendChild(d);// a tap anywhere off the card closes it (the backdrop’s taps can land on the page itself)
     document.addEventListener("click",e=>{const r=d.getBoundingClientRect();if(d.open&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))cpClose()},true)}
   // The pop-up is the card itself: deck name top-left, the rule printed on it, what it landed on as a pill; a played
   // spin card lists what it can land on (with how often each has come up) and one line of history. No box around it.
@@ -3621,7 +3621,7 @@ const cpClose=()=>{const d=$("cpop");if(!d||!d.open)return;const f=d._from;d._fr
 function cardZoom(d,from,back,done){const c=d.querySelector(".cp-big"),sc=d.querySelector(".cp-scrim");if(!c||!c.animate){done&&done();return}
   const a=from.getBoundingClientRect(),b=c.getBoundingClientRect();if(!a.width||!b.width){done&&done();return}
   const E={duration:back?260:380,easing:back?"cubic-bezier(.4,0,.6,1)":"cubic-bezier(.2,.85,.25,1)",fill:"forwards"};
-  // The card grows by changing its real size (no scaling), so its frosted glass shows what's behind it the whole way,
+  // The card grows by changing its real size (no scaling), so its frosted glass shows what’s behind it the whole way,
   // and the dimming behind fades with it. Its contents sit at their final size in the middle and are uncovered as it grows.
   const r0=getComputedStyle(from).borderTopLeftRadius||"9px",r1=getComputedStyle(c).borderTopLeftRadius,box=k=>({left:k.left+"px",top:k.top+"px",width:k.width+"px",height:k.height+"px"});
   const inner=document.createElement("div");inner.className="cp-big cp-in"+(c.classList.contains("back")?" back":"");Object.assign(inner.style,{width:b.width+"px",height:b.height+"px"});   // lays out exactly like the card
@@ -3653,14 +3653,14 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
     body=`${anyOwned()?`<div class="sgrp wp-sw"><button class="strow tgl" type="button" role="switch" id="wpOn" aria-checked="${on}"><span class="t"><b>Play in crawls</b></span><span class="sw"></span></button></div>`:""}
       <div class="dk-head"><span class="sgh">Cards</span><span class="dk-n">${deckProg(k)}</span></div>${n>=ts.length?"":`<div class="dk-bar wide"><i style="width:${Math.round(n/ts.length*100)}%"></i></div>`}
       <div class="dk-grid" style="--cols:${deckCols(ts.length)}">${ts.map(t=>pl[t]?`<button class="dk-card up" type="button" data-dt="${esc(t)}">${wFace(t)}<span>${esc(wNm(t))}</span></button>`:`<span class="dk-card down">${deckLogo(k)}</span>`).join("")}</div>`}
-  else if(v.store){title="Get more decks";body=toAdd.length?`<div class="sgrp wp-top">${toAdd.map(addRow).join("")}</div>`:`<p class="note">You've got every deck.</p>`}
+  else if(v.store){title="Get more decks";body=toAdd.length?`<div class="sgrp wp-top">${toAdd.map(addRow).join("")}</div>`:`<p class="note">You’ve got every deck.</p>`}
   else{const top=own>=3&&toAdd.length;
     body=`${top?`<div class="sgrp wp-top"><button class="strow" type="button" id="wpStore"><span class="dk-ic">${I.sparkle}</span><span class="t"><b>Get more decks</b><small>${toAdd.map(p=>esc(p.name)).join(", ")}</small></span><i class="chev">›</i></button></div>`:""}
       <div class="sgh${top?"":" first"}">${own?"Your decks":"Your deck"}</div>${deckSwHTML()}
       ${toAdd.length&&!top?`<div class="sgh">Get more decks</div><div class="sgrp">${toAdd.map(addRow).join("")}</div>`:""}
       ${canBuy()?`<div class="sgh">Purchases</div><div class="sgrp"><button class="strow" type="button" id="dkRestore"><span class="t"><b>Restore purchases</b></span><i class="chev">›</i></button></div>`:""}`}
   const dk=v.deck,hero=dk?`<div class="dkhero"><span class="dkstack"><i></i><i></i><span class="dk-card up dkh-card"><span class="dkseal">${deckLogo(dk)}</span></span></span><div class="dkh-t"><h1 class="sptitle">${title}</h1><small>${deckCardsOf(dk).length} cards</small></div></div><p class="dkh-line">${esc(deckLine(dk))}</p>`:`<h1 class="sptitle">${title}</h1>`;
-  pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="wpBack" aria-label="Back">${I.back}</button><b>${title}</b></div><div class="spbody">${hero}${body}</div>`;pg.style.setProperty("--dkc",dk?deckCol(dk):"");pg.classList.toggle("dkpage",!!dk);   // a deck page takes on its deck's colour at the top
+  pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="wpBack" aria-label="Back">${I.back}</button><b>${title}</b></div><div class="spbody">${hero}${body}</div>`;pg.style.setProperty("--dkc",dk?deckCol(dk):"");pg.classList.toggle("dkpage",!!dk);   // a deck page takes on its deck’s colour at the top
   $("wpBack").onclick=wcBack;lgTitle(pg);pageAbove(pg);wcFit(pg);
   if(ghost){pg.appendChild(ghost);const now=[...pg.children].filter(c=>c!==ghost),T={duration:280,easing:"cubic-bezier(.2,.8,.2,1)"};
     ghost.style.zIndex=dir>0?0:3;now.forEach(c=>{c.style.position="relative";c.style.zIndex=dir>0?2:1;c.animate([{transform:`translateX(${dir>0?100:-30}%)`},{transform:"none"}],T)});
@@ -3681,7 +3681,7 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
     if(!S.test&&!DEVAPP&&canBuy()){if(!rcPrice[PK_PRODUCT[id]])rcInit().then(()=>{const b=$("pkBuy"),pr=rcPrice[PK_PRODUCT[id]];if(b&&pr&&!b.disabled)b.textContent="Get it · "+pr});
       $("pkBuy").onclick=async()=>{const b=$("pkBuy");b.disabled=true;
         try{if(await buyPack(id)){packToPile(id);if(g)g.wdeck=null;track("pack_buy",{pack:id});refreshDeckLbl();afterBuy(id,done);return}}
-        catch(e){const c=e&&(e.userCancelled||e.code==="1"||/cancel/i.test(e.message||""));if(!c)toast("Couldn't finish that. You haven't been charged.",2600)}
+        catch(e){const c=e&&(e.userCancelled||e.code==="1"||/cancel/i.test(e.message||""));if(!c)toast("Couldn’t finish that. You haven’t been charged.",2600)}
         b.disabled=false}}
     else if(S.test||DEVAPP)$("pkBuy").onclick=()=>{packStore()[id]=true;packToPile(id);if(g)g.wdeck=null;save();track("pack_unlock",{pack:id});refreshDeckLbl();afterBuy(id,done)}}
   if(!v.deck&&canBuy()&&PACKS.some(p=>!packOwned(p.id)&&!rcPrice[PK_PRODUCT[p.id]]))rcInit().then(()=>{const p2=$("wcPage");if(p2&&p2._v===v&&PACKS.some(p=>rcPrice[PK_PRODUCT[p.id]]))me()})}
@@ -3693,8 +3693,8 @@ function wcBack(){const pg=$("wcPage");if(!pg)return;const v=pg._v||{};
   try{if(history.state&&history.state.wcPage)history.back();else closeWc()}catch(e){closeWc()}}
 // Large-title pages: the page name sits big at the top; scrolled past, it moves into the bar
 function lgTitle(pg){pg.classList.add("lgt");const b=pg.querySelector(".spbody"),h=pg.querySelector(".sptitle");if(!b||!h)return;const f=()=>pg.classList.toggle("lgt-up",b.scrollTop>h.offsetTop+h.offsetHeight-8);b.addEventListener("scroll",f,{passive:true});f()}
-// A deck page fits one screen on any phone: cards shrink to fit what's left, and on short screens the header tightens too
-// a deck's grid uses whichever of 4 or 5 across gives even rows (12 → 4×3, 15 → 5×3), so no row is left half full
+// A deck page fits one screen on any phone: cards shrink to fit what’s left, and on short screens the header tightens too
+// a deck’s grid uses whichever of 4 or 5 across gives even rows (12 → 4×3, 15 → 5×3), so no row is left half full
 const deckCols=n=>n%5===0?5:n%4===0?4:5;
 function wcFit(pg){const B=pg&&pg.querySelector(".spbody");if(!B||!pg.classList.contains("dkpage"))return;pg.classList.remove("tight");B.style.removeProperty("--cw");B.style.overflowY="";
   const over=()=>B.scrollHeight-B.clientHeight,grid=B.querySelector(".dk-grid");
@@ -3704,9 +3704,9 @@ function wcFit(pg){const B=pg&&pg.querySelector(".spbody");if(!B||!pg.classList.
     if(over()>0){pg.classList.add("tight");B.style.removeProperty("--cw");for(let i=0;i<5&&over()>0;i++)shrink(five);for(let i=0;i<5&&over()>0;i++)shrink(44)}
     if(over()<=1)B.style.overflowY="hidden"})}
 addEventListener("resize",()=>{const pg=$("wcPage");if(pg)wcFit(pg)});
-// Full pages stop above the tab bar and the minimised crawl, so the crawl's timer is always on screen
+// Full pages stop above the tab bar and the minimised crawl, so the crawl’s timer is always on screen
 function pageAbove(pg){if(!pg)return;const t=$("tabs"),m=$("mini");   // measured by layout (not mid-animation positions)
-  // the page runs full height; the tabs and the minimised crawl float on top of it, and the page's content just scrolls clear of them
+  // the page runs full height; the tabs and the minimised crawl float on top of it, and the page’s content just scrolls clear of them
   pg.style.bottom="";if(!t||t.offsetParent===null){pg.style.removeProperty("--pgb");return}
   let b=t.offsetHeight;if(m&&!m.hidden&&m.offsetParent!==null)b+=m.offsetHeight+16;pg.style.setProperty("--pgb",b+"px")}
 setInterval(()=>document.querySelectorAll(".setpage").forEach(pageAbove),600);   // the crawl bar can appear or go while a page is open
@@ -3723,9 +3723,9 @@ function afterBuy(id,back){const p=packById(id),g=G();
     <div class="acts"><button class="btn" type="button" id="abMix">With ${BASE_DECK}</button><button class="btn line" type="button" id="abOnly">Only this deck</button></div>`,()=>{
     $("abMix").onclick=()=>{delete S.freeOff;if(S.packOff)delete S.packOff[id];if(g)g.wdeck=null;save();refreshDeckLbl();closeSheet();back&&back()};
     $("abOnly").onclick=()=>{S.freeOff=true;S.packOff={};PACKS.forEach(q=>{if(q.id!==id)S.packOff[q.id]=true});if(g)g.wdeck=null;save();refreshDeckLbl();closeSheet();back&&back()}})}
-// the day after, on the recap: where your deck's at, once per crawl
+// the day after, on the recap: where your deck’s at, once per crawl
 function recapDeck(r){if(r.demo||r.deckAsked||!H.length)return "";const n=freePlayed(),tot=WILDS.length;if(n>=tot)return "";
-  return `<button class="sinudge" type="button" id="rcDeck">${I.sparkle}<span><b>${"Wildcards: "+n+" of "+tot+" played"}</b><small>${(tot-n)+" you haven't had yet"}</small></span></button>`}
+  return `<button class="sinudge" type="button" id="rcDeck">${I.sparkle}<span><b>${"Wildcards: "+n+" of "+tot+" played"}</b><small>${(tot-n)+" you haven’t had yet"}</small></span></button>`}
 // My Tab: your packs, then the ones you could add
 function tabPacksHTML(){return `<div class="eyebrow hsec">Wildcard decks</div><div class="recs">${PACKS.map(p=>{const own=packOwned(p.id),pl=WP(),n=p.cards.filter(c=>pl[c.t]).length;
   return `<button class="rec" type="button" data-tpk="${p.id}"><span class="t"><small>${own?(packOn(p.id)?"In play":"Switched off"):p.cards.length+" wildcards"}</small><span>${esc(p.name)}</span></span><b>${own?n+"/"+p.cards.length:"Preview"}</b><span class="chev">›</span></button>`}).join("")}</div>`}
@@ -3739,10 +3739,10 @@ function planWilds(g){
   return [1,3,5,7].slice(0,n);
 }
 function rollWild(g,id){
-  const leg=g.visits.length;   // how many bars you've been to before this one
-  if(!g.demo&&g.dealt&&g.dealt.leg===leg){g.wild=g.dealt.text?{id,text:g.dealt.text,leg,t0:now()}:null;if(g.wild){g.lastWild=g.wild.text;g.wlog=(g.wlog||[]).concat([{t:g.wild.text,id,at:now()}]);markDeal(g.wild.text)}return}   // Dealer's choice
+  const leg=g.visits.length;   // how many bars you’ve been to before this one
+  if(!g.demo&&g.dealt&&g.dealt.leg===leg){g.wild=g.dealt.text?{id,text:g.dealt.text,leg,t0:now()}:null;if(g.wild){g.lastWild=g.wild.text;g.wlog=(g.wlog||[]).concat([{t:g.wild.text,id,at:now()}]);markDeal(g.wild.text)}return}   // Dealer’s choice
   if(!g.wplan)g.wplan=planWilds(g);
-  // past the planned stretch (a big night), wildcards keep coming: never two in a row, and the longer it's been, the likelier
+  // past the planned stretch (a big night), wildcards keep coming: never two in a row, and the longer it’s been, the likelier
   const max=g.len===60?4:8;g.wlate=g.wlate||{};
   if(leg>max&&g.wlate[leg]===undefined){const last=Math.max(0,...g.wplan.filter(x=>x<leg)),dry=leg-last;   // bars since the last one
     g.wlate[leg]=dry>1&&Math.random()<Math.min(1,.3+.3*(dry-2));if(g.wlate[leg])g.wplan.push(leg)}
@@ -3776,14 +3776,14 @@ function renderClock(){
 }
 
 /* ---------- stats + scorecard ---------- */
-// The bars in order, and the GPS trail from the first bar on (the walk in to the first bar isn't part of the crawl,
-// and it often starts at home, so it's never drawn or shared).
+// The bars in order, and the GPS trail from the first bar on (the walk in to the first bar isn’t part of the crawl,
+// and it often starts at home, so it’s never drawn or shared).
 function crawlPath(r,st){const stops=(st||stats(r)).arrived.map(v=>byId(v.id)).filter(Boolean);let tr=(r.trail||[]).map(p=>({lat:p[0],lng:p[1]}));
   if(stops.length&&tr.length){let bi=-1,bd=1e9;tr.forEach((p,i)=>{const d=dist(p,stops[0]);if(d<bd-1){bd=d;bi=i}});tr=bd<=250?tr.slice(bi):[]}
   return {stops,trail:tr}}
 function stats(r){
   const arrived=r.visits.filter(v=>v.arrivedAt!=null),counted=arrived.filter(v=>v.counted===true);
-  // the crawl runs from the first bar (that's when the clock starts): the walk in isn't counted or drawn
+  // the crawl runs from the first bar (that’s when the clock starts): the walk in isn’t counted or drawn
   const pts=arrived.map(v=>byId(v.id));let total=0,legs=[];
   for(let i=1;i<pts.length;i++){const d=dist(pts[i-1],pts[i])*1.3;total+=d;legs.push({to:arrived[i],d})}
   const longest=legs.slice().sort((a,b)=>b.d-a.d)[0];let quick=null;
@@ -3811,7 +3811,7 @@ function awards(r,st){
   if(st.quick&&st.quick.ms>=60000&&st.quick.ms<=6*60000)add("Pit Stop",`${nm(st.quick.from)} to ${nm(st.quick.to)} in ${hmm(st.quick.ms)}`);
   // a counted bar you were in and out of fast (not one the clock ran out at)
   const inOut=st.counted.filter(v=>v.leftAt&&(!r.endedAt||v.leftAt<r.endedAt-60000)&&v.leftAt-v.arrivedAt<10*60000).sort((a,b)=>(a.leftAt-a.arrivedAt)-(b.leftAt-b.arrivedAt))[0];
-  // every bar quick, across the whole crawl (3+ bars; the one the clock ran out at doesn't count against you)
+  // every bar quick, across the whole crawl (3+ bars; the one the clock ran out at doesn’t count against you)
   const runV=st.counted.filter(v=>v.leftAt&&(!r.endedAt||v.leftAt<r.endedAt-60000));
   if(runV.length>=3&&runV.every(v=>v.leftAt-v.arrivedAt<15*60000))add("Clean Run",`${runV.length} rooftops, every one under 15 minutes`);
   if(inOut)add("In and Out",`${hmm(inOut.leftAt-inOut.arrivedAt)} at ${nm(inOut.id)}`);
@@ -3819,7 +3819,7 @@ function awards(r,st){
   const longStay=st.arrived.filter(v=>v.leftAt&&v.leftAt-v.arrivedAt>=30*60000).sort((a,b)=>(b.leftAt-b.arrivedAt)-(a.leftAt-a.arrivedAt))[0];
   if(longStay)add("Settled In",`${hmm(longStay.leftAt-longStay.arrivedAt)} at ${nm(longStay.id)}`);
   if((r.skipCost||0)>=6)add("Spin Cycle",`${r.skipCost} minutes spent re-spinning`);
-  const cant=r.visits.find(v=>v.cant);if(cant)add("Bounced",`Couldn't get into ${nm(cant.id)}`);
+  const cant=r.visits.find(v=>v.cant);if(cant)add("Bounced",`Couldn’t get into ${nm(cant.id)}`);
   if(r.areas.length>1)add("Change of Scenery",esc(r.areas.filter((a,i)=>a!==r.areas[i-1]).join(" → ")));
   if(!r.skipCost&&!(r.skipped||[]).length&&n>=2)add("Trust the Wheel","Took every spin the wheel gave you");
   if(!L.length)L.push(plainTitle(r));
@@ -3848,7 +3848,7 @@ async function crawlMap(o){o=o||{};const g=G();if(!g)return;S.tips=S.tips||{};if
     const t0=now(),been0=g.visits.filter(v=>v.arrivedAt!=null).map(v=>v.id),left=CR(g)?0:playable(inCircle(g.center,g.radius),false).filter(v=>!(g.excluded||[]).includes(v.id)&&!been0.includes(v.id)&&openOK(v,t0)).length;
     ov.classList.remove("moving");
     const crOpen=CR(g)?cruiseSet(g).filter(v=>openOK(v,t0)&&!visited(v.id)).length:0,crZ=CR(g)?crZone(g):null;
-    ov.innerHTML=`<div id="crawlMap"></div><button class="shv-x mf-x" type="button" aria-label="Close">${I.x}</button>${CR(g)?`<button class="mf-pill" type="button" id="cmMove">${I.move}Change zone</button><div class="mf-card"><span class="mf-ring" aria-hidden="true"></span><div class="t"><b>Spin zone</b><small>${crZ.a}${crZ.r?" · "+crZ.r:""} · ${crPoolLbl(g)} · ${crOpen} open</small></div></div>`:`${canMove?`<button class="mf-pill" type="button" id="cmMove">${I.move}Move zone</button>`:""}<div class="mf-card"><span class="mf-ring" aria-hidden="true"></span><div class="t"><b>Your zone</b><small>${esc(g.areas[g.areas.length-1]||nearestSuburb(g.center))} · ${kmTxt(g.radius)} · ${plural(left,"rooftop")} left</small>${canMove?"":`<small>Zone move used</small>`}</div></div>`}`;
+    ov.innerHTML=`<div id="crawlMap"></div><button class="shv-x mf-x" type="button" aria-label="Close">${I.x}</button>${CR(g)?`<button class="mf-pill" type="button" id="cmMove">${I.move}Move zone</button><div class="mf-card"><span class="mf-ring" aria-hidden="true"></span><div class="t"><b>Spin zone</b><small>${crZ.a}${crZ.r?" · "+crZ.r:""} · ${crPoolLbl(g)} · ${crOpen} open</small></div></div>`:`${canMove?`<button class="mf-pill" type="button" id="cmMove">${I.move}Move zone</button>`:""}<div class="mf-card"><span class="mf-ring" aria-hidden="true"></span><div class="t"><b>Your zone</b><small>${esc(g.areas[g.areas.length-1]||nearestSuburb(g.center))} · ${kmTxt(g.radius)} · ${plural(left,"rooftop")} left</small>${canMove?"":`<small>Zone move used</small>`}</div></div>`}`;
     ov.querySelector(".mf-x").onclick=close;
     if($("cmMove"))$("cmMove").onclick=()=>CR(g)?crMove():move(free);
     const mm=await makeMap("crawlMap",{greedy:true});if(!mm)return;if(my!==gen||!ov.isConnected){try{mm.remove()}catch(e){}return}m=mm;
@@ -3856,7 +3856,7 @@ async function crawlMap(o){o=o||{};const g=G();if(!g)return;S.tips=S.tips||{};if
     const crz=CR(g)?crCircle(g):null;
     if(!CR(g))m.circle(g.center,g.radius);else if(crz)m.circle(crz,crz.r);
     inZ.filter(v=>!been.includes(v.id)&&v.id!==g.target).forEach(v=>m.pin(v,openOK(v,t)?"":"off",()=>barSheet(v)));
-    // rooftops you've been to: numbered in the order you went, tap for the bar card
+    // rooftops you’ve been to: numbered in the order you went, tap for the bar card
     {const seq=[];g.visits.filter(v=>v.arrivedAt!=null).forEach(v=>{if(!seq.includes(v.id))seq.push(v.id)});
       seq.forEach((id,i)=>{const v=byId(id);if(v)m.seen(v,i+1,()=>barSheet(v))})}
     if(g.target){const v=byId(g.target);if(v){m.next(v,()=>barSheet(v));const tk=()=>nxTuck(ov);m.onIdle(tk);setTimeout(tk,400)}}
@@ -3866,12 +3866,12 @@ async function crawlMap(o){o=o||{};const g=G();if(!g)return;S.tips=S.tips||{};if
   const move=free=>{drop();ov.classList.add("moving");
     const me=you()||fromPoint(),z={lat:g.center.lat,lng:g.center.lng,r:g.radius};
     const range0=g.len===60?{lo:.5,hi:1,ticks:[[.5,"500 m"],[.75,"750 m"],[1,"1 km"]]}:{lo:.5,hi:2,ticks:[[.5,"500 m"],[1,"1 km"],[2,"2 km"]]};
-    // Once the clock's running the zone can move or grow, never shrink: a tighter circle late in a crawl only buys
+    // Once the clock’s running the zone can move or grow, never shrink: a tighter circle late in a crawl only buys
     // shorter walks. (The last half hour already sticks to bars you can reach.)
     const lo=g.started?Math.max(range0.lo,Math.round(g.radius*20)/20):range0.lo,grow=lo<range0.hi-.01;
     const range=Object.assign({},range0,{lo:Math.min(lo,range0.hi),hi:Math.max(range0.hi,Math.min(lo,range0.hi)+.001),ticks:[[lo,kmTxt(lo)]].concat(range0.ticks.filter(([r])=>r>lo+.1)),fixed:!grow});
     if(z.r<range.lo)z.r=range.lo;
-    zonePanel(ov,{range,title:o.pre?"Set your zone":free?"Your zone's run dry":"Move your zone",sub:o.pre?"":free?"Nothing's open here. This move's free.":"You get one move per crawl.",go:"Use this zone",back:o.move?(free?"Close":"Stay here"):"Cancel"});
+    zonePanel(ov,{range,title:o.pre?"Set your zone":free?"Your zone’s run dry":"Move your zone",sub:o.pre?"":free?"Nothing’s open here. This move’s free.":"You get one move per crawl.",go:"Use this zone",back:o.move?(free?"Close":"Stay here"):"Cancel"});
     $("mvX").onclick=()=>{if(o.move)close();else view()};
     const pool=(zz,t)=>{const all=playable(inCircle(zz,zz.r),g.newOnly).filter(v=>!visited(v.id));return {all,open:all.filter(v=>openOK(v,t))}};
     let warned=false;
@@ -3879,15 +3879,15 @@ async function crawlMap(o){o=o||{};const g=G();if(!g)return;S.tips=S.tips||{};if
       // How far is the walk? To the closest open bar in the new circle, not its middle: otherwise a circle parked
       // with its only bars on the edge nearest you would buy a free 20 minutes.
       const near=me&&P.open.length?Math.min(...P.open.map(v=>dist(me,v))):null,far=near!=null&&near>1500;
-      $("mvNote").textContent=same?(range.fixed?"That's your zone now. Drag to move it.":"That's your zone now. Drag or resize it."):near==null?"":far?`Closest open rooftop there is ${km(near)} away. The clock waits till you reach your first rooftop (up to 20 minutes).`:`Closest open rooftop there is ${mOrKm(near)} away. The clock keeps running.`;
+      $("mvNote").textContent=same?(range.fixed?"That’s your zone now. Drag to move it.":"That’s your zone now. Drag or resize it."):near==null?"":far?`Closest open rooftop there is ${km(near)} away. The clock waits till you reach your first rooftop (up to 20 minutes).`:`Closest open rooftop there is ${mOrKm(near)} away. The clock keeps running.`;
       const b=$("mvGo");b.disabled=same||P.open.length<2;b.textContent=!same&&P.open.length<2?"Not enough open here":"Use this zone";
       b.onclick=()=>{const name=nearestSuburb(zz);
-        // before the clock starts it's still setup: change the zone, no move used, nothing logged
+        // before the clock starts it’s still setup: change the zone, no move used, nothing logged
         if(o.pre){g.center={lat:zz.lat,lng:zz.lng};g.radius=zz.r;g.areas[g.areas.length-1]=name;g.zoneN=P.all.length;g.target=null;g.reelOpen=false;S.last=Object.assign({},S.last||{},{radius:zz.r});save();renderPlay();close();if(typeof liveSync==="function"&&g.live)liveSync(true).catch(()=>{});return}
         g.center={lat:zz.lat,lng:zz.lng};g.radius=zz.r;g.areas.push(name);g.moves.push({at:now(),to:name,free:!!free,m:Math.round(near||0)});if(!free)g.voluntaryUsed=true;
         if(far){endTripFreeze(g,true);startFreeze(g,20*60000,true);g.frz.zone=true}   // the clock waits till the first bar in the new zone
         g.target=null;g.reelOpen=false;save();renderPlay();renderClock();if(o.move)close();else view()}},
-      {...range,pool,onShrink:()=>{if(warned||!g.started)return;warned=true;toast("Once the clock's running, your zone can grow but not shrink",2600)}});
+      {...range,pool,onShrink:()=>{if(warned||!g.started)return;warned=true;toast("Once the clock’s running, your zone can grow but not shrink",2600)}});
   };
   const crMove=()=>{drop();ov.classList.add("moving");
     const me=you()||fromPoint(),c=crCircle(g),z=c?{lat:c.lat,lng:c.lng,r:c.r}:{lat:me.lat,lng:me.lng,r:0},lst=g.cz.type==="list"?g.cz.list:null;
@@ -3907,10 +3907,10 @@ async function crawlMap(o){o=o||{};const g=G();if(!g)return;S.tips=S.tips||{};if
   };
   if(o.move&&CR(g))crMove();else if(o.move)move(o.free);else view();
 }
-// R&R's circle on a map (none for Anywhere, or a whole list)
+// R&R’s circle on a map (none for Anywhere, or a whole list)
 function crCircle(g){const cz=g.cz;if(cz.type==="me"){const p=fromPoint();return p?{lat:p.lat,lng:p.lng,r:cz.r||g.radius||2}:null}
   if((cz.type==="spot"||cz.type==="list")&&cz.r&&cz.lat!=null)return {lat:cz.lat,lng:cz.lng,r:cz.r};return null}
-// the night's route, full screen
+// the night’s route, full screen
 async function bigMap(r,st){
   const ov=document.createElement("div");ov.className="mapfull";ov.innerHTML=`<div id="bigMap"></div><button class="shv-x mf-x" type="button" aria-label="Close">${I.x}</button>`;
   document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add("on"));let m=null;
@@ -3921,7 +3921,7 @@ async function bigMap(r,st){
   st.arrived.forEach((v,i)=>{const b=byId(v.id);m.num(b,i+1,v.counted!==true,b.name)});
   const all=pts.concat(tr);if(!all.length&&r.center)all.push(r.center);setTimeout(()=>m.fitPts(all,17,{top:80,left:30,right:30,bottom:40}),80);
 }
-// Test mode: no GPS trail from a real walk, so draw one. A real walking route from Google when it's available,
+// Test mode: no GPS trail from a real walk, so draw one. A real walking route from Google when it’s available,
 // otherwise a street-like zigzag between the bars.
 async function simTrail(r,from){
   const stops=r.visits.filter(v=>v.arrivedAt!=null).map(v=>byId(v.id)).filter(Boolean);if(from&&stops.length&&dist(from,stops[0])>120&&dist(from,stops[0])<2500)stops.unshift({lat:from.lat,lng:from.lng});if(stops.length<2)return [];
@@ -3946,7 +3946,7 @@ function fitEnd(){const box=$("v-end"),el=$("endMap");if(!box||!el||box.hidden)r
   let h=200+room();if(h<170){box.classList.add("tight");el.style.height="200px";h=200+room()}
   for(let k=0;k<4;k++){h=Math.max(110,Math.min(460,h));el.style.height=h+"px";const d=room();if(Math.abs(d)<2)break;h+=d}
   el.style.height=Math.max(110,Math.min(460,h))+"px";
-  // the title font can land after the first fit: fit again once it's in, so the title never runs under the photo
+  // the title font can land after the first fit: fit again once it’s in, so the title never runs under the photo
   if(!fitEnd._f&&document.fonts&&document.fonts.status!=="loaded"){fitEnd._f=1;document.fonts.ready.then(()=>{fitEnd._f=0;if(S.route==="end")fitEnd()})}if(eMap){const m=eMap;m.resize&&m.resize();m._fit&&setTimeout(()=>{if(eMap===m&&document.contains(el)&&!box.hidden)try{m._fit()}catch(e){}},60)}}
 addEventListener("resize",()=>{if(S.route==="end")fitEnd()});
 function renderEnd(){
@@ -3968,8 +3968,8 @@ function renderEnd(){
     st.counted.forEach(v=>{const b=byId(v.id);if(phMem[b.id]===undefined&&phAllowed(b.id,"play"))barPhoto(b).then(ph=>{const t=box.querySelector(`[data-bp="${b.id}"]`);if(t&&ph){t.classList.add("photo");t.style.backgroundImage=`url('${ph.url}')`}})});
     return}
   box.innerHTML=`
-    ${still?`<div class="still"><b>Still going?</b><span>We wrapped your crawl at 3 hours and saved it. If you're still out, pick up where you left off.</span><div class="row2"><button class="btn sm" type="button" id="stY">Keep going</button><button class="btn sm dark" type="button" id="stN">That's a wrap</button></div></div>`:""}
-    ${pending.map(o=>`<div class="ask"><b>Should ${esc(byId(o.v.id).name)} count?</b><span class="small">You weren't there long. Did you have a drink?</span><div class="row"><button class="btn sm" type="button" data-q="${o.i}" data-a="1">Count it</button><button class="btn sm dark" type="button" data-q="${o.i}" data-a="0">Don't count</button></div></div>`).join("")}
+    ${still?`<div class="still"><b>Still going?</b><span>Your crawl wrapped at 3 hours and it’s saved. Still out? Pick up where you left off.</span><div class="row2"><button class="btn sm" type="button" id="stY">Keep going</button><button class="btn sm dark" type="button" id="stN">That’s a wrap</button></div></div>`:""}
+    ${pending.map(o=>`<div class="ask"><b>Should ${esc(byId(o.v.id).name)} count?</b><span class="small">You weren’t there long. Did you have a drink?</span><div class="row"><button class="btn sm" type="button" data-q="${o.i}" data-a="1">Count it</button><button class="btn sm dark" type="button" data-q="${o.i}" data-a="0">Don’t count it</button></div></div>`).join("")}
     <div class="sc">
       <div class="sc-top">${S.endBack==="play"&&!isShared?`<button class="scback" type="button" id="doneBtn" aria-label="Close">${I.x}</button>`:`<button class="scback" type="button" id="doneBtn" aria-label="Back">${I.back}</button>`}<span class="eyebrow scttl">${cr?"R&amp;R":LEN(r.len)} · ${dateTxt(rt(r,r.startedAt))}</span><span class="sctr"><button class="scmore" type="button" id="scMore" aria-label="Crawl options">${I.more}</button></span></div>
       ${(()=>{const stays=st.arrived.filter(v=>v.leftAt&&!v.lastOrders).map(v=>v.leftAt-v.arrivedAt),lng=stays.length?Math.max(...stays):0;
@@ -3980,7 +3980,7 @@ function renderEnd(){
         return `<div class="schead"><div class="sct"><button class="scname${r.title&&!cr?"":" add"}" type="button" id="scName">${r.title?(cr?`${IC.edit} Rename`:esc(r.title)+` <span aria-hidden="true">${IC.edit}</span>`):"+ Name this crawl"}</button><div class="aw-t">${aw[0].plain?esc(aw[0].t):aw[0].t}</div>${aw[0].why?`<div class="aw-w">${aw[0].why}</div>`:""}<div class="scmeta">${meta}</div></div>
           <button class="scph${r.photo?"":" none"}" type="button" id="scPh" aria-label="${r.photo?"Change photo":"Add photo"}">${r.photo?`<img src="${r.photo}" alt=""><span class="scph-chg" data-chg="1">${I.camera}Change</span>`:`${I.camera}<small>Add photo</small>`}</button></div>
 ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
-          const row=(v,i,k)=>{const b=byId(v.id),stay=v.leftAt?(v.leftAt-v.arrivedAt):(r.endedAt-v.arrivedAt),bod=r.barOfDay===v.id,tm=v.cant?"No entry":v.lastOrders?"Last orders":v.counted===false?"Didn't count":r.noLoc?"":hmm(Math.max(0,stay)),cp=cardPhoto(b);
+          const row=(v,i,k)=>{const b=byId(v.id),stay=v.leftAt?(v.leftAt-v.arrivedAt):(r.endedAt-v.arrivedAt),bod=r.barOfDay===v.id,tm=v.cant?"No entry":v.lastOrders?"Last orders":v.counted===false?"Didn’t count":r.noLoc?"":hmm(Math.max(0,stay)),cp=cardPhoto(b);
             if(k==="strip")return `<div class="bcard${v.counted===true?"":" x"}${bod?" isbod":""}" ${bod?'data-bodopen="1"':`data-bar="${b.id}"`} role="button" tabindex="0"><span class="bth${cp.cls}" data-ph="${b.id}"${cp.style}><i>${i+1}</i></span><span class="nm">${esc(b.name)}</span><span class="tm">${tm}</span>${bod?'<span class="bodtag">Bar of the day</span>':""}</div>`;
             return `<div class="brow${v.counted===true?"":" x"}${bod?" isbod":""}"${bod?' data-bodopen="1" role="button"':""}><span class="bth${cp.cls}" data-ph="${b.id}"${cp.style}></span><i>${i+1}</i><span class="nmw"><span class="nmx"><span class="nm">${esc(b.name)}</span>${bod?'<span class="bodtag">Bar of the day</span>':""}</span><span class="tm">${tm}</span></span></div>`};
           const pick=n>=2&&!r.barOfDay&&!r.followed?`<button class="bodbtn" type="button" data-bodopen="1">${I.sparkle} Pick your bar of the day</button>`
@@ -4001,15 +4001,15 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
   box.querySelectorAll("[data-bodopen]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(r.followed){const t=b.querySelector("[data-ph]"),v=t&&byId(t.dataset.ph);if(v)barSheet(v,r);return}S.bodOpen=r.id;renderEnd()});
   box.querySelectorAll("[data-bar]").forEach(c=>c.onclick=()=>{const v=byId(c.dataset.bar);if(v)barSheet(v,r)});
   if(!isShared&&!r.demo)box.querySelectorAll(".bcard,.brow").forEach((c,i)=>{const vis=st.arrived[i];if(vis)longPress(c,()=>removeAsk(r,vis,false))});
-  // the stats on the map open what they're about: the leg, the stop, the breakdown
+  // the stats on the map open what they’re about: the leg, the stop, the breakdown
   box.querySelectorAll("[data-st]").forEach(t=>t.onclick=e=>{e.stopPropagation();const k=t.dataset.st,l=t.dataset.sl,v=t.dataset.sv;
     const stays=st.arrived.filter(x=>x.leftAt&&!x.lastOrders),by=f=>stays.slice().sort((a,b)=>f*((a.leftAt-a.arrivedAt)-(b.leftAt-b.arrivedAt)))[0];
     if(k==="leg"){const j=st.arrived.indexOf(st.longest.to);if(j>0)legSheet(r,st.arrived[j-1].id,st.longest.to.id,l,v)}
     else if(k==="quick")staySheet(r,by(1),l,v);else if(k==="long")staySheet(r,by(-1),l,v);
     else if(k==="dist"||k==="time")crawlStatSheet(k,r.id,l)});
-  if(r.followed&&!r.photo){$("scPh").remove()}   // a friend's crawl: their photos stay on their phone, and the photo's theirs to pick
+  if(r.followed&&!r.photo){$("scPh").remove()}   // a friend’s crawl: their photos stay on their phone, and the photo’s theirs to pick
   else $("scPh").onclick=e=>r.photo&&!e.target.closest("[data-chg]")?mediaView(r):r.followed?null:photoSheet(r,renderEnd);
-  if(r.followed){const c=$("scPh")&&$("scPh").querySelector("[data-chg]");if(c)c.remove()}   // the host's photo: shown, not changed here
+  if(r.followed){const c=$("scPh")&&$("scPh").querySelector("[data-chg]");if(c)c.remove()}   // the host’s photo: shown, not changed here
   if(!isShared&&!r.demo)clipList(r.id).then(L=>{const ph=$("scPh");if(L.length&&ph&&document.contains(ph)){ph.insertAdjacentHTML("beforeend",`<i class="phclips">▶ ${L.length}</i>`);if(!r.photo)ph.onclick=()=>mediaView(r)}}).catch(()=>{});
   box.querySelectorAll("[data-ph]").forEach(t=>{const b=byId(t.dataset.ph);if(!b||t.style.backgroundImage)return;if(phMem[b.id]===undefined&&!phAllowed(b.id,"play"))return;
     (phMem[b.id]!==undefined?Promise.resolve(phMem[b.id]):barPhoto(b)).then(ph=>{if(ph){t.style.backgroundImage=`url('${ph.url}')`;t.classList.add("photo")}}).catch(()=>{})});
@@ -4024,16 +4024,16 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
   $("doneBtn").onclick=()=>{SHARED=null;const to=["hist","bars"].includes(S.endBack)?S.endBack:"home";go(to)};
   fitLine(box.querySelector(".scttl"),9);
   // an old crawl: no "Play again", Share takes the row
-  if(S.endBack!=="play"&&!r.demo){const rb=$("runBack");if(rb)rb.remove()}if($("addTab"))$("addTab").onclick=addSharedToTab;endSignInBind();if($("rcDeck"))$("rcDeck").onclick=()=>{r.deckAsked=true;saveH();$("rcDeck").remove();wcPage()};if($("rcIn"))$("rcIn").onclick=()=>{r.recapAsked=true;saveH();signInSheet("Keep your crawls and saved lists across devices.","recap","Save your crawls")};if(S.recapOpen===r.id&&$("rcIn")){r.recapAsked=true;saveH()}delete S.recapOpen;if($("openApp"))$("openApp").onclick=openInApp;
+  if(S.endBack!=="play"&&!r.demo){const rb=$("runBack");if(rb)rb.remove()}if($("addTab"))$("addTab").onclick=addSharedToTab;endSignInBind();if($("rcDeck"))$("rcDeck").onclick=()=>{r.deckAsked=true;saveH();$("rcDeck").remove();wcPage()};if($("rcIn"))$("rcIn").onclick=()=>{r.recapAsked=true;saveH();signInSheet("Keep your crawls, photos and saved lists across devices.","recap","Save your crawls")};if(S.recapOpen===r.id&&$("rcIn")){r.recapAsked=true;saveH()}delete S.recapOpen;if($("openApp"))$("openApp").onclick=openInApp;
   if(r.demo){const nm=$("scName");if(nm)nm.outerHTML=`<span class="scname scdemo">Practice crawl · not saved</span>`;const mo=$("scMore");if(mo)mo.remove();
     const rb=$("runBack");if(rb){rb.innerHTML=`${I.back} Done`;rb.id="demoDone";rb.onclick=()=>{DEMO_REC=null;S.lastEnd=null;save();go("home")}}}
-  if(isShared||r.followed){const nm=$("scName");if(nm&&!r.title)nm.remove();else if(nm){nm.onclick=null;const ic=nm.querySelector("span");if(ic)ic.remove()}const mo=$("scMore");if(mo&&isShared)mo.remove()}   // someone else's crawl: look, add, save the card
+  if(isShared||r.followed){const nm=$("scName");if(nm&&!r.title)nm.remove();else if(nm){nm.onclick=null;const ic=nm.querySelector("span");if(ic)ic.remove()}const mo=$("scMore");if(mo&&isShared)mo.remove()}   // someone else’s crawl: look, add, save the card
   if($("scMore"))$("scMore").onclick=()=>crawlMenu(r);if($("scName")&&!isShared&&!r.followed&&!r.demo)$("scName").onclick=()=>nameCrawl(r);
   if($("stY"))$("stY").onclick=()=>resumeNight(r);
   if($("stN"))$("stN").onclick=()=>{r.stillAsked=true;saveH();renderEnd()};
   if($("runBack"))$("runBack").onclick=cr?()=>{S.quick={step:0,from:null};go("quick")}:()=>{const c=r.zone||{lat:r.center.lat,lng:r.center.lng,name:r.areas[0]};S.wiz={step:2,start:{type:"area",name:c.name||r.areas[0],lat:c.lat,lng:c.lng},radius:r.radius,len:r.len,newOnly:!!r.newOnly};go("wiz")};
   $("shareBtn").onclick=()=>shareStory(r);
-  if(r.noLoc&&!box.querySelector(".estnote")){const m=box.querySelector(".scmap");if(m)m.insertAdjacentHTML("afterend",`<p class="estnote">Location was off, so there's no route or timings for this crawl.</p>`)}
+  if(r.noLoc&&!box.querySelector(".estnote")){const m=box.querySelector(".scmap");if(m)m.insertAdjacentHTML("afterend",`<p class="estnote">Location was off. No route or timings for this crawl.</p>`)}
   if(S.rackEnd===r.id){delete S.rackEnd;save();if(n){const nb=box.querySelector(".tri>div b");if(nb)nb.textContent="0";setTimeout(()=>rackUp(box,n),700)}}
   requestAnimationFrame(async()=>{
     if(eMap){eMap.remove();eMap=null}
@@ -4048,7 +4048,7 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
   fitEnd();
 }
 // ---------- story cards (9:16) ----------
-// A practice crawl's cards are stamped all over, so nobody can pass one off as a real crawl.
+// A practice crawl’s cards are stamped all over, so nobody can pass one off as a real crawl.
 function practiceMark(x,W,H){x.save();x.translate(W/2,H/2);x.rotate(-24*Math.PI/180);
   x.font='800 92px "Big Shoulders Display","Arial Narrow",Impact,sans-serif';x.textAlign="center";x.textBaseline="middle";x.letterSpacing="6px";
   const t="PRACTICE CRAWL",w=x.measureText(t).width+120;
@@ -4066,7 +4066,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
   const AMB="#F5B83D",INK="#F4F1EA",MUT="#9AA1AD",BG="#0B0D12",full=look==="full"&&!!r.photo,rund=look==="rund",RV=rund?(window.RUND_VAR||(r.photo?"photo":"map")):"",mapc=look==="map"||look==="map2",photo=(look==="photo"||full)&&r.photo;let mapP=null,sideMap=false;
   x.fillStyle=BG;x.fillRect(0,0,W,Hh);x._day=look==="map2"?!dayCrawl(r):dayCrawl(r);   // daytime crawls (sunrise to sunset where the crawl was) get the light map with warm fades; night crawls the dark one
   // hero
-  // where the Rundown's title will land, so the map above it can reach down to meet it
+  // where the Rundown’s title will land, so the map above it can reach down to meet it
   const L4=Math.min(8,st.arrived.length),LT=RV==="plain"?Math.max(760,1700-(L4-1)*96):Math.max(1180,1700-(L4-1)*78),T4=LT-265,RMH=LT-10;
   const HH=full?Hh:rund?(RV==="map"?RMH:Hh):mapc?(x._day?Hh:1800):1160;   // a daytime map runs the full card, under a light warm fade
   if(rund){   // rundown: a photo or the map up top, the night listed underneath (or plain)
@@ -4083,8 +4083,8 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
   else{x.fillStyle="#10141B";x.fillRect(0,0,W,HH);mapP=await mapTiles(x,r,st,W,HH,mapc?{cx:W/2,cy:780,bw:860,bh:900}:null).catch(e=>{(window._mapErrs=window._mapErrs||[]).push("error: "+(e&&e.message||e));return null});if(!mapP){x.save();x.translate(W/2,HH/2);x.rotate(-12*Math.PI/180);x.strokeStyle="rgba(255,255,255,.035)";x.lineWidth=2;for(let i=-1400;i<=1400;i+=90){x.beginPath();x.moveTo(i,-1400);x.lineTo(i,1400);x.stroke();x.beginPath();x.moveTo(-1400,i);x.lineTo(1400,i);x.stroke()}x.restore()}}
   const gr=x.createLinearGradient(0,0,0,HH);if(rund&&RV==="plain"){gr.addColorStop(0,"rgba(11,13,18,0)");gr.addColorStop(1,"rgba(11,13,18,0)")}else if(rund&&RV==="photo"){gr.addColorStop(0,"rgba(11,13,18,.3)");gr.addColorStop(.1,"rgba(11,13,18,0)");gr.addColorStop(1,"rgba(11,13,18,0)")}else if(rund){const q=v=>Math.max(0,Math.min(1,v/HH));gr.addColorStop(0,"rgba(11,13,18,.3)");gr.addColorStop(q(220),"rgba(11,13,18,0)");if(x._day){[[T4-520,0],[T4-380,.14],[T4-240,.38],[T4-100,.66],[T4+20,.84]].forEach(([y,a])=>gr.addColorStop(q(y),`rgba(11,13,18,${a})`));gr.addColorStop(q(LT-50),"rgba(11,13,18,.94)")}
     else{gr.addColorStop(q(T4-330),"rgba(11,13,18,0)");gr.addColorStop(q(T4-180),"rgba(11,13,18,.35)");gr.addColorStop(q(T4-40),"rgba(11,13,18,.74)");gr.addColorStop(q(LT-50),"rgba(11,13,18,.9)")}gr.addColorStop(1,BG)}else if(mapc){const q=v=>Math.max(0,Math.min(1,v/HH));
-    // Daytime: the light map with the same cool near-black as night (keeps the map's colours), eased in so there's no visible edge:
-    // a soft fade at the top for Instagram's header, and a long one at the bottom that builds to 90% so the stats read.
+    // Daytime: the light map with the same cool near-black as night (keeps the map’s colours), eased in so there’s no visible edge:
+    // a soft fade at the top for Instagram’s header, and a long one at the bottom that builds to 90% so the stats read.
     if(x._day){const WM="11,13,18";for(let i=0;i<=8;i++){const t=i/8;gr.addColorStop(q(t*380),`rgba(${WM},${(.3*(1-t)*(1-t)).toFixed(3)})`)}
       for(let i=1;i<=12;i++){const t=i/12;gr.addColorStop(q(860+t*(HH-860)),`rgba(${WM},${(.9*Math.pow(t,1.3)).toFixed(3)})`)}}
     else{gr.addColorStop(0,"rgba(11,13,18,.3)");gr.addColorStop(q(220),"rgba(11,13,18,0)");gr.addColorStop(q(1230),"rgba(11,13,18,0)");gr.addColorStop(q(1380),"rgba(11,13,18,.35)");gr.addColorStop(q(1520),"rgba(11,13,18,.74)");gr.addColorStop(q(1660),"rgba(11,13,18,.9)");gr.addColorStop(1,BG)}}else if(full){x.fillStyle="rgba(11,13,18,.06)";x.fillRect(0,0,W,Hh);gr.addColorStop(0,"rgba(11,13,18,.3)");gr.addColorStop(.12,"rgba(11,13,18,0)");gr.addColorStop(.46,"rgba(11,13,18,0)");gr.addColorStop(.58,"rgba(11,13,18,.42)");gr.addColorStop(.7,"rgba(11,13,18,.66)");gr.addColorStop(1,"rgba(11,13,18,.84)")}
@@ -4149,7 +4149,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
     x.font=`700 21px ${U}`;x.fillStyle="rgba(244,241,234,.8)";sp((cr?"R&R":LEN(r.len)).toUpperCase(),W-64,1832,3,"right")};
   // where and when, with a pin, sitting just above the title
   const WV=window.WHERE_VAR||"foot";
-  // the crawl's own name, if they gave it one: small amber caps, a little clear of the headline (R&R already uses it as the headline)
+  // the crawl’s own name, if they gave it one: small amber caps, a little clear of the headline (R&R already uses it as the headline)
   const where=Y=>{if(r.title&&!cr){x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=10;let fz=32;x.font=`800 ${fz}px ${U}`;x.letterSpacing="2.4px";const t=r.title.toUpperCase();while(x.measureText(t).width>W-128&&fz>22){fz-=2;x.font=`800 ${fz}px ${U}`}
       x.fillStyle=AMB;x.fillText(t,64,Y);x.letterSpacing="0px";x.restore();return}
     if(WV!=="top")return;x.save();x.shadowColor="transparent";const t=[placeOf(r),dateTxt(rt(r,r.startedAt))].filter(Boolean).join(" · ").toUpperCase();
@@ -4260,7 +4260,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
   return new Promise(res=>(r.demo&&practiceMark(x,W,Hh),c.toBlob(res,"image/png")));
 }
 // Dark basemap behind the map card. Returns the lat/lng -> canvas projection, or null.
-// Day or night for the share cards: the crawl's midpoint against the real sunrise and sunset where the crawl was (standard sunrise equation).
+// Day or night for the share cards: the crawl’s midpoint against the real sunrise and sunset where the crawl was (standard sunrise equation).
 const sunUp=(ts,lat,lng)=>{const R=Math.PI/180,J=ts/864e5+2440587.5,n=Math.round(J-2451545+lng/360),Js=n-lng/360,M=(357.5291+.98560028*Js)%360,
   C=1.9148*Math.sin(M*R)+.02*Math.sin(2*M*R)+.0003*Math.sin(3*M*R),L=(M+C+282.9372)%360,Jt=2451545+Js+.0053*Math.sin(M*R)-.0069*Math.sin(2*L*R),
   sd=Math.sin(L*R)*Math.sin(23.4397*R),cd=Math.cos(Math.asin(sd)),cw=(Math.sin(-.833*R)-Math.sin(lat*R)*sd)/(Math.cos(lat*R)*cd);
@@ -4288,7 +4288,7 @@ async function mapTiles(x,r,st,W,HH,area){const DAY=!!x._day;const AR=area||{cx:
   const GSTL=["element:geometry|color:0xf3efe8","element:labels.text.fill|color:0x7a7064","element:labels.text.stroke|color:0xffffff","element:labels.icon|visibility:off","feature:poi|visibility:off","feature:transit|visibility:off",
     "feature:road|element:geometry|color:0xffffff","feature:road.arterial|element:geometry|color:0xfbf7f0","feature:road.highway|element:geometry|color:0xe8dccb","feature:water|element:geometry|color:0xc9dbe3","feature:landscape.natural|element:geometry|color:0xe3ead9","feature:poi.park|element:geometry|color:0xdde7d2","feature:administrative|element:geometry|visibility:off"].map(v=>"&style="+encodeURIComponent(v)).join("");
   {const MAXH=Math.floor(600*SC),EX=Math.ceil(70*SC/2),parts=[];for(let y=0;y<HH;y+=MAXH)parts.push([y,Math.min(MAXH,HH-y)]);
-    // Street names stay, but not around the bars: small-street names are cleared near each bar, and every name right behind the bar's label,
+    // Street names stay, but not around the bars: small-street names are cleared near each bar, and every name right behind the bar’s label,
     // so bar names never sit on a street name. Three versions of the same map, blended with soft masks.
     const gurl=(py,rh,extra)=>{const ccx=x0+W/2/SC,ccy=y0+(py+rh/2)/SC;return `https://maps.googleapis.com/maps/api/staticmap?center=${ll(ccx,ccy)}&zoom=${z}&size=${Math.ceil(W/SC)}x${Math.ceil(rh/SC)}&scale=2&key=${GKEY}${DAY?GSTL:GST}${extra}`};
     const fetchSet=extra=>Promise.all(parts.map(([py,ph],i)=>{const last=i===parts.length-1,rh=last?ph:ph+EX;return load(gurl(py,rh,extra)).then(im=>im&&{im,rh})}));
@@ -4304,9 +4304,9 @@ async function mapTiles(x,r,st,W,HH,area){const DAY=!!x._day;const AR=area||{cx:
       patch(gl,(mc,X,Y,sd)=>ell(mc,X+sd*150,Y-40,410,170,.85));
       patch(gn,(mc,X,Y,sd)=>ell(mc,X+sd*170,Y-50,230,62,.7));
       x.fillStyle=DAY?"rgba(11,13,18,.08)":"rgba(11,13,18,.18)";x.fillRect(0,0,W,HH);x.restore();x._mapSrc="google";return P}
-    console.warn("story map: Google static map didn't load")}
+    console.warn("story map: Google static map didn’t load")}
   const imgs=await Promise.all(T.map(([tx,ty])=>Promise.all([load(url(DAY?ESRI_T("Base",false):ESRI,tx,ty)),load(url(DAY?ESRI_T("Reference",false):ESRI_LBL,tx,ty))])));const src="esri";
-  if(imgs.filter(q=>q[0]).length<T.length*.6){console.warn("story map: tiles didn't load");return null}
+  if(imgs.filter(q=>q[0]).length<T.length*.6){console.warn("story map: tiles didn’t load");return null}
   x._mapSrc=src;
   x.save();x.beginPath();x.rect(0,0,W,HH);x.clip();x.imageSmoothingQuality="high";
   T.forEach(([tx,ty],i)=>{if(!imgs[i][0])return;const X=Math.floor((tx*256-x0)*SC),Y=Math.floor((ty*256-y0)*SC),Z=Math.ceil(256*SC)+1;x.drawImage(imgs[i][0],X,Y,Z,Z)});
@@ -4315,7 +4315,7 @@ async function mapTiles(x,r,st,W,HH,area){const DAY=!!x._day;const AR=area||{cx:
   return P;
 }
 // Crawl cards are made once per crawl and kept, and the scorecard starts making them in the background,
-// so Share opens straight onto the cards and the share row (like Spotify's share screen).
+// so Share opens straight onto the cards and the share row (like Spotify’s share screen).
 const CARDS=new Map();
 const cardLooks=r=>r.photo?["full","map","rund"]:["map","rund"];   // one map card: light for a daytime crawl, dark after sunset
 const cardSig=r=>[r.id,r.photo?r.photo.length+r.photo.slice(-24):"",r.title||"",r.barOfDay||"",r.jp&&r.jp.k||"",(r.visits||[]).map(v=>v.id+(v.counted===true?1:v.counted===false?0:2)).join(","),r.endedAt||"",window.RUND_VAR||""].join("|");
@@ -4325,7 +4325,7 @@ function cardBlob(r,look){const k=cardSig(r)+"|"+look;let p=CARDS.get(k);
 let prefetchT=null;
 function prefetchCards(r){clearTimeout(prefetchT);if(!r||r.demo)return;
   prefetchT=setTimeout(async()=>{for(const l of cardLooks(r)){if(S.route!=="end"||S.lastEnd!==r.id)return;await cardBlob(r,l)}},1200)}
-// which apps the share row can send to directly (Android app); the phone's own share sheet covers the rest
+// which apps the share row can send to directly (Android app); the phone’s own share sheet covers the rest
 let shareTargets=null;
 function shareTargetsP(){if(shareTargets)return shareTargets;
   shareTargets=NATIVE&&CAPX.getPlatform()==="android"?Promise.resolve().then(()=>PLG.ShareTo.available()).then(o=>o||{}).catch(()=>({}))
@@ -4364,26 +4364,26 @@ async function shareStory(r){track("share_open",{has_photo:!!r.photo});
     requestAnimationFrame(()=>{car.scrollLeft=cur*car.clientWidth;mark()});
     ov.querySelectorAll("[data-ph]").forEach(b=>b.onclick=()=>{r.photo=r.photos[+b.dataset.ph];saveH();build(cur)});
     if($("shvAdd2"))$("shvAdd2").onclick=addPhoto;
-    // cards fill in as they're ready (straight away when the scorecard already made them)
+    // cards fill in as they’re ready (straight away when the scorecard already made them)
     const ready=looks.map((l,i)=>cardBlob(r,l).then(b=>{if(g!==gen)return null;const sl=slides()[i];
-      if(!b){if(sl)sl.innerHTML=`<div class="shv-ph none">Couldn't make this one</div>`;return null}
+      if(!b){if(sl)sl.innerHTML=`<div class="shv-ph none">Couldn’t make this one</div>`;return null}
       blobs[i]=b;urls[i]=URL.createObjectURL(b);if(sl)sl.innerHTML=`<img src="${urls[i]}" alt="Crawl card">`;return b}));
     clipList(r.id).then(L=>{if(g!==gen||!L||!L.length)return;clips=L;
       L.forEach(c=>{const i=looks.length;looks.push("clip");const u=URL.createObjectURL(c.blob);urls.push(u);blobs.push(c.blob);ready.push(Promise.resolve(c.blob));
         car.insertAdjacentHTML("beforeend",`<div class="shv-s clip" data-s="${i}"><video poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" src="${u}" muted loop playsinline preload="metadata"></video><button type="button" class="shv-snd" aria-label="Sound">${I.sound}</button></div>`);
         ov.querySelector(".shv-dots").insertAdjacentHTML("beforeend",`<button type="button" data-k="${i}" aria-pressed="false" class="cdot"></button>`)});
       ov.querySelectorAll(".shv-snd").forEach(b=>b.onclick=()=>{const v=b.parentNode.querySelector("video");v.muted=!v.muted;b.classList.toggle("on",!v.muted)});bindDots()}).catch(()=>{});
-    const item=async()=>{const i=cur,b=blobs[i]||await ready[i];if(!b){toast("That card didn't load. Swipe to another.",2500);return null}
+    const item=async()=>{const i=cur,b=blobs[i]||await ready[i];if(!b){toast("That card didn’t load. Swipe to another.",2500);return null}
       const clip=looks[i]==="clip",c=clip?clips[i-(looks.length-clips.length)]:null,name=clip?clipFile(c.blob,c.type,c.at).name:`rooftop-roulette-${looks[i]}.png`;
       return {b,clip,c,name,type:clip?c.type.split(";")[0]:"image/png",look:looks[i]}};
     ov.querySelectorAll("[data-a]").forEach(btn=>btn.onclick=async()=>{const a=btn.dataset.a;buzz(10);
-      if(a==="copy"){const link=await linkP;if(!link)return;track("link_copied");toast((await copyText(link))?"Link copied.":"Couldn't copy the link.",2200);return}
+      if(a==="copy"){const link=await linkP;if(!link)return;track("link_copied");toast((await copyText(link))?"Link copied":"Couldn’t copy the link",2200);return}
       const link=await linkP,text=link?`${crawlLine(r)}\n${link}`:"";
       if(a==="whatsapp"&&!NATIVE){track("share_sent",{to:"whatsapp"});location.href="https://wa.me/?text="+encodeURIComponent(text||crawlLine(r));return}
       if(a==="messages"&&!NATIVE){track("share_sent",{to:"messages"});location.href="sms:?&body="+encodeURIComponent(text||crawlLine(r));return}
       const it=await item();if(!it)return;
       if(a==="save"){track("card_saved",{kind:it.look});if(it.clip){btn.classList.add("busy");await clipSave(it.c.blob,it.c.type,it.c.at);btn.classList.remove("busy");return}
-        if(NATIVE){nativeSavePhoto(it.b,it.name).then(()=>toast("Saved to your gallery",2500)).catch(e=>{console.warn(e);toast("Couldn't save to your gallery. Try again.",3500)});return}
+        if(NATIVE){nativeSavePhoto(it.b,it.name).then(()=>toast("Saved to your gallery",2500)).catch(e=>{console.warn(e);toast("Couldn’t save to your gallery. Try again.",3500)});return}
         const u=URL.createObjectURL(it.b),el=document.createElement("a");el.href=u;el.download=it.name;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return}
       track("share_sent",{kind:it.look,to:a});
       if(a==="more"){if(it.clip){btn.classList.add("busy");await clipShare(it.c.blob,it.c.type,it.c.at,text);btn.classList.remove("busy");return}
@@ -4435,7 +4435,7 @@ async function mediaView(r,start){
   requestAnimationFrame(()=>{car.scrollLeft=cur*car.clientWidth;paint()})}
 function photoSheet(r,after){
   const ph=r.photos||[];
-  sheet(`<h3>Photo for your crawl card</h3><p class="note">The group, the view, whatever's in your glass.</p>
+  sheet(`<h3>Photo for your crawl card</h3><p class="note">The group, the view, whatever’s in your glass.</p>
     ${ph.length?`<div class="phgrid">${ph.map((p,i)=>`<button type="button" data-pp="${i}" aria-pressed="${r.photo===p}"><img src="${p}" alt=""></button>`).join("")}</div>`:""}
     <div class="acts"><button class="btn" type="button" id="phCam">${I.camera} Take a photo</button><button class="btn dark" type="button" id="phGal">${GAL} Choose from gallery</button>
     ${r.photo?`<button class="txtbtn" type="button" id="phNo">No photo, use the map</button>`:""}</div>`,()=>{
@@ -4502,7 +4502,7 @@ function paintSearch(){
   const row=v=>rowHTML(v,openState(v,t),barStatus(v,c),inCityNow(v)?y:null);
   // nothing here but a match in another city: just show that, no "not on Rooftop Roulette" message
   box.innerHTML=(here.length?`<div class="card list" style="padding:4px 16px">${here.map(row).join("")}</div>`
-      :away.length?"":`<div class="nores"><b>No rooftop called "${esc(q.value.trim())}" in ${esc(cityIn(S.city))}</b><span>If it's a rooftop bar, it's not on Rooftop Roulette yet. Every rooftop here has been checked, so if it's missing we haven't got to it.</span></div>`)
+      :away.length?"":`<div class="nores"><b>No rooftop called "${esc(q.value.trim())}" in ${esc(cityIn(S.city))}</b><span>If it’s a rooftop bar, it’s not on Rooftop Roulette yet. Every rooftop here has been checked, so if it’s missing we haven’t got to it.</span></div>`)
     +(away.length?`<div class="shd">In ${[...new Set(away.map(cityOf))].join(" and ")}</div><div class="card list" id="bAway" style="padding:4px 16px">${away.map(row).join("")}</div>`:"");
   bindRows(box);
   // a rooftop in another city: switch to that city, then open it
@@ -4519,7 +4519,7 @@ $("bQ").oninput=()=>{paintSearch();$("v-bars").scrollTop=0};
 $("bQclr").onclick=()=>{$("bQ").value="";paintSearch();$("bQ").focus()};
 $("bQx").onclick=()=>setSearching(false);
 {let y0=null;const r=$("barsResults");r.addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});r.addEventListener("touchmove",e=>{if(y0!==null&&Math.abs(e.touches[0].clientY-y0)>8&&document.activeElement===$("bQ")){$("bQ").blur();y0=null}},{passive:true})}
-/* List or map: the map's a tap away instead of taking half the screen */
+/* List or map: the map’s a tap away instead of taking half the screen */
 $("bView").onclick=()=>{S.barsView=S.barsView==="map"?"list":"map";save();renderBars();$("v-bars").scrollTop=0};
 function renderBars(){tickOff();
   if(!$("barsLists"))return;
@@ -4531,8 +4531,8 @@ function renderBars(){tickOff();
   if(mapV){requestAnimationFrame(fitB);setTimeout(fitB,350)}
   $("bView").innerHTML=mapV?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> List`:`${I.pin} Map`;
   const t=now(),y=you(),c=collectedMap(),g=G();
-  // one list, filtered: everything, the ones you've been to, the ones you've hidden (and your zone, mid-game)
-  const tabs=[["all","All"]];   // your crawl's map lives on Play now
+  // one list, filtered: everything, the ones you’ve been to, the ones you’ve hidden (and your zone, mid-game)
+  const tabs=[["all","All"]];   // your crawl’s map lives on Play now
   let f=S.barsFilter;if(!tabs.some(x=>x[0]===f))f=tabs[0][0];
   $("barsCity").innerHTML=cityBtn();
   const inCity=v=>cityOf(v)===S.city,nWant=VENUES.filter(v=>S.want[v.id]&&inCity(v)).length,nBeen=VENUES.filter(v=>(c[v.id]||S.been[v.id])&&inCity(v)).length,nNfu=Object.keys(S.nfu).filter(id=>byId(id)).length;
@@ -4560,18 +4560,18 @@ function renderBars(){tickOff();
       ...(closed.length?[`<div class="grouphd shuthd">Closed now</div>`]:[]),...closed.map(v=>rowHTML(v,os(v),barStatus(v,c),y))];
     pins=inZ.map(v=>({v,cls:v.id===g.target?"big":tonight.includes(v.id)?"done":os(v).open?"":"off"}));
     if(!CR(g)){const free=g.started&&basePool().length<2,canMove=free||!g.voluntaryUsed;
-      extra=canMove?`<button class="btn sm line" type="button" id="bMove" style="margin-top:10px">${I.move} Change of scenery? Move zone</button>`:`<p class="note" style="margin-top:8px">You've moved your zone this crawl.</p>`}
+      extra=canMove?`<button class="btn sm line" type="button" id="bMove" style="margin-top:10px">${I.move} Change of scenery? Move zone</button>`:`<p class="note" style="margin-top:8px">You’ve moved your zone this crawl.</p>`}
   }else if(f==="other"){
     const zIds=new Set((CR(g)?cruiseSet(g):inCircle(g.center,g.radius)).map(v=>v.id));
     const others=VENUES.filter(v=>!zIds.has(v.id)&&!S.nfu[v.id]).sort(sortD);
     const free=g.started&&basePool().length<2,canMove=free||!g.voluntaryUsed;
-    if(CR(g)){intro=`Every other rooftop in ${S.city}. ${tapHint}`}else intro=`<b>Fancy a change of scenery?</b> Move your zone and every spin from then on lands in the new area. You get one move per game${free?", and right now it's free because your zone's nearly empty":""}.`;
-    extra=CR(g)?"":canMove?`<button class="btn sm" type="button" id="bMove" style="margin-top:10px">${I.move} Move zone</button>`:`<p class="note" style="margin-top:8px">You've moved your zone this crawl.</p>`;
+    if(CR(g)){intro=`Every other rooftop in ${S.city}. ${tapHint}`}else intro=`<b>Fancy a change of scenery?</b> Move your zone and every spin from then on lands in the new area. You get one move per game${free?", and right now it’s free because your zone’s nearly empty":""}.`;
+    extra=CR(g)?"":canMove?`<button class="btn sm" type="button" id="bMove" style="margin-top:10px">${I.move} Move zone</button>`:`<p class="note" style="margin-top:8px">You’ve moved your zone this crawl.</p>`;
     rows=groupedRows(others,v=>rowHTML(v,os(v),barStatus(v,c),y));
     pins=others.map(v=>({v,cls:os(v).open?"":"off"}));
   }else if(f==="been"){
     const list=VENUES.filter(v=>{const s=barStatus(v,c);return s==="col"||s==="been"}).sort(sortD);
-    intro=`Rooftops you've been to. Turn on <b>Skip visited rooftops</b> when you set up and they won't come up.`;
+    intro=`Rooftops you’ve been to. Turn on <b>Skip visited rooftops</b> when you set up and they won’t come up.`;
     rows=list.map(v=>rowHTML(v,os(v),barStatus(v,c),y));
     if(!rows.length)rows=[`<div class="empty" style="padding:22px 8px">Nothing here yet. Tap any rooftop in another tab and switch on "Visited".</div>`];
     pins=list.map(v=>({v,cls:"done"}));
@@ -4636,7 +4636,7 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
       ${S.route==="hist"?"":`<button class="toggle" type="button" id="tgNfu" role="switch" aria-checked="${!!S.nfu[v.id]}"><span class="t"><b>Pass</b><small>Skipped in R&amp;R</small></span><span class="sw"></span></button>`}
     </div>
     <button class="txtbtn reportbtn" type="button" id="rpBar">Wrong hours or info? Let us know</button>`,()=>{
-    $("rpBar").onclick=()=>{track("report_change");const sub=encodeURIComponent(`${v.name}: info update`),body=encodeURIComponent(`Bar: ${v.name} (${v.id})\nWhat's changed:\n\n`);location.href=`mailto:hello@rooftoproulette.com?subject=${sub}&body=${body}`};bindSheetCard(v,bf);bindVisits();
+    $("rpBar").onclick=()=>{track("report_change");const sub=encodeURIComponent(`${v.name}: info update`),body=encodeURIComponent(`Bar: ${v.name} (${v.id})\nWhat’s changed:\n\n`);location.href=`mailto:hello@rooftoproulette.com?subject=${sub}&body=${body}`};bindSheetCard(v,bf);bindVisits();
     if($("mkBod"))$("mkBod").onclick=()=>{night.barOfDay=v.id;night.bodDone=true;saveH();if(typeof liveMeta==="function")liveMeta(night);buzz(15);closeSheet();if(S.route==="end")renderEnd()};
     if($("tgBeen"))$("tgBeen").onclick=()=>{if(S.been[v.id])delete S.been[v.id];else{S.been[v.id]=Date.now();delete S.want[v.id]}save();barSheet(v);if(S.route==="bars")renderBars()};
     if($("bsBack"))$("bsBack").onclick=opt.back;
@@ -4665,7 +4665,7 @@ function swipeHide(el,handle){let x0=null,y0=0,dx=0,dy=0;
     if(Math.abs(dx)>70||dy>50){el.style.opacity="0";el.style.transform=Math.abs(dx)>dy?`translateX(${dx>0?120:-120}%)`:"translateY(120%)";setTimeout(()=>{el.hidden=true;el.style.transform="";el.style.opacity="";el.style.transition=""},180)}
     else{el.style.transform="";el.style.opacity=""}})}
 // drag a toast sideways (or down) to get rid of it
-// swipe a note away: sideways, or towards the edge it sits on (down at the bottom, up when it's at the top)
+// swipe a note away: sideways, or towards the edge it sits on (down at the bottom, up when it’s at the top)
 function swipeAway(t){let x0=null,y0=0,dx=0,dy=0,up=false;
   t.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;x0=e.clientX;y0=e.clientY;dx=dy=0;up=t.getBoundingClientRect().top<innerHeight/2;t.style.transition="none";t.setPointerCapture(e.pointerId)});
   t.addEventListener("pointermove",e=>{if(x0===null)return;dx=e.clientX-x0;dy=Math.max(0,up?y0-e.clientY:e.clientY-y0);t.style.translate=Math.abs(dx)>dy?`${dx}px 0`:`0 ${up?-dy:dy}px`;t.style.opacity=String(1-Math.min(.8,Math.max(Math.abs(dx),dy)/220))});
@@ -4683,8 +4683,8 @@ const fold=x=>x.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 function listSheet(k,msg,after,o){o=o||{};
   const c=collectedMap();
   const L={want:{t:"Hit list",d:"Rooftops you want to try. Spin from this list in R&amp;R."},
-    been:{t:"Visited",d:"Rooftops you've been to. Crawls add these automatically."},
-    nfu:{t:"Pass",d:"Rooftops to leave out of R&amp;R."},
+    been:{t:"Visited",d:"Rooftops you’ve been to. Crawls add these automatically."},
+    nfu:{t:"Pass list",d:"Rooftops to leave out of R&amp;R."},
     fav:{t:"Favourites",d:"Rooftops you love. Spin from this list in R&amp;R."}}[k];
   const has=id=>k==="been"?!!(S.been[id]||c[id]):!!S[k][id];
   const add=id=>{if(k==="been"){S.been[id]=Date.now();delete S.want[id]}else if(k==="fav"){S.fav[id]=Date.now();delete S.want[id];delete S.nfu[id]}else{S[k][id]=Date.now();delete S[k==="want"?"nfu":"want"][id];if(k==="nfu")delete S.fav[id]}save();buzz(10)};
@@ -4763,7 +4763,7 @@ function lsPage(k){const c=collectedMap(),T={want:"Hit list",fav:"Favourites",be
       if(!r.dataset.fixed)swipeRow(r,()=>{const was=S[k][v.id];delete S[k][v.id];save();paint();renderBars();
         toast(`<span><b>${esc(v.name)}</b> removed</span><button type="button" class="tundo">Undo</button>`,4500,t=>{t.querySelector(".tundo").onclick=()=>{S[k][v.id]=was||Date.now();save();hideToast();if($("lsPage"))paint();renderBars()}})})})};
   pg._paint=paint;paint()}
-$("sheet").addEventListener("close",()=>{const pg=$("lsPage");if(pg&&pg._paint)pg._paint()});   // a change made in a rooftop's card shows on the list straight away
+$("sheet").addEventListener("close",()=>{const pg=$("lsPage");if(pg&&pg._paint)pg._paint()});   // a change made in a rooftop’s card shows on the list straight away
 // a small yes-or-no dialog in the middle of the screen (ending a crawl): the red button does it, the other keeps you where you were
 function askDlg(title,text,yes,no,onYes){let d=$("askDlg");if(!d){d=document.createElement("dialog");d.id="askDlg";d.className="askdlg";document.body.appendChild(d);
     d.addEventListener("click",e=>{if(e.target===d)d.close()})}
@@ -4777,7 +4777,7 @@ function allVisits(){const out=[];H.forEach(r=>{const st=stats(r);st.counted.for
   out.push({r,v,b,n:st.arrived.indexOf(v)+1,t:rt(r,v.arrivedAt),ms:Math.max(0,(v.leftAt||r.endedAt||r.endsAt)-v.arrivedAt)})})});return out.sort((a,b)=>b.t-a.t)}
 const modeTxt=r=>r.mode==="cruise"?"R&amp;R":LEN(r.len);
 const monthTxt=ts=>new Date(ts).toLocaleDateString("en-AU",{month:"long",year:"numeric",timeZone:"Australia/Sydney"});
-// a small square: the bar's photo if we already have it (no new photo loads), otherwise its initial
+// a small square: the bar’s photo if we already have it (no new photo loads), otherwise its initial
 const vthumb=(b,txt)=>{const ph=phMem[b.id];return `<span class="vth${ph?" ph":""}"${ph?` style="background-image:url('${ph.url}')"`:""}>${ph?"":esc(txt!=null?String(txt):b.name.replace(/^the\s+/i,"")[0]||"·")}</span>`};
 // Strava-style personal bests. Each one links back to the night it happened.
 function records(){
@@ -4789,7 +4789,7 @@ function records(){
   best("Furthest crawl","route",tn,x=>x.st.total,km,x=>dateTxt(rt(x.r,x.r.startedAt))+" · "+x.st.counted.length+" rooftop"+(x.st.counted.length===1?"":"s"),false,(w,l)=>crawlStatSheet("dist",w.r.id,l));
   const vs=allVisits().filter(x=>x.v.leftAt!=null&&!x.r.noLoc);
   best("Quickest stay","bolt",vs,x=>x.ms,hmm,x=>esc(x.b.name)+" · "+dateTxt(x.t),true,(w,l,v)=>staySheet(w.r,w.v,l,v));
-  {const c={};allVisits().filter(x=>!x.r.noLoc).forEach(x=>{const o=c[x.b.id]||(c[x.b.id]={b:x.b,ms:0,n:0});o.ms+=x.ms;o.n++});const top=Object.values(c).filter(o=>o.n>1).sort((a,b)=>b.n-a.n||b.ms-a.ms)[0];   // 2+ visits, so it's never just the longest stay again
+  {const c={};allVisits().filter(x=>!x.r.noLoc).forEach(x=>{const o=c[x.b.id]||(c[x.b.id]={b:x.b,ms:0,n:0});o.ms+=x.ms;o.n++});const top=Object.values(c).filter(o=>o.n>1).sort((a,b)=>b.n-a.n||b.ms-a.ms)[0];   // 2+ visits, so it’s never just the longest stay again
     if(top&&top.ms>0)R.push({lbl:"Your local",ic:"clock",v:hmm(top.ms),sub:esc(top.b.name)+" · "+top.n+" visit"+(top.n===1?"":"s"),bar:top.b.id})}
   const legs=[],hops=[];tn.forEach(({r,st})=>{if(st.longest&&st.longest.to){const k=st.arrived.indexOf(st.longest.to);if(k>0)legs.push({r,d:st.longest.d,to:st.longest.to.id,from:st.arrived[k-1].id})}if(st.quick&&st.quick.ms>=30000)hops.push({r,ms:st.quick.ms,from:st.quick.from,to:st.quick.to})});
   best("Longest walk","walk",legs,x=>x.d,mOrKm,x=>"To "+esc(byId(x.to).name)+" · "+dateTxt(rt(x.r,x.r.startedAt)),false,(w,l,v)=>legSheet(w.r,w.from,w.to,l,v));
@@ -4815,7 +4815,7 @@ function renderHist(){
   if($("hDeck"))$("hDeck").onclick=()=>wcPage();
   b.querySelectorAll(".rec[data-id]").forEach(x=>x.onclick=()=>{const rc=recs[+x.dataset.ri];if(rc&&rc.open){rc.open();return}S.lastEnd=x.dataset.id;go("end")});
   b.querySelectorAll(".rec[data-bar]").forEach(x=>x.onclick=()=>{const v=byId(x.dataset.bar);if(v)barSheet(v)});
-  if($("tabIn"))$("tabIn").onclick=()=>signInSheet("Keep your crawls and saved lists across devices.","my_tab","Save your crawls");
+  if($("tabIn"))$("tabIn").onclick=()=>signInSheet("Keep your crawls, photos and saved lists across devices.","my_tab","Save your crawls");
   $("hCrawls").onclick=()=>crawlsSheet();
   $("hVisits").onclick=()=>visitsSheet();
   $("hDist").onclick=()=>crawlStatSheet("dist");$("hTime").onclick=()=>crawlStatSheet("time");
@@ -4851,7 +4851,7 @@ function moveCrawl(r){const i=H.findIndex(x=>x.id===r.id);if(i<0)return;
   if(S.lastEnd===r.id){S.lastEnd=null;save()}
   go("hist");toast(`<span>Moved to ${r.test?"test":"real"} crawls</span><button type="button" class="tundo">Undo</button>`,6000,t=>{t.querySelector(".tundo").onclick=()=>{
     const L2=readH(k).filter(x=>x.id!==r.id);writeH(k,L2);r.test=!r.test;H.splice(Math.min(i,H.length),0,r);saveH();hideToast();render()}})}
-// A deleted crawl is remembered as deleted (S.gone, kept on your account too), so the backup can't bring it back
+// A deleted crawl is remembered as deleted (S.gone, kept on your account too), so the backup can’t bring it back
 // on the next open or on another phone signed in as you.
 function deleteCrawl(r){const i=H.findIndex(x=>x.id===r.id);if(i<0)return;
   if(!hTest){S.gone=S.gone||{};S.gone[r.id]=Date.now()}
@@ -4875,14 +4875,14 @@ function visitsSheet(){
 function crawlsSheet(){const N=H.map(stats);let m=null;const yr=String(new Date(now()).getFullYear());
   const rows=H.map((r,i)=>{const st=N[i],bod=r.barOfDay?byId(r.barOfDay):null,nw=(r.newIds||[]).length,mm=monthTxt(rt(r,r.startedAt)),[mo,y]=mm.split(" "),head=mm!==m?`<div class="vmon"><span>${mo}${y!==yr?" "+y:""}</span></div>`:"";m=mm;
     return head+`<button class="hrow" type="button" data-id="${r.id}"><span class="n">${st.counted.length}</span><span class="t"><b>${r.title?esc(r.title):dateTxt(rt(r,r.startedAt))+" · "+modeTxt(r)}${nw?`<span class="newpill">+${nw} new</span>`:""}</b><small>${r.title?dateTxt(rt(r,r.startedAt))+" · "+modeTxt(r)+" · ":""}${esc(r.areas.filter((a,j)=>a!==r.areas[j-1]).join(" → "))} · ${km(st.total)}${bod?" · ★ "+esc(bod.name):""}</small></span>${r.photo?`<img src="${r.photo}" alt="">`:""}</button>`}).join("");
-  sheet(ssx(ssHead("Crawls",H.length,"Tap one to see it. Hold for options."),`<div class="clist">${rows}</div>`),()=>{
+  sheet(ssx(ssHead("Crawls",H.length,"Hold one for options."),`<div class="clist">${rows}</div>`),()=>{
     $("sheetBody").querySelectorAll(".hrow").forEach(x=>{x.onclick=()=>{closeSheet();S.lastEnd=x.dataset.id;go("end")};longPress(x,()=>{const r=H.find(y=>y.id===x.dataset.id);if(r)crawlMenu(r)})})})}
 // Distance or time, crawl by crawl. Tap a crawl for its legs (distance) or its bars (time).
 function crawlStatSheet(kind,id,rec){
   const isD=kind==="dist",isB=kind==="bars",N=H.filter(r=>isB||!r.noLoc).map(r=>({r,st:stats(r)})),val=x=>isD?x.st.total:x.st.counted.reduce((s,v)=>s+Math.max(0,(v.leftAt||x.r.endedAt)-v.arrivedAt),0),fmt=isD?km:hmm,lbl=isD?"Distance":"Time at rooftops";
   const name=r=>r.title?esc(r.title):dateTxt(rt(r,r.startedAt));
   if(id){const x=N.find(o=>o.r.id===id);if(!x){crawlStatSheet(kind);return}const r=x.r,st=x.st;
-    // One crawl's stat: the number big, a picture that explains it, then the rooftops.
+    // One crawl’s stat: the number big, a picture that explains it, then the rooftops.
     const stay=v=>Math.max(0,(v.leftAt||r.endedAt||r.endsAt)-v.arrivedAt),th=()=>"";
     const nm=(i,v)=>`<i class="num csn${v.counted===true?"":" x"}">${i+1}</i>`;
     const big=isB?String(st.counted.length):fmt(val(x));
@@ -4891,7 +4891,7 @@ function crawlStatSheet(kind,id,rec){
     if(isD){rows=st.arrived.slice(1).map((v,i)=>{const a=byId(st.arrived[i].id),b_=byId(v.id),d=dist(a,b_)*1.3;
         return `<div class="srow">${nm(i+1,v)}${th(b_)}<span class="t"><small>From ${esc(a.name)}</small><b>${esc(b_.name)}</b></span><span class="d">${mOrKm(d)}</span></div>`}).join("")||`<div class="srow"><span class="t"><b>Just the one rooftop, no walking yet</b></span></div>`}
     else rows=st.arrived.map((v,i)=>{const b_=byId(v.id);
-        return `<div class="srow${v.counted===true?"":" x"}">${nm(i,v)}${th(b_)}<span class="t"><b>${esc(b_.name)}</b>${v.counted===true?"":"<small>Didn't count</small>"}</span><span class="d${long===v?" amb":""}">${r.noLoc?"":hmm(stay(v))}</span></div>`}).join("");
+        return `<div class="srow${v.counted===true?"":" x"}">${nm(i,v)}${th(b_)}<span class="t"><b>${esc(b_.name)}</b>${v.counted===true?"":"<small>Didn’t count</small>"}</span><span class="d${long===v?" amb":""}">${r.noLoc?"":hmm(stay(v))}</span></div>`}).join("");
     if(isD||isB)vis=`<div class="lgmap csmap"><div id="csMap"></div></div>`;
     else if(st.counted.length){const tot_=st.counted.reduce((s_,v)=>s_+stay(v),0)||1;
       vis=`<div class="tbar">${st.counted.map(v=>`<i class="${v===long?"on":""}" style="flex:${Math.max(stay(v)/tot_,.012)}"></i>`).join("")}</div>`}
@@ -4911,12 +4911,12 @@ function crawlStatSheet(kind,id,rec){
     $("sheetBody").querySelectorAll("[data-cs]").forEach(b_=>b_.onclick=()=>crawlStatSheet(kind,b_.dataset.cs))});
 }
 
-// Take a bar off a crawl (didn't go in, logged by mistake). Live crawl or finished one; undo for a few seconds.
+// Take a bar off a crawl (didn’t go in, logged by mistake). Live crawl or finished one; undo for a few seconds.
 function removeVisit(r,vis,live){const i=r.visits.indexOf(vis);if(i<0)return;const b=byId(vis.id),bod=r.barOfDay===vis.id;
   if(live&&vis.leftAt==null)vis.leftAt=now();
   r.visits.splice(i,1);if(bod)delete r.barOfDay;
   const reNew=()=>{if(live)return;const prev={};H.forEach(x=>{if(x.id!==r.id)x.visits.forEach(y=>{if(y.counted===true&&x.startedAt<r.startedAt)prev[y.id]=1})});r.newIds=r.visits.filter(y=>y.counted===true&&!prev[y.id]).map(y=>y.id)};
-  const sk=live&&!(r.skipped||[]).includes(vis.id);if(sk)(r.skipped=r.skipped||[]).push(vis.id);   // and it won't come up again this crawl
+  const sk=live&&!(r.skipped||[]).includes(vis.id);if(sk)(r.skipped=r.skipped||[]).push(vis.id);   // and it won’t come up again this crawl
   const redo=()=>{if(live){save();if(S.route==="play")renderPlay();if($("sheet").open&&$("ngMap"))nightSheet()}else{reNew();saveH();if(S.route==="end")renderEnd();if(S.route==="hist")renderHist()}};
   redo();buzz(15);
   toast(`<span>${esc(b?b.name:"Rooftop")} removed</span><button type="button" class="tundo">Undo</button>`,5000,t=>{t.querySelector(".tundo").onclick=()=>{
@@ -4924,7 +4924,7 @@ function removeVisit(r,vis,live){const i=r.visits.indexOf(vis);if(i<0)return;con
 function removeAsk(r,vis,live){const b=byId(vis.id);if(!b)return;
   sheet(`<h3>Remove ${esc(b.name)}?</h3><p class="note">It comes off this crawl and your stats.</p><div class="acts"><button class="btn" type="button" id="rmGo">Remove from crawl</button><button class="btn dark" type="button" id="rmX">Keep it</button></div>`,()=>{
     $("rmGo").onclick=()=>{closeSheet();removeVisit(r,vis,live)};$("rmX").onclick=closeSheet})}
-// Swipe a row left for Remove, like a phone's own lists
+// Swipe a row left for Remove, like a phone’s own lists
 function swipeRow(row,onRemove){const w=document.createElement("div");w.className="swp";row.parentNode.insertBefore(w,row);w.appendChild(row);
   const x=document.createElement("button");x.type="button";x.className="swpx";x.textContent="Remove";w.insertBefore(x,row);
   let x0=null,y0=0,dx=0,open=false,drag=false;const W=96;
@@ -4965,7 +4965,7 @@ function staySheet(r,v,lbl,val,back){
   const b=byId(v.id),st=stats(r),i=st.arrived.indexOf(v);if(!b){S.lastEnd=r.id;go("end");return}
   const cp=cardPhoto(b);
   sheet(ssx(`${back?`<button class="txtbtn bsback" type="button" id="syBack">‹ ${back.t}</button>`:""}${ssHead(lbl,val,`${r.title?esc(r.title)+" · ":""}${dateTxt(rt(r,r.startedAt))} · ${clock12(sydAt(rt(r,v.arrivedAt)).min)} · ${modeTxt(r)}`)}
-    <button type="button" class="systay${cp.cls}" id="syBar"${cp.style}><span class="t"><small>Rooftop ${i+1}${v.counted===true?"":" · didn't count"}</small><b>${esc(b.name)}</b></span><span class="chev">›</span></button>`,"",`<button class="btn line" type="button" id="syOpen">See the whole crawl</button>`),()=>{
+    <button type="button" class="systay${cp.cls}" id="syBar"${cp.style}><span class="t"><small>Rooftop ${i+1}${v.counted===true?"":" · didn’t count"}</small><b>${esc(b.name)}</b></span><span class="chev">›</span></button>`,"",`<button class="btn line" type="button" id="syOpen">See the whole crawl</button>`),()=>{
     if($("syBack"))$("syBack").onclick=back.fn;
     $("syBar").onclick=()=>barSheet(b,null,{back:()=>staySheet(r,v,lbl,val,back),backTxt:lbl});
     $("syOpen").onclick=()=>{closeSheet();S.lastEnd=r.id;go("end")};
@@ -4973,8 +4973,8 @@ function staySheet(r,v,lbl,val,back){
 }
 
 /* ---------- settings (the gear) ---------- */
-// Settings: a full page that slides in from the right (back arrow, or the phone's back gesture, to close).
-// Grouped like the phone's own settings; links and version at the bottom.
+// Settings: a full page that slides in from the right (back arrow, or the phone’s back gesture, to close).
+// Grouped like the phone’s own settings; links and version at the bottom.
 const IGI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg>';
 const TTI='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 3c.3 2.2 1.6 3.7 3.9 3.9v3.2c-1.4.1-2.7-.3-3.9-1.1v5.9c0 3.6-2.6 6.1-6 6.1-3.3 0-5.9-2.6-5.9-5.8 0-3.6 3.1-6.3 6.8-5.7v3.3c-1.6-.4-3.3.6-3.3 2.4 0 1.4 1.1 2.5 2.5 2.5 1.6 0 2.6-1.1 2.6-2.8V3z"/></svg>';
 function settingsSheet(){
@@ -5016,14 +5016,14 @@ function settingsSheet(){
   if($("stHow"))$("stHow").onclick=()=>{closeSettings(true);S.intro=0;S.introReplay=true;save();go("intro")};
   // Contact us shows the address first: copy it, or start an email (with the app details at the bottom for us)
   $("stSup").onclick=()=>{const body=`\n\n\n—\nApp ${APPV} · ${plat} · ${anDev.$os} · ${anDev.$browser} · ${innerWidth}×${innerHeight}`;
-    sheet(`<h3>Contact us</h3><p class="note">Questions, bugs or a rooftop we're missing.</p><p class="supmail">${esc(SUPPORT)}</p>
+    sheet(`<h3>Contact us</h3><p class="note">Questions, bugs or a rooftop we’re missing.</p><p class="supmail">${esc(SUPPORT)}</p>
       <div class="acts"><button class="btn" type="button" id="suMail">Send email</button><button class="btn dark" type="button" id="suCopy">Copy address</button></div>`,()=>{
       $("suMail").onclick=()=>{track("support_email");location.href=`mailto:${SUPPORT}?subject=${encodeURIComponent("Rooftop Roulette")}&body=${encodeURIComponent(body)}`};
       $("suCopy").onclick=()=>{try{navigator.clipboard.writeText(SUPPORT)}catch(e){}toast("Address copied",1800)}})};
   $("stIG").onclick=()=>ext(IG);$("stTT").onclick=()=>ext(TT);if($("stRate"))$("stRate").onclick=()=>ext(PLAY);
   if($("stTest"))$("stTest").onclick=()=>{S.test=!S.test;if(!S.test){S.ff=0;S.fake=null;history.replaceState(history.state,"",location.pathname)}save();if(S.game&&!S.test)startWatch();render();settingsSheet()};
   if($("stTips"))$("stTips").onclick=()=>{S.tips={};S.seenHow={};save();document.querySelectorAll(".camtip").forEach(t=>t.remove());toast("Tips reset",2000)};   // test mode: see every first-time hint again
-  if($("stClr"))$("stClr").onclick=()=>sheet(`<h3>Clear test crawls?</h3><p class="note">${nT} test crawl${nT===1?"":"s"} will be cleared. Your tab isn't affected.</p><div class="acts"><button class="btn" type="button" id="stClrY" style="background:var(--red);color:#fff">Clear</button><button class="btn line" type="button" id="stClrN">Cancel</button></div>`,()=>{
+  if($("stClr"))$("stClr").onclick=()=>sheet(`<h3>Clear test crawls?</h3><p class="note">${nT} test crawl${nT===1?"":"s"} will be cleared. Your tab isn’t affected.</p><div class="acts"><button class="btn" type="button" id="stClrY" style="background:var(--red);color:#fff">Clear</button><button class="btn line" type="button" id="stClrN">Cancel</button></div>`,()=>{
     $("stClrY").onclick=()=>{try{localStorage.removeItem(TKEY)}catch(e){}if(hTest){H.length=0}closeSheet();render();settingsSheet()};$("stClrN").onclick=closeSheet});
 }
 // Privacy policy and terms open on a page of their own inside the app; back comes back to settings
@@ -5033,8 +5033,8 @@ function docPage(file,title){if($("docPage"))return;const pg=document.createElem
   $("dpBack").onclick=()=>{try{if(history.state&&history.state.docPage)history.back();else closeDoc()}catch(e){closeDoc()}}}
 function closeDoc(){const pg=$("docPage");if(!pg)return;pg.id="";pg.classList.remove("on");setTimeout(()=>pg.remove(),260)}
 function closeSettings(now_){const pg=$("setPage");if(!pg)return;pg.classList.remove("on");setTimeout(()=>pg.remove(),now_?0:260)}
-/* Back: the phone's back gesture or button (and the browser's back) steps back one screen instead of closing the app.
-   Order: a page over the app, then a panel, then the screen's own back button, then home. At home it leaves. */
+/* Back: the phone’s back gesture or button (and the browser’s back) steps back one screen instead of closing the app.
+   Order: a page over the app, then a panel, then the screen’s own back button, then home. At home it leaves. */
 function appBack(){
   {const cp=$("cpop");if(cp&&cp.open){cpClose();return true}}
   if($("docPage")){closeDoc();return true}
@@ -5053,7 +5053,7 @@ function appBack(){
   if(bk){bk.click();return true}
   if(!["home","intro","ob"].includes(S.route)){go("home");return true}
   return false}
-// In a browser there's nothing to catch the back gesture with, so the app keeps one spare history entry while you're away from home
+// In a browser there’s nothing to catch the back gesture with, so the app keeps one spare history entry while you’re away from home
 function backArm(){const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())return;try{if(!(history.state&&history.state.rrBack))history.pushState({rrBack:1},"")}catch(e){}}
 function backNeeded(){return S.route!=="home"||!!($("sheet")&&$("sheet").open)}
 addEventListener("popstate",()=>{{const cp=$("cpop");if(cp&&cp.open){cpClose();if($("wcPage"))try{history.pushState({wcPage:1},"")}catch(e){}return}}
@@ -5072,7 +5072,7 @@ function clipsClearSheet(L){const inGal=L.filter(c=>c.gal),out=L.length-inGal.le
     <div class="acts">${!out?`<button class="btn" type="button" id="ccSafe">Clear clips</button>`:`${inGal.length?`<button class="btn" type="button" id="ccSafe">Clear saved clips</button>`:""}<button class="btn line" type="button" id="ccAll" style="color:var(--red)">Clear all clips</button>`}<button class="btn line" type="button" id="ccNo">Cancel</button></div>`,()=>{
     const del=a=>Promise.all(a.map(c=>clipDel(c.id))).then(()=>{toast(`Cleared ${cn(a.length)}`,2500);closeSheet();if($("setPage"))settingsSheet();if(S.route==="end")renderEnd()});
     if($("ccSafe"))$("ccSafe").onclick=()=>del(inGal);
-    if($("ccAll"))$("ccAll").onclick=()=>sheet(`<h3>Clear all clips?</h3><p class="note">${out} unsaved clip${out===1?"":"s"} can't be recovered.</p><div class="acts"><button class="btn" type="button" id="ccY" style="background:var(--red);color:#fff">Clear all</button><button class="btn line" type="button" id="ccN">Cancel</button></div>`,()=>{$("ccY").onclick=()=>del(L);$("ccN").onclick=()=>clipsClearSheet(L)});
+    if($("ccAll"))$("ccAll").onclick=()=>sheet(`<h3>Clear all clips?</h3><p class="note">${out} unsaved clip${out===1?"":"s"} can’t be recovered.</p><div class="acts"><button class="btn" type="button" id="ccY" style="background:var(--red);color:#fff">Clear all</button><button class="btn line" type="button" id="ccN">Cancel</button></div>`,()=>{$("ccY").onclick=()=>del(L);$("ccN").onclick=()=>clipsClearSheet(L)});
     $("ccNo").onclick=closeSheet})}
 // What the app is allowed to use, and a way to change it.
 // Call a native plugin method whether or not its JS object was set up (the bridge always has nativePromise).
@@ -5085,26 +5085,26 @@ if(NATIVE){const setBars=()=>{const cam=document.body.classList.contains("camon"
     natCall("CrawlNotify","setTheme",{dark:isDark()}).catch(()=>{})};   // the bar colours behind the icons (Android)
   window.__setBars=setBars;setBars();
   let camWas=false;new MutationObserver(()=>{const c=document.body.classList.contains("camon");if(c!==camWas){camWas=c;setBars()}}).observe(document.body,{attributes:true,attributeFilter:["class"]})}
-// Permissions: apps can only ask; switching one off (or back on after a no) happens in the phone's settings.
-// Each row: not asked yet → tap asks; allowed or off → tap opens this app's page in the phone's settings.
+// Permissions: apps can only ask; switching one off (or back on after a no) happens in the phone’s settings.
+// Each row: not asked yet → tap asks; allowed or off → tap opens this app’s page in the phone’s settings.
 async function permSheet(){
   const q=async n=>{if(IOSNAT&&n==="geolocation")return permState();try{return (await navigator.permissions.query({name:n})).state}catch(e){return "unknown"}};
-  // Location: ask for a fix (instant if it's been turned off). Camera and mic: only a clear yes shows.
+  // Location: ask for a fix (instant if it’s been turned off). Camera and mic: only a clear yes shows.
   const locNow=()=>new Promise(r=>{try{navigator.geolocation.getCurrentPosition(()=>r("granted"),e=>r(e&&e.code===1?"denied":"granted"),{maximumAge:600000,timeout:4000})}catch(e){r("unknown")}});
   let [loc,cam,mic]=await Promise.all([NATIVE?locNow():q("geolocation"),q("camera"),q("microphone")]);
   if(NATIVE){if(cam!=="granted")cam="unknown";if(mic!=="granted")mic="unknown"}
-  // In the app the web view's answers can lag the phone's real settings, so it only shows a clear yes or no
+  // In the app the web view’s answers can lag the phone’s real settings, so it only shows a clear yes or no
   const lab=st=>st==="granted"?`<span class="pst ok">On</span>`:st==="denied"?`<span class="pst no">Off</span>`:"";
   const row=(k,t,st)=>`<button class="prow" type="button" data-pm="${k}" data-st="${st}"><b>${t}</b>${lab(st)}<i class="chev">›</i></button>`;
   sheet(`<h3>Permissions</h3>
     <div class="plist">${row("loc","Location",loc)}${row("cam","Camera",cam)}${row("mic","Microphone",mic)}</div>
     <div class="acts">${NATIVE?`<button class="btn" type="button" id="pmOpen">Open settings</button>`:""}<button class="btn line" type="button" id="pmBack">Done</button></div>`,()=>{
-    const open=()=>openAppSettings().catch(err=>{anErr("SettingsOpen",(err&&err.message)||String(err),err&&err.stack);toast("Couldn't open settings. Go to Settings → Apps → Rooftop Roulette → Permissions.",5000)});
+    const open=()=>openAppSettings().catch(err=>{anErr("SettingsOpen",(err&&err.message)||String(err),err&&err.stack);toast("Couldn’t open settings. Go to Settings → Apps → Rooftop Roulette → Permissions.",5000)});
     if($("pmOpen"))$("pmOpen").onclick=open;
     $("pmBack").onclick=closeSheet;
     $("sheetBody").querySelectorAll("[data-pm]").forEach(b=>b.onclick=async()=>{const k=b.dataset.pm,st=b.dataset.st;
       if(NATIVE){open();return}
-      if(st==="granted"||st==="denied"){toast("Change this in your browser's site settings",3500);return}
+      if(st==="granted"||st==="denied"){toast("Change this in your browser’s site settings",3500);return}
       try{if(k==="loc")await getOnce();else{const sm=await navigator.mediaDevices.getUserMedia(k==="cam"?{video:true}:{audio:true});sm.getTracks().forEach(t=>t.stop())}}catch(e){}
       permSheet()})});
   if(!permSheet._vis){permSheet._vis=1;document.addEventListener("visibilitychange",()=>{if(!document.hidden&&$("sheet").open&&$("sheetBody").querySelector("[data-pm]"))permSheet()})}
@@ -5157,7 +5157,7 @@ function simHTML(){if(typeof testReal==="function"&&testReal())return "";const g
   else if(mine)r=b("sPv","See what friends see")+SIMF.filter(f=>!(d&&d.members&&d.members[f.uid])).map(f=>b("sF-"+f.uid,`${f.n} follows you`)).join("");
   else if(!S.follow||(d&&d.ended)||!d)r=SIMF.map(f=>b("sI-"+f.uid,`${f.n} invites you`)).join("");
   return `<div class="eyebrow" style="margin:14px 0 8px">Friends (simulated)</div><p class="note" style="margin:0 0 8px">Sam and Jess are on this phone only. Nothing gets sent.</p>${r?`<div class="trow">${r}</div>`:""}${NATIVE?`<p class="note" id="sNote" style="margin:8px 0 0">Notifications: checking…</p>`:""}`}
-// Following Sam's or Jess's crawl in test mode: the test panel's controls drive their crawl instead of yours
+// Following Sam’s or Jess’s crawl in test mode: the test panel’s controls drive their crawl instead of yours
 function followSim(){if(typeof SIM==="undefined"||G())return null;const k=simLiveKey(),d=k&&SIM.docs[k],fh=d&&!d.ended&&simFriend(d.host);return fh?{k,d,fh}:null}
 function simAct(k,fn){const d=SIM.docs[k];if(!d||d.ended)return;let g;try{g=JSON.parse(d.g)}catch(e){return}g.visits=g.visits||[];
   const o={off:d.off||0};o.t=Date.now()+o.off;const r=fn(g,o,d);if(r===false)return;const real=Date.now();
@@ -5188,8 +5188,8 @@ function followSimBind(F){const k=F.k,re=()=>setTimeout(()=>$("testFab").onclick
   on("fG",()=>({patch:{host:ME.uid,hostName:myName()||"You"}}))}
 function simBind(){liveModeBind();if(typeof testReal==='function'&&testReal())return;const k=simLiveKey(),on=(id,f)=>{const el=$(id);if(el)el.onclick=()=>{closeSheet();f()}};
   if($("sNote"))natCall("CrawlNotify","status").then(r=>{const el=$("sNote");if(!el)return;el.innerHTML=r&&r.enabled?"Notifications: on":`Notifications: off. <button class="txtbtn" type="button" id="sNoteOn">Turn on</button>`;
-    if($("sNoteOn"))$("sNoteOn").onclick=()=>natCall("CrawlNotify","openSettings").catch(()=>{})}).catch(()=>{const el=$("sNote");if(el)el.textContent="Notifications: this app version can't tell"});
-  on("sPv",previewFollow);on("sQt",()=>{simQuiet();toast("Sam's phone has gone quiet. Take over shows up on the follow screen.",3500)});on("sEn",()=>simEnd(k));
+    if($("sNoteOn"))$("sNoteOn").onclick=()=>natCall("CrawlNotify","openSettings").catch(()=>{})}).catch(()=>{const el=$("sNote");if(el)el.textContent="Notifications: this app version can’t tell"});
+  on("sPv",previewFollow);on("sQt",()=>{simQuiet();toast("Sam’s phone has gone quiet. Take over shows up on the follow screen.",3500)});on("sEn",()=>simEnd(k));
   SIMF.forEach(f=>{on("sF-"+f.uid,async()=>{await simFollowMe(f);toast(`${f.n} is following`,2200);try{paintPeople()}catch(e){}});
     on("sI-"+f.uid,async()=>{await cloud();watchInvites();await simInvite(f)})})}
 
@@ -5198,24 +5198,24 @@ function simBind(){liveModeBind();if(typeof testReal==='function'&&testReal())re
 /* ---------- notifications (phone app only) ----------
    Live: one silent, ongoing notification while a crawl is on (CrawlNotify, our own small Android plugin).
      The timed game counts down with a bar that shrinks; R&R counts up from when you got to the rooftop.
-   Alerts (LocalNotifications, set ahead so they arrive with the app closed): 10 minutes left and time's up in the timed game,
-     check-in open when you're checking in by hand, and the day after a crawl, a look back at it. */
+   Alerts (LocalNotifications, set ahead so they arrive with the app closed): 10 minutes left and time’s up in the timed game,
+     check-in open when you’re checking in by hand, and the day after a crawl, a look back at it. */
 const NOTE={live:"",liveAt:0,alerts:"",ready:false};
-const realAt=t=>t-(now()-Date.now());   // game time -> the phone's clock (test mode can run ahead)
+const realAt=t=>t-(now()-Date.now());   // game time -> the phone’s clock (test mode can run ahead)
 const LEN=m=>m%60===0?`${m/60} hr`:`${m} min`;   // the timed game goes by its length: "1 hr", "2 hr"
-// Every scheduled alert is inexact: an exact alarm needs Android's "Alarms & reminders" permission, and asking for it
-// throws the phone's settings screen at people mid-crawl. allowWhileIdle still gets them through the phone sleeping.
+// Every scheduled alert is inexact: an exact alarm needs Android’s "Alarms & reminders" permission, and asking for it
+// throws the phone’s settings screen at people mid-crawl. allowWhileIdle still gets them through the phone sleeping.
 // Android draws a big grey "play" icon on any video that has no frame yet (camera starting, clip loading): a blank poster hides it
 const NOPOSTER="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 const lnSchedule=L=>natCall("LocalNotifications","schedule",{notifications:L.map(n=>Object.assign({},n,{isExactNotification:false}))});
 const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
 function noteSetup(){if(NOTE.ready||!NATIVE)return;NOTE.ready=true;
-  natCall("LocalNotifications","createChannel",{id:"crawl_alerts",name:"Crawl alerts",description:"Time warnings and check-ins during a crawl",importance:4,visibility:1,vibration:true}).catch(()=>{});
+  natCall("LocalNotifications","createChannel",{id:"crawl_alerts",name:"Crawl alerts",description:"Time warnings and arrival reminders during a crawl",importance:4,visibility:1,vibration:true}).catch(()=>{});
   natCall("LocalNotifications","createChannel",{id:"crawl_after",name:"After a crawl",description:"A look back the day after",importance:3,visibility:1}).catch(()=>{});
   try{const LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;
     if(LN&&LN.addListener)LN.addListener("localNotificationActionPerformed",e=>{const id=e&&e.notification&&e.notification.extra&&e.notification.extra.crawl;
       if(id&&!S.game&&(H.some(r=>r.id===id)||readH(TKEY).some(r=>r.id===id))){S.lastEnd=id;S.recapOpen=id;save();closeSheet();go("end")}})}catch(e){}}
-// "End crawl" on the notification opens the app on the end-the-crawl question (so a stray tap can't end it)
+// "End crawl" on the notification opens the app on the end-the-crawl question (so a stray tap can’t end it)
 {const CN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CrawlNotify;
   if(NATIVE&&CN&&CN.addListener)CN.addListener("crawlAction",e=>{if(!S.game&&S.follow&&e){closeSheet();openFollow();return}if(!S.game||!e)return;closeSheet();go("play");
     if(e.action==="end")setTimeout(()=>{openMenu();setTimeout(()=>{const b=$("mEnd");if(b)b.click()},60)},250)})}
@@ -5243,9 +5243,9 @@ function liveNote(){
   noteSetup();
   notifEnsure(g.id);
   const cr=CR(g),a=atVisit(),y=you(),mode=cr?"R&R":LEN(g.len)+" crawl";let title,text;
-  // the line under it: this rooftop's wildcard, if it has one (the time left is the bar itself; the mode you already know)
+  // the line under it: this rooftop’s wildcard, if it has one (the time left is the bar itself; the mode you already know)
   const wl=id=>g.wild&&g.wild.id===id&&g.wild.text&&(g.wild.shown||g.wild.landed)&&!g.wild.locked?`Wildcard · ${wNm(g.wild.text)}`:"";
-  // the line under: what's live and useful, joined with " · " (time here, the wildcard, who's following, rooftops so far)
+  // the line under: what’s live and useful, joined with " · " (time here, the wildcard, who’s following, rooftops so far)
   let fl=0;try{fl=g.live&&typeof liveDoc!=="undefined"&&liveDoc&&!liveDoc.ended?memN(liveDoc):0}catch(e){}
   const fol=fl?`${fl} following`:"",nb=countShown(g),join=(...x)=>x.filter(Boolean).join(" · ");
   if(a){title=`At ${byId(a.id).name}`;text=join(`${Math.max(0,Math.floor((now()-a.arrivedAt)/60000))} min here`,wl(a.id),fol)}
@@ -5262,13 +5262,13 @@ function alertSync(){
   if(!NATIVE)return;const g=G(),on=g&&!g.demo&&g.started&&!g.ended,want=[];
   if(on&&!CR(g)){const n=countShown(g);
     if(g.endsAt-now()>10.5*60000)want.push({id:101,title:"10 minutes left",body:`${plural(n,"rooftop")} so far.`,at:realAt(g.endsAt-600000)});
-    want.push({id:102,title:"Time's up",body:"Tap to see how you went.",at:realAt(g.endsAt)})}
-  if(on&&g.noLoc&&g.target&&!atVisit()){const t=hereAt(g);if(t>now())want.push({id:103,title:"Check-in's open",body:`Tap I'm here once you're at ${byId(g.target).name}.`,at:realAt(t)})}
+    want.push({id:102,title:"Time’s up",body:"Tap to see how you went.",at:realAt(g.endsAt)})}
+  if(on&&g.noLoc&&g.target&&!atVisit()){const t=hereAt(g);if(t>now())want.push({id:103,title:"At the rooftop yet?",body:`Tap I’m here once you’re at ${byId(g.target).name}.`,at:realAt(t)})}
   const key=JSON.stringify(want.map(w=>[w.id,w.body,Math.round(w.at/10000)]));if(key===NOTE.alerts)return;NOTE.alerts=key;noteSetup();
   natCall("LocalNotifications","cancel",{notifications:[{id:101},{id:102},{id:103}]}).catch(()=>{}).then(()=>{
     const L=want.filter(w=>w.at>Date.now()+5000).map(w=>({id:w.id,title:w.title,body:w.body,channelId:"crawl_alerts",smallIcon:"ic_stat_rr",iconColor:"#F5B83D",schedule:{at:new Date(w.at),allowWhileIdle:true}}));
     if(L.length)lnSchedule(L).catch(()=>{})})}
-// The day after: which day, how many, which bars. Reads the same whether or not they've looked at the card since.
+// The day after: which day, how many, which bars. Reads the same whether or not they’ve looked at the card since.
 function afterNote(rec){
   if(!NATIVE||!rec)return;const names=rec.visits.filter(v=>v.counted===true).map(v=>byId(v.id)).filter(Boolean).map(v=>v.name);if(!names.length)return;
   const st=new Date(realAt(rec.startedAt)),at=new Date(st.getFullYear(),st.getMonth(),st.getDate()+1,10,0,0);if(at.getTime()<Date.now()+30*60000)return;
@@ -5281,7 +5281,7 @@ function loop(){
   const g=G();
   if(g&&g.started&&!g.ended&&now()>=g.endsAt){
     // last orders: heading to a bar when the clock runs out? It still counts if you get there in the next 10 minutes. Nothing to gain by running.
-    if(!CR(g)&&!g.demo&&g.target&&!g.lastOrders){g.lastOrders=g.endsAt+LAST_ORDERS*60000;save();buzz([60,40,60]);closeSheet();toast(`Time's up. ${esc(byId(g.target).name)} still counts if you get there in the next ${LAST_ORDERS} minutes. No need to run.`,7000);track("last_orders");if(S.route==="play")renderPlay()}
+    if(!CR(g)&&!g.demo&&g.target&&!g.lastOrders){g.lastOrders=g.endsAt+LAST_ORDERS*60000;save();buzz([60,40,60]);closeSheet();toast(`Time’s up. ${esc(byId(g.target).name)} still counts if you get there in the next ${LAST_ORDERS} minutes. No need to run.`,7000);track("last_orders");if(S.route==="play")renderPlay()}
     if(!(g.lastOrders&&g.target&&now()<g.lastOrders)){endGame(g.endsAt);return}}
   if(CR(g)&&g.started&&!g.ended&&g.autoAt&&now()>=g.autoAt){g.autoEnded=true;endGame(g.autoAt);return}
   if(S.route==="play"&&g&&g.noLoc&&g.target){const hb=$("hereBtn");if(hb&&hb.classList.contains("locked")){if(now()>=hereAt(g)){hb.classList.remove("locked");hb.setAttribute("aria-disabled","false");hb.innerHTML=hereLbl(g);buzz(20)}else hb.innerHTML=hereLbl(g)}}
@@ -5314,12 +5314,12 @@ document.addEventListener("visibilitychange",()=>{
   loop();
 });
 
-/* Opening the app well after a crawl finished (its clock ran out, or R&R's 3 hours were up, 3+ hours ago):
+/* Opening the app well after a crawl finished (its clock ran out, or R&R’s 3 hours were up, 3+ hours ago):
    it goes straight onto My Tab and you land home, no crawl card or confetti. Finished more recently: the usual crawl card. */
 const QUIET_END_MS=3*3600000;
 function endDue(g){if(!g.started)return null;const t=[];if(now()>=g.endsAt)t.push(g.endsAt);if(CR(g)&&g.autoAt&&now()>=g.autoAt)t.push(g.autoAt);return t.length?Math.min(...t):null}
 function staleEnd(){const g=G();if(!g||g.demo)return false;
-  // a crawl that ended but never cleared (older versions could trip as the app opened): put it on My Tab if it isn't already, and land home
+  // a crawl that ended but never cleared (older versions could trip as the app opened): put it on My Tab if it isn’t already, and land home
   if(g.ended){if(!H.some(r=>r.id===g.id)){const rec=JSON.parse(JSON.stringify(g));rec.test=!!(g.test||S.test);pushH(rec)}S.lastEnd=g.id;S.game=null;save();stopWatch();go("home");return true}
   const due=endDue(g);if(due==null||now()-due<QUIET_END_MS)return false;
   track("crawl_quiet_end",{mode:CR(g)?"rr":"rush",hours:Math.round((now()-due)/3600000)});if(CR(g)&&due===g.autoAt)g.autoEnded=true;endGame(due,true);return true}
@@ -5331,11 +5331,11 @@ if(S.test&&!S.game&&S.fake){S.fake=null;save()}
 if(navigator.permissions&&navigator.geolocation)permState().then(s=>{if(s==="granted")getOnce().then(()=>{render();[zMap,bMap].forEach(setMe)}).catch(()=>{})});
 if(S.onboarded&&(S.route!=="intro"||S.introReplay)){S.introReplay=false;S.route=S.game?"play":"home";save()}   // a fresh open always lands on Play
 try{render()}catch(e){console.error(e)}// After an app update, open fresh: a crawl that was set up but never spun is dropped and you land on home.
-// A crawl that's actually under way is kept (phones update apps on their own, even mid-crawl).
+// A crawl that’s actually under way is kept (phones update apps on their own, even mid-crawl).
 if(S.appv!==APPV){const g0=S.game;let dropped=false;if(g0&&!g0.demo&&!g0.started){S.game=null;dropped=true;stopWatch();if(g0.live&&typeof liveCancel==="function")try{liveCancel(g0.live)}catch(e){}}
   const fresh=!!S.appv;S.appv=APPV;save();if((fresh||dropped)&&!S.game&&S.onboarded&&S.route!=="intro")go("home")}
 queueMicrotask(loop);
-// Reinstalled (not updated) on Android: Android may bring back a copy of the old data from the phone's backup. My Tab and
+// Reinstalled (not updated) on Android: Android may bring back a copy of the old data from the phone’s backup. My Tab and
 // settings can come back, but never a crawl: it starts fresh on home, like any other app.
 if(NATIVE)natCall("CrawlNotify","installInfo").then(r=>{const f=r&&r.first;if(!f)return;
   if(S.inst&&S.inst!==f&&S.game){const g0=S.game;S.game=null;stopWatch();track("restore_crawl_dropped",{started:!!g0.started});if(S.onboarded&&S.route!=="intro")go("home")}
@@ -5343,7 +5343,7 @@ if(NATIVE)natCall("CrawlNotify","installInfo").then(r=>{const f=r&&r.first;if(!f
    // a screen that fails to draw must never stop the rest of the app loading
 openSharedFromHash();addEventListener("hashchange",openSharedFromHash);track("app_open",{city:S.city||null,returning:!!(H&&H.length)});pageView(S.route||"home");document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshVenues()});
 if(!BUNDLED&&"serviceWorker" in navigator&&location.protocol==="https:"){const hadSW=!!navigator.serviceWorker.controller;navigator.serviceWorker.register((window.RR_ROOT||"")+"sw.js").then(rg=>{try{rg.update()}catch(e){}}).catch(()=>{});
-  // a new version took over: reload once so it's used straight away, unless a crawl screen is open (then it's used next launch)
+  // a new version took over: reload once so it’s used straight away, unless a crawl screen is open (then it’s used next launch)
   let reloaded=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!hadSW||reloaded||S.route==="play"||spinning||$("sheet").open||(typeof signingIn!=="undefined"&&signingIn))return;reloaded=true;location.reload()})}
 // Phones keep the app open in the background for days. Coming back to it (not mid-crawl), pick up a newer version if there is one.
 {let hidAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){hidAt=Date.now();return}
