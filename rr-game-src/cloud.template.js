@@ -772,14 +772,17 @@ function fvCard0(d,g,t){const el=$("fvNow"),who=esc(fvHost(d));if(!el)return;
     el.innerHTML=`<div class="fv-panel">${spin?`<div class="fv-dots"><i></i><i></i><i></i></div>`:""}<b>${spin?`${who} is spinning`:first?`Waiting on ${who}`:`${who} spins next`}</b><span>${first&&!spin?"The first rooftop shows here":"The next rooftop shows here"}</span></div>`;return}
   if(phMem[v.id]===undefined)barPhoto(v).then(ph=>{if(ph&&fv){el._k="";paintFollow()}});
   const cp=cardPhoto(v);
-  const meta=here?`<span id="fvDwell">${fvHere(t-at.arrivedAt)}</span>`:yy?`${walkMin(yy,v)<=45?walkMin(yy,v)+" min walk":Math.round(dist(yy,v)/1000*1.25/50*60)+4+" min drive"} · ${mOrKm(dist(yy,v))}`:(v.vibe?esc(v.vibe):"");
-  el.innerHTML=`<div class="fv-ph${cp.cls?" on":""}${w?" has-w":""}"${cp.style}>${cp.cr}${jpOn?fvJTag(jd):""}<div class="fv-tx"><span class="eyebrow">${here?"At the rooftop":at?"Up next":"Heading to"}</span><h2>${esc(v.name)}</h2><div class="m">${meta}</div></div>
+  const op=openState(v,t),cl=op&&op.open?clock12(op.closeAt):"";
+  // the same lines as the host's card: the fact, then walk · distance · closing time with the same icons
+  const meta=here?`<span><span id="fvDwell">${fvHere(t-at.arrivedAt)}</span></span>${cl?`<span>${I.clock} Closes ${cl}</span>`:""}`
+    :`${yy?`<span>${travelHTML(yy,v)}</span><span>${I.pin} ${mOrKm(dist(yy,v))}</span>`:v.vibe?`<span>${esc(v.vibe)}</span>`:""}${cl?`<span>${I.clock} til ${cl}</span>`:""}`;
+  el.innerHTML=`<div class="fv-ph${cp.cls?" on":""}${w?" has-w":""}"${cp.style}>${cp.cr}${jpOn?fvJTag(jd):""}<div class="fv-tx"><span class="eyebrow">${here?"At the rooftop":"Next rooftop"}</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="fv-fact">${esc(v.fact)}</div>`:""}<div class="m fvfacts">${meta}</div></div>
     ${here?"":`<a class="fv-dir" href="${esc(dirURL(v))}" target="_blank" rel="noopener" aria-label="Directions">${I.nav}</a>`}${w?fvWBox(g,w,ys,mine,who):""}</div>`;
-  // the wildcard strip is the host's own strip; the card grows to fit it, so the name and Directions sit just above
-  {const fb=el.querySelector(".fvbar"),ph=el.querySelector(".fv-ph");if(fb&&ph){const h=fb.offsetHeight,tx=ph.querySelector(".fv-tx"),dr=ph.querySelector(".fv-dir");
-    ph.style.height=(204+h)+"px";if(tx)tx.style.bottom=(h+24)+"px";if(dr)dr.style.bottom=(h+28)+"px"}}
+  fvFit(el.querySelector(".fv-ph"));{const ph=el.querySelector(".fv-ph");requestAnimationFrame(()=>fvFit(ph))}
   // tapping the card opens the rooftop's Google listing, same as the host's card (not the wildcard, Directions or jackpot tag)
   {const ph=el.querySelector(".fv-ph");if(ph){ph.setAttribute("role","link");ph.tabIndex=0;ph.style.cursor="pointer";ph.onclick=e=>{if(e.target.closest("a,button,.wild,.fvbar,.fv-jtag"))return;window.open(gmapsURL(v),"_blank","noopener")}}}
+  // tapping the wildcard opens the card itself (just its rule and answer), like on the host's phone
+  {const fb=el.querySelector(".fvbar:not([data-fws])");if(fb)fb.onclick=e=>{e.stopPropagation();fvCardPop(g,w,fb)}}
   const ysb=el.querySelector("[data-fws]");if(ysb)ysb.onclick=fvWildSpin;
   // the card opening at the rooftop pops the wheel up once
   if(ys&&!mine&&!fvAsked[wk]&&!document.hidden&&!$("sheet").open){fvAsked[wk]=1;setTimeout(()=>{if(fv&&!$("sheet").open&&!document.hidden){buzz(30);fvWildSpin()}else{fvAsked[wk]=0;el._k=""}},400)}
@@ -796,6 +799,17 @@ const fvWBox=(g,w,ys,mine,who)=>{const m=WMETA[w.text];let h=wildBox(g,w,"",{fol
     :m&&m.spin&&!m.multi&&!(w.res||[]).length&&(!m.seal||wOpenNow(g,w))?`<small class="fvwait"><span class="fv-dots"><i></i><i></i><i></i></span>Waiting on ${who} to spin</small>`:"";
   if(add){const i=h.lastIndexOf("</span></div>");if(i>0)h=h.slice(0,i)+add+h.slice(i)}
   return `<div class="bar photo phd fvbar${ys&&!mine?" tap":""}"${ys&&!mine?` data-fws="1" role="button" tabindex="0"`:""}>${h}</div>`};
+// the photo card grows to fit its text and wildcard strip, so nothing overlaps on a long name or a two-line answer
+function fvFit(ph){if(!ph)return;const fb=ph.querySelector(".fvbar"),tx=ph.querySelector(".fv-tx"),dr=ph.querySelector(".fv-dir"),h=fb?fb.offsetHeight:0;
+  if(tx)tx.style.bottom=(fb?h+24:14)+"px";if(dr)dr.style.bottom=(fb?h+28:16)+"px";
+  ph.style.height=Math.max(fb?0:200,(tx?tx.offsetHeight:0)+(fb?h+24:14)+(ph.classList.contains("fv-sph")?96:120))+"px"}
+// a follower's tap on a wildcard: the card itself, its rule and what it landed on (no decks, no history, nothing unspun)
+function fvCardPop(g,w,fb){const m=WMETA[w.text],sealed=m&&m.seal&&!wOpenNow(g,w)&&!(w.res||[]).length&&!w.past;
+  cardPop(w.text,{view:true,res:w.res||[],shown:sealed?"Opens at the rooftop":"",from:fb.querySelector(".wmini")||fb})}
+// a rooftop you've left: its wildcard as it ended, in the same strip
+function fvPastBox(g,id){const e=(g.wlog||[]).filter(x=>x&&typeof x==="object"&&x.id===id).pop(),t=e?e.t:(g.wild&&g.wild.id===id?g.wild.text:"");if(!t)return "";
+  const res=e&&e.res?e.res:(g.wild&&g.wild.id===id&&g.wild.res)||[],w={id,text:t,res,past:1},g2={visits:[{id,arrivedAt:1,leftAt:null}]};
+  return {w,g:g2,html:`<div class="bar photo phd fvbar">${wildBox(g2,w,"",{follow:true})}</div>`}}
 const fvWStrip=(w,rule)=>`<div class="fv-ws">${wFace(w)}<span><b>${esc(wNm(w))}</b>${esc(rule)}</span></div>`;
 const fvYStrip=(w,mine)=>{const r=w.res||[];return `<div class="fv-ws${mine?"":" tap"}"${mine?"":` data-fws="1" role="button" tabindex="0"`}>${wFace(w.text)}<span><b>${esc(wNm(w.text))}</b>${r.length?esc(r.join(" · ")):"Everyone spins for their own drink."}<small class="fv-wcap">${mine?"Your drink: "+esc(mine):"Tap to spin for your drink"}</small></span></div>`};
 const fvMin=ms=>ms<60000?"<1 min":Math.floor(ms/60000)+" min";
@@ -810,11 +824,11 @@ function fvListPaint(d,g,t){const el=$("fvList");if(!el)return;const vs=fvVisits
 const fvG=()=>{try{return JSON.parse(liveDoc.g)}catch(e){return {}}};
 // one stop on the crawl: its photo with the name over it, then arrived, time there and getting there, and its wildcard
 function fvStopSheet(i,back){const d=liveDoc;if(!d)return;const g=fvG(),t=Date.now()+(d.off||0),vs=fvVisits(g),v=vs[i];if(!v)return;const b=byId(v.id);if(!b)return;
-  const prev=i>0?vs[i-1].leftAt:g.startedAt,leg=prev?v.arrivedAt-prev:null,w=fvWildAt(g,v.id),cp=cardPhoto(b),jd=g.jp&&g.jp.leg===i&&JACKPOTS.find(x=>x.k===g.jp.k);
+  const prev=i>0?vs[i-1].leftAt:g.startedAt,leg=prev?v.arrivedAt-prev:null,w=fvWildAt(g,v.id),pb=w?fvPastBox(g,v.id):null,cp=cardPhoto(b),jd=g.jp&&g.jp.leg===i&&JACKPOTS.find(x=>x.k===g.jp.k);
   if(phMem[b.id]===undefined)barPhoto(b).then(ph=>{if(ph&&$("sheet").open&&$("sheetBody").querySelector(".fv-sph"))fvStopSheet(i,back)});
-  sheet(`<div class="fv-sph${cp.cls?" on":""}${w?" has-w":""}"${cp.style}>${cp.cr}${jd?fvJTag(jd):""}${back?`<button type="button" class="fv-sback" id="fsBack" aria-label="Back">${I.back}</button>`:""}<div class="fv-tx"><span class="eyebrow">Rooftop ${i+1}${v.cant?" · No entry":v.counted===false?" · Didn’t count":""}</span><h2>${esc(b.name)}</h2></div>${w?fvWStrip(w,WMETA[w]&&WMETA[w].spin?WMETA[w].t:w):""}</div>
+  sheet(`<div class="fv-sph${cp.cls?" on":""}${w?" has-w":""}"${cp.style}>${cp.cr}${jd?fvJTag(jd):""}${back?`<button type="button" class="fv-sback" id="fsBack" aria-label="Back">${I.back}</button>`:""}<div class="fv-tx"><span class="eyebrow">Rooftop ${i+1}${v.cant?" · No entry":v.counted===false?" · Didn’t count":""}</span><h2>${esc(b.name)}</h2></div>${pb?pb.html:""}</div>
     <div class="fv-stats"><div><small>Arrived</small><b>${clock12(sydAt(v.arrivedAt).min)}</b></div><div><small>Time there</small><b>${v.cant?"No entry":fvMin((v.leftAt||t)-v.arrivedAt)}</b></div><div><small>Travel</small><b>${leg!=null&&leg>=0?fvMin(leg):"–"}</b></div></div>
-`,()=>{$("sheet").classList.add("fvsh");if($("fsBack"))$("fsBack").onclick=back;const jt=$("sheetBody").querySelector(".fv-jtag");if(jt)jt.onclick=()=>toast(`<b>${esc(jd.t)}</b><br>${esc((FVJP[jd.k]||(()=>jd.d))(fvHost(d)))}`,3500)})}
+`,()=>{$("sheet").classList.add("fvsh");{const sp=$("sheetBody").querySelector(".fv-sph");fvFit(sp);requestAnimationFrame(()=>fvFit(sp));setTimeout(()=>fvFit(sp),350);const fb=sp&&sp.querySelector(".fvbar");if(fb&&pb)fb.onclick=e=>{e.stopPropagation();fvCardPop(pb.g,pb.w,fb)}}if($("fsBack"))$("fsBack").onclick=back;const jt=$("sheetBody").querySelector(".fv-jtag");if(jt)jt.onclick=()=>toast(`<b>${esc(jd.t)}</b><br>${esc((FVJP[jd.k]||(()=>jd.d))(fvHost(d)))}`,3500)})}
 function paintFollow(){if(!fv)return;const d=liveDoc;if(!d){$("fvSub").textContent="Connecting…";return}
   let g={};try{g=JSON.parse(d.g)}catch(e){}const vs=(g.visits||[]).filter(v=>v.arrivedAt!=null),t=Date.now()+(d.off||0),cr=g.mode==="cruise";   // the host’s game clock
   const who=fvHost(d);$("fvWho").textContent=fvPrev?"Your crawl":who;$("fvWhoS").textContent=fvPrev?"What friends see":"Following";

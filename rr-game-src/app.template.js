@@ -3605,7 +3605,7 @@ const deckOf=t=>WILDS.includes(t)?"free":(PACKS.find(p=>p.cards.some(c=>c.t===t)
 const deckProg=k=>{const ts=deckCardsOf(k),n=ts.filter(t=>WP()[t]).length;return n>=ts.length?"Complete":n+" of "+ts.length+" played"};
 // A card, centred over whatever you’re on (the crawl, a deck): its mark and name, the rule, its deck and where it was played.
 // Tap outside to close. Mid-crawl it carries one way into the full Wildcards page.
-function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.spin||m.lead?wLead(m):m.t):t),ans=!o.shown&&m&&m.spin&&(o.res||[]).length?(m.multi?o.res:o.res.slice(-1)):[],all=o.demo||o.prev||o.link?[]:wWhere(t),wh=all.slice(0,3),cnt={};all.forEach(x=>(x.res||[]).forEach(r=>cnt[r]=(cnt[r]||0)+1));
+function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.spin||m.lead?wLead(m):m.t):t),ans=!o.shown&&m&&m.spin&&(o.res||[]).length?(m.multi?o.res:o.res.slice(-1)):[],all=o.demo||o.prev||o.link||o.view?[]:wWhere(t),wh=all.slice(0,3),cnt={};all.forEach(x=>(x.res||[]).forEach(r=>cnt[r]=(cnt[r]||0)+1));
   let d=$("cpop");if(!d){d=document.createElement("dialog");d.id="cpop";d.className="wcpop";document.body.appendChild(d);// a tap anywhere off the card closes it (the backdrop’s taps can land on the page itself)
     document.addEventListener("click",e=>{const r=d.getBoundingClientRect();if(d.open&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))cpClose()},true)}
   // The pop-up is the card itself: deck name top-left, the rule printed on it, what it landed on as a pill; a played
@@ -3613,7 +3613,7 @@ function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.
   const last=wh[0],lv=last&&last.id&&byId(last.id);
   d.innerHTML=`<div class="cp-scrim"></div><div class="cp-big"><button class="cp-x" type="button" id="cpX" aria-label="${o.closeX?"Back to the deck":"Close"}">${I.x}</button><span class="cp-deck">${esc(deckName(dk))}</span><div class="cp-mid">${wFace(t)}<span class="cp-n">${esc(wNm(t))}</span><p class="cp-rule">${esc(rule)}</p>
     ${ans.length?`<p class="cp-land">${ans.map(x=>`<span>${esc(x)}</span>`).join("")}</p>`:""}
-    ${!o.link&&!o.prev&&m&&m.spin&&WP()[t]?`<div class="cp-chips">${m.spin.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:""}</div>
+    ${!o.link&&!o.prev&&!o.view&&m&&m.spin&&WP()[t]?`<div class="cp-chips">${m.spin.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:""}</div>
     <div class="cp-links">${last?`<button class="cp-link" type="button" id="cpHist">View history</button>`:""}
     ${o.link?`<button class="cp-link" type="button" id="cpMore">See all decks</button>`:""}${o.prev&&m&&m.spin?`<button class="cp-link" type="button" id="cpTry">Try a spin</button>`:""}</div></div>`;
   d.style.setProperty("--dkc",deckCol(dk));d.classList.toggle("indeck",!!o.inDeck||!!o.prev);d.tabIndex=-1;const was=d.open;if(!d.open)d.showModal();d.focus({preventScroll:true});buzz(10);   // focus the card, not its first button
