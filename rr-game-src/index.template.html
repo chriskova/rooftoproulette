@@ -1648,6 +1648,8 @@ html.ios.dark .toast{background:rgba(246,236,218,.93)}   /* mostly solid: a thin
 .lsearch input,.sfield{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:16px;padding:13px 0;white-space:nowrap;overflow:hidden;line-height:1.3;cursor:text;-webkit-user-modify:read-write-plaintext-only}
 .sfield:empty::before{content:attr(data-hint);color:var(--muted);pointer-events:none}
 .app.searching #appbar,.app.searching #v-bars .cityrow{display:none}
+/* searching hides the header, so the search bar takes over its job of clearing the status bar */
+.app.searching .bsearch{top:0;margin-top:0;padding-top:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 10px)}
 .app.kb #tabs{display:none}
 .app.kb .view{padding-bottom:24px}
 .lsearch:focus-within{border-color:var(--amber)}
