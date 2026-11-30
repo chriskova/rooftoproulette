@@ -712,7 +712,7 @@ function pageView(route){if(!route||route===anLastPage)return;anLastPage=route;c
   track("$pageview",{$pathname:base+"/"+nm,$current_url:location.origin+base+"/"+nm,screen:nm})}
 let prevRoute=null;
 let minWhy="";
-function go(route){prevRoute=S.route;if(route!=="home")backArm();
+function go(route){prevRoute=S.route;if(route!=="hist"&&typeof RET!=="undefined")RET=null;if(route!=="home")backArm();
   // test mode: say what dropped a crawl into the bar above the tabs (tracking down an unexpected minimise)
   if(S.test&&S.route==="play"&&route==="home"&&S.game&&!S.game.ended){const w=minWhy||(new Error().stack||"").split("\n").slice(2,4).map(x=>x.trim().replace(/^at /,"").split(" ")[0]).join(" < ");setTimeout(()=>toast(`Test: minimised by ${esc(w)}`,5000),300)}minWhy="";
   // leaving a setup screen: clear it, so its map can’t be mistaken for the next one’s (both use the same names)
@@ -1535,19 +1535,19 @@ function wizSpoiler(then){then=typeof then==="function"?then:wizBars;const w=S.w
 // the timed zone’s rooftops, with veto ticks: in the panel’s list, and in the sheet
 function wizRows(){const w=S.wiz;if(!w||!w.z)return {html:"",n:0,bind(){}};const MAXOUT=3,excl=w.excl||(w.excl=[]),col=collectedMap(),t=now();
   const all=playable(inCircle(w.z,w.z.r),false).sort((x,y)=>{const ox=openState(x,t).open,oy=openState(y,t).open,bx=!isNew(x.id,col),by=!isNew(y.id,col);return ox!==oy?(ox?-1:1):bx!==by?(bx?1:-1):x.name.localeCompare(y.name)});
-  const html=all.map(v=>{const o=openState(v,t),out=excl.includes(v.id),been=!isNew(v.id,col),skip=w.newOnly&&!!col[v.id],dim=out||skip||!o.open;
+  const yz=you(),html=all.map(v=>{const o=openState(v,t),out=excl.includes(v.id),been=!isNew(v.id,col),skip=w.newOnly&&!!col[v.id],dim=out||skip||!o.open;
     const status=out?"Vetoed":skip?"Skipped":o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today");
-    const tick=skip||!o.open?"":`<button class="tickbtn${out?"":" on"}" type="button" data-x="${v.id}" aria-pressed="${!out}" aria-label="${out?"Put "+esc(v.name)+" back in":"Sit "+esc(v.name)+" out"}" ${!out&&excl.length>=MAXOUT?"disabled":""}>${out?"":TICK}</button>`;
-    return `<div class="zrow${dim?" off":""}"><button class="t zopen" type="button" data-z="${v.id}"><b>${esc(v.name)}</b><small>${!dim?`<span class="op">${status}</span>`:status}</small></button>${been?`<span class="beentag">Visited</span>`:""}${tick}</div>`}).join("");
+    const tick=skip||!o.open?`<span class="tickph" aria-hidden="true"></span>`:`<button class="tickbtn${out?"":" on"}" type="button" data-x="${v.id}" aria-pressed="${!out}" aria-label="${out?"Put "+esc(v.name)+" back in":"Sit "+esc(v.name)+" out"}" ${!out&&excl.length>=MAXOUT?"disabled":""}>${out?"":TICK}</button>`;
+    return `<div class="zrow${dim?" off":""}"><button class="t zopen" type="button" data-z="${v.id}"><b>${esc(v.name)}</b><small>${esc(v.area)} · ${!dim?`<span class="op">${status}</span>`:status}</small></button>${been?`<span class="beentag">Visited</span>`:""}${yz&&dist(yz,v)<50000?`<span class="zd">${mOrKm(dist(yz,v))}</span>`:""}${tick}</div>`}).join("");
   return {html,note:`You get ${MAXOUT} vetoes: untick a rooftop to sit it out this crawl.`+(excl.length?` ${excl.length} of ${MAXOUT} used.`:""),
     bind(root,again){root.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{vetoToggle(b.dataset.x);again()});
       root.querySelectorAll("[data-z]").forEach(b=>{b.onclick=()=>zoneBarSheet(byId(b.dataset.z));warmOnHold(b,byId(b.dataset.z))})}}}
 function wizBars(){const w=S.wiz;if(!w||!w.z)return;const MAXOUT=3,excl=w.excl||(w.excl=[]),col=collectedMap(),t=now();
   const all=playable(inCircle(w.z,w.z.r),false).sort((x,y)=>{const ox=openState(x,t).open,oy=openState(y,t).open,bx=!isNew(x.id,col),by=!isNew(y.id,col);return ox!==oy?(ox?-1:1):bx!==by?(bx?1:-1):x.name.localeCompare(y.name)});
-  const rows=()=>all.map(v=>{const o=openState(v,t),out=excl.includes(v.id),been=!isNew(v.id,col),skip=w.newOnly&&!!col[v.id],dim=out||skip||!o.open;
+  const yz=you(),rows=()=>all.map(v=>{const o=openState(v,t),out=excl.includes(v.id),been=!isNew(v.id,col),skip=w.newOnly&&!!col[v.id],dim=out||skip||!o.open;
     const status=out?"Vetoed":skip?"Skipped":o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today");
-    const tick=skip||!o.open?"":`<button class="tickbtn${out?"":" on"}" type="button" data-x="${v.id}" aria-pressed="${!out}" aria-label="${out?"Put "+esc(v.name)+" back in":"Sit "+esc(v.name)+" out"}" ${!out&&excl.length>=MAXOUT?"disabled":""}>${out?"":TICK}</button>`;
-    return `<div class="zrow${dim?" off":""}"><button class="t zopen" type="button" data-z="${v.id}"><b>${esc(v.name)}</b><small>${!dim?`<span class="op">${status}</span>`:status}</small></button>${been?`<span class="beentag">Visited</span>`:""}${tick}</div>`}).join("");
+    const tick=skip||!o.open?`<span class="tickph" aria-hidden="true"></span>`:`<button class="tickbtn${out?"":" on"}" type="button" data-x="${v.id}" aria-pressed="${!out}" aria-label="${out?"Put "+esc(v.name)+" back in":"Sit "+esc(v.name)+" out"}" ${!out&&excl.length>=MAXOUT?"disabled":""}>${out?"":TICK}</button>`;
+    return `<div class="zrow${dim?" off":""}"><button class="t zopen" type="button" data-z="${v.id}"><b>${esc(v.name)}</b><small>${esc(v.area)} · ${!dim?`<span class="op">${status}</span>`:status}</small></button>${been?`<span class="beentag">Visited</span>`:""}${yz&&dist(yz,v)<50000?`<span class="zd">${mOrKm(dist(yz,v))}</span>`:""}${tick}</div>`}).join("");
   sheet(`<div class="zhead"><h3>Rooftops in your zone</h3><span class="small" id="zOut"></span></div>
     <p class="note" style="margin:2px 0 10px">Everything ticked is in. You get ${MAXOUT} vetoes: untick a rooftop to sit it out this crawl.</p>
     <div class="card zlist" id="zList"></div><button class="btn dark" type="button" id="zDone" style="margin-top:14px">Done</button>`,()=>{
@@ -3759,7 +3759,7 @@ addEventListener("resize",()=>document.querySelectorAll(".setpage").forEach(page
 // every full page (account, docs, any added later) stops above the crawl bar and tabs too
 new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.classList&&n.classList.contains("setpage"))requestAnimationFrame(()=>pageAbove(n))}))).observe(document.body,{childList:true});
 // a tab or the minimised crawl tapped under an open page takes you there: the page closes
-["tabs","mini"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",()=>{if($("docPage"))closeDoc();if($("acctPage")&&typeof closeAcct==="function")closeAcct();if($("wcPage"))closeWc();if($("setPage"))closeSettings();if($("lsPage"))closeLs()},true)});
+["tabs","mini"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",()=>{if($("docPage"))closeDoc();if($("acctPage")&&typeof closeAcct==="function")closeAcct();if($("wcPage"))closeWc();if($("setPage"))closeSettings();if($("lsPage"))closeLs();if($("stPage"))closeSt()},true)});
 function closeWc(){const pg=$("wcPage");if(!pg)return;pg.id="";pg.classList.remove("on");setTimeout(()=>pg.remove(),260);cpClose();refreshDeckLbl();if(S.route==="hist")render()}
 
 // just bought a pack: play it on its own, or mix it in
@@ -4073,7 +4073,7 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
   box.querySelector(".scmap").onclick=e=>{if(!e.target.closest("a"))bigMap(r,st)};
 
   if(!isShared&&!pending.length)prefetchCards(r);
-  $("doneBtn").onclick=()=>{SHARED=null;const to=["hist","bars"].includes(S.endBack)?S.endBack:"home";go(to)};
+  $("doneBtn").onclick=()=>{SHARED=null;const to=["hist","bars"].includes(S.endBack)?S.endBack:"home",f=to==="hist"?RET:null;RET=null;go(to);if(f)f()};
   fitLine(box.querySelector(".scttl"),9);
   // an old crawl: no "Play again", Share takes the row
   if(S.endBack!=="play"&&!r.demo){const rb=$("runBack");if(rb)rb.remove()}if($("addTab"))$("addTab").onclick=addSharedToTab;endSignInBind();if($("rcDeck"))$("rcDeck").onclick=()=>{r.deckAsked=true;saveH();$("rcDeck").remove();wcPage()};if($("rcIn"))$("rcIn").onclick=()=>{r.recapAsked=true;saveH();signInSheet("Keep your crawls, photos and saved lists across devices.","recap","Save your crawls")};if(S.recapOpen===r.id&&$("rcIn")){r.recapAsked=true;saveH()}delete S.recapOpen;if($("openApp"))$("openApp").onclick=openInApp;
@@ -4512,7 +4512,11 @@ const stampHTML=s=>s==="col"||s==="been"?'':s==="nfu"?'<span class="stamp nfu">P
 // the Hit list is a bookmark; the heart belongs to Favourites
 const HEART='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/></svg>';
 const heartBtn=v=>`<button class="heart" type="button" data-heart="${v.id}" aria-pressed="${!!S.want[v.id]}" aria-label="Add to Hit list">${HEART}</button>`;
-function rowHTML(v,o,s,y){return `<div class="barrow${s==="nfu"?" hid":""}${o.open?"":" shut"}" role="button" tabindex="0" data-id="${v.id}"><span class="t"><b>${esc(v.name)}${S.fav[v.id]?`<i class="fv rfv">${HRTF}</i>`:""}${S.want[v.id]?`<i class="fv rfv wv" aria-label="On your Hit list">${HEART}</i>`:""}${s==="col"||s==="been"?'<i class="beenic" title="Been here" aria-label="Been here"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.3l2.7 2.7L16 9.6"/></svg></i>':""}</b><small>${esc(v.area)}</small></span><span class="rt">${o.open?(y&&dist(y,v)<50000?mOrKm(dist(y,v)):""):o.temp?"Temp. closed":o.opens!=null?"Opens "+clock12(o.opens):"Closed today"}</span>${stampHTML(s)}</div>`}
+// one rooftop row everywhere: name (+ Hit list / favourite / visited marks), suburb · open status in grey, distance in grey on the right
+const stTxt=o=>o.open?"Open til "+clock12(o.closeAt):o.temp?"Temporarily closed":o.opens!=null?"Opens "+clock12(o.opens):"Closed today";
+const BEENIC='<i class="beenic" title="Visited" aria-label="Visited"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.3l2.7 2.7L16 9.6"/></svg></i>';
+const rowMarks=(v,skip,been)=>`${skip!=="fav"&&S.fav[v.id]?`<i class="fv rfv">${HRTF}</i>`:""}${skip!=="want"&&S.want[v.id]?`<i class="fv rfv wv" aria-label="On your Hit list">${HEART}</i>`:""}${skip!=="been"&&been?BEENIC:""}`;
+function rowHTML(v,o,s,y){return `<div class="barrow${s==="nfu"?" hid":""}${o.open?"":" shut"}" role="button" tabindex="0" data-id="${v.id}"><span class="t"><b>${esc(v.name)}${rowMarks(v,null,s==="col"||s==="been")}</b><small>${esc(v.area)} · ${stTxt(o)}</small></span><span class="rt">${y&&dist(y,v)<50000?mOrKm(dist(y,v)):""}</span>${stampHTML(s)}</div>`}
 function bindRows(root){
   root.querySelectorAll("[data-id]").forEach(b=>{const v=byId(b.dataset.id);b.onclick=e=>{if(e.target.closest("[data-heart],[data-rm]"))return;if(root.id==="barsResults")rememberBar(v.id);barSheet(v)};warmOnHold(b,v)});
   root.querySelectorAll("[data-heart]").forEach(h=>h.onclick=e=>{e.stopPropagation();const id=h.dataset.heart;if(S.want[id])delete S.want[id];else{S.want[id]=Date.now();delete S.nfu[id];buzz(10)}save();toast(S.want[id]?"Added to Hit list":"Removed from Hit list",1800);
@@ -4684,7 +4688,7 @@ function visitsHTML(v){const vs=visitsOf(v.id);if(!vs.length)return "";
   return `<button class="vhist" type="button" id="vHist" aria-expanded="false"><span class="stamp col">Visited</span> ${vs.length} times · ${hmm(tot)} all up <span class="chev">›</span></button>
     <div class="vlist" id="vList">${vs.map(x=>`<button type="button" data-g="${x.r.id||""}">${dateTxt(x.t)}<span>${gameLbl(x)}</span></button>`).join("")}</div>`}
 function bindVisits(){const b=$("vHist");if(!b)return;b.onclick=()=>{const on=b.getAttribute("aria-expanded")!=="true";b.setAttribute("aria-expanded",String(on));$("vList").classList.toggle("on",on)};
-  $("vList").querySelectorAll("[data-g]").forEach(x=>x.onclick=()=>{const id=x.dataset.g;if(!id||!H.some(r=>r.id===id))return;closeSheet();S.lastEnd=id;go("end")})}
+  $("vList").querySelectorAll("[data-g]").forEach(x=>x.onclick=()=>{const id=x.dataset.g;if(!id||!H.some(r=>r.id===id))return;openCrawl(id,S.route==="hist"?()=>barSheet(v,night,opt):null)})}
 function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
   const t=now(),o=openState(v,t),y=you(),c=collectedMap(),s=barStatus(v,c);
   if(bMap&&S.route==="bars")bMap.setView(v,16);
@@ -4816,7 +4820,7 @@ function lsPage(k){const c=collectedMap(),T={want:"Hit list",fav:"Favourites",be
     $("lpAlso").querySelectorAll("[data-cy]").forEach(b=>b.onclick=()=>{city=b.dataset.cy;paint()});
     const subM=v=>{const o=openState(v,t_);return `${esc(v.area)} · <span class="op">${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>`};
     $("lpItems").innerHTML=n?`<div class="lstools"><button class="lsrow lsaddrow" type="button" id="lsAdd"><span class="pl">${I.plus}</span><span class="t"><b>Add rooftops</b></span></button><label class="lssort"><span>${SO.find(o=>o[0]===so)[1]}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><select id="lsSort" aria-label="Sort">${SO.map(o=>`<option value="${o[0]}"${o[0]===so?" selected":""}>${o[1]}</option>`).join("")}</select></label></div>`
-      +mine.map(v=>`<div class="lsrow lsmine${openOK(v,t_)?" on":" shut"}" role="button" tabindex="0" data-m="${v.id}"${k==="been"&&c[v.id]&&!S.been[v.id]?' data-fixed="1"':""}><span class="t"><b>${esc(v.name)}</b><small>${subM(v)}</small></span><span class="d">${y&&dk(v)<50000?mOrKm(dk(v)):""}</span></div>`).join("")
+      +`<div class="card list lscard">${mine.map(v=>`<div class="lsrow lsmine${openOK(v,t_)?" on":" shut"}" role="button" tabindex="0" data-m="${v.id}"${k==="been"&&c[v.id]&&!S.been[v.id]?' data-fixed="1"':""}><span class="t"><b>${esc(v.name)}${rowMarks(v,k,!!(c[v.id]||S.been[v.id]))}</b><small>${subM(v)}</small></span><span class="d">${y&&dk(v)<50000?mOrKm(dk(v)):""}</span></div>`).join("")}</div>`
       :`<button class="btn lsaddbig" type="button" id="lsAdd">${I.plus} Add rooftops</button>`;
     if($("lsSort"))$("lsSort").onchange=e=>{S.lsSort=S.lsSort||{};S.lsSort[k]=e.target.value;save();paint()};
     $("lsAdd").onclick=()=>listSheet(k,null,()=>{paint();renderBars()},{pick:true,changed:paint});
@@ -4880,7 +4884,8 @@ function renderHist(){
   if($("tabIn"))$("tabIn").onclick=()=>signInSheet("Keep your crawls, photos and saved lists across devices.","my_tab","Save your crawls");
   $("hCrawls").onclick=()=>crawlsSheet();
   $("hVisits").onclick=()=>visitsSheet();
-  $("hDist").onclick=()=>crawlStatSheet("dist");$("hTime").onclick=()=>crawlStatSheet("time");
+  $("hDist").onclick=()=>statPage("dist");$("hTime").onclick=()=>statPage("time");
+  if($("stPage"))statPage($("stPage")._kind,{keep:true});   // a crawl renamed, moved or deleted shows on the open page straight away
 }
 // ⋯ on a crawl: name it, move it between real and test, or delete it
 const IC={edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
@@ -4926,24 +4931,51 @@ function deleteCrawl(r){const i=H.findIndex(x=>x.id===r.id);if(i<0)return;
 // then the list. The top stays put; only the list scrolls. Buttons sit fixed at the bottom.
 const ssHead=(lbl,big,sub)=>`<div class="eyebrow">${lbl}</div><h3 class="lgv">${big}</h3>${sub?`<p class="note vsum">${sub}</p>`:""}`;
 const ssx=(head,list,foot)=>`<div class="ssx"><div class="ssx-h">${head}</div>${list?`<div class="ssx-l">${list}</div>`:""}${foot?`<div class="ssx-f">${foot}</div>`:""}</div>`;
-function visitsSheet(){
-  const vs=allVisits(),uniq=new Set(vs.map(x=>x.b.id)).size,atBars=vs.reduce((s,x)=>s+x.ms,0),yr=String(new Date(now()).getFullYear());let m=null;
-  const list=vs.map(x=>{const mm=monthTxt(x.t),[mo,y]=mm.split(" "),head=mm!==m?`<div class="vmon"><span>${mo}${y!==yr?" "+y:""}</span></div>`:"";m=mm;
-    return head+`<button class="vrow" type="button" data-b="${x.b.id}">${vthumb(x.b)}<span class="t"><b>${esc(x.b.name)}${S.fav[x.b.id]?` <i class="fv">${HRTF}</i>`:""}</b><small>${dateTxt(x.t)} · ${clock12(sydAt(x.t).min)} · ${x.r.mode==="cruise"?"R&amp;R":LEN(x.r.len)}</small></span><span class="chev vch">›</span></button>`}).join("");
-  sheet(ssx(ssHead("Rooftops visited",uniq,`${vs.length} visit${vs.length===1?"":"s"} in total`),`<div class="vlist2">${list}</div>`),()=>{
-    $("sheetBody").querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{const v=byId(x.dataset.b);if(v)barSheet(v,null,{back:visitsSheet,backTxt:"Rooftops visited"})});
-  });
-}
-function crawlsSheet(){const N=H.map(stats);let m=null;const yr=String(new Date(now()).getFullYear());
-  const rows=H.map((r,i)=>{const st=N[i],bod=r.barOfDay?byId(r.barOfDay):null,nw=(r.newIds||[]).length,mm=monthTxt(rt(r,r.startedAt)),[mo,y]=mm.split(" "),head=mm!==m?`<div class="vmon"><span>${mo}${y!==yr?" "+y:""}</span></div>`:"";m=mm;
-    return head+`<button class="hrow" type="button" data-id="${r.id}"><span class="n">${st.counted.length}</span><span class="t"><b>${r.title?esc(r.title):dateTxt(rt(r,r.startedAt))+" · "+modeTxt(r)}${nw?`<span class="newpill">+${nw} new</span>`:""}</b><small>${r.title?dateTxt(rt(r,r.startedAt))+" · "+modeTxt(r)+" · ":""}${esc(r.areas.filter((a,j)=>a!==r.areas[j-1]).join(" → "))} · ${km(st.total)}${bod?" · ★ "+esc(bod.name):""}</small></span>${r.photo?`<img src="${r.photo}" alt="">`:""}</button>`}).join("");
-  sheet(ssx(ssHead("Crawls",H.length,"Hold one for options."),`<div class="clist">${rows}</div>`),()=>{
-    $("sheetBody").querySelectorAll(".hrow").forEach(x=>{x.onclick=()=>{closeSheet();S.lastEnd=x.dataset.id;go("end")};longPress(x,()=>{const r=H.find(y=>y.id===x.dataset.id);if(r)crawlMenu(r)})})})}
+// The four My Tab stats (Crawls, Rooftops visited, Distance, Time at rooftops) are full pages that slide in from the side,
+// like Wildcards and the saved lists. Anything you tap on one stacks on top (a crawl’s numbers, a rooftop’s card),
+// and back always goes one step back: from a crawl card to the sheet or page you opened it from, then to My Tab.
+function visitsSheet(){statPage("visits")}
+function crawlsSheet(){statPage("crawls")}
+function statData(kind){const yr=String(new Date(now()).getFullYear());let m=null;
+  const mon=t=>{const mm=monthTxt(t),[mo,y]=mm.split(" "),h=mm!==m?`<div class="grouphd">${mo}${y!==yr?" "+y:""}</div>`:"";m=mm;return h};
+  if(kind==="visits"){const vs=allVisits(),uniq=new Set(vs.map(x=>x.b.id)).size;
+    return {title:"Rooftops visited",big:uniq,sub:`${vs.length} visit${vs.length===1?"":"s"} in total`,
+      list:vs.map(x=>mon(x.t)+`<button class="vrow" type="button" data-b="${x.b.id}">${vthumb(x.b)}<span class="t"><b>${esc(x.b.name)}${S.fav[x.b.id]?` <i class="fv">${HRTF}</i>`:""}</b><small>${dateTxt(x.t)} · ${clock12(sydAt(x.t).min)} · ${x.r.mode==="cruise"?"R&amp;R":LEN(x.r.len)}</small></span><span class="chev vch">›</span></button>`).join(""),
+      bind(pg){pg.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{const v=byId(x.dataset.b);if(v)barSheet(v)})}}}
+  if(kind==="crawls"){const N=H.map(stats);
+    return {title:"Crawls",big:H.length,sub:"Hold one for options",
+      list:H.map((r,i)=>{const st=N[i],bod=r.barOfDay?byId(r.barOfDay):null,nw=(r.newIds||[]).length;
+        return mon(rt(r,r.startedAt))+`<button class="hrow" type="button" data-id="${r.id}"><span class="n">${st.counted.length}</span><span class="t"><b>${r.title?esc(r.title):dateTxt(rt(r,r.startedAt))+" · "+modeTxt(r)}${nw?`<span class="newpill">+${nw} new</span>`:""}</b><small>${r.title?dateTxt(rt(r,r.startedAt))+" · "+modeTxt(r)+" · ":""}${esc(r.areas.filter((a,j)=>a!==r.areas[j-1]).join(" → "))} · ${km(st.total)}${bod?" · ★ "+esc(bod.name):""}</small></span>${r.photo?`<img src="${r.photo}" alt="">`:""}</button>`}).join(""),
+      bind(pg){pg.querySelectorAll(".hrow").forEach(x=>{x.onclick=()=>openCrawl(x.dataset.id);longPress(x,()=>{const r=H.find(y=>y.id===x.dataset.id);if(r)crawlMenu(r)})})}}}
+  const isD=kind==="dist",N=H.filter(r=>!r.noLoc).map(r=>({r,st:stats(r)})),val=x=>isD?x.st.total:x.st.counted.reduce((s_,v)=>s_+Math.max(0,(v.leftAt||x.r.endedAt)-v.arrivedAt),0),fmt=isD?km:hmm,tot=N.reduce((s_,x)=>s_+val(x),0);
+  const name=r=>r.title?esc(r.title):dateTxt(rt(r,r.startedAt));
+  return {title:isD?"Distance":"Time at rooftops",big:fmt(tot),sub:`${N.length} crawl${N.length===1?"":"s"} · ${fmt(tot/Math.max(1,N.length))} a crawl`,
+    list:N.map(x=>`<button class="vrow" type="button" data-cs="${x.r.id}"><span class="n2">${x.st.counted.length}</span><span class="t"><b>${name(x.r)}</b><small>${modeTxt(x.r)}${x.r.title?" · "+dateTxt(rt(x.r,x.r.startedAt)):""}</small></span><span class="d">${fmt(val(x))}</span></button>`).join(""),
+    bind(pg){pg.querySelectorAll("[data-cs]").forEach(b_=>b_.onclick=()=>crawlStatSheet(kind,b_.dataset.cs))}}}
+function statPage(kind,o){o=o||{};let pg=$("stPage");
+  if(!pg){pg=document.createElement("div");pg.id="stPage";pg.className="setpage";document.body.appendChild(pg);try{history.pushState({stPage:1},"")}catch(e){}
+    if(o.instant){pg.classList.add("noanim","on");requestAnimationFrame(()=>requestAnimationFrame(()=>pg.classList.remove("noanim")))}
+    else requestAnimationFrame(()=>requestAnimationFrame(()=>pg.classList.add("on")))}
+  if(!o.keep&&$("sheet").open)closeSheet();
+  const d=statData(kind),old=pg.querySelector(".spbody"),sc=o.scroll!=null?o.scroll:old&&o.keep?old.scrollTop:0;pg._kind=kind;
+  pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="stBack" aria-label="Back">${I.back}</button><b>${d.title}</b></div><div class="spbody">
+    <div class="sthero"><h3 class="sptitle">${d.title}</h3><div class="lgv">${d.big}</div>${d.sub?`<p class="note vsum">${d.sub}</p>`:""}</div>
+    <div class="card list stcard">${d.list}</div></div>`;
+  lgTitle(pg);pageAbove(pg);
+  $("stBack").onclick=()=>{try{if(history.state&&history.state.stPage)history.back();else closeSt()}catch(e){closeSt()}};
+  d.bind(pg);if(sc)pg.querySelector(".spbody").scrollTop=sc}
+function closeSt(now_){const pg=$("stPage");if(!pg)return;pg.classList.remove("on");if(now_)pg.remove();else setTimeout(()=>pg.remove(),260)}
+// Open a crawl card from a stat page or a sheet; back from the crawl card returns there (page first, then the sheet on top)
+let RET=null;
+function openCrawl(id,again){const pg=$("stPage"),k=pg&&pg._kind,sc=pg?pg.querySelector(".spbody").scrollTop:0;
+  closeSheet();if(pg)closeSt(true);S.lastEnd=id;go("end");
+  RET=k||again?()=>{if(k)statPage(k,{instant:true,scroll:sc});if(again)setTimeout(again,k?40:0)}:null}
 // Distance or time, crawl by crawl. Tap a crawl for its legs (distance) or its bars (time).
 function crawlStatSheet(kind,id,rec){
   const isD=kind==="dist",isB=kind==="bars",N=H.filter(r=>isB||!r.noLoc).map(r=>({r,st:stats(r)})),val=x=>isD?x.st.total:x.st.counted.reduce((s,v)=>s+Math.max(0,(v.leftAt||x.r.endedAt)-v.arrivedAt),0),fmt=isD?km:hmm,lbl=isD?"Distance":"Time at rooftops";
   const name=r=>r.title?esc(r.title):dateTxt(rt(r,r.startedAt));
-  if(id){const x=N.find(o=>o.r.id===id);if(!x){crawlStatSheet(kind);return}const r=x.r,st=x.st;
+  if(!id&&!isB){statPage(kind);return}
+  if(id){const x=N.find(o=>o.r.id===id);if(!x){if(!isB)statPage(kind);return}const r=x.r,st=x.st;
     // One crawl’s stat: the number big, a picture that explains it, then the rooftops.
     const stay=v=>Math.max(0,(v.leftAt||r.endedAt||r.endsAt)-v.arrivedAt),th=()=>"";
     const nm=(i,v)=>`<i class="num csn${v.counted===true?"":" x"}">${i+1}</i>`;
@@ -4958,9 +4990,9 @@ function crawlStatSheet(kind,id,rec){
     else if(st.counted.length){const tot_=st.counted.reduce((s_,v)=>s_+stay(v),0)||1;
       vis=`<div class="tbar">${st.counted.map(v=>`<i class="${v===long?"on":""}" style="flex:${Math.max(stay(v)/tot_,.012)}"></i>`).join("")}</div>`}
     const sub=[rec&&r.title?esc(r.title):"",rec?dateTxt(rt(r,r.startedAt)):r.title?dateTxt(rt(r,r.startedAt)):"",modeTxt(r),isB?"":st.counted.length+" rooftop"+(st.counted.length===1?"":"s")].filter(Boolean).join(" · ");
-    sheet(ssx(`${rec?"":`<button class="txtbtn bsback" type="button" id="csBack">‹ ${lbl}</button>`}${ssHead(rec||(r.title?esc(r.title):dateTxt(rt(r,r.startedAt))),big,sub)}${vis}`,
+    sheet(ssx(`${rec||$("stPage")?"":`<button class="txtbtn bsback" type="button" id="csBack">‹ ${lbl}</button>`}${ssHead(rec||(r.title?esc(r.title):dateTxt(rt(r,r.startedAt))),big,sub)}${vis}`,
       `<div class="slist">${rows||'<p class="note">No rooftops on this one.</p>'}</div>`,`<button class="btn line" type="button" id="csOpen">See the whole crawl</button>`),async()=>{
-      if($("csBack"))$("csBack").onclick=()=>crawlStatSheet(kind);$("csOpen").onclick=()=>{closeSheet();S.lastEnd=r.id;go("end")};
+      if($("csBack"))$("csBack").onclick=()=>statPage(kind);$("csOpen").onclick=()=>openCrawl(r.id,S.route==="end"?null:()=>crawlStatSheet(kind,id,rec));
       if(!vis.includes("csMap"))return;
       const m=await makeMap("csMap",{noMe:true,locked:true});if(!m||!$("csMap"))return;
       const {stops:pts,trail:tr}=crawlPath(r,st);
@@ -5012,7 +5044,7 @@ function legSheet(r,fromId,toId,lbl,val,back){
     `<div class="slist lgrows"><div class="srow"><i class="num csn">${ia+1}</i>${th(a)}<span class="t"><small>From</small><b>${esc(a.name)}</b></span></div><div class="srow"><i class="num csn">${ib+1}</i>${th(b)}<span class="t"><small>To</small><b>${esc(b.name)}</b></span></div></div>`,
     `<button class="btn line" type="button" id="lgOpen">See the whole crawl</button>`),async()=>{
     if($("lgBack"))$("lgBack").onclick=back.fn;
-    $("lgOpen").onclick=()=>{closeSheet();S.lastEnd=r.id;go("end")};
+    $("lgOpen").onclick=()=>openCrawl(r.id,()=>legSheet(r,fromId,toId,lbl,val,back));
     const m=await makeMap("lgMap",{noMe:true,locked:true});if(!m||!$("lgMap"))return;
     // the bit of the recorded trail between the two bars, if there is one
     let tr=(r.trail||[]).map(p=>({lat:p[0],lng:p[1]})),seg=[];
@@ -5030,7 +5062,7 @@ function staySheet(r,v,lbl,val,back){
     <button type="button" class="systay${cp.cls}" id="syBar"${cp.style}><span class="t"><small>Rooftop ${i+1}${v.counted===true?"":" · didn’t count"}</small><b>${esc(b.name)}</b></span><span class="chev">›</span></button>`,"",`<button class="btn line" type="button" id="syOpen">See the whole crawl</button>`),()=>{
     if($("syBack"))$("syBack").onclick=back.fn;
     $("syBar").onclick=()=>barSheet(b,null,{back:()=>staySheet(r,v,lbl,val,back),backTxt:lbl});
-    $("syOpen").onclick=()=>{closeSheet();S.lastEnd=r.id;go("end")};
+    $("syOpen").onclick=()=>openCrawl(r.id,()=>staySheet(r,v,lbl,val,back));
     if(!cp.cls&&phMem[b.id]===undefined&&phAllowed(b.id,"play"))barPhoto(b).then(ph=>{const e=$("syBar");if(e&&ph){e.classList.add("photo");e.style.backgroundImage=`url('${ph.url}')`}}).catch(()=>{})});
 }
 
@@ -5103,6 +5135,7 @@ function appBack(){
   if($("acctPage")){closeAcct();return true}
   if($("setPage")){closeSettings();return true}
   if($("lsPage")){if($("sheet").open){closeSheet();return true}closeLs();return true}
+  if($("stPage")){if($("sheet").open){closeSheet();return true}closeSt();return true}
   if($("wcPage")){if($("sheet").open){closeSheet();return true}wcBack();return true}
   if(document.querySelector(".jpx")||spinning)return true;   // a spin or the jackpot plays out
   const d=$("sheet");if(d&&d.open){closeSheet();return true}
@@ -5121,6 +5154,7 @@ function backNeeded(){return S.route!=="home"||!!($("sheet")&&$("sheet").open)}
 addEventListener("popstate",()=>{{const cp=$("cpop");if(cp&&cp.open){cpClose();if($("wcPage"))try{history.pushState({wcPage:1},"")}catch(e){}return}}
   if($("wcPage")){const v=$("wcPage")._v||{};if($("sheet").open){closeSheet();try{history.pushState({wcPage:1},"")}catch(e){}return}if(wcInner(v)){wcBack();try{history.pushState({wcPage:1},"")}catch(e){}}else closeWc();return}
   if($("lsPage")){if($("sheet").open){closeSheet();try{history.pushState({lsPage:1},"")}catch(e){}return}closeLs();return}
+  if($("stPage")){if($("sheet").open){closeSheet();try{history.pushState({stPage:1},"")}catch(e){}return}closeSt();return}
   if($("docPage")){closeDoc();return}if($("acctPage")){closeAcct();return}if($("setPage")){closeSettings();return}
   if(NATIVE)return;if(appBack()&&backNeeded())backArm()});
 if(NATIVE&&CAPX.Plugins&&CAPX.Plugins.App&&CAPX.Plugins.App.addListener)

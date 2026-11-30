@@ -1358,6 +1358,8 @@ h1.q i,h2.q i{font-style:normal;color:var(--amber-text)}
 .card.zlist .zrow{gap:12px}
 .card.zlist .zrow{padding:12px 0}
 .card.zlist .zrow:first-child{border-top:0}
+.zrow.off .zd{opacity:.45}
+.tickph{flex:none;width:28px;height:28px}
 .howlink{align-self:center;margin-top:-4px;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .nudge{display:flex;gap:10px;align-items:flex-start;background:rgba(36,24,3,.12);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.35}
 .bar.photo .nudge{background:rgba(245,184,61,.18);color:#fff}
@@ -2413,7 +2415,7 @@ dialog.sheet:has(.ssx)>#sheetBody{flex:1 1 auto;min-height:0;display:flex;flex-d
 .mlr2 .lsmine{width:100%;appearance:none;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;color:var(--text);text-align:left}.mlr2 .lsmine:last-child{border-bottom:0}.mlr2 .lsmine:disabled{cursor:default}
 
 /* setup’s See list: plain rows like the list pages, open hours in amber, no boxed card */
-.fsrows .card.zlist{background:none;border:0;border-radius:0;padding:0;box-shadow:none}.zrow .op{color:var(--amber-text);font-weight:600}.zrow .zd{font-size:14px;font-weight:700;color:var(--text)}
+.zrow .op{color:var(--amber-text);font-weight:600}.zrow .zd{font-size:14px;font-weight:700;color:var(--text)}
 
 /* pop-ups made of Settings-style groups (the crawl menu, wildcards) sit on the page colour so the groups show as panels, same as Settings */
 dialog.sheet:has(.mgrps),dialog.sheet:has(#sheetBody>.sgrp){background:var(--bg)}
@@ -2524,6 +2526,36 @@ dialog.wcpop.jp .cp-x{background:rgba(26,20,8,.12)!important}
 @keyframes scf{0%{transform:scale(1.4);opacity:0}25%{transform:scale(1);opacity:1}75%{opacity:1}100%{opacity:0}}
 .hownote.tipbox{display:flex;gap:12px;align-items:flex-start;margin-top:var(--gap-section);padding:12px 14px;border:0;border-radius:14px;background:var(--s2)}
 .hownote.tipbox>svg{flex:none;width:20px;height:20px;margin-top:1px;color:var(--amber-text)}.hownote.tipbox span{color:var(--text);font-size:14px;line-height:1.4}.hownote.tipbox b{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber-text);margin-bottom:3px}
+
+/* ONE ROOFTOP ROW everywhere (Rooftops tab, Hit list / Favourites / Visited / Pass, setup lists, stat pages):
+   name 15.5 semibold, suburb · status in grey 13, distance grey 13 on the right; lists sit in a white rounded panel on the page */
+.lsmine,.zlist .zrow,.mlr2 .lsmine{gap:12px;padding:13px 0}
+.zlist .zrow:first-child{border-top:0}
+.zrow.off .zd{opacity:.45}
+.tickph{flex:none;width:28px;height:28px}
+.lsmine .t b,.zrow .t b,.mlr2 .lsmine .t b{display:block;font-size:15.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lsmine .t small,.zrow .t small{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lsmine .op,.lsmine.on .op,.zrow .op{color:inherit;font-weight:400}
+.lsmine .d,.zrow .zd,.fslb .zd{flex:none;font-size:13px;font-weight:400;color:var(--muted);padding-right:0}
+.lsmine.shut .t,.lsmine.shut .d{opacity:.5}
+.lscard,.fslb .zlist,.fsrows .card.zlist{padding:0 16px;background:var(--s1);border:1px solid var(--line);border-radius:var(--r);margin-top:0}
+#lsPage .lscard .lsmine,#lsPage .lscard .swp>.lsmine{background:var(--s1)}
+.lscard>.lsmine:first-child,.lscard>.swp:first-child>.lsmine{border-top:0}
+.lstools{border-bottom:0;margin-bottom:var(--gap-label)}
+
+/* stat pages: big title, the number, then the list in a panel */
+.setpage.noanim{transition:none!important}
+#stPage .sthero{margin:8px 2px var(--gap-section)}
+#stPage .sthero h3.sptitle{margin:4px 0 10px;font-size:30px}
+#stPage .sthero .lgv{margin:0 0 10px}
+.stcard{padding:0 16px;display:flex;flex-direction:column}
+.stcard>.grouphd:first-child{padding-top:14px}
+.stcard .vrow{padding:12px 0;border-bottom:1px solid var(--line)}
+.stcard .vrow:last-child,.stcard .hrow:last-child{border-bottom:0}
+.stcard .hrow{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;gap:12px}
+.stcard .hrow .n{font-size:30px;width:34px}
+.stcard .hrow img{width:44px;height:44px}
+.stcard .vrow:active,.stcard .hrow:active{background:var(--s2)}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
