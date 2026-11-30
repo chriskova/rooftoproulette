@@ -3512,7 +3512,8 @@ function deckPop(id){const pl=WP(),ts=deckCardsOf(id),k=ts.filter(t=>pl[t]).leng
     ${k>=ts.length?"":`<div class="dk-bar wide"><i style="width:${Math.round(k/ts.length*100)}%"></i></div>`}
     <div class="dk-grid">${ts.map(t=>pl[t]?`<button class="dk-card up" type="button" data-dt="${esc(t)}">${wFace(t)}<span>${esc(wNm(t))}</span></button>`:`<span class="dk-card down">${deckLogo(id)}</span>`).join("")}</div>`;
   d.querySelector(".dkd-x").onclick=()=>d.close();
-  d.querySelectorAll("[data-dt]").forEach(b=>b.onclick=()=>{d.close();cardPop(b.dataset.dt,{})});
+  // the card opens over the deck (the deck stays put underneath); its ✕ takes you back to keep browsing
+  d.querySelectorAll("[data-dt]").forEach(b=>b.onclick=()=>cardPop(b.dataset.dt,{from:b,inDeck:true,closeX:true}));
   if(!d.open)d.showModal()}
 function deckView(id,back){const pl=WP(),ts=deckCardsOf(id),k=ts.filter(t=>pl[t]).length,face=wFace;
   const mini=t=>pl[t]?`<button class="dk-card up" type="button" data-dt="${esc(t)}">${face(t)}<span>${esc(wNm(t))}</span></button>`:`<span class="dk-card down">${deckLogo(id)}</span>`;
@@ -3555,7 +3556,7 @@ function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.
   // The pop-up is the card itself: deck name top-left, the rule printed on it, what it landed on as a pill; a played
   // spin card lists what it can land on (with how often each has come up) and one line of history. No box around it.
   const last=wh[0],lv=last&&last.id&&byId(last.id);
-  d.innerHTML=`<div class="cp-big"><span class="cp-deck">${esc(deckName(dk))}</span><div class="cp-mid">${wFace(t)}<span class="cp-n">${esc(wNm(t))}</span><p class="cp-rule">${esc(rule)}</p>
+  d.innerHTML=`<div class="cp-big">${o.closeX?`<button class="cp-x" type="button" id="cpX" aria-label="Back to the deck">${I.x}</button>`:""}<span class="cp-deck">${esc(deckName(dk))}</span><div class="cp-mid">${wFace(t)}<span class="cp-n">${esc(wNm(t))}</span><p class="cp-rule">${esc(rule)}</p>
     ${ans.length?`<p class="cp-land">${ans.map(x=>`<span>${esc(x)}</span>`).join("")}</p>`:""}
     ${!o.link&&!o.prev&&m&&m.spin&&WP()[t]?`<div class="cp-chips">${m.spin.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:""}</div>
     <div class="cp-links">${last?`<button class="cp-link" type="button" id="cpHist">View history</button>`:""}
@@ -3564,6 +3565,7 @@ function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.
   // the small card it was tapped from grows into the big one (and shrinks back into it on close)
   d._from=o.from&&o.from.isConnected?o.from:null;d.classList.toggle("zoom",!!d._from&&!was);if(d._from&&!was)cardZoom(d,d._from,false);
   if($("cpMore"))$("cpMore").onclick=()=>{cpClose();closeSheet();wcPage()};
+  if($("cpX"))$("cpX").onclick=e=>{e.stopPropagation();cpClose()};
   if($("cpTry"))$("cpTry").onclick=()=>{cpClose();wildSpin(t,true,closeSheet)};
   // history is on the back of the card: it flips over, and flips back
   if($("cpHist"))$("cpHist").onclick=()=>{const c=d.querySelector(".cp-big"),front=c.innerHTML,
@@ -3576,7 +3578,9 @@ function cardZoom(d,from,back,done){const c=d.querySelector(".cp-big");if(!c||!c
   const a=from.getBoundingClientRect(),b=c.getBoundingClientRect();if(!a.width||!b.width){done&&done();return}
   const tf=`translate(${a.left+a.width/2-(b.left+b.width/2)}px,${a.top+a.height/2-(b.top+b.height/2)}px) scale(${a.width/b.width},${a.height/b.height})`,E={duration:back?260:380,easing:back?"cubic-bezier(.4,0,.6,1)":"cubic-bezier(.2,.85,.25,1)",fill:"forwards"};
   const kids=[...c.children].filter(k=>!k.classList.contains("cp-wm"));
-  c.animate(back?[{transform:"none"},{transform:tf}]:[{transform:tf},{transform:"none"}],E).onfinish=()=>{if(!back)c.getAnimations().forEach(x=>x.cancel());done&&done()};
+  // frosted glass flickers while it's being scaled, so the card is solid while it moves and frosts once it's settled
+  c.classList.add("zooming");
+  c.animate(back?[{transform:"none"},{transform:tf}]:[{transform:tf},{transform:"none"}],E).onfinish=()=>{if(!back){c.getAnimations().forEach(x=>x.cancel());c.classList.remove("zooming")}done&&done()};
   kids.forEach(k=>k.animate(back?[{opacity:1},{opacity:0,offset:.5},{opacity:0}]:[{opacity:0},{opacity:0,offset:.45},{opacity:1}],{duration:E.duration,fill:back?"forwards":"none"}));
 }
 // The Wildcards page, a full page like Settings: your decks (switch on the right, tap for its cards), then decks to add.
