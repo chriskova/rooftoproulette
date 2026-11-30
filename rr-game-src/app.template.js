@@ -615,6 +615,7 @@ function setMe(m){if(m)m.me(you())}
 // Google Maps everywhere else.
 const ISIOS=IOSNAT||/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const appleMaps=()=>ISIOS&&S.maps!=="google";
+if(ISIOS)document.documentElement.classList.add("ios");   // iPhone styling where it follows its own platform (frosted pop-up messages)
 const fullAddr=v=>v.name+", "+v.address+", "+({Brisbane:"QLD",Melbourne:"VIC",Perth:"WA","Gold Coast":"QLD"}[cityOf(v)]||"NSW");
 const gmapsURL=v=>appleMaps()?`https://maps.apple.com/?q=${encodeURIComponent(v.name)}&address=${encodeURIComponent(fullAddr(v))}&ll=${v.lat},${v.lng}`
   :`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.name+", "+v.address)}${v.pid?"&query_place_id="+v.pid:""}`;

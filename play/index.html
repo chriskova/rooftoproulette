@@ -2271,10 +2271,16 @@ html:not(.dark) body:not(.camon) .wsc-bg{background:linear-gradient(#FFFFFF,#FBF
 .barrow .t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nw{white-space:nowrap}.beenic{display:inline-flex;vertical-align:-2px;margin-left:6px;color:var(--dim)}.beenic svg{width:15px;height:15px}
 .barrow.shut{opacity:.5}
 .shuthd{color:var(--muted)}
-.toast{position:fixed;left:14px;right:14px;bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 12px);z-index:950;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;background:var(--amber);border:0;border-radius:14px;box-shadow:0 10px 30px var(--sh);font-size:14px;font-weight:600;color:var(--amber-ink);transform:translateY(20px);opacity:0;pointer-events:none;transition:transform .25s cubic-bezier(.2,.9,.3,1.1),opacity .2s}
+.toast{position:fixed;left:14px;right:14px;bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 12px);z-index:950;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;min-height:48px;box-sizing:border-box;background:#2E241A;border:0;border-radius:14px;box-shadow:0 6px 20px -6px rgba(0,0,0,.35);font-size:14px;font-weight:600;color:#FBF3E4;transform:translateY(20px);opacity:0;pointer-events:none;transition:transform .25s cubic-bezier(.2,.9,.3,1.1),opacity .2s}
 .toast.on{transform:none;opacity:1;pointer-events:auto}
-.toast span{flex:1;min-width:0}.toast b{color:var(--amber-ink);font-weight:800}.toast a{color:var(--amber-ink);text-decoration:underline}
-.toast button{flex:none;background:none;border:1px solid rgba(36,24,3,.3);color:var(--amber-ink);font:inherit;font-weight:700;font-size:14px;padding:8px 12px;border-radius:10px;cursor:pointer}
+.toast span{flex:1;min-width:0}.toast b{color:inherit;font-weight:800}.toast a{color:inherit;text-decoration:underline}
+.toast button{flex:none;background:none;border:1px solid currentColor;color:var(--amber);font:inherit;font-weight:700;font-size:14px;padding:8px 12px;border-radius:10px;cursor:pointer}
+/* pop-up messages contrast with the screen: warm espresso on the light app, warm cream on the dark one; they sit above the minimised crawl */
+html.dark .toast{background:#F6EBD6;color:#2A1F12}html.dark .toast button{color:#8A5A00}
+body:has(#mini:not([hidden])) .toast{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 72px)}
+/* iPhone: the same colours as frosted glass, the way iOS shows its own pop-ups */
+html.ios .toast{background:rgba(46,36,26,.82);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
+html.ios.dark .toast{background:rgba(246,235,214,.86)}
 .blists{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.blist.fav b{color:#FF7A9A}
 .nfulink{grid-column:1/-1;justify-self:start;padding:2px 2px 0;font-size:13.5px}
 .blist{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;background:var(--s1);border:1px solid var(--line);border-radius:14px;color:var(--text);text-align:left;cursor:pointer;font:inherit}
