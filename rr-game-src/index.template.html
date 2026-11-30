@@ -2428,6 +2428,10 @@ dialog.sheet.instant{animation:none!important;transition:none!important}
 .cp-big.back .cp-x{display:none}
 
 .cp-big.zooming{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:color-mix(in srgb,var(--dkc) 78%,var(--s1))!important}
+
+/* a wildcard that's just landed starts solid like the card that flew in, then clears to its frosted glass */
+.bar .wild,.camtgt .wild{transition:background-color .45s ease-out,box-shadow .45s ease-out}
+.bar .wild.wland,.bar.photo .wild.wland,.camtgt .wild.wland{background:var(--wsolid)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transition:none!important;box-shadow:0 14px 34px rgba(0,0,0,.28)!important}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
