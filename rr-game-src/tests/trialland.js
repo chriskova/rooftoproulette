@@ -1,0 +1,7 @@
+const {chromium,devices}=require('playwright');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({...devices['Pixel 7'],viewport:{width:412,height:860}});const p=await ctx.newPage();const e=[];p.on('pageerror',x=>e.push(x.message));
+await p.goto('file://'+process.argv[2]+'?test');await p.waitForTimeout(400);
+await p.evaluate(()=>{S.onboarded=true;S.safeOK=true;S.test=true;S.city='Sydney';go('home');const T=Object.keys(WMETA).find(k=>WMETA[k].n===(window._n||'Passport spin'));wildSpin(T,true,()=>closeSheet())});
+await p.waitForTimeout(900);
+await p.evaluate(()=>{window._log=[];const tick=()=>{const g=document.querySelector('.wsghost'),h=document.querySelector('.wsans .wfi');if(g&&h){const q=document.createRange();q.selectNodeContents(g);const r=q.getBoundingClientRect();const q2=document.createRange();q2.selectNodeContents(h);const r2=q2.getBoundingClientRect();window._log.push([Math.round(r.height*10)/10,Math.round(r.top),Math.round(r2.height*10)/10,Math.round(r2.top)])}else if(window._log.length&&!window._d){window._d=1;const q2=document.createRange();q2.selectNodeContents(h);const r2=q2.getBoundingClientRect();window._log.push(['end',Math.round(r2.height*10)/10,Math.round(r2.top)])}requestAnimationFrame(tick)};tick()});
+await p.click('#wsGo');await p.waitForTimeout(7000);console.log(JSON.stringify((await p.evaluate(()=>window._log)).slice(-7)));console.log(e);await b.close()})();

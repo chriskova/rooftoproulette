@@ -3397,11 +3397,21 @@ function wildSpin(t,trial,back,mine){const m=WMETA[t];if(!m||!m.spin)return;cons
             box.animate([{height:hb+"px"},{height:hf+"px"}],E).onfinish=()=>{box.style.overflow="";sd._noHold=0;sd._hmax=0;sheetHold()};
             if(old)old.animate([{opacity:1},{opacity:0}],{duration:220,fill:"forwards"}).onfinish=()=>old.remove();
             const nr=info&&info.nr;
+            // The answer flies off the wheel to its spot, like a rooftop landing. The panel is still resizing while it flies, so
+            // its spot is re-measured every frame and the last frame is exactly the answer, at exactly its size: nothing jumps after.
             if(nr&&h2.animate){const gh=document.createElement("div");gh.className="wsghost";gh.textContent=pick;
-              Object.assign(gh.style,{left:tr.left+"px",top:tr.top+"px",font:hs.font,letterSpacing:hs.letterSpacing,transformOrigin:"0 0",color:hs.color});
-              (box.closest("dialog")||document.body).appendChild(gh);const gr=gh.getBoundingClientRect(),sc=(info.fs||parseFloat(hs.fontSize))/parseFloat(hs.fontSize);
+              Object.assign(gh.style,{left:"0px",top:"0px",fontFamily:hs.fontFamily,fontWeight:hs.fontWeight,fontSize:hs.fontSize,fontStyle:hs.fontStyle,lineHeight:hs.lineHeight,letterSpacing:hs.letterSpacing,textTransform:hs.textTransform,transformOrigin:"0 0",color:hs.color});
+              (box.closest("dialog")||document.body).appendChild(gh);const gq=document.createRange();gq.selectNodeContents(gh);const gr=gq.getBoundingClientRect();
               h2.style.visibility="hidden";
-              gh.animate([{transform:`translate(${nr.left+nr.width/2-gr.width*sc/2-tr.left}px,${nr.top+nr.height/2-gr.height*sc/2-tr.top}px) scale(${sc})`,color:info.ink||hs.color},{transform:"none",color:hs.color}],E).onfinish=()=>{h2.style.visibility="";gh.remove()}}}
+              const live=()=>{const q=document.createRange();q.selectNodeContents(h2);return q.getBoundingClientRect()},k0=nr.height/Math.max(1,gr.height),
+                at=(cx,cy,k)=>`translate(${cx-(gr.left+gr.width/2)*k}px,${cy-(gr.top+gr.height/2)*k}px) scale(${k})`,
+                ez=t=>{const u=1-t;return 1-u*u*u},D=440,t0=performance.now(),c0=info.ink||hs.color;
+              gh.style.color=c0;
+              const step=n=>{if(!gh.isConnected)return;const p=Math.min(1,(n-t0)/D),e=ez(p),to=live(),k1=to.height/Math.max(1,gr.height),
+                  cx=nr.left+nr.width/2+(to.left+to.width/2-(nr.left+nr.width/2))*e,cy=nr.top+nr.height/2+(to.top+to.height/2-(nr.top+nr.height/2))*e;
+                gh.style.transform=at(cx,cy,k0+(k1-k0)*e);if(p>=.6)gh.style.color=hs.color;
+                if(p<1)requestAnimationFrame(step);else{h2.style.visibility="";gh.remove()}};
+              gh.style.transition="color .2s";requestAnimationFrame(step)}}
           if($("wsAgain"))$("wsAgain").onclick=draw;$("wsDone").onclick=()=>{if(trial&&back){back();return}
             const el=box.querySelector(".wsans .wfi");let src=null;if(el){const rg=document.createRange();rg.selectNodeContents(el);const cs=getComputedStyle(el);src={r:rg.getBoundingClientRect(),text:el.textContent,font:cs.font,ls:cs.letterSpacing,color:cs.color}}
             closeSheet();if(!trial&&!mine&&src&&src.r.width&&S.route==="play")requestAnimationFrame(()=>flyToStrip(src))}})};
