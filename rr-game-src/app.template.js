@@ -4792,7 +4792,7 @@ $("sheet").addEventListener("close",()=>{const pg=$("lsPage");if(pg&&pg._paint)p
 // a small yes-or-no dialog in the middle of the screen (ending a crawl): the red button does it, the other keeps you where you were
 function askDlg(title,text,yes,no,onYes){let d=$("askDlg");if(!d){d=document.createElement("dialog");d.id="askDlg";d.className="askdlg";document.body.appendChild(d);
     d.addEventListener("click",e=>{if(e.target===d)d.close()})}
-  d.innerHTML=`<h3>${title}</h3><p>${text}</p><div class="acts"><button class="btn red" type="button" id="adY">${yes}</button><button class="btn line" type="button" id="adN">${no}</button></div>`;
+  d.innerHTML=`<h3>${title}</h3>${text?`<p>${text}</p>`:""}<div class="acts"><button class="btn red" type="button" id="adY">${yes}</button><button class="btn line" type="button" id="adN">${no}</button></div>`;
   $("adN").onclick=()=>d.close();$("adY").onclick=()=>{d.close();onYes()};d.showModal()}
 function closeLs(now_){const pg=$("lsPage");if(!pg)return;pg.classList.remove("on");setTimeout(()=>pg.remove(),now_?0:260)}
 

@@ -407,12 +407,25 @@ function invRowHTML(id,fresh){const mates=(invParts.mates||[]).filter(m=>m.uid!=
   return (newRow.length?`<p class="invlbl">Following</p><div class="frow">${newRow.join("")}</div>`:"")+(mateRow.length?`<p class="invlbl">Crawled with before</p><div class="frow">${mateRow.join("")}</div>`:"")}
 function invRefresh(fresh){const r=$("invRow"),id=invParts.id;if(!r||!id||!document.contains(r))return;r.innerHTML=invRowHTML(id,fresh);invBindRow($("sheetBody"),id);
   const n=$("invN"),c=memN(liveDoc);if(n)n.innerHTML=c?`<span class="invn">${c} following.</span> `:""}
-function invBindRow(root,id,onAct){const sent=invParts.sent[id]||(invParts.sent[id]={});
+function invBindRow(root,id,onAct){const sent=invParts.sent[id]||(invParts.sent[id]={});mateHold(root,id);
     root.querySelectorAll("[data-mu]").forEach(b=>b.onclick=async()=>{const u=b.dataset.mu;b.disabled=true;
       try{const B=await cloud();if(liveDoc&&liveDoc.kicked&&liveDoc.kicked[u]&&liveDoc.host===ME.uid)await B.tx(`live/${id}`,d=>{if(!d||!d.kicked||!d.kicked[u])return undefined;const k=Object.assign({},d.kicked);delete k[u];return Object.assign({},d,{kicked:k})});   // inviting someone you removed lets them back in
         await B.set(`users/${u}/invites/${id}`,{from:crawlName(),fromUid:ME.uid,at:Date.now()});sent[u]=1;b.classList.add("sent");b.querySelector("i").textContent="✓";b.querySelector(".fn").textContent="Invited";track("live_invite_mate");if(onAct)onAct()}
       catch(e){b.disabled=false;toast("Couldn’t send that one",2500)}})}
 invParts.sent={};
+// Holding a crawl friend's face takes them off "Crawled with before" until they join another of your crawls
+function mateHold(root,id){root.querySelectorAll("[data-mu]").forEach(b=>{if(b._hold)return;b._hold=1;let T=0;
+  const cancel=()=>{clearTimeout(T);T=0};
+  b.addEventListener("pointerdown",()=>{cancel();T=setTimeout(()=>{T=0;b._held=Date.now();buzz(20);
+    const u=b.dataset.mu,m=(invParts.mates||[]).find(x=>x.uid===u),n=nFirst(m&&m.n)||"Friend";
+    askDlg(`Remove ${n}?`,"","Remove","Cancel",async()=>{
+      invParts.mates=(invParts.mates||[]).filter(x=>x.uid!==u);invRefresh();
+      try{const B=await cloud();await B.tx(`users/${ME.uid}`,d=>{d=d||{};const mm=Object.assign({},d.mates||{});delete mm[u];return Object.assign({},d,{mates:mm,mateHide:Object.assign({},d.mateHide||{},{[u]:Date.now()})})})}
+      catch(e){console.warn("mate remove",e);toast("Couldn’t remove that one",2500)}})},550)});
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,cancel));
+  b.addEventListener("contextmenu",e=>e.preventDefault());
+  // the tap that ends a hold doesn't also invite them
+  b.addEventListener("click",e=>{if(b._held&&Date.now()-b._held<1500){e.stopImmediatePropagation();e.preventDefault();b._held=0}},true)})}
 async function inviteSheet(id,head,foot){const P=await invParts(id);sheet(head+P.html+(foot||""),()=>{P.bind($("sheetBody"));const l=$("sheetBody").querySelector('[data-iv="later"]');if(l)l.onclick=closeSheet})}
 
 // QR code of the follow link: for when everyone’s standing together. Always black on white so cameras read it.
@@ -962,7 +975,7 @@ function followEnded(d){if(!d.rec)return;const id=S.follow;if(H.some(r=>r.liveId
 async function matesFrom(d){if(!d||!signedIn())return;const B=await cloud(),me=ME.uid,add={};
   const all=Object.assign({},d.members||{});if(d.host)all[d.host]={n:d.hostName};Object.entries(all).forEach(([u,m])=>{if(u!==me){const p=String(m.n||"").trim().split(/\s+/);add[u]={n:p[0]?p[0]+(p.length>1?" "+p[p.length-1][0].toUpperCase():""):"",t:Date.now()}}});
   if(Object.keys(add).length)try{const cur=(await B.get(`users/${me}`))||{};await B.set(`users/${me}`,{mates:Object.assign({},cur.mates||{},add)},true)}catch(e){console.warn(e)}}
-async function matesList(all){try{const B=await cloud(),u=await B.get(`users/${ME.uid}`);const since=Date.now()-120*864e5;return Object.entries((u&&u.mates)||{}).map(([uid,m])=>({uid,n:m.n,t:m.t})).filter(m=>(m.t||0)>since).sort((a,b)=>b.t-a.t).slice(0,12)}catch(e){return []}}
+async function matesList(all){try{const B=await cloud(),u=await B.get(`users/${ME.uid}`);const since=Date.now()-120*864e5;const hide=(u&&u.mateHide)||{};return Object.entries((u&&u.mates)||{}).map(([uid,m])=>({uid,n:m.n,t:m.t})).filter(m=>(m.t||0)>since&&!(hide[m.uid]&&hide[m.uid]>=(m.t||0))).sort((a,b)=>b.t-a.t).slice(0,12)}catch(e){return []}}
 // invites from mates (while the app’s open)
 async function watchInvites(){if(!signedIn()||inviteUnsub)return;const B=await cloud(),seen=new Set(JSON.parse(localStorage.getItem("rr-inv-seen")||"[]"));
   inviteUnsub=B.watchList(`users/${ME.uid}/invites`,L=>{L.filter(x=>!seen.has(x._id)&&Date.now()-x.at<6*3600000).forEach(x=>{seen.add(x._id);localStorage.setItem("rr-inv-seen",JSON.stringify([...seen].slice(-50)));
