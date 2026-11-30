@@ -508,6 +508,7 @@ let memPrev=null;function memFresh(d,id){const ids=Object.keys(d.members||{}),p=
 function peopleOpen(){const h=document.querySelector("#sheetBody h3");return $("sheet").open&&h&&h.textContent==="On this crawl"&&!document.querySelector("#sheet .fmenu,#sheet .lyalert")}
 function paintMembers(d,id){const sig=Object.keys(d.members||{}).sort().join()+"|"+d.host;if(peopleOpen()&&paintMembers._s&&paintMembers._s!==sig)setTimeout(()=>{if(peopleOpen())peopleSheet()},0);paintMembers._s=sig;const ids=Object.keys(d.members||{}).filter(u=>u!==d.host),me=ME&&ME.uid,prev=memSeen&&memSeen.id===id?memSeen.s:null,fresh=new Set(prev?ids.filter(u=>!prev.has(u)&&u!==me):[]);
   memSeen={id,s:new Set(ids)};
+  {const g=G();if(g&&g.live===id&&d.host===me){g.crew=g.crew||{};let ch=false;ids.forEach(u=>{const m=d.members[u];if(m&&!g.crew[u]){g.crew[u]={n:nFirst(m.n)||"",p:m.p||""};ch=true}});if(ch)save()}}
   if(fresh.size)invRefresh(fresh);
   const n=ids.length,el=$("liveN");if(el)el.textContent=n?`${n} following`:"Live";paintPeople();if(typeof paintMixInv==="function")paintMixInv()}
 // the people button on the crawl screen: a plus until someone follows, then how many are following
@@ -805,7 +806,7 @@ function fvCard0(d,g,t){const el=$("fvNow"),who=esc(fvHost(d));if(!el)return;
   const ysb=el.querySelector("[data-fws]");if(ysb)ysb.onclick=fvWildSpin;
   // the card opening at the rooftop pops the wheel up once
   if(ys&&!mine&&!fvAsked[wk]&&!document.hidden&&!$("sheet").open){fvAsked[wk]=1;setTimeout(()=>{if(fv&&!$("sheet").open&&!document.hidden){buzz(30);fvWildSpin()}else{fvAsked[wk]=0;el._k=""}},400)}
-  const jt=el.querySelector(".fv-jtag");if(jt)jt.onclick=()=>toast(`<b>${esc(jd.t)}</b><br>${esc((FVJP[jd.k]||(()=>jd.d))(fvHost(d)))}`,3500)}
+  const jt=el.querySelector(".fv-jtag");if(jt)jt.onclick=e=>{e.stopPropagation();jpPop(jd.k,{from:jt,at:v&&v.name})}}
 // the jackpot: a tag on the rooftop it picked, tap for what it did (the clock already says when it’s frozen)
 const FVJP={call:w=>`${w} picked this rooftop from three.`,freeze:()=>"Clock frozen for 10 minutes.",spins:w=>`${w}'s next 3 re-spins are free.`,short:()=>"The closest open rooftop.",dealer:w=>`${w} picked the wildcard.`};
 const JPI={call:()=>I.pin,freeze:()=>I.clock,spins:()=>I.redo,short:()=>I.nav,dealer:()=>I.dice};
@@ -839,7 +840,7 @@ function fvListPaint(d,g,t){const el=$("fvList");if(!el)return;const vs=fvVisits
   const rows=done.map(v=>{const i=vs.indexOf(v),b=byId(v.id),w=fvWildAt(g,v.id);return `<button type="button" class="fv-li" data-fi="${i}"><span class="n">${i+1}</span><span class="t"><b>${esc(b?b.name:"Rooftop")}</b><small>${v.cant?"No entry":v.counted===false?"Didn’t count":fvMin(v.leftAt-v.arrivedAt)+" there"} · ${clock12(sydAt(v.arrivedAt).min)}</small></span>${jpAt===i?`<span class="jpcoin" title="Jackpot · ${esc(JD.t)}">${jpIcon(JD.k)}</span>`:""}${w?`<span class="wcd-card wsm">${wFace(w)}<b>${esc(wNm(w))}</b></span>`:""}</button>`}).join("");
   const h=done.length?`<div class="fv-list"><div class="fv-lh"><span class="eyebrow">Previous rooftops</span></div>${rows}</div>`:"";
   if(el._h===h)return;el._h=h;el.innerHTML=h;
-  el.querySelectorAll("[data-fi]").forEach(b=>b.onclick=()=>fvStopSheet(+b.dataset.fi))}
+  el.querySelectorAll("[data-fi]").forEach(b=>b.onclick=e=>{const i=+b.dataset.fi,v=vs[i];if(chipTap(e,g,v&&v.id,i))return;fvStopSheet(i)})}
 const fvG=()=>{try{return JSON.parse(liveDoc.g)}catch(e){return {}}};
 // one stop on the crawl: its photo with the name over it, then arrived, time there and getting there, and its wildcard
 function fvStopSheet(i,back){const d=liveDoc;if(!d)return;const g=fvG(),t=Date.now()+(d.off||0),vs=fvVisits(g),v=vs[i];if(!v)return;const b=byId(v.id);if(!b)return;
@@ -847,7 +848,7 @@ function fvStopSheet(i,back){const d=liveDoc;if(!d)return;const g=fvG(),t=Date.n
   if(phMem[b.id]===undefined)barPhoto(b).then(ph=>{if(ph&&$("sheet").open&&$("sheetBody").querySelector(".fv-sph"))fvStopSheet(i,back)});
   sheet(`<div class="fv-sph${cp.cls?" on":""}${w?" has-w":""}"${cp.style}>${cp.cr}${jd?fvJTag(jd):""}${back?`<button type="button" class="fv-sback" id="fsBack" aria-label="Back">${I.back}</button>`:""}<div class="fv-tx"><span class="eyebrow">Rooftop ${i+1}${v.cant?" · No entry":v.counted===false?" · Didn’t count":""}</span><h2>${esc(b.name)}</h2></div>${pb?pb.html:""}</div>
     <div class="fv-stats"><div><small>Arrived</small><b>${clock12(sydAt(v.arrivedAt).min)}</b></div><div><small>Time there</small><b>${v.cant?"No entry":fvMin((v.leftAt||t)-v.arrivedAt)}</b></div><div><small>Travel</small><b>${leg!=null&&leg>=0?fvMin(leg):"–"}</b></div></div>
-`,()=>{$("sheet").classList.add("fvsh");{const sp=$("sheetBody").querySelector(".fv-sph");fvFit(sp);requestAnimationFrame(()=>fvFit(sp));setTimeout(()=>fvFit(sp),350);const fb=sp&&sp.querySelector(".fvbar");if(fb&&pb)fb.onclick=e=>{e.stopPropagation();fvCardPop(pb.g,pb.w,fb)}}if($("fsBack"))$("fsBack").onclick=back;const jt=$("sheetBody").querySelector(".fv-jtag");if(jt)jt.onclick=()=>toast(`<b>${esc(jd.t)}</b><br>${esc((FVJP[jd.k]||(()=>jd.d))(fvHost(d)))}`,3500)})}
+`,()=>{$("sheet").classList.add("fvsh");{const sp=$("sheetBody").querySelector(".fv-sph");fvFit(sp);requestAnimationFrame(()=>fvFit(sp));setTimeout(()=>fvFit(sp),350);const fb=sp&&sp.querySelector(".fvbar");if(fb&&pb)fb.onclick=e=>{e.stopPropagation();fvCardPop(pb.g,pb.w,fb)}}if($("fsBack"))$("fsBack").onclick=back;const jt=$("sheetBody").querySelector(".fv-jtag");if(jt)jt.onclick=e=>{e.stopPropagation();jpPop(jd.k,{from:jt,at:b.name})}})}
 function paintFollow(){if(!fv)return;const d=liveDoc;if(!d){$("fvSub").textContent="Connecting…";return}
   let g={};try{g=JSON.parse(d.g)}catch(e){}const vs=(g.visits||[]).filter(v=>v.arrivedAt!=null),t=Date.now()+(d.off||0),cr=g.mode==="cruise";   // the host’s game clock
   const who=fvHost(d);$("fvWho").textContent=fvPrev?"Your crawl":who;$("fvWhoS").textContent=fvPrev?"What friends see":"Following";
@@ -969,6 +970,8 @@ function followEnded(d){if(!d.rec)return;const id=S.follow;if(H.some(r=>r.liveId
   // the host’s "did you have a drink?" calls aren’t the follower’s to make: anything still open counts by the 3-minute rule
   r.visits.forEach(v=>{if(v.counted==null&&v.arrivedAt!=null)v.counted=!!v.leftAt&&v.leftAt-v.arrivedAt>=DWELL_MIN*60000||!v.leftAt});
   let gT={};try{gT=JSON.parse(d.g)}catch(e){}if(gT.test&&!S.test){leaveFollow();closeSheet();toast("That was a test crawl, so it’s not on your tab",3500);go("home");return}   // a test crawl stays out of a real tab
+  {const cw={};if(d.host&&d.host!==ME.uid)cw[d.host]={n:nFirst(d.hostName)||"",p:d.hostPic||"",host:1};
+    Object.entries(r.crew||Object.fromEntries(Object.entries(d.members||{}).map(([u,m])=>[u,{n:nFirst(m.n)||"",p:m.p||""}]))).forEach(([u,m])=>{if(u!==ME.uid&&!cw[u])cw[u]=m});r.crew=cw}
   pushH(r);syncH();matesFrom(d);track("live_landed",{bars:r.visits.length});afterNote(r);metaWatch(id);
   // followers get the same ending as the host: straight onto the summary, with the stats racking up. No sign-in ask here
   // (they’re out, a few drinks in); the day-after card and My Tab ask instead.
@@ -1005,14 +1008,25 @@ const jsqrLib=()=>jqP||(jqP=new Promise((res,rej)=>{if(window.jsQR)return res(wi
 async function joinScan(){track("join_scan_open");
   const ov=document.createElement("div");ov.className="scanv";
   ov.innerHTML=`<video playsinline muted autoplay poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></video><div class="scan-frame" aria-hidden="true"></div>
-    <div class="scan-top"><b>Scan a friend’s QR code</b><button type="button" class="shv-x" id="scX" aria-label="Close">${I.x}</button></div>`;
+    <div class="scan-top"><b>Scan a friend’s QR code<small>Tap to focus</small></b><button type="button" class="shv-x" id="scX" aria-label="Close">${I.x}</button></div>`;
   document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add("on"));
   const msg=t=>{toast(esc(t),2500);const tt=$("toast");if(tt){tt.style.zIndex="2001";if(tt.parentNode!==document.body)document.body.appendChild(tt)}};
   const close=()=>{if(scanSt){scanSt.getTracks().forEach(t=>t.stop());scanSt=null}ov.remove()};
   ov.querySelector("#scX").onclick=close;
-  try{scanSt=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false})}catch(e){msg("Allow camera access to scan");return}
+  try{scanSt=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false})}catch(e){msg("Allow camera access to scan");return}
   if(!ov.isConnected){close();return}
   const v=ov.querySelector("video");v.srcObject=scanSt;v.play().catch(()=>{});
+  // Phones can't focus up close, so people hold them right against the code and it blurs. A little zoom fills the frame
+  // from arm's length, where the camera focuses; tapping the picture focuses on that spot (where the phone allows it).
+  {const tr=scanSt.getVideoTracks()[0],cap=tr&&tr.getCapabilities?tr.getCapabilities():{},adv=[];
+    if(cap.focusMode&&cap.focusMode.includes("continuous"))adv.push({focusMode:"continuous"});
+    if(cap.zoom&&cap.zoom.max>1)adv.push({zoom:Math.min(cap.zoom.max,Math.max(cap.zoom.min||1,2))});
+    if(adv.length)tr.applyConstraints({advanced:adv}).catch(()=>{});
+    ov.addEventListener("click",e=>{if(e.target.closest("button"))return;const r=v.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+      const ring=document.createElement("i");ring.className="scan-focus";ring.style.left=e.clientX+"px";ring.style.top=e.clientY+"px";ov.appendChild(ring);setTimeout(()=>ring.remove(),900);
+      if(!tr||!cap.focusMode)return;const one=cap.focusMode.includes("single-shot")?"single-shot":cap.focusMode.includes("manual")?"manual":null;
+      const pt=cap.pointsOfInterest!==undefined||"pointsOfInterest" in (tr.getSettings?tr.getSettings():{})?{pointsOfInterest:[{x,y}]}:{};
+      tr.applyConstraints({advanced:[Object.assign(one?{focusMode:one}:{},pt)]}).catch(()=>{}).then(()=>setTimeout(()=>{if(cap.focusMode.includes("continuous"))tr.applyConstraints({advanced:[{focusMode:"continuous"}]}).catch(()=>{})},2500))})}
   let det=null;try{if("BarcodeDetector" in window&&(await BarcodeDetector.getSupportedFormats()).includes("qr_code"))det=new BarcodeDetector({formats:["qr_code"]})}catch(e){}
   let J=null;if(!det){try{J=await jsqrLib()}catch(e){msg("Couldn’t start the scanner. Check your signal.");return}}
   const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});

@@ -2785,7 +2785,7 @@ function nightSheet(fo){
       const visit=!vi?"":fo&&!fo.prev?`Got there ${arrTime(vi.arrivedAt,g.city)} · ${here?hmm(ms)+" so far":hmm(ms)}${vi.counted===true?" ✓":vi.counted===false?" · Didn’t count":""}`
         :`${here?"Here for":"You were here"} ${hmm(ms)}${vi.counted===true?" · Counted ✓":vi.counted===false?" · Didn’t count":""}`;
       barSheet(v,null,{lite:true,back,backTxt:title,visit})};
-    $("sheetBody").querySelectorAll(".ngrow").forEach(x=>{x.onclick=()=>open(x.dataset.b);
+    $("sheetBody").querySelectorAll(".ngrow").forEach(x=>{x.onclick=e=>{const vi=vis.findIndex(y=>y.id===x.dataset.b&&y.arrivedAt!=null);if(chipTap(e,g,x.dataset.b,vi))return;open(x.dataset.b)};
       const vis_=arr.find(y=>y.id===x.dataset.b);if(fo||!vis_||g.demo)return;
       swipeRow(x,()=>removeVisit(g,vis_,true));longPress(x,()=>removeAsk(g,vis_,true))});
     // the bars so far, joined bar to bar. The real walking route waits for the summary.
@@ -3078,7 +3078,23 @@ function cardMorph(box,prev){if(!prev||!box||matchMedia("(prefers-reduced-motion
 function renderPlay(){const pv=cardSnap($("stage"));renderPlay0();try{cardMorph($("stage"),pv)}catch(e){}}
 // the jackpot tag on your bar card: what it is, the same as followers see when they tap theirs
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#hostJp");if(!b)return;e.stopPropagation();
-  const g=G(),j=g&&g.jp&&JACKPOTS.find(x=>x.k===g.jp.k);if(j)toast(`<span><b>${esc(j.t)}</b><br>${esc(j.d.replace(/<[^>]+>/g,""))}</span>`,4000)},true);
+  const g=G(),j=g&&g.jp&&JACKPOTS.find(x=>x.k===g.jp.k),v=g&&g.target&&byId(g.target);if(j)jpPop(j.k,{from:b,at:v&&v.name})},true);
+// The jackpot card: same pop-up as a wildcard's, in gold. Its name, what it did, and the rooftop it played on.
+const JPSAY={call:"Picked from three rooftops",freeze:"Clock frozen for 10 minutes",spins:"3 free re-spins",short:"The closest open rooftop",dealer:"The next wildcard, picked by hand"};
+function jpPop(k,o){o=o||{};const j=JACKPOTS.find(x=>x.k===k);if(!j)return;
+  let d=$("cpop");if(!d){d=document.createElement("dialog");d.id="cpop";d.className="wcpop";document.body.appendChild(d);
+    document.addEventListener("click",e=>{const r=d.getBoundingClientRect();if(d.open&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))cpClose()},true)}
+  if(d.open)d.close();
+  d.innerHTML=`<div class="cp-scrim"></div><div class="cp-big"><button class="cp-x" type="button" id="cpX" aria-label="Close">${I.x}</button><span class="cp-deck">Jackpot</span><div class="cp-mid">${jpIcon(k)}<span class="cp-n">${esc(j.t)}</span><p class="cp-rule">${esc(JPSAY[k]||j.d)}</p>${o.at?`<p class="cp-land"><span>${esc(o.at)}</span></p>`:""}</div><div class="cp-links"></div></div>`;
+  d.style.setProperty("--dkc","#E2A12B");d.classList.add("jp");d.classList.remove("indeck");d.tabIndex=-1;d.showModal();d.focus({preventScroll:true});buzz(10);
+  d._from=o.from&&o.from.isConnected?o.from:null;d.classList.toggle("zoom",!!d._from);if(d._from)cardZoom(d,d._from,false);
+  $("cpX").onclick=e=>{e.stopPropagation();cpClose()}}
+// a tap on a row's jackpot coin or wildcard chip opens that card instead of the row
+const wResAt=(g,id)=>{const e=(g.wlog||[]).filter(x=>x&&typeof x==="object"&&x.id===id).pop();return e&&e.res?e.res:(g.wild&&g.wild.id===id&&g.wild.res)||[]};
+function chipTap(e,g,id,leg){const jc=e.target.closest&&e.target.closest(".jpcoin"),wc=e.target.closest&&e.target.closest(".wcd-card");
+  if(jc&&g.jp){e.stopPropagation();const v=byId(id);jpPop(g.jp.k,{from:jc,at:v&&v.name});return true}
+  if(wc){const t=typeof fvWildAt==="function"?fvWildAt(g,id):"";if(!t)return false;e.stopPropagation();cardPop(t,{view:true,res:wResAt(g,id),from:wc});return true}
+  return false}
 function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catch(e){}
   const g=G();if(!g)return;
   if(typeof CAM!=="undefined"&&CAM.once&&!g.ended&&(spinning||!g.target&&(!atVisit()||g.reelOpen)))document.body.classList.add("camon");
@@ -3626,7 +3642,7 @@ function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.
     ${!o.link&&!o.prev&&!o.view&&m&&m.spin&&WP()[t]?`<div class="cp-chips">${m.spin.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:""}</div>
     <div class="cp-links">${last?`<button class="cp-link" type="button" id="cpHist">View history</button>`:""}
     ${o.link?`<button class="cp-link" type="button" id="cpMore">See all decks</button>`:""}${o.prev&&m&&m.spin?`<button class="cp-link" type="button" id="cpTry">Try a spin</button>`:""}</div></div>`;
-  d.style.setProperty("--dkc",deckCol(dk));d.classList.toggle("indeck",!!o.inDeck||!!o.prev);d.tabIndex=-1;const was=d.open;if(!d.open)d.showModal();d.focus({preventScroll:true});buzz(10);   // focus the card, not its first button
+  d.style.setProperty("--dkc",deckCol(dk));d.classList.remove("jp");d.classList.toggle("indeck",!!o.inDeck||!!o.prev);d.tabIndex=-1;const was=d.open;if(!d.open)d.showModal();d.focus({preventScroll:true});buzz(10);   // focus the card, not its first button
   // the small card it was tapped from grows into the big one (and shrinks back into it on close)
   d._from=o.from&&o.from.isConnected?o.from:null;d.classList.toggle("zoom",!!d._from&&!was);if(d._from&&!was)cardZoom(d,d._from,false);
   if($("cpMore"))$("cpMore").onclick=()=>{cpClose();closeSheet();wcPage()};
@@ -3970,6 +3986,12 @@ function fitEnd(){const box=$("v-end"),el=$("endMap");if(!box||!el||box.hidden)r
   // the title font can land after the first fit: fit again once it’s in, so the title never runs under the photo
   if(!fitEnd._f&&document.fonts&&document.fonts.status!=="loaded"){fitEnd._f=1;document.fonts.ready.then(()=>{fitEnd._f=0;if(S.route==="end")fitEnd()})}if(eMap){const m=eMap;m.resize&&m.resize();m._fit&&setTimeout(()=>{if(eMap===m&&document.contains(el)&&!box.hidden)try{m._fit()}catch(e){}},60)}}
 addEventListener("resize",()=>{if(S.route==="end")fitEnd()});
+// who was on the crawl: their faces and first names under the summary's title; tap for the list
+function crewHTML(r){const c=Object.entries(r.crew||{});if(!c.length||typeof avHTML!=="function")return "";const nm=c.map(([,m])=>m.n||"Friend");
+  const txt=nm.length<=2?nm.join(" and "):`${nm.slice(0,2).join(", ")} +${nm.length-2}`;
+  return `<button type="button" class="sccrew" id="scCrew"><span class="fpile">${c.slice(0,3).map(([u,m])=>avHTML(u,m)).join("")}</span><span>With ${esc(txt)}</span></button>`}
+function crewSheet(r){const c=Object.entries(r.crew||{});
+  sheet(`<h3>On this crawl</h3><div class="plist">${c.map(([u,m])=>`<div class="prow">${avHTML(u,m,m.host?"host":"")}<span class="pn">${esc(m.n||"Friend")}</span>${m.host?`<span class="ptag">Had the spin</span>`:""}</div>`).join("")}</div><button class="btn line" type="button" id="crX" style="margin-top:var(--gap-section)">Close</button>`,()=>{$("crX").onclick=closeSheet})}
 function renderEnd(){
   const r=(DEMO_REC&&DEMO_REC.id===S.lastEnd)?DEMO_REC:(SHARED&&SHARED.id===S.lastEnd&&!H.some(x=>x.id===SHARED.id))?SHARED:H.find(x=>x.id===S.lastEnd),box=$("v-end");if(!r){SHARED=null;go("home");return}
   const isShared=r===SHARED;
@@ -3998,7 +4020,7 @@ function renderEnd(){
         const M=r.noLoc?[]:cr?[[hmm(atBars),"Rooftop time",st.arrived.length&&"time"],[lng?hmm(lng):"—","Longest stay",lng&&"long"],[stays.length?hmm(stays.reduce((a,b)=>a+b,0)/stays.length):"—","Average stay"]]
           :[[hmm(atBars),"Rooftop time",st.arrived.length&&"time"],[stays.length?hmm(Math.min(...stays)):"—","Quickest stop",stays.length&&"quick"],[st.longest?mOrKm(st.longest.d):"—","Longest leg",st.longest&&"leg"]];
         const meta=`${cr?`${I.pin} ${esc(placeOf(r))}`:`${I.pin} ${esc(placeOf(r))} · ${kmTxt(r.radius)}`}${r.jp&&!cr?`<span class="jpmini">${I.sparkle} ${(JACKPOTS.find(x=>x.k===r.jp.k)||{t:""}).t}</span>`:""}`;
-        return `<div class="schead"><div class="sct"><button class="scname${r.title&&!cr?"":" add"}" type="button" id="scName">${r.title?(cr?`${IC.edit} Rename`:esc(r.title)+` <span aria-hidden="true">${IC.edit}</span>`):"+ Name this crawl"}</button><div class="aw-t">${aw[0].plain?esc(aw[0].t):aw[0].t}</div>${aw[0].why?`<div class="aw-w">${aw[0].why}</div>`:""}<div class="scmeta">${meta}</div></div>
+        return `<div class="schead"><div class="sct"><button class="scname${r.title&&!cr?"":" add"}" type="button" id="scName">${r.title?(cr?`${IC.edit} Rename`:esc(r.title)+` <span aria-hidden="true">${IC.edit}</span>`):"+ Name this crawl"}</button><div class="aw-t">${aw[0].plain?esc(aw[0].t):aw[0].t}</div>${aw[0].why?`<div class="aw-w">${aw[0].why}</div>`:""}<div class="scmeta">${meta}</div>${crewHTML(r)}</div>
           <button class="scph${r.photo?"":" none"}" type="button" id="scPh" aria-label="${r.photo?"Change photo":"Add photo"}">${r.photo?`<img src="${r.photo}" alt=""><span class="scph-chg" data-chg="1">${I.camera}Change</span>`:`${I.camera}<small>Add photo</small>`}</button></div>
 ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
           const row=(v,i,k)=>{const b=byId(v.id),stay=v.leftAt?(v.leftAt-v.arrivedAt):(r.endedAt-v.arrivedAt),bod=r.barOfDay===v.id,tm=v.cant?"No entry":v.lastOrders?"Last orders":v.counted===false?"Didn’t count":r.noLoc?"":hmm(Math.max(0,stay)),cp=cardPhoto(b);
@@ -4046,6 +4068,8 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
   fitLine(box.querySelector(".scttl"),9);
   // an old crawl: no "Play again", Share takes the row
   if(S.endBack!=="play"&&!r.demo){const rb=$("runBack");if(rb)rb.remove()}if($("addTab"))$("addTab").onclick=addSharedToTab;endSignInBind();if($("rcDeck"))$("rcDeck").onclick=()=>{r.deckAsked=true;saveH();$("rcDeck").remove();wcPage()};if($("rcIn"))$("rcIn").onclick=()=>{r.recapAsked=true;saveH();signInSheet("Keep your crawls, photos and saved lists across devices.","recap","Save your crawls")};if(S.recapOpen===r.id&&$("rcIn")){r.recapAsked=true;saveH()}delete S.recapOpen;if($("openApp"))$("openApp").onclick=openInApp;
+  {const c=$("scCrew");if(c)c.onclick=()=>crewSheet(r)}
+  {const jm=box.querySelector(".jpmini");if(jm&&r.jp){jm.setAttribute("role","button");jm.tabIndex=0;jm.onclick=e=>{e.stopPropagation();const v=!r.followed&&(r.visits||[])[r.jp.leg],b=v&&byId(v.id);jpPop(r.jp.k,{from:jm,at:b&&b.name})}}}
   if(r.demo){const nm=$("scName");if(nm)nm.outerHTML=`<span class="scname scdemo">Practice crawl · not saved</span>`;const mo=$("scMore");if(mo)mo.remove();
     const rb=$("runBack");if(rb){rb.innerHTML=`${I.back} Done`;rb.id="demoDone";rb.onclick=()=>{DEMO_REC=null;S.lastEnd=null;save();go("home")}}}
   if(isShared||r.followed){const nm=$("scName");if(nm&&!r.title)nm.remove();else if(nm){nm.onclick=null;const ic=nm.querySelector("span");if(ic)ic.remove()}const mo=$("scMore");if(mo&&isShared)mo.remove()}   // someone else’s crawl: look, add, save the card
@@ -5358,7 +5382,10 @@ if(S.game&&!S.test&&!S.game.demo)startWatch();
 else if(NATIVE&&!S.game){natCall("CrawlNotify","clear").catch(()=>{});const BG=bgGeo();if(BG)bgOrphan(BG)}
 if(S.test&&!S.game&&S.fake){S.fake=null;save()}
 if(navigator.permissions&&navigator.geolocation)permState().then(s=>{if(s==="granted")getOnce().then(()=>{render();[zMap,bMap].forEach(setMe)}).catch(()=>{})});
-if(S.onboarded&&(S.route!=="intro"||S.introReplay)){S.introReplay=false;S.route=S.game?"play":"home";save()}   // a fresh open always lands on Play
+if(S.onboarded&&(S.route!=="intro"||S.introReplay)){S.introReplay=false;S.route=S.game?"play":"home";
+  // a crawl that ended while the app was closed (a followed crawl the host ended, say) opens on its summary, not home
+  if(!S.game&&S.rackEnd&&typeof H!=="undefined"&&H.some(r=>r.id===S.rackEnd)){S.lastEnd=S.rackEnd;S.endBack="home";S.route="end"}
+  save()}   // a fresh open always lands on Play
 try{render()}catch(e){console.error(e)}// After an app update, open fresh: a crawl that was set up but never spun is dropped and you land on home.
 // A crawl that’s actually under way is kept (phones update apps on their own, even mid-crawl).
 if(S.appv!==APPV){const g0=S.game;let dropped=false;if(g0&&!g0.demo&&!g0.started){S.game=null;dropped=true;stopWatch();if(g0.live&&typeof liveCancel==="function")try{liveCancel(g0.live)}catch(e){}}
