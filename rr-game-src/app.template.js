@@ -779,7 +779,7 @@ const TOG_ART=()=>`<svg class="ia-tog" viewBox="0 0 48 48" fill="none" stroke="c
  <g class="p2"><rect x="24" y="9" width="18" height="31" rx="3.5" transform="rotate(10 33 24.5)"/><path d="M33 17.5a4 4 0 0 1 4 4c0 3-4 6.5-4 6.5s-4-3.5-4-6.5a4 4 0 0 1 4-4z" transform="rotate(10 33 24.5)"/></g></svg>`;
 const WILD_ART=()=>`<svg class="ia-wild" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
  <rect class="bk" x="9" y="9" width="20" height="28" rx="3.5" transform="rotate(-14 19 23)"/>
- <g class="fr"><rect x="19" y="10" width="20" height="28" rx="3.5" stroke-dasharray="3.2 3.2"/><path d="M29 17.5l1.6 4.9 4.9 1.6-4.9 1.6-1.6 4.9-1.6-4.9-4.9-1.6 4.9-1.6z" fill="currentColor" fill-opacity=".35"/></g></svg>`;
+ <g class="fr"><rect x="19" y="10" width="20" height="28" rx="3.5" stroke-dasharray="3.2 3.2"/><svg x="22" y="17" width="14" height="14" viewBox="-1.5 -1.5 27 27"><path d="M6.87 8.17 L10.71 15.18 L18.98 9.06 L17.01 9.53 L15.20 9.62 L13.74 9.35 L11.69 8.43 L10.20 8.04 L8.39 7.94z M13.77 0.17 L11.56 0.01 L10.07 0.19 L8.28 0.75 L6.61 1.65 L5.07 2.95 L4.03 4.26 L3.11 6.01 L2.60 7.75 L2.46 9.30 L2.58 11.08 L3.00 13.17 L3.58 15.06 L4.50 17.35 L5.53 19.46 L6.71 21.54 L8.16 23.73 L9.82 16.27 L3.85 4.58 L21.46 8.52 L10.93 16.67 L9.30 23.98 L11.62 22.60 L14.07 20.87 L15.88 19.39 L17.59 17.75 L19.09 16.01 L20.17 14.42 L20.91 12.89 L21.37 11.31 L21.53 9.27 L21.30 7.47 L20.74 5.75 L19.83 4.12 L18.55 2.62 L17.31 1.62 L15.60 0.71z" fill="currentColor" fill-opacity=".35" fill-rule="evenodd" stroke="none"/></svg></g></svg>`;
 const SLIDES=[
  {art:SPIN_ART(),h:"Spin the wheel",p:"Land a random rooftop bar for your crawl.<br>No planning, no debating."},
  {art:GO_ART(),h:"Get to the rooftop",p:"One drink at each rooftop."},
@@ -1305,7 +1305,7 @@ function renderWiz(){
   if(w.step===1){
     // drag the circle where you’re starting; the size moves in 100 m steps within what this game length allows
     const R1=w.len===60?{lo:.5,hi:1,step:.1,ticks:[[.5,"Less travel"],[1,"More rooftops"]]}:{lo:.5,hi:2,step:.1,ticks:[[.5,"Less travel"],[2,"More rooftops"]]};
-    R1.searchHint="Search where you’re going";   // search floats on the map; the open count sits beside the distance, like R&R
+    R1.searchHint="Search a suburb";   // search floats on the map; the open count sits beside the distance, like R&R
     const me=w.me||null;
     if(!me&&!w._loc){w._loc=1;permState().then(st=>{if(st==="granted"&&S.route==="wiz"&&S.wiz===w&&w.step===1)useMe()})}
     if(!w.z){const c0=me&&GAME_AREAS(cityAt(me)||S.city).some(a=>dist(a,me)<6000)?me:(GAME_AREAS().find(a=>a.name==="The City")||GAME_AREAS()[0]);w.z={lat:c0.lat,lng:c0.lng,r:null}}
@@ -2963,7 +2963,7 @@ function openMenu(){
     if($("mBeatS"))natCall("CrawlNotify","beatStatus").then(x=>{const ago=t=>t?Math.max(0,Math.round((Date.now()-t)/1000))+"s ago":"never",c=x||{};
       $("mBeatS").textContent=!c.armed?"Not armed (no crawl handed to the app)":!c.started?"Armed · not started yet (starts when the app leaves the screen)":
         `Started ${ago(c.started)} · ${c.ok||0} sent, last ${ago(c.lastOk)}${c.err?" · Last error: "+c.err:""}`}).catch(()=>{$("mBeatS").textContent="This build can’t report check-ins (old app)"});
-    $("mEnd").onclick=()=>{closeSheet();!g.started?askDlg("Cancel the crawl?","Nothing’s saved yet.","Cancel crawl","Keep it",()=>endGame(now())):askDlg("End the crawl?",`${g.started?(cr?"Your night is saved, with the time you spent at each rooftop.":"Your crawl card is saved. The rooftop you’re at counts if your visit’s been logged."):"You haven’t spun yet, so nothing will be saved."}`,"End crawl",cr?"Keep going":"Keep playing",()=>endGame(now()))};
+    $("mEnd").onclick=()=>{closeSheet();!g.started?askDlg("Cancel the crawl?","Nothing’s saved yet.","Cancel crawl","Keep it",()=>endGame(now())):askDlg("End the crawl?",`${cr&&!g.visits.some(v=>v.arrivedAt!=null)?"No rooftops yet, so nothing’s saved.":"Every rooftop you’ve logged goes on your crawl card."}`,"End crawl",cr?"Keep going":"Keep playing",()=>endGame(now()))};
   });
 }
 $("pMenu").onclick=openMenu;$("pMap").onclick=()=>crawlMap();
@@ -2975,7 +2975,7 @@ function endGame(at,quiet){
   const g=G();if(!g||g.ended)return;
   document.querySelectorAll(".jpx").forEach(o=>o.remove());spinning=false;   // a jackpot card still up when the clock runs out (or the crawl’s ended from the notification) mustn’t sit over the crawl card
   if(S.test&&!g.demo&&!g.started)S.fake=null;   // test mode: the fake spot from this crawl doesn’t carry into the next one
-  if(!g.started){if(g.live&&typeof liveCancel==="function")liveCancel(g.live);S.game=null;save();stopWatch();go("home");return}
+  if(!g.started||(CR(g)&&!g.demo&&!g.visits.some(v=>v.arrivedAt!=null))){if(g.live&&typeof liveCancel==="function")liveCancel(g.live);S.game=null;save();stopWatch();go("home");return}
   track("crawl_end",{mode:CR(g)?"rr":"rush",bars:g.visits.filter(v=>v.counted===true||(v.leftAt==null&&v.arrivedAt!=null)).length,minutes:Math.round((Math.min(at,g.endsAt)-g.startedAt)/60000),ended_early:at<g.endsAt,city:g.city||null});
   const before=collectedMap();
   const t=Math.min(at,g.endsAt),early=at<g.endsAt;if(early)g.endsAt=at;
