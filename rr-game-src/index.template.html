@@ -2543,19 +2543,14 @@ dialog.wcpop.jp .cp-x{background:rgba(26,20,8,.12)!important}
 .lscard>.lsmine:first-child,.lscard>.swp:first-child>.lsmine{border-top:0}
 .lstools{border-bottom:0;margin-bottom:var(--gap-label)}
 
-/* stat pages: big title, the number, then the list in a panel */
-.setpage.noanim{transition:none!important}
-#stPage .sthero{margin:8px 2px var(--gap-section)}
-#stPage .sthero h3.sptitle{margin:4px 0 10px;font-size:30px}
-#stPage .sthero .lgv{margin:0 0 10px}
-.stcard{padding:0 16px;display:flex;flex-direction:column}
-.stcard>.grouphd:first-child{padding-top:14px}
-.stcard .vrow{padding:12px 0;border-bottom:1px solid var(--line)}
-.stcard .vrow:last-child,.stcard .hrow:last-child{border-bottom:0}
-.stcard .hrow{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;gap:12px}
-.stcard .hrow .n{font-size:30px;width:34px}
-.stcard .hrow img{width:44px;height:44px}
-.stcard .vrow:active,.stcard .hrow:active{background:var(--s2)}
+/* a level inside a pop-up: back arrow by the title */
+.sslv{display:flex;align-items:center;gap:8px;margin:-4px 0 4px -8px}
+.sslv .eyebrow{margin:0}
+.ssbk{appearance:none;flex:none;width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--text);display:grid;place-items:center;cursor:pointer}
+.ssbk svg{width:22px;height:22px}
+.ssbk:active{background:var(--s2)}
+.sslv+.lgv{margin-top:2px}
+.stlist>.grouphd:first-child{padding-top:4px}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};

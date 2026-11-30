@@ -2816,7 +2816,7 @@ function tip(k,text,arrow){if(S.tips[k])return "";return `<div class="tip${arrow
 document.addEventListener("click",e=>{const b=e.target.closest(".tip button");if(!b)return;const t=b.closest(".tip");seen(t.dataset.tip);t.remove()});
 
 /* ---------- sheets ---------- */
-function sheet(html,bind){backArm();{const d_=$("sheet");if(!d_.open){d_.classList.add("fresh");clearTimeout(d_._fr);d_._fr=setTimeout(()=>d_.classList.remove("fresh"),380);sheetFree()}}
+function sheet(html,bind){backArm();$("sheet")._back=null;{const d_=$("sheet");if(!d_.open){d_.classList.add("fresh");clearTimeout(d_._fr);d_._fr=setTimeout(()=>d_.classList.remove("fresh"),380);sheetFree()}}
   const d=$("sheet"),h0=d.open?d.getBoundingClientRect().height:0;if(d.open)sheetFree();
   d.classList.remove("full","tq");$("sheetBody").innerHTML=html;fillPhotos($("sheetBody"));if(bind)bind();if(!d.open)d.showModal();
   // already open: ease from the old height to the new one (one pop-up leading to the next shouldn’t jump)
@@ -3759,7 +3759,7 @@ addEventListener("resize",()=>document.querySelectorAll(".setpage").forEach(page
 // every full page (account, docs, any added later) stops above the crawl bar and tabs too
 new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.classList&&n.classList.contains("setpage"))requestAnimationFrame(()=>pageAbove(n))}))).observe(document.body,{childList:true});
 // a tab or the minimised crawl tapped under an open page takes you there: the page closes
-["tabs","mini"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",()=>{if($("docPage"))closeDoc();if($("acctPage")&&typeof closeAcct==="function")closeAcct();if($("wcPage"))closeWc();if($("setPage"))closeSettings();if($("lsPage"))closeLs();if($("stPage"))closeSt()},true)});
+["tabs","mini"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",()=>{if($("docPage"))closeDoc();if($("acctPage")&&typeof closeAcct==="function")closeAcct();if($("wcPage"))closeWc();if($("setPage"))closeSettings();if($("lsPage"))closeLs()},true)});
 function closeWc(){const pg=$("wcPage");if(!pg)return;pg.id="";pg.classList.remove("on");setTimeout(()=>pg.remove(),260);cpClose();refreshDeckLbl();if(S.route==="hist")render()}
 
 // just bought a pack: play it on its own, or mix it in
@@ -4693,7 +4693,7 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
   const t=now(),o=openState(v,t),y=you(),c=collectedMap(),s=barStatus(v,c);
   if(bMap&&S.route==="bars")bMap.setView(v,16);
   const bf=`<span>${I.clock} ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>${y?`<span>${I.pin} ${mOrKm(dist(y,v))}</span>`:""}`;
-  sheet(`${opt.back?`<button class="txtbtn bsback" type="button" id="bsBack">‹ ${esc(opt.backTxt||"Back")}</button>`:""}<div class="bswrap">${sheetCard(v,bf)}<div class="cardacts">${been_&&!S.want[v.id]?"":`<button class="favbtn bm" type="button" id="bsWant" aria-pressed="${!!S.want[v.id]}" aria-label="Hit list">${HEART}</button>`}<button class="favbtn" type="button" id="bsFav" aria-pressed="${!!S.fav[v.id]}" aria-label="Favourite">${HRT}${HRTF}</button></div></div>
+  sheet(`${opt.back?`<div class="sslv"><button class="ssbk" type="button" id="bsBack" aria-label="Back">${I.back}</button></div>`:""}<div class="bswrap">${sheetCard(v,bf)}<div class="cardacts">${been_&&!S.want[v.id]?"":`<button class="favbtn bm" type="button" id="bsWant" aria-pressed="${!!S.want[v.id]}" aria-label="Hit list">${HEART}</button>`}<button class="favbtn" type="button" id="bsFav" aria-pressed="${!!S.fav[v.id]}" aria-label="Favourite">${HRT}${HRTF}</button></div></div>
     ${opt.visit?`<p class="note bsvisit">${opt.visit}</p>`:""}
     ${opt.lite&&visitsOf(v.id).length<=1?"":visitsHTML(v)}
     <div class="acts">
@@ -4705,7 +4705,7 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
     $("rpBar").onclick=()=>{track("report_change");const sub=encodeURIComponent(`${v.name}: info update`),body=encodeURIComponent(`Bar: ${v.name} (${v.id})\nWhat’s changed:\n\n`);location.href=`mailto:hello@rooftoproulette.com?subject=${sub}&body=${body}`};bindSheetCard(v,bf);bindVisits();
     if($("mkBod"))$("mkBod").onclick=()=>{night.barOfDay=v.id;night.bodDone=true;saveH();if(typeof liveMeta==="function")liveMeta(night);buzz(15);closeSheet();if(S.route==="end")renderEnd()};
     if($("tgBeen"))$("tgBeen").onclick=()=>{if(S.been[v.id])delete S.been[v.id];else{S.been[v.id]=Date.now();delete S.want[v.id]}save();barSheet(v);if(S.route==="bars")renderBars()};
-    if($("bsBack"))$("bsBack").onclick=opt.back;
+    if($("bsBack")){$("bsBack").onclick=opt.back;$("sheet")._back=opt.back}
     if($("tgNfu"))$("tgNfu").onclick=()=>{if(S.nfu[v.id])delete S.nfu[v.id];else{S.nfu[v.id]=1;delete S.want[v.id];delete S.fav[v.id]}save();barSheet(v,night,opt);if(S.route==="bars")renderBars()};
     if($("bsFav"))$("bsFav").onclick=e=>{e.stopPropagation();toggleFav(v.id);const b=$("bsFav"),on=!!S.fav[v.id];b.setAttribute("aria-pressed",String(on));if($("bsWant"))$("bsWant").setAttribute("aria-pressed",String(!!S.want[v.id]));
       if(on&&b.animate)b.animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:320,easing:"ease-out"});
@@ -4884,8 +4884,7 @@ function renderHist(){
   if($("tabIn"))$("tabIn").onclick=()=>signInSheet("Keep your crawls, photos and saved lists across devices.","my_tab","Save your crawls");
   $("hCrawls").onclick=()=>crawlsSheet();
   $("hVisits").onclick=()=>visitsSheet();
-  $("hDist").onclick=()=>statPage("dist");$("hTime").onclick=()=>statPage("time");
-  if($("stPage"))statPage($("stPage")._kind,{keep:true});   // a crawl renamed, moved or deleted shows on the open page straight away
+  $("hDist").onclick=()=>statSheet("dist");$("hTime").onclick=()=>statSheet("time");
 }
 // ⋯ on a crawl: name it, move it between real and test, or delete it
 const IC={edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
@@ -4934,48 +4933,41 @@ const ssx=(head,list,foot)=>`<div class="ssx"><div class="ssx-h">${head}</div>${
 // The four My Tab stats (Crawls, Rooftops visited, Distance, Time at rooftops) are full pages that slide in from the side,
 // like Wildcards and the saved lists. Anything you tap on one stacks on top (a crawl’s numbers, a rooftop’s card),
 // and back always goes one step back: from a crawl card to the sheet or page you opened it from, then to My Tab.
-function visitsSheet(){statPage("visits")}
-function crawlsSheet(){statPage("crawls")}
+function visitsSheet(){statSheet("visits")}
+function crawlsSheet(){statSheet("crawls")}
 function statData(kind){const yr=String(new Date(now()).getFullYear());let m=null;
   const mon=t=>{const mm=monthTxt(t),[mo,y]=mm.split(" "),h=mm!==m?`<div class="grouphd">${mo}${y!==yr?" "+y:""}</div>`:"";m=mm;return h};
   if(kind==="visits"){const vs=allVisits(),uniq=new Set(vs.map(x=>x.b.id)).size;
     return {title:"Rooftops visited",big:uniq,sub:`${vs.length} visit${vs.length===1?"":"s"} in total`,
       list:vs.map(x=>mon(x.t)+`<button class="vrow" type="button" data-b="${x.b.id}">${vthumb(x.b)}<span class="t"><b>${esc(x.b.name)}${S.fav[x.b.id]?` <i class="fv">${HRTF}</i>`:""}</b><small>${dateTxt(x.t)} · ${clock12(sydAt(x.t).min)} · ${x.r.mode==="cruise"?"R&amp;R":LEN(x.r.len)}</small></span><span class="chev vch">›</span></button>`).join(""),
-      bind(pg){pg.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{const v=byId(x.dataset.b);if(v)barSheet(v)})}}}
+      bind(pg){pg.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{const v=byId(x.dataset.b),sc=stScroll();if(v){barSheet(v,null,{back:()=>statSheet("visits",{scroll:sc,swap:true})});sheetSwap()}})}}}
   if(kind==="crawls"){const N=H.map(stats);
     return {title:"Crawls",big:H.length,sub:"Hold one for options",
       list:H.map((r,i)=>{const st=N[i],bod=r.barOfDay?byId(r.barOfDay):null,nw=(r.newIds||[]).length;
         return mon(rt(r,r.startedAt))+`<button class="hrow" type="button" data-id="${r.id}"><span class="n">${st.counted.length}</span><span class="t"><b>${r.title?esc(r.title):dateTxt(rt(r,r.startedAt))+" · "+modeTxt(r)}${nw?`<span class="newpill">+${nw} new</span>`:""}</b><small>${r.title?dateTxt(rt(r,r.startedAt))+" · "+modeTxt(r)+" · ":""}${esc(r.areas.filter((a,j)=>a!==r.areas[j-1]).join(" → "))} · ${km(st.total)}${bod?" · ★ "+esc(bod.name):""}</small></span>${r.photo?`<img src="${r.photo}" alt="">`:""}</button>`}).join(""),
-      bind(pg){pg.querySelectorAll(".hrow").forEach(x=>{x.onclick=()=>openCrawl(x.dataset.id);longPress(x,()=>{const r=H.find(y=>y.id===x.dataset.id);if(r)crawlMenu(r)})})}}}
+      bind(pg){pg.querySelectorAll(".hrow").forEach(x=>{x.onclick=()=>{const sc=stScroll();openCrawl(x.dataset.id,()=>statSheet("crawls",{scroll:sc}))};longPress(x,()=>{const r=H.find(y=>y.id===x.dataset.id);if(r)crawlMenu(r)})})}}}
   const isD=kind==="dist",N=H.filter(r=>!r.noLoc).map(r=>({r,st:stats(r)})),val=x=>isD?x.st.total:x.st.counted.reduce((s_,v)=>s_+Math.max(0,(v.leftAt||x.r.endedAt)-v.arrivedAt),0),fmt=isD?km:hmm,tot=N.reduce((s_,x)=>s_+val(x),0);
   const name=r=>r.title?esc(r.title):dateTxt(rt(r,r.startedAt));
   return {title:isD?"Distance":"Time at rooftops",big:fmt(tot),sub:`${N.length} crawl${N.length===1?"":"s"} · ${fmt(tot/Math.max(1,N.length))} a crawl`,
     list:N.map(x=>`<button class="vrow" type="button" data-cs="${x.r.id}"><span class="n2">${x.st.counted.length}</span><span class="t"><b>${name(x.r)}</b><small>${modeTxt(x.r)}${x.r.title?" · "+dateTxt(rt(x.r,x.r.startedAt)):""}</small></span><span class="d">${fmt(val(x))}</span></button>`).join(""),
-    bind(pg){pg.querySelectorAll("[data-cs]").forEach(b_=>b_.onclick=()=>crawlStatSheet(kind,b_.dataset.cs))}}}
-function statPage(kind,o){o=o||{};let pg=$("stPage");
-  if(!pg){pg=document.createElement("div");pg.id="stPage";pg.className="setpage";document.body.appendChild(pg);try{history.pushState({stPage:1},"")}catch(e){}
-    if(o.instant){pg.classList.add("noanim","on");requestAnimationFrame(()=>requestAnimationFrame(()=>pg.classList.remove("noanim")))}
-    else requestAnimationFrame(()=>requestAnimationFrame(()=>pg.classList.add("on")))}
-  if(!o.keep&&$("sheet").open)closeSheet();
-  const d=statData(kind),old=pg.querySelector(".spbody"),sc=o.scroll!=null?o.scroll:old&&o.keep?old.scrollTop:0;pg._kind=kind;
-  pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="stBack" aria-label="Back">${I.back}</button><b>${d.title}</b></div><div class="spbody">
-    <div class="sthero"><h3 class="sptitle">${d.title}</h3><div class="lgv">${d.big}</div>${d.sub?`<p class="note vsum">${d.sub}</p>`:""}</div>
-    <div class="card list stcard">${d.list}</div></div>`;
-  lgTitle(pg);pageAbove(pg);
-  $("stBack").onclick=()=>{try{if(history.state&&history.state.stPage)history.back();else closeSt()}catch(e){closeSt()}};
-  d.bind(pg);if(sc)pg.querySelector(".spbody").scrollTop=sc}
-function closeSt(now_){const pg=$("stPage");if(!pg)return;pg.classList.remove("on");if(now_)pg.remove();else setTimeout(()=>pg.remove(),260)}
-// Open a crawl card from a stat page or a sheet; back from the crawl card returns there (page first, then the sheet on top)
+    bind(pg){pg.querySelectorAll("[data-cs]").forEach(b_=>b_.onclick=()=>{crawlStatSheet(kind,b_.dataset.cs,null,{sc:stScroll()});sheetSwap()})}}}
+// A stat sheet: sized to what's in it. Going deeper swaps what's in the same sheet (like Google Maps), with a back arrow by
+// the title; back (arrow or gesture) swaps it back, at the same scroll position.
+function statSheet(kind,o){o=o||{};const d=statData(kind),was=$("sheet").open&&o.swap;
+  sheet(ssx(ssHead(d.title,d.big,d.sub),`<div class="vlist2 stlist">${d.list}</div>`),()=>{const b=$("sheetBody");d.bind(b);const l=b.querySelector(".ssx-l");if(l&&o.scroll)l.scrollTop=o.scroll});
+  if(was)sheetSwap()}
+const stScroll=()=>{const l=$("sheetBody").querySelector(".ssx-l");return l?l.scrollTop:0};
+function sheetSwap(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;try{$("sheetBody").animate([{opacity:0},{opacity:1}],{duration:170,easing:"ease-out"})}catch(e){}}
+const lvHead=(title,id)=>`<div class="sslv"><button class="ssbk" type="button" id="${id}" aria-label="Back">${I.back}</button><span class="eyebrow">${title}</span></div>`;
+// Open a crawl card from a stat sheet; back from the crawl card puts you back where you were
 let RET=null;
-function openCrawl(id,again){const pg=$("stPage"),k=pg&&pg._kind,sc=pg?pg.querySelector(".spbody").scrollTop:0;
-  closeSheet();if(pg)closeSt(true);S.lastEnd=id;go("end");
-  RET=k||again?()=>{if(k)statPage(k,{instant:true,scroll:sc});if(again)setTimeout(again,k?40:0)}:null}
+function openCrawl(id,again){closeSheet();S.lastEnd=id;go("end");RET=again||null}
 // Distance or time, crawl by crawl. Tap a crawl for its legs (distance) or its bars (time).
-function crawlStatSheet(kind,id,rec){
+function crawlStatSheet(kind,id,rec,lv){
   const isD=kind==="dist",isB=kind==="bars",N=H.filter(r=>isB||!r.noLoc).map(r=>({r,st:stats(r)})),val=x=>isD?x.st.total:x.st.counted.reduce((s,v)=>s+Math.max(0,(v.leftAt||x.r.endedAt)-v.arrivedAt),0),fmt=isD?km:hmm,lbl=isD?"Distance":"Time at rooftops";
   const name=r=>r.title?esc(r.title):dateTxt(rt(r,r.startedAt));
-  if(!id&&!isB){statPage(kind);return}
-  if(id){const x=N.find(o=>o.r.id===id);if(!x){if(!isB)statPage(kind);return}const r=x.r,st=x.st;
+  if(!id&&!isB){statSheet(kind);return}
+  if(id){const x=N.find(o=>o.r.id===id);if(!x){if(!isB)statSheet(kind);return}const r=x.r,st=x.st;
     // One crawl’s stat: the number big, a picture that explains it, then the rooftops.
     const stay=v=>Math.max(0,(v.leftAt||r.endedAt||r.endsAt)-v.arrivedAt),th=()=>"";
     const nm=(i,v)=>`<i class="num csn${v.counted===true?"":" x"}">${i+1}</i>`;
@@ -4990,9 +4982,9 @@ function crawlStatSheet(kind,id,rec){
     else if(st.counted.length){const tot_=st.counted.reduce((s_,v)=>s_+stay(v),0)||1;
       vis=`<div class="tbar">${st.counted.map(v=>`<i class="${v===long?"on":""}" style="flex:${Math.max(stay(v)/tot_,.012)}"></i>`).join("")}</div>`}
     const sub=[rec&&r.title?esc(r.title):"",rec?dateTxt(rt(r,r.startedAt)):r.title?dateTxt(rt(r,r.startedAt)):"",modeTxt(r),isB?"":st.counted.length+" rooftop"+(st.counted.length===1?"":"s")].filter(Boolean).join(" · ");
-    sheet(ssx(`${rec||$("stPage")?"":`<button class="txtbtn bsback" type="button" id="csBack">‹ ${lbl}</button>`}${ssHead(rec||(r.title?esc(r.title):dateTxt(rt(r,r.startedAt))),big,sub)}${vis}`,
+    sheet(ssx(`${lv?lvHead(r.title?esc(r.title):dateTxt(rt(r,r.startedAt)),"csBack")+`<h3 class="lgv">${big}</h3>${sub?`<p class="note vsum">${sub}</p>`:""}`:ssHead(rec||(r.title?esc(r.title):dateTxt(rt(r,r.startedAt))),big,sub)}${vis}`,
       `<div class="slist">${rows||'<p class="note">No rooftops on this one.</p>'}</div>`,`<button class="btn line" type="button" id="csOpen">See the whole crawl</button>`),async()=>{
-      if($("csBack"))$("csBack").onclick=()=>statPage(kind);$("csOpen").onclick=()=>openCrawl(r.id,S.route==="end"?null:()=>crawlStatSheet(kind,id,rec));
+      const up=lv?()=>{statSheet(kind,{scroll:lv.sc,swap:true})}:null;if(up){$("sheet")._back=up;$("csBack").onclick=up}$("csOpen").onclick=()=>openCrawl(r.id,S.route==="end"?null:()=>crawlStatSheet(kind,id,rec,lv));
       if(!vis.includes("csMap"))return;
       const m=await makeMap("csMap",{noMe:true,locked:true});if(!m||!$("csMap"))return;
       const {stops:pts,trail:tr}=crawlPath(r,st);
@@ -5135,10 +5127,9 @@ function appBack(){
   if($("acctPage")){closeAcct();return true}
   if($("setPage")){closeSettings();return true}
   if($("lsPage")){if($("sheet").open){closeSheet();return true}closeLs();return true}
-  if($("stPage")){if($("sheet").open){closeSheet();return true}closeSt();return true}
   if($("wcPage")){if($("sheet").open){closeSheet();return true}wcBack();return true}
   if(document.querySelector(".jpx")||spinning)return true;   // a spin or the jackpot plays out
-  const d=$("sheet");if(d&&d.open){closeSheet();return true}
+  const d=$("sheet");if(d&&d.open){if(d._back){d._back();return true}closeSheet();return true}
   if(document.body.classList.contains("camon")&&CAM.once&&!CAM.rec){CAM.once=false;camSync();renderPlay();return true}
   if(S.route==="bars"&&bSearching){setSearching(false);return true}
   if(S.route==="intro"&&(S.intro||0)>0){S.intro--;save();renderIntro();return true}
@@ -5154,7 +5145,6 @@ function backNeeded(){return S.route!=="home"||!!($("sheet")&&$("sheet").open)}
 addEventListener("popstate",()=>{{const cp=$("cpop");if(cp&&cp.open){cpClose();if($("wcPage"))try{history.pushState({wcPage:1},"")}catch(e){}return}}
   if($("wcPage")){const v=$("wcPage")._v||{};if($("sheet").open){closeSheet();try{history.pushState({wcPage:1},"")}catch(e){}return}if(wcInner(v)){wcBack();try{history.pushState({wcPage:1},"")}catch(e){}}else closeWc();return}
   if($("lsPage")){if($("sheet").open){closeSheet();try{history.pushState({lsPage:1},"")}catch(e){}return}closeLs();return}
-  if($("stPage")){if($("sheet").open){closeSheet();try{history.pushState({stPage:1},"")}catch(e){}return}closeSt();return}
   if($("docPage")){closeDoc();return}if($("acctPage")){closeAcct();return}if($("setPage")){closeSettings();return}
   if(NATIVE)return;if(appBack()&&backNeeded())backArm()});
 if(NATIVE&&CAPX.Plugins&&CAPX.Plugins.App&&CAPX.Plugins.App.addListener)
