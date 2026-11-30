@@ -3283,7 +3283,7 @@ const PACKS=[
   {n:"Flavour spin",ic:"bubbles",t:"Sweet, sour, bitter or fizzy. Everyone orders to match.",spin:["Sweet","Sour","Bitter","Fizzy"],lead:"Everyone orders something"},
   {n:"Glass spin",ic:"coupe",t:"Everyone orders something served in that glass.",spin:["Martini glass","Coupe","Highball","Rocks glass","Wine glass","Flute"],lead:"Everyone drinks from a"},
   {n:"Fruit spin",ic:"citrus",t:"Everyone orders something with that fruit in it.",spin:["Lime","Lemon","Orange","Pineapple","Berries","Passionfruit","Watermelon"],lead:"Everyone orders something with"},
-  {n:"Order spin",ic:"bell",t:"Bartender’s choice, a stranger’s pick, or the next table’s drink.",spin:["Bartender’s choice","A stranger’s pick","The next table’s drink"],lead:"Everyone orders",say:["whatever the bartender picks","whatever a stranger picks","whatever the next table’s drinking"]},
+  {n:"Order spin",ic:"bell",t:"Bartender’s pick, a stranger’s pick or the next table’s drink.",spin:["Bartender’s pick","A stranger’s pick","The next table’s drink"],lead:"Everyone orders"},
   {n:"Shot spin",ic:"shot",t:"Shots all round, half of you, or one of you.",spin:["Everyone","Half of you","One of you"],lead:"Shots for",say:["everyone","half of you","one of you"]},
   {n:"Passport spin",ic:"globe",t:"Spin for a country. Everyone orders a drink from it.",spin:["Mexico","Italy","Australia","Ireland","France"],lead:"Everyone orders a drink from",keep:1},
   {n:"Your spin",ic:"phone",t:"Pass the phone. Everyone spins for their own drink.",spin:SPIN_DRINKS,multi:1,lead:"Everyone spins for their own drink."},
