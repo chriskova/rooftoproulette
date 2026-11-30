@@ -381,7 +381,8 @@ function bgGeo(){const C=window.Capacitor;if(!(C&&C.isNativePlatform&&C.isNative
     removeWatcher:o=>C.nativePromise("BackgroundGeolocation","removeWatcher",o)};
   return null}
 function startWatch(){
-  if(S.test||DEMO())return;
+  if(DEMO())return;
+  if(S.test){testKeepAlive();return}
   const BG=bgGeo();
   // a watcher left over from before the page reloaded (an update, Android restarting the web view) still holds the
   // background-location notification; we can only remove it by its id, so the id is kept outside the page
@@ -392,6 +393,11 @@ function startWatch(){
     })).then(id=>{if(bgWatch==="pending"){bgWatch=id;try{localStorage.setItem("rr_bgw",id)}catch(e){}}else BG.removeWatcher({id}).catch(()=>{})}).catch(()=>{bgWatch=null;webWatch()});
     return}
   webWatch()}
+// Test mode with friends following: the same background tracking a real crawl runs, only to keep the app alive with
+// it closed (Android shuts down a closed app that isn't doing anything). Its locations are ignored; test mode moves by hand.
+function testKeepAlive(){const g=S.game,BG=bgGeo();if(!NATIVE||!BG||!g||!g.live||g.ended||bgWatch!==null)return;bgOrphan(BG);bgWatch="pending";
+  Promise.resolve().then(()=>BG.addWatcher({backgroundTitle:"Active crawl",backgroundMessage:"Test crawl in progress.",requestPermissions:!IOSNAT,stale:false,distanceFilter:50},()=>{}))
+    .then(id=>{if(bgWatch==="pending"){bgWatch=id;try{localStorage.setItem("rr_bgw",id)}catch(e){}}else BG.removeWatcher({id}).catch(()=>{})}).catch(()=>{bgWatch=null})}
 function webWatch(){
   if(watchId!==null||!navigator.geolocation)return;
   watchId=navigator.geolocation.watchPosition(p=>{here={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};locErr=null;lastFix=Date.now();onLocation()},

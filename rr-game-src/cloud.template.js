@@ -367,7 +367,7 @@ const isHost=()=>!!(liveDoc&&ME&&liveDoc.host===ME.uid);
 async function startLive(){const g=G();if(!g)return startLivePre();if(g.live)return g.live;const B=await cloud();
   const id=liveId(),me=ME.uid;g.live=id;save();
   await B.set(`live/${id}`,{host:me,hostName:crawlName(),hostPic:(ME&&ME.photo)||"",g:gameForCloud(g),beat:Date.now(),upd:Date.now(),members:{},ended:false,v:1});
-  liveLastSig=liveSig(g);liveLastPut=Date.now();track("live_start");liveAttach();return id}
+  liveLastSig=liveSig(g);liveLastPut=Date.now();track("live_start");liveAttach();if(S.test)startWatch();return id}
 // invited before the crawl starts: the follow link works straight away and shows "Not started" until the first spin
 async function startLivePre(){const w=S.wiz||S.quick,rr=!S.wiz;if(!w||!w.z)return null;if(w.live)return w.live;const B=await cloud();
   const id=liveId();w.live=id;save();
@@ -715,7 +715,7 @@ function fmTakeHTML(d){const st=hostReach(d),who=esc(fvHost(d));
 let fmWant=false;
 function takeTap(){const st=hostReach(liveDoc),who=esc(fvHost(liveDoc));
   if(st==="gone"||st==="away"){fmWant=false;takeOverSheet();return}
-  if(st==="ok"&&Date.now()-fmPing<PING_WAIT+1500){fmWant=false;toast(`${who} is connected.<br>Ask ${who} for the spin.`,3500);return}
+  if(st==="ok"&&Date.now()-fmPing<PING_WAIT+1500){fmWant=false;toast(`${who} is connected, ask for the spin`,3500);return}
   // still finding out: say so now, and the confirm opens by itself the moment it’s ready
   if(st==="quiet")toast(`No signal from ${who}.<br>Take over opens in ${quietLeft(liveDoc)}s.`,2500);else toast(`Checking ${who}…`,2000);
   if(st==="ok")pingHost();fmWant=true}   // checking (or a fresh check): the row carries on once it hears back
@@ -740,7 +740,10 @@ function paintTabsFv(){document.querySelectorAll("#tabs button").forEach(b=>b.se
 function minFollow(to){const p=fvPrev;fvMinDrop=!p;closeFollow();go(p?"play":to||"home")}
 let fvMinDrop=false;
 function closeFollow(){clearInterval(fvT);fvPrev=false;document.body.classList.remove("fvon");setTimeout(paintTabsFv,0);if(fv){const el=fv;el.classList.remove("on");setTimeout(()=>el.remove(),220)}fv=null;fvMap=null;if(S.follow&&!(liveDoc&&!liveDoc.ended)){S.follow=null;save();liveDetach()}}
-function leaveFollow(){S.follow=null;save();liveDetach();closeFollow();if(fvNote){fvNote="";natCall("CrawlNotify","clear").catch(()=>{})}}
+function leaveFollow(){const lid=S.follow,me=ME&&ME.uid;
+  // off the crawl's list too, so the host's phone stops showing them as following
+  if(lid&&me)cloud().then(B=>B.tx&&B.tx(`live/${lid}`,d=>{if(!d||d.ended||!d.members||!d.members[me]||d.host===me)return undefined;const m=Object.assign({},d.members);delete m[me];return Object.assign({},d,{members:m})})).catch(e=>console.warn("leave",e));
+  S.follow=null;save();liveDetach();closeFollow();if(fvNote){fvNote="";natCall("CrawlNotify","clear").catch(()=>{})}}
 let fvSig="",fvCardSig="",fvCnt=null,fvFly=false;
 // The bar card, the same one the person spinning sees: photo, name, wildcard, time there or directions
 // the host’s wheel is going: their spin started after the bar they last landed on, in the last 30 seconds (60 for a jackpot)
