@@ -3589,7 +3589,7 @@ function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.
   // The pop-up is the card itself: deck name top-left, the rule printed on it, what it landed on as a pill; a played
   // spin card lists what it can land on (with how often each has come up) and one line of history. No box around it.
   const last=wh[0],lv=last&&last.id&&byId(last.id);
-  d.innerHTML=`<div class="cp-big">${o.closeX?`<button class="cp-x" type="button" id="cpX" aria-label="Back to the deck">${I.x}</button>`:""}<span class="cp-deck">${esc(deckName(dk))}</span><div class="cp-mid">${wFace(t)}<span class="cp-n">${esc(wNm(t))}</span><p class="cp-rule">${esc(rule)}</p>
+  d.innerHTML=`<div class="cp-scrim"></div><div class="cp-big"><button class="cp-x" type="button" id="cpX" aria-label="${o.closeX?"Back to the deck":"Close"}">${I.x}</button><span class="cp-deck">${esc(deckName(dk))}</span><div class="cp-mid">${wFace(t)}<span class="cp-n">${esc(wNm(t))}</span><p class="cp-rule">${esc(rule)}</p>
     ${ans.length?`<p class="cp-land">${ans.map(x=>`<span>${esc(x)}</span>`).join("")}</p>`:""}
     ${!o.link&&!o.prev&&m&&m.spin&&WP()[t]?`<div class="cp-chips">${m.spin.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:""}</div>
     <div class="cp-links">${last?`<button class="cp-link" type="button" id="cpHist">View history</button>`:""}
@@ -3607,14 +3607,19 @@ function cardPop(t,o){o=o||{};const m=WMETA[t],dk=deckOf(t),rule=o.shown||(m?(m.
     const toBack=()=>flip(back,()=>{c.classList.add("back");$("cpFront").onclick=()=>flip(front,()=>{c.classList.remove("back");$("cpHist").onclick=toBack;if($("cpMore"))$("cpMore").onclick=()=>{cpClose();closeSheet();wcPage()}})});
     toBack()}}
 const cpClose=()=>{const d=$("cpop");if(!d||!d.open)return;const f=d._from;d._from=null;if(f&&f.isConnected&&!d._closing){d._closing=1;cardZoom(d,f,true,()=>{d._closing=0;d.close()})}else d.close()};
-function cardZoom(d,from,back,done){const c=d.querySelector(".cp-big");if(!c||!c.animate){done&&done();return}
+function cardZoom(d,from,back,done){const c=d.querySelector(".cp-big"),sc=d.querySelector(".cp-scrim");if(!c||!c.animate){done&&done();return}
   const a=from.getBoundingClientRect(),b=c.getBoundingClientRect();if(!a.width||!b.width){done&&done();return}
-  const tf=`translate(${a.left+a.width/2-(b.left+b.width/2)}px,${a.top+a.height/2-(b.top+b.height/2)}px) scale(${a.width/b.width},${a.height/b.height})`,E={duration:back?260:380,easing:back?"cubic-bezier(.4,0,.6,1)":"cubic-bezier(.2,.85,.25,1)",fill:"forwards"};
-  const kids=[...c.children].filter(k=>!k.classList.contains("cp-wm"));
-  // frosted glass flickers while it's being scaled, so the card is solid while it moves and frosts once it's settled
-  c.classList.add("zooming");
-  c.animate(back?[{transform:"none"},{transform:tf}]:[{transform:tf},{transform:"none"}],E).onfinish=()=>{if(!back){c.getAnimations().forEach(x=>x.cancel());c.classList.remove("zooming")}done&&done()};
-  kids.forEach(k=>k.animate(back?[{opacity:1},{opacity:0,offset:.5},{opacity:0}]:[{opacity:0},{opacity:0,offset:.45},{opacity:1}],{duration:E.duration,fill:back?"forwards":"none"}));
+  const E={duration:back?260:380,easing:back?"cubic-bezier(.4,0,.6,1)":"cubic-bezier(.2,.85,.25,1)",fill:"forwards"};
+  // The card grows by changing its real size (no scaling), so its frosted glass shows what's behind it the whole way,
+  // and the dimming behind fades with it. Its contents sit at their final size in the middle and are uncovered as it grows.
+  const r0=getComputedStyle(from).borderTopLeftRadius||"9px",r1=getComputedStyle(c).borderTopLeftRadius,box=k=>({left:k.left+"px",top:k.top+"px",width:k.width+"px",height:k.height+"px"});
+  const inner=document.createElement("div");inner.className="cp-big cp-in"+(c.classList.contains("back")?" back":"");Object.assign(inner.style,{width:b.width+"px",height:b.height+"px"});   // lays out exactly like the card
+  inner.append(...c.childNodes);c.append(inner);c.classList.add("zooming");Object.assign(c.style,box(b));
+  const A=box(a),B=box(b);A.borderRadius=r0;B.borderRadius=r1;
+  const an=c.animate(back?[B,A]:[A,B],E);
+  if(sc)sc.animate(back?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:1}],E);
+  inner.animate(back?[{opacity:1},{opacity:0,offset:.5},{opacity:0}]:[{opacity:0},{opacity:0,offset:.35},{opacity:1}],{duration:E.duration,fill:"forwards"});
+  an.onfinish=()=>{if(!back){c.append(...inner.childNodes);inner.remove();c.classList.remove("zooming");["left","top","width","height"].forEach(k=>c.style.removeProperty(k));c.getAnimations().forEach(x=>x.cancel());if(sc)sc.getAnimations().forEach(x=>x.cancel())}done&&done()};
 }
 // The Wildcards page, a full page like Settings: your decks (switch on the right, tap for its cards), then decks to add.
 // Once you own a few, the decks to add shrink to one line at the top. A deck opens on the page; a card opens centred over it.
