@@ -2745,7 +2745,7 @@ function nightSheet(fo){
   const been=arr.map(v=>v.id),left=fo?(cr||!g.center?null:playable(inCircle(g.center,g.radius),false).filter(v=>!(g.excluded||[]).includes(v.id)&&!been.includes(v.id)&&openOK(v,t)).length):basePool().length;
   const who=fo?(fo.who||"Their"):null,area=(g.areas&&g.areas[g.areas.length-1])||(g.center?nearestSuburb(g.center):"");
   const back=fo?()=>nightSheet(fo.fresh?fo.fresh():fo):()=>nightSheet(),title=fo?(fo.prev?"Your crawl":`${who}'s crawl`):"Your crawl";
-  const rows=arr.map((v,i)=>{const b=byId(v.id);if(!b)return "";const here=v.leftAt==null,ms=(v.leftAt||t)-v.arrivedAt,ok=!here&&v.counted===true;
+  const rows=arr.map((v,i)=>[v,i]).reverse().map(([v,i])=>{const b=byId(v.id);if(!b)return "";const here=v.leftAt==null,ms=(v.leftAt||t)-v.arrivedAt,ok=!here&&v.counted===true;
     // the tick says it counted, so the time it was logged sits beside it. Where you are now, the time on the right is still ticking: no arrival time.
     const st=here?"You're here":v.counted===false?`${arrTime(v.arrivedAt,g.city)} · Didn't count`:v.counted===true?arrTime(v.arrivedAt,g.city):fo&&!fo.prev?`${arrTime(v.arrivedAt,g.city)} · Not counted yet`:"Waiting on you";
     const JD=g.jp&&typeof JACKPOTS!=="undefined"&&JACKPOTS.find(x=>x.k===g.jp.k),jp=JD&&g.visits.indexOf(v)===g.jp.leg,w=typeof fvWildAt==="function"?fvWildAt(g,v.id):"";
@@ -2768,9 +2768,11 @@ function nightSheet(fo){
       swipeRow(x,()=>removeVisit(g,vis_,true));longPress(x,()=>removeAsk(g,vis_,true))});
     // the bars so far, joined bar to bar. The real walking route waits for the summary.
     if(arr.length){try{ngMap&&ngMap.remove()}catch(e){}ngMap=null;
-      makeMap("ngMap",{}).then(m=>{if(!m||!$("ngMap"))return;ngMap=m;const pts=arr.map(v=>byId(v.id)).filter(Boolean);
-        if(pts.length>1)m.route(pts,true);arr.forEach((v,i)=>{const b=byId(v.id);if(b)m.num(b,i+1,v.counted===false,b.name,()=>open(v.id))});
-        const y=fo&&fo.prev?null:you(),all=y?pts.concat([y]):pts;if(y)m.me&&m.me(y);setTimeout(()=>m.fitPts(all,16,{top:28,left:28,right:28,bottom:28}),60)})}
+      // a still picture, framed straight away (no zooming in); tap it for the full-screen crawl map
+      if(!fo)$("ngMap").onclick=()=>{closeSheet();crawlMap()};
+      makeMap("ngMap",{locked:true}).then(m=>{if(!m||!$("ngMap"))return;ngMap=m;const pts=arr.map(v=>byId(v.id)).filter(Boolean);
+        const y=fo&&fo.prev?null:you(),all=y?pts.concat([y]):pts;m.fitPts(all,16,{top:28,left:28,right:28,bottom:28});
+        if(pts.length>1)m.route(pts,true);arr.forEach((v,i)=>{const b=byId(v.id);if(b)m.num(b,i+1,v.counted===false,b.name)});if(y)m.me&&m.me(y)})}
   });
 }
 $("pCount").onclick=()=>nightSheet();
@@ -3337,7 +3339,12 @@ function wildSpin(t,trial,back,mine){const m=WMETA[t];if(!m||!m.spin)return;cons
           // the landed answer comes off the wheel onto its card, same as a rooftop landing
           if(mine)mine(pick);else if(!trial&&G()&&G().wild&&G().wild.text===t){const ww=G().wild;ww.res=m.multi?(ww.res||[]).concat([pick]):[pick];wLogRes(G());save();
             // straight to the card, like a rooftop landing: the pop-up drops away and the answer pops in on the wildcard
-            setTimeout(()=>{closeSheet();if(S.route==="play")renderPlay();setTimeout(()=>{const a=[...document.querySelectorAll("#v-play .wild .wfi")].pop();if(a&&a.animate)a.animate([{transform:"scale(.4)",opacity:0},{transform:"scale(1.08)",opacity:1,offset:.7},{transform:"none"}],{duration:480,easing:"cubic-bezier(.2,.8,.3,1)"})},230)},380);return}
+            {const nr=info&&info.nr,fam=getComputedStyle(document.documentElement).getPropertyValue("--display")||'"Big Shoulders Display",Impact,sans-serif';
+              const src=nr&&nr.width?{r:nr,text:pick,font:`800 ${info.fs||30}px ${fam}`,ls:"0px",color:info.ink||getComputedStyle(document.documentElement).getPropertyValue("--amber-text")}:null;
+              // the pop-up gets out of the way at once (no slide), the card is already showing the answer, and the answer flies onto it
+              const sd=$("sheet");sd.classList.add("instant");closeSheet();setTimeout(()=>sd.classList.remove("instant"),50);
+              if(S.route==="play")renderPlay();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(src)flyToStrip(src);else{const a=[...document.querySelectorAll("#v-play .wild .wfi")].pop();if(a&&a.animate)a.animate([{transform:"scale(.4)",opacity:0},{transform:"none",opacity:1}],{duration:420})}}))}
+            return}
           const more=!mine&&(m.multi||trial);
           $("wsOut").innerHTML=`<div class="acts">${more?`<button class="btn" type="button" id="wsAgain">${trial?"Spin again":"Next person"}</button>`:""}<button class="btn ${more?"line":""}" type="button" id="wsDone">${trial&&back?"Back to the deck":"Done"}</button></div>`;
           {const o=$("wsOut");if(o.animate)o.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:280,delay:480,easing:"ease-out",fill:"backwards"})}
@@ -3497,6 +3504,16 @@ function deckSheet(){const toAdd=PACKS.filter(p=>!packOwned(p.id));
 const deckCardsOf=id=>id==="free"?WILDS:packById(id).cards.map(c=>c.t);
 const deckName=id=>id==="free"?BASE_DECK:packById(id).name;
 // one deck opened up: played cards face up, the rest face down with the deck's mark
+// A deck at a glance, centred over wherever you are: what you've played face up, the rest face down. Tap a played card to read it.
+function deckPop(id){const pl=WP(),ts=deckCardsOf(id),k=ts.filter(t=>pl[t]).length;let d=$("deckDlg");
+  if(!d){d=document.createElement("dialog");d.id="deckDlg";d.className="askdlg dkdlg";document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d)d.close()})}
+  d.style.setProperty("--dkc",deckCol(id));
+  d.innerHTML=`<div class="dkd-h"><span class="dkmini" style="--dkc:${deckCol(id)}">${deckLogo(id)}</span><span class="t"><b>${esc(deckName(id))}</b><small>${k>=ts.length?"Complete":k+" of "+ts.length+" played"}</small></span><button class="dkd-x" type="button" aria-label="Close">${I.x}</button></div>
+    ${k>=ts.length?"":`<div class="dk-bar wide"><i style="width:${Math.round(k/ts.length*100)}%"></i></div>`}
+    <div class="dk-grid">${ts.map(t=>pl[t]?`<button class="dk-card up" type="button" data-dt="${esc(t)}">${wFace(t)}<span>${esc(wNm(t))}</span></button>`:`<span class="dk-card down">${deckLogo(id)}</span>`).join("")}</div>`;
+  d.querySelector(".dkd-x").onclick=()=>d.close();
+  d.querySelectorAll("[data-dt]").forEach(b=>b.onclick=()=>{d.close();cardPop(b.dataset.dt,{})});
+  if(!d.open)d.showModal()}
 function deckView(id,back){const pl=WP(),ts=deckCardsOf(id),k=ts.filter(t=>pl[t]).length,face=wFace;
   const mini=t=>pl[t]?`<button class="dk-card up" type="button" data-dt="${esc(t)}">${face(t)}<span>${esc(wNm(t))}</span></button>`:`<span class="dk-card down">${deckLogo(id)}</span>`;
   sheet(`${back?shBack("dvBack",esc(deckName(id))):`<h3>${esc(deckName(id))}</h3>`}
@@ -3520,7 +3537,7 @@ function lastDeckNudge(btn){buzz([25,40,25]);const sw=btn.querySelector(".sw");i
   if(!sm){sm=document.createElement("small");sm.dataset.was="";t.appendChild(sm)}else if(sm.dataset.was==null)sm.dataset.was=sm.textContent;
   sm.textContent="One deck must stay in play";sm.classList.add("need");clearTimeout(sm._t);
   sm._t=setTimeout(()=>{if(!sm.isConnected)return;if(sm.dataset.was==="")sm.remove();else{sm.textContent=sm.dataset.was;delete sm.dataset.was;sm.classList.remove("need")}},4000)}
-function bindDeckSw(root,after,back,panel){root.querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>{if(panel){const sw=b.parentNode.querySelector("[data-dk]");if(sw)sw.click();return}wcPage({deck:b.dataset.dv})});
+function bindDeckSw(root,after,back,panel){root.querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>{if(panel){deckPop(b.dataset.dv);return}wcPage({deck:b.dataset.dv})});
   root.querySelectorAll("[data-dk]").forEach(b=>b.onclick=()=>{const k=b.dataset.dk,on=b.getAttribute("aria-checked")==="true";
   if(on&&root.querySelectorAll('[data-dk][aria-checked="true"]').length<2){lastDeckNudge(b);return}
   if(k==="free"){if(on)S.freeOff=true;else delete S.freeOff}else{S.packOff=S.packOff||{};if(on)S.packOff[k]=true;else delete S.packOff[k]}

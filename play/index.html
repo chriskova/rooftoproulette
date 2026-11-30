@@ -3077,6 +3077,13 @@ dialog.askdlg::backdrop{background:rgba(20,15,10,.45)}dialog.askdlg[open]{animat
 dialog.askdlg h3{font-size:21px;margin:0 0 8px}dialog.askdlg p{margin:0 0 18px;color:var(--muted);font-size:15px;line-height:1.45}
 dialog.askdlg .acts{display:flex;flex-direction:column;gap:10px}dialog.askdlg .btn{height:50px}dialog.askdlg .btn.red{background:var(--red);color:#fff}
 @media (prefers-reduced-motion:reduce){dialog.askdlg[open]{animation:none}}
+
+dialog.dkdlg{width:min(380px,calc(100% - 32px));padding:18px 16px 18px}
+.dkd-h{display:flex;align-items:center;gap:12px;margin:0 0 var(--gap-label)}.dkd-h .t{flex:1;min-width:0}.dkd-h b{display:block;font-size:18px}.dkd-h small{display:block;font-size:13px;color:var(--muted)}
+.dkd-x{appearance:none;border:0;background:var(--s2);color:var(--text);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none}.dkd-x svg{width:16px;height:16px}
+dialog.dkdlg .dk-bar{margin:0 0 var(--gap-label)}
+#ngMap{cursor:pointer}
+dialog.sheet.instant{animation:none!important;transition:none!important}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
