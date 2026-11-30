@@ -691,7 +691,7 @@ function cardPhoto(v){const ph=phMem[v.id];if(!ph)return {cls:"",style:"",cr:""}
   return {cls:" photo phd",style:` style="background-image:url('${ph.url}')"`,cr:`<span class="cr">${ph.by?`Photo: <a href="${esc(ph.byUri)}" target="_blank" rel="noopener">${esc(ph.by)}</a> · `:""}<a href="${esc(ph.gm||"https://maps.google.com")}" target="_blank" rel="noopener">Google Maps</a></span>`}}
 // The card at the top of a bar’s sheet: same look as the game’s bar card. Tap it to open the Google listing.
 function sheetCard(v,facts){const cp=cardPhoto(v),wait=phMem[v.id]===undefined&&phAllowed(v.id,"browse")&&!gBad;
-  return `<div class="bar sheetbar${cp.cls||" photo blank"}${wait?" loading":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" data-sc="${v.id}" role="link" tabindex="0">${cp.cr}<span class="gmgo" aria-hidden="true">${I.nav}</span><span class="eyebrow">${esc(v.area)}</span><h2>${esc(v.name)}</h2><div class="facts">${facts}</div></div>`}
+  return `<div class="bar sheetbar${cp.cls||" photo blank"}${wait?" loading":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" data-sc="${v.id}" role="link" tabindex="0">${cp.cr}<span class="eyebrow">${esc(v.area)}</span><h2>${esc(v.name)}</h2><div class="facts">${facts}</div></div>`}
 function bindSheetCard(v,facts){const el=document.querySelector(`[data-sc="${v.id}"]`);if(!el)return;
   el.onclick=e=>{if(e.target.closest("a"))return;window.open(el.dataset.gm,"_blank","noopener")};
   if(phMem[v.id]===undefined)barPhoto(v,"browse").then(ph=>{const cur=document.querySelector(`[data-sc="${v.id}"]`);if(!ph){if(cur)cur.classList.remove("loading");return}if(cur&&$("sheet").open){cur.outerHTML=sheetCard(v,facts);bindSheetCard(v,facts);const nw=document.querySelector(`[data-sc="${v.id}"]`);if(nw&&nw.animate&&phMem[v.id])nw.animate([{filter:"brightness(.4)"},{filter:"none"}],{duration:320,easing:"ease-out"})}})}
@@ -3061,6 +3061,9 @@ function cardMorph(box,prev){if(!prev||!box||matchMedia("(prefers-reduced-motion
     const an=k.animate([{height:"0px",opacity:0,marginTop:"0px",marginBottom:"0px",paddingTop:"0px",paddingBottom:"0px"},{height:h+"px",opacity:1,marginTop:mt,marginBottom:mb,paddingTop:st.paddingTop,paddingBottom:st.paddingBottom}],{duration:420,easing:E});
     an.onfinish=an.oncancel=()=>{k.style.overflow=""}})}
 function renderPlay(){const pv=cardSnap($("stage"));renderPlay0();try{cardMorph($("stage"),pv)}catch(e){}}
+// the jackpot tag on your bar card: what it is, the same as followers see when they tap theirs
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#hostJp");if(!b)return;e.stopPropagation();
+  const g=G(),j=g&&g.jp&&JACKPOTS.find(x=>x.k===g.jp.k);if(j)toast(`<span><b>${esc(j.t)}</b><br>${esc(j.d.replace(/<[^>]+>/g,""))}</span>`,4000)},true);
 function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catch(e){}
   const g=G();if(!g)return;
   if(typeof CAM!=="undefined"&&CAM.once&&!g.ended&&(spinning||!g.target&&(!atVisit()||g.reelOpen)))document.body.classList.add("camon");
@@ -3105,11 +3108,14 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
     const v=byId(g.target),y=you()||g.targetFrom,o=openState(v,t),dm=dist(y,v),nw=isNew(v.id),man=needManual(g),weak=locWeak(g),hl=hereLink(g);
     const cp0=cardPhoto(v),fs=g.freeSkips||0,coming=!cp0.cls&&phMem[v.id]===undefined&&phAllowed(v.id,"play")&&!gBad;
     const cp=cp0.cls?cp0:{cls:coming?" photo blank loading":" photo blank",style:"",cr:""};
+    // the jackpot this rooftop carries, tagged on its photo (the same tag followers see); tap for what it is
+    const jvs=g.visits.filter(x=>x.arrivedAt!=null),jat=jvs.find(x=>!x.leftAt),jd=g.jp&&JACKPOTS.find(x=>x.k===g.jp.k),
+      jpOn=!!(jd&&(jat&&jat.id===v.id?jvs.indexOf(jat)===g.jp.leg:g.jp.leg===jvs.length&&(g.targetAt||0)>=g.jp.at));
     if(document.body.classList.contains("camon")){const ph=phMem[v.id];
       st.innerHTML=ask+`<div class="camtgt tapmaps" data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${ph&&ph.url?`<img class="ct-ph" src="${ph.url}" alt="">`:""}<div class="ct-t"><span class="eyebrow">Next rooftop</span><b class="ct-n">${esc(v.name)}</b><div class="ct-f"><span>${travelHTML(y,v).replace(/<\/svg>\s*/,"</svg><i>")}</i></span><span>${I.pin}<i>${mOrKm(dm)}</i></span></div></div>${wild(v.id)}</div>
       <div class="camacts"><a class="btn sm dir" href="${esc(dirURL(v))}" target="_blank" rel="noopener">${I.nav} Directions</a><button class="btn sm line" type="button" id="skipBtn">${I.redo} Spin again</button></div>`;{const cn=st.querySelector(".ct-n");if(cn)fitLine(cn,15)}
 }
-    else{st.innerHTML=banner+ask+`<div class="bar tgt tapmaps${cp.cls}${animateId===v.id?" anim":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${cp.cr}<span class="gmgo" aria-hidden="true">${I.nav}</span><span class="eyebrow">Next rooftop${nw?`<span class="newpill"${cp.cls?"":' style="background:rgba(36,24,3,.15);color:var(--amber-ink)"'}>New to you</span>`:""}</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="vibe">${esc(v.fact)}</div>`:""}
+    else{st.innerHTML=banner+ask+`<div class="bar tgt tapmaps${cp.cls}${animateId===v.id?" anim":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${cp.cr}${jpOn?`<button type="button" class="fv-jtag" id="hostJp">${jpIcon(jd.k)}Jackpot · ${esc(jd.t)}</button>`:""}<span class="eyebrow">Next rooftop${nw?`<span class="newpill"${cp.cls?"":' style="background:rgba(36,24,3,.15);color:var(--amber-ink)"'}>New to you</span>`:""}</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="vibe">${esc(v.fact)}</div>`:""}
       <div class="facts"><span>${travelHTML(y,v)}</span><span>${I.pin} ${mOrKm(dm)}</span>${o.open?`<span>${I.clock} til ${clock12(o.closeAt)}</span>`:""}</div>
       ${wild(v.id)}
       <a class="btn dir" href="${esc(dirURL(v))}" target="_blank" rel="noopener">${I.nav} Directions</a></div>
