@@ -2244,30 +2244,24 @@ function dealWild(delay){
     g.wild.shown=true;g.wild.flying=true;delete g.wild.dealing;save();
     const b=slot.getBoundingClientRect(),fly=slot.cloneNode(true);fly.removeAttribute("data-pending");fly.classList.add("wfly");{const card=slot.closest(".bar");if(card&&/\bphd\b/.test(card.className))fly.classList.add("wfly-dk")}   // light mode: dark fly-in on photo cards
     Object.assign(fly.style,{left:b.left+"px",top:b.top+"px",width:b.width+"px",height:b.height+"px"});
-    // It's dealt like a real card: the same look, size, padding and type as the panel it lands in, spinning flat in from
-    // the top corner (no flip, so the text never shows mirrored). It lands exactly on its spot and simply becomes the panel:
-    // no fade between two copies (that doubled the text), the only change on landing is the frosted blur switching on.
-    // Mid-air it's solid (see-through, the card's title showed through it); on landing the panel starts solid too and clears
-    // to its frosted glass, so it reads as one card settling in.
-    const dk=!!slot.closest(".bar.photo,.bar.phd,.camtgt")||document.documentElement.classList.contains("dark"),SOLID=dk?"rgb(44,36,28)":"rgb(252,243,224)";
-    {const cs=getComputedStyle(slot);fly.style.setProperty("background",SOLID,"important");fly.style.setProperty("box-shadow","0 14px 34px rgba(0,0,0,.28)","important");["padding","border-radius","font-size","font-weight","line-height","letter-spacing","gap","display","align-items"].forEach(k=>fly.style.setProperty(k,cs.getPropertyValue(k)));
-      fly.style.setProperty("border","0","important");fly.style.setProperty("backdrop-filter","none","important");fly.style.setProperty("-webkit-backdrop-filter","none","important");
-      const fs=fly.querySelectorAll("*"),ss=slot.querySelectorAll("*");fs.forEach((el,i)=>{const src=ss[i];if(!src)return;const c=getComputedStyle(src);
-        ["font-size","font-weight","line-height","letter-spacing","width","height","margin","padding"].forEach(k=>el.style.setProperty(k,c.getPropertyValue(k)));el.style.setProperty("color",c.color,"important")})}
+    // it flies in looking exactly as it lands (same see-through tint, border and text), not a solid card
+    {const cs=getComputedStyle(slot),put=(el,src)=>{const c=getComputedStyle(src);el.style.setProperty("color",c.color,"important")};
+      ["background-color","background-image","border-color","border-style","border-width","backdrop-filter","-webkit-backdrop-filter"].forEach(k=>{const v=cs.getPropertyValue(k);if(v)fly.style.setProperty(k,v,"important")});
+      put(fly,slot);const fs=fly.querySelectorAll("svg,b,small,span"),ss=slot.querySelectorAll("svg,b,small,span");fs.forEach((el,i)=>{if(ss[i])put(el,ss[i])});
+      fly.style.setProperty("box-shadow","0 14px 34px rgba(0,0,0,.25)","important")}
     document.body.appendChild(fly);
-    const calm=matchMedia("(prefers-reduced-motion: reduce)").matches,dy=-(b.top+b.height+40),dx=innerWidth*.45;
+    const calm=matchMedia("(prefers-reduced-motion: reduce)").matches,dy=-(b.top+b.height+80),dx=innerWidth*.35;
     sfx("deal");buzz(20);
     fly.animate(calm?[{opacity:0},{opacity:1}]:[
-      {transform:`translate(${dx}px,${dy}px) rotate(-38deg) scale(1.15)`,opacity:1},
-      {transform:`translate(${dx*.12}px,${dy*.08}px) rotate(-6deg) scale(1.06)`,offset:.72},
-      {transform:"translate(0,0) rotate(0) scale(1)",opacity:1}],{duration:calm?200:520,easing:"cubic-bezier(.2,.7,.3,1)",fill:"forwards"}).onfinish=()=>{
-      g.wild.landed=true;delete g.wild.flying;save();
-      slot.style.setProperty("--wsolid",SOLID);slot.classList.add("wland");slot.removeAttribute("data-pending");fly.remove();
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{slot.classList.remove("wland");setTimeout(()=>slot.style.removeProperty("--wsolid"),500)}));
-      const cur=($("stage")&&$("stage").querySelector(".bar .wild,.camtgt .wild"))||slot;if(cur!==slot){cur.removeAttribute("data-pending")}
+      {transform:`perspective(700px) translate(${dx}px,${dy}px) rotateY(-540deg) rotateZ(-25deg) scale(1.35)`,opacity:1},
+      {transform:`perspective(700px) translate(${dx*.25}px,${dy*.18}px) rotateY(-150deg) rotateZ(-8deg) scale(1.2)`,offset:.6},
+      {transform:"perspective(700px) translate(0,0) rotateY(0) rotateZ(0) scale(1)",opacity:1}],{duration:calm?200:620,easing:"cubic-bezier(.45,0,.75,.6)",fill:"forwards"}).onfinish=()=>{
+      fly.remove();g.wild.landed=true;delete g.wild.flying;save();slot.removeAttribute("data-pending");
+      const cur=($("stage")&&$("stage").querySelector(".bar .wild,.camtgt .wild"))||slot;cur.removeAttribute("data-pending");
       sfx("thud");buzz([90,50,140]);
+      cur.animate([{transform:"scale(1.12,.86)"},{transform:"scale(.96,1.05)",offset:.4},{transform:"scale(1.02,.99)",offset:.7},{transform:"none"}],{duration:420,easing:"ease-out"});
       const card=cur.closest(".bar,.camtgt");if(card&&!calm)card.animate([{transform:"none"},{transform:"translate(-5px,3px) rotate(-.6deg)"},{transform:"translate(4px,-2px) rotate(.5deg)"},{transform:"translate(-3px,1px)"},{transform:"translate(2px,0)"},{transform:"none"}],{duration:380,easing:"ease-out"});
-      // no ring flash on landing: it settles straight into its own border (the thud and the shake are the landing)
+      // no glow ring on landing: the thud, squash and shake are the landing
     };
   },delay||0);
 }
