@@ -1344,7 +1344,9 @@ function renderWiz(){
       w.start={type:me&&!moved?"me":"area",name:me&&!moved?"you":nearestSuburb(z),lat:z.lat,lng:z.lng};
       w.radius=z.r;w.zN={open:P.open.length,all:P.all.length};
       if(!(zSliding&&mode!==(warn?"warn":"skip"))){   // the button waits with the slot
-        cta(ok||skipBlock?`<button class="btn" id="wNext" type="button"${ok?"":" disabled"}>${whoOn()?"Next":"Start the crawl"}</button>`:`<button class="btn" id="wDemo" type="button">Try a practice crawl</button>`,()=>{
+        // Skip visited leaves fewer than 2 open: Start the crawl greys out, with the reason and the fix underneath
+        const sbN=skipBlock?P.open.length:0;
+        cta(ok||skipBlock?`<button class="btn" id="wNext" type="button"${ok?"":" disabled"}>${whoOn()?"Next":"Start the crawl"}</button>${skipBlock?`<p class="note ctanote">${sbN?"Only 1 open you haven’t visited":"None open you haven’t visited"}</p>`:""}`:`<button class="btn" id="wDemo" type="button">Try a practice crawl</button>`,()=>{
           if($("wNext"))$("wNext").onclick=()=>{w.radius=w.z.r;w.excl=excl.filter(id=>{const v=byId(id);return v&&dist(w.z,v)<=w.z.r*1000});save();sawHow("rush");if(whoOn()){w.step=2;save();renderWiz()}else tryStart()};
           if($("wDemo"))$("wDemo").onclick=()=>askDemo(()=>{S.wiz=null})})}},
       Object.assign({pool,listSheet:()=>wizSpoiler(),locate:me?null:async()=>{const st=await permState();if(st!=="granted"){S.permNext="wiz-me";go("perm");return}useMe()}},R1));
