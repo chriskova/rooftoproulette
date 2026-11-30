@@ -551,7 +551,7 @@ function gWrap(el,o){
     pin(v,cls,onClick){ov.push(mk(v,`<div class="pin ${cls||""}"></div>`,cls==="big"?500:cls==="seen"?1100:0,onClick,v.name))},   // ticked bars sit above your dot
     num(p,n,x,title,onClick){ov.push(mk(p,`<div class="num sm${x?" x":""}">${n}</div>`,300,onClick||null,title))},
     seen(p,n,onClick){ov.push(mk(p,`<div class="num pnum">${n}</div>`,1100,onClick,p.name))},
-    next(v,onClick){const n=document.createElement("div");n.innerHTML=nextPinHtml(v);n.style.transform="translateX(4px)";n.style.cursor="pointer";   // the logo's tip sits on the bar (it's left of centre)
+    next(v,onClick){const n=document.createElement("div");n.innerHTML=nextPinHtml(v);n.style.transform="translateX(3px)";n.style.cursor="pointer";   // the logo's tip sits on the bar (it's left of centre)
       const mm=new google.maps.marker.AdvancedMarkerElement({map,position:LL(v),content:n,zIndex:1200,title:v.name,gmpClickable:true});let last=0;
       const go=()=>{const t=Date.now();tapAt=t;if(t-last<400)return;last=t;onClick()};mm.addListener("click",go);n.addEventListener("click",e=>{e.stopPropagation();go()});ov.push(mm)},   // a rooftop you've been to, numbered, above your dot
     dot(p){ov.push(mk(p,'<div class="me"></div>',1000))},
@@ -579,8 +579,8 @@ function lWrap(el,o){
     circle(c,r){zoneCircle(c,r).addTo(ov)},
     pin(v,cls,onClick){const mm=L.marker([v.lat,v.lng],{icon:pinIcon(cls),zIndexOffset:cls==="big"?500:cls==="seen"?1100:0}).addTo(ov);if(onClick)mm.on("click",onClick);mm.bindTooltip(v.name,{direction:"top",offset:[0,-10]})},
     num(p,n,x,title,onClick){const mm=L.marker([p.lat,p.lng],{icon:numIcon(n,x)}).addTo(ov);if(title&&!onClick)mm.bindTooltip(title);if(onClick)mm.on("click",onClick)},
-    seen(p,n,onClick){const mm=L.marker([p.lat,p.lng],{icon:L.divIcon({className:"",html:`<div class="num pnum">${n}</div>`,iconSize:[26,26]}),zIndexOffset:1100}).addTo(ov);if(onClick)mm.on("click",onClick)},
-    next(v,onClick){const mm=L.marker([v.lat,v.lng],{icon:L.divIcon({className:"",html:nextPinHtml(v),iconSize:[28,35],iconAnchor:[10,35]}),zIndexOffset:1200}).addTo(ov);mm.on("click",onClick)},
+    seen(p,n,onClick){const mm=L.marker([p.lat,p.lng],{icon:L.divIcon({className:"",html:`<div class="num pnum">${n}</div>`,iconSize:[22,22]}),zIndexOffset:1100}).addTo(ov);if(onClick)mm.on("click",onClick)},
+    next(v,onClick){const mm=L.marker([v.lat,v.lng],{icon:L.divIcon({className:"",html:nextPinHtml(v),iconSize:[24,30],iconAnchor:[9,30]}),zIndexOffset:1200}).addTo(ov);mm.on("click",onClick)},
     dot(p){L.marker([p.lat,p.lng],{icon:meIcon}).addTo(ov)},
     route(pts,dashed){const ll=pts.map(p=>[p.lat,p.lng]);if(dashed){L.polyline(ll,{color:isDark()?"#F5B83D":"#C98A10",weight:2,opacity:isDark()?.35:.75,dashArray:"2 7",lineCap:"round"}).addTo(ov);return}
       const P=(c,o,w)=>L.polyline(ll,{color:c,weight:w,opacity:o,lineCap:"round",lineJoin:"round"}).addTo(ov);
@@ -3274,7 +3274,7 @@ const PACKS=[
   {n:"Spirit spin",ic:"bottle",t:"Everyone orders something with the spirit it lands on.",spin:["Gin","Vodka","Tequila","Rum","Whisky"],lead:"Everyone orders something with"},
   {n:"Colour spin",ic:"drop",t:"Everyone orders that colour.",spin:["Red","Orange","Yellow","Pink","Clear"],lead:"Everyone orders something"},
   {n:"Flavour spin",ic:"bubbles",t:"Sweet, sour, bitter or fizzy. Everyone orders to match.",spin:["Sweet","Sour","Bitter","Fizzy"],lead:"Everyone orders something"},
-  {n:"Glass spin",ic:"coupe",t:"Everyone orders something served in that glass.",spin:["Martini glass","Coupe","Highball","Rocks glass","Wine glass","Flute"],lead:"Everyone orders something served in a"},
+  {n:"Glass spin",ic:"coupe",t:"Everyone orders something served in that glass.",spin:["Martini glass","Coupe","Highball","Rocks glass","Wine glass","Flute"],lead:"Everyone drinks from a"},
   {n:"Fruit spin",ic:"citrus",t:"Everyone orders something with that fruit in it.",spin:["Lime","Lemon","Orange","Pineapple","Berries","Passionfruit","Watermelon"],lead:"Everyone orders something with"},
   {n:"Order spin",ic:"bell",t:"Bartender's choice, a stranger's pick, or the next table's drink.",spin:["Bartender's choice","A stranger's pick","The next table's drink"],lead:"Everyone orders",say:["whatever the bartender picks","whatever a stranger picks","whatever the next table's drinking"]},
   {n:"Shot spin",ic:"shot",t:"Shots all round, half of you, or one of you.",spin:["Everyone","Half of you","One of you"],lead:"Shots for",say:["everyone","half of you","one of you"]},
@@ -3841,8 +3841,7 @@ async function crawlMap(o){o=o||{};const g=G();if(!g)return;S.tips=S.tips||{};if
     const t=now(),been=g.visits.filter(v=>v.arrivedAt!=null).map(v=>v.id),inZ=CR(g)?cruiseSet(g):playable(inCircle(g.center,g.radius),false).filter(v=>!(g.excluded||[]).includes(v.id));
     const crz=CR(g)?crCircle(g):null;
     if(!CR(g))m.circle(g.center,g.radius);else if(crz)m.circle(crz,crz.r);
-    // rooftops you haven't been to sit back as small dots, so your stops and the next rooftop stand out
-    inZ.filter(v=>!been.includes(v.id)&&v.id!==g.target).forEach(v=>m.pin(v,openOK(v,t)?"lite":"off lite",()=>barSheet(v)));
+    inZ.filter(v=>!been.includes(v.id)&&v.id!==g.target).forEach(v=>m.pin(v,openOK(v,t)?"":"off",()=>barSheet(v)));
     // rooftops you've been to: numbered in the order you went, tap for the bar card
     {const seq=[];g.visits.filter(v=>v.arrivedAt!=null).forEach(v=>{if(!seq.includes(v.id))seq.push(v.id)});
       seq.forEach((id,i)=>{const v=byId(id);if(v)m.seen(v,i+1,()=>barSheet(v))})}
