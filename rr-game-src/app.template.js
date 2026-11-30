@@ -580,7 +580,7 @@ function lWrap(el,o){
     pin(v,cls,onClick){const mm=L.marker([v.lat,v.lng],{icon:pinIcon(cls),zIndexOffset:cls==="big"?500:cls==="seen"?1100:0}).addTo(ov);if(onClick)mm.on("click",onClick);mm.bindTooltip(v.name,{direction:"top",offset:[0,-10]})},
     num(p,n,x,title,onClick){const mm=L.marker([p.lat,p.lng],{icon:numIcon(n,x)}).addTo(ov);if(title&&!onClick)mm.bindTooltip(title);if(onClick)mm.on("click",onClick)},
     seen(p,n,onClick){const mm=L.marker([p.lat,p.lng],{icon:L.divIcon({className:"",html:`<div class="num pnum">${n}</div>`,iconSize:[22,22]}),zIndexOffset:1100}).addTo(ov);if(onClick)mm.on("click",onClick)},
-    next(v,onClick){const mm=L.marker([v.lat,v.lng],{icon:L.divIcon({className:"",html:nextPinHtml(v),iconSize:[24,30],iconAnchor:[9,30]}),zIndexOffset:1200}).addTo(ov);mm.on("click",onClick)},
+    next(v,onClick){const mm=L.marker([v.lat,v.lng],{icon:L.divIcon({className:"",html:nextPinHtml(v),iconSize:[22,27],iconAnchor:[8,27]}),zIndexOffset:1200}).addTo(ov);mm.on("click",onClick)},
     dot(p){L.marker([p.lat,p.lng],{icon:meIcon}).addTo(ov)},
     route(pts,dashed){const ll=pts.map(p=>[p.lat,p.lng]);if(dashed){L.polyline(ll,{color:isDark()?"#F5B83D":"#C98A10",weight:2,opacity:isDark()?.35:.75,dashArray:"2 7",lineCap:"round"}).addTo(ov);return}
       const P=(c,o,w)=>L.polyline(ll,{color:c,weight:w,opacity:o,lineCap:"round",lineJoin:"round"}).addTo(ov);
@@ -3372,12 +3372,10 @@ function wildSpin(t,trial,back,mine){const m=WMETA[t];if(!m||!m.spin)return;cons
                 k1=to.height/Math.max(1,gr.height),k0=Math.max(k1,nr.height/Math.max(1,gr.height)),
                 at=(cx,cy,k)=>`translate(${cx-(gr.left+gr.width/2)*k}px,${cy-(gr.top+gr.height/2)*k}px) scale(${k})`,tx=to.left+to.width/2,ty=to.top+to.height/2;
               ans.style.visibility="hidden";
-              // one move: off the wheel, down onto the card, a small overshoot as it hits, settling at exactly its size
+              // exactly the rooftop landing's ride (reveal): one move off the wheel straight into its spot, same timing and easing, no bounce
               gh.animate([
-                {transform:at(nr.left+nr.width/2,nr.top+nr.height/2,k0),color:info.ink||as.color,textShadow:"0 0 18px rgba(245,184,61,.7)",offset:0,easing:"cubic-bezier(.45,0,.2,1)"},
-                {transform:at(tx,ty,k1*1.12),color:as.color,textShadow:"0 0 10px rgba(245,184,61,.35)",offset:.72,easing:"cubic-bezier(.3,.6,.3,1)"},
-                {transform:at(tx,ty,k1*.97),offset:.88,easing:"ease-in-out"},
-                {transform:at(tx,ty,k1),color:as.color,textShadow:"0 0 0 rgba(245,184,61,0)",offset:1}],{duration:640,fill:"forwards"}).onfinish=()=>{
+                {transform:at(nr.left+nr.width/2,nr.top+nr.height/2,k0),color:info.ink||as.color},
+                {transform:at(tx,ty,k1),color:as.color}],{duration:440,easing:"cubic-bezier(.3,.75,.2,1)",fill:"forwards"}).onfinish=()=>{
                 ans.style.visibility="";gh.remove();shut();buzz(15)}}
             return}
           const more=!mine&&(m.multi||trial);
