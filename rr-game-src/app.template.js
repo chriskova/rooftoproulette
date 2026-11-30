@@ -2912,12 +2912,13 @@ const HOW={rush:()=>[
     ["Stuck somewhere quiet?","Move your zone once a crawl: drag it somewhere new or make it bigger. If it’s far, the clock waits."],
     ["Wildcards, and a bonus spin","Some spins come with a little challenge for the next rooftop. And once a crawl, you get a bonus spin."],
     ["Beat the clock","Get to your last rooftop before zero and it counts. How many can you fit in?"]],rr:()=>[
-  ["Spin","Nearby, or from the Hit list.<br>Re&#8209;spins are free."],
-  ["Stay","No clock, wildcards or bonus spins.<br>Spin again when ready."],
-  ["End the crawl","From the menu, or after 3 hours.<br>Still out? Tap Keep going."],
-  ["Get the crawl card","Every rooftop, time and stat from the crawl."]]};
-// R&R’s Pass list isn’t a step: it sits under the steps on its own
-const RR_NOTE=`<div class="hownote"><b>Pass list</b><span>Rooftops to leave out of R&amp;R.<br>Add when skipping, or from the Rooftops tab.</span></div>`;
+  ["Spin","For a rooftop near you, or one from your Hit list."],
+  ["Not feeling it?","Spin again. Re&#8209;spins are free, as many as you like."],
+  ["Stay as long as you like","No clock, no wildcards, no bonus spins. When you’re ready for the next one, spin again."],
+  ["Wrap it up","End it from the menu, or it ends itself at 3 hours."],
+  ["Get your crawl card","Every rooftop, how long you stayed and the stats from your crawl."]]};
+// R&R’s Pass list isn’t a step: a tip under the steps, set apart like a help page’s "Tip" box
+const RR_NOTE=`<div class="hownote tipbox">${I.bulb}<span><b>Tip</b>Don’t want a rooftop coming up? Add it to your Pass list when you skip it, or from the Rooftops tab.</span></div>`;
 // How to play from settings: both modes in one sheet, three-quarters high
 function howToPlay(k){k=k||"rush";
   sheet(`<h3>How to play</h3><div class="seg" style="margin-top:12px"><button type="button" data-hw="rush" aria-pressed="${k==="rush"}">Timed</button><button type="button" data-hw="rr" aria-pressed="${k==="rr"}">R&amp;R</button></div><div class="steps" style="margin-top:14px">${stepsHTML(HOW[k]())}</div>${k==="rr"?RR_NOTE:""}`,()=>{
