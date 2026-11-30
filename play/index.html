@@ -3214,6 +3214,14 @@ dialog.wcpop.jp .cp-x{background:rgba(26,20,8,.12)!important}
 .stlist>.grouphd:first-child{padding-top:4px}
 .ctanote{margin:8px 0 0;text-align:center;font-size:13.5px;color:var(--muted)}
 .app:has(#cta .ctanote) .fspanel{padding-bottom:calc(118px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}   /* room for the note under the button */
+
+/* R&R: Spin again is the quiet option under Directions, never a second amber button */
+#v-play .btn.line.again-btn{background:none;border:1.5px solid var(--line);color:var(--text)}
+#v-play .btn.line.again-btn:active{background:rgba(127,127,127,.12)}
+
+/* no photo (it didn't load): the strip goes light so its black text reads on the plain card */
+.bar.blank .wild,.bar:not(.photo) .wild{background:rgba(0,0,0,.05)!important;color:var(--text)!important}
+.bar.blank .wild .wpend,.bar:not(.photo) .wild .wpend{color:var(--muted)}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};

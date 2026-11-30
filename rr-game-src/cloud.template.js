@@ -832,7 +832,7 @@ function fvPastBox(g,id){const e=(g.wlog||[]).filter(x=>x&&typeof x==="object"&&
   return {w,g:g2,html:`<div class="bar photo phd fvbar">${wildBox(g2,w,"",{follow:true})}</div>`}}
 const fvWStrip=(w,rule)=>`<div class="fv-ws">${wFace(w)}<span><b>${esc(wNm(w))}</b>${esc(rule)}</span></div>`;
 const fvYStrip=(w,mine)=>{const r=w.res||[];return `<div class="fv-ws${mine?"":" tap"}"${mine?"":` data-fws="1" role="button" tabindex="0"`}>${wFace(w.text)}<span><b>${esc(wNm(w.text))}</b>${r.length?esc(r.join(" · ")):"Everyone spins for their own drink."}<small class="fv-wcap">${mine?"Your drink: "+esc(mine):"Tap to spin for your drink"}</small></span></div>`};
-const fvMin=ms=>ms<60000?"<1 min":Math.floor(ms/60000)+" min";
+const fvMin=ms=>ms<60000?"0 min":Math.floor(ms/60000)+" min";
 const fvHere=ms=>ms<60000?"Just arrived":fvMin(ms)+" here";
 // rooftops so far: every one you’ve left, newest first (the one you’re at is the card above). The page scrolls; a crawl
 // rarely goes past five or six.

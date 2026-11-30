@@ -241,7 +241,7 @@ const openOK=(v,ts)=>{const s=openState(v,ts);return s.open&&s.until>SOON};
 function clock12(m){m=((m%1440)+1440)%1440;let h=Math.floor(m/60),mm=m%60;const ap=h>=12?"pm":"am";h=h%12||12;return h+(mm?":"+String(mm).padStart(2,"0"):"")+ap}
 // clock text: 59:59 under an hour, 1:44:42 from an hour (never "104:42")
 const mmss=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s/60)%60,p=n=>String(n).padStart(2,"0");return h?h+":"+p(m)+":"+p(s%60):m+":"+p(s%60)};
-const hmm=ms=>{if(ms<60000)return "<1 min";const m=Math.round(ms/60000);return m>=60?Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m":m+" min"};
+const hmm=ms=>{if(ms<60000)return "0 min";const m=Math.round(ms/60000);return m>=60?Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m":m+" min"};
 const dateTxt=ts=>new Date(ts).toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"});
 
 /* ---------- geo ---------- */
@@ -2027,7 +2027,7 @@ function farBarSheet(g,rushing){const v=byId(g.target),y=you();
     $("fbKeep").onclick=closeSheet;
     $("fbDemo").onclick=()=>{closeSheet();if(G()!==g||g.visits.length)return;track("far_bar_demo",{});stopWatch();S.game=null;save();startDemo()}})}
 function askDrink(a0,then){const v=byId(a0.id);
-  sheet(`<h3>Did you have a drink at ${esc(v.name)}?</h3><div class="acts"><button class="btn" type="button" id="dY">Count it</button><button class="btn dark" type="button" id="dN">Don’t count it</button><button class="btn line" type="button" id="dS">Stay a bit longer</button></div>`,()=>{
+  sheet(`<h3>Did you have a drink at ${esc(v.name)}?</h3><p class="note">Rooftops you don’t count stay off your crawl card.</p><div class="acts"><button class="btn" type="button" id="dY">Count it</button><button class="btn dark" type="button" id="dN">Don’t count it</button><button class="btn line" type="button" id="dS">Stay a bit longer</button></div>`,()=>{
     $("dS").onclick=closeSheet;
     $("dY").onclick=()=>{closeSheet();a0._ans=true;save();then()};
     $("dN").onclick=()=>{closeSheet();a0._ans=false;save();then()};
@@ -3027,7 +3027,8 @@ function logArrival(manual){
   else if(late){const est=(g.targetAt||at)+walkMin(g.targetFrom||v,v)*60000;at=Math.min(now()-DWELL_MIN*60000,Math.max(now()-awayGap,est))}
   g.visits.push({id:v.id,arrivedAt:at,loggedAt:now(),leftAt:null,counted:undefined,manual:!!manual,assumed:late||undefined});
   if((S.test||g.demo)&&g.visits.length===1){g.startPos={lat:v.lat,lng:v.lng};g.trail=[]}   // testing from home: no long line out to the first bar
-  g.target=null;save();
+  g.target=null;save();if($("sN")&&$("sheet").open)closeSheet();   // the re-spin question is moot once you’re there
+
   if(g.lastOrders&&now()>=g.endsAt){g.loHit=true;g.endsAt=at;save();track("last_orders_made");endGame(at);return}
   if(document.hidden){g.celebrate=v.id;save();return}
   if(late){catchUp(v.id);return}
@@ -3229,7 +3230,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
     sheet(`<h3>Spin again?</h3><p class="note">${free?"This one’s free.":`This re-spin costs <b style="color:var(--amber-text)">${SKIP_COST} minutes</b> off the clock${g.skipCost?` (you’ve used ${g.skipCost} so far)`:""}.`}${home?"<br>Trying it from home? A practice crawl plays anywhere.":""}</p><div class="acts"><button class="btn" type="button" id="sY">${free?"Spin again, free":"Spin again (−"+SKIP_COST+" min)"}</button><button class="btn dark" type="button" id="sN">Keep ${esc(byId(g.target).name)}</button>${home?'<button class="btn line" type="button" id="sD">Switch to a practice crawl</button>':""}</div>`,()=>{$("sN").onclick=closeSheet;
       if($("sD"))$("sD").onclick=()=>{closeSheet();if(G()!==g||g.visits.length)return;track("respin_demo",{});stopWatch();S.game=null;save();startDemo()};$("sY").onclick=()=>{closeSheet();if(free)g.freeSkips--;else{g.endsAt-=SKIP_COST*60000;g.skipCost=(g.skipCost||0)+SKIP_COST}(g.respins=g.respins||[]).push(now());(g.skipped=g.skipped||[]).push(g.target);g.target=null;save();if(remaining()<=0){loop();return}renderPlay()}})};
   {const dw=$("dWalk");if(dw)dw.onclick=()=>{const v=byId(g.target);if(!v)return;g.dpos={lat:v.lat+.0002,lng:v.lng,acc:5};save();animateId="at:"+v.id;onLocation()}}   // demo: arrive without walking
-  const cg=$("cantBtn");if(cg)cg.onclick=()=>{const v=byId(a.id);sheet(`<h3>Can’t get in to ${esc(v.name)}?</h3><p class="note">Closed, full or not letting groups in gets you a free re-spin${CR(g)?"":", no time lost"}. We’ll check the rooftop.</p><div class="acts"><button class="btn" type="button" id="cY">Free re-spin</button><button class="btn dark" type="button" id="cN">We’re in</button></div>`,()=>{$("cN").onclick=closeSheet;$("cY").onclick=()=>{closeSheet();a.leftAt=now();a.counted=false;a.cant=true;S.reports.push({id:a.id,at:now()});(g.skipped=g.skipped||[]).push(a.id);save();renderPlay()}})};
+  const cg=$("cantBtn");if(cg)cg.onclick=()=>{const v=byId(a.id);sheet(`<h3>Can’t get in to ${esc(v.name)}?</h3><p class="note">${CR(g)?"Closed, full or not letting groups in? It stays off your crawl card. We’ll check the rooftop.":"Closed, full or not letting groups in gets you a free re-spin, no time lost. We’ll check the rooftop."}</p><div class="acts"><button class="btn" type="button" id="cY">${CR(g)?"Spin again":"Free re-spin"}</button><button class="btn dark" type="button" id="cN">We’re in</button></div>`,()=>{$("cN").onclick=closeSheet;$("cY").onclick=()=>{closeSheet();a.leftAt=now();a.counted=false;a.cant=true;S.reports.push({id:a.id,at:now()});(g.skipped=g.skipped||[]).push(a.id);save();renderPlay()}})};
   const hb=$("hereBtn");if(hb)hb.onclick=()=>{const v=byId(g.target),far=here?dist(here,v):null;
     if(g.noLoc){if(now()<hereAt(g)){toast("I’m here unlocks closer to your arrival time",2600);return}buzz(30);logArrival(true);return}   // playing without location: the tap is the check-in
     sheet(`<h3>At ${esc(v.name)}?</h3><p class="note">${far!=null&&far>800?`Your phone last placed you ${mOrKm(far)} away, but GPS can be off.`:"Your location isn’t coming through properly, so you can log the visit yourself."} Only tap this if you’re actually there.</p><div class="acts"><button class="btn" type="button" id="hY">I’m here</button><button class="btn dark" type="button" id="hN">Not yet</button></div>`,()=>{$("hN").onclick=closeSheet;$("hY").onclick=()=>{closeSheet();logArrival(true)}})};
@@ -3896,7 +3897,7 @@ async function crawlMap(o){o=o||{};const g=G();if(!g)return;S.tips=S.tips||{};if
   const freeNow=()=>g.started&&!CR(g)&&basePool().length<2;
   // like Uber or Google Maps: only round icon buttons float on the map; the words live in a card at the bottom
   const view=async()=>{drop();const my=gen,free=freeNow(),canMove=!CR(g)&&(free||!g.voluntaryUsed);
-    const t0=now(),been0=g.visits.filter(v=>v.arrivedAt!=null).map(v=>v.id),left=CR(g)?0:playable(inCircle(g.center,g.radius),false).filter(v=>!(g.excluded||[]).includes(v.id)&&!been0.includes(v.id)&&openOK(v,t0)).length;
+    const t0=now(),been0=g.visits.filter(v=>v.arrivedAt!=null).map(v=>v.id),left=CR(g)?0:playable(inCircle(g.center,g.radius),false).filter(v=>!(g.excluded||[]).includes(v.id)&&!been0.includes(v.id)&&v.id!==g.target&&openOK(v,t0)).length;
     ov.classList.remove("moving");
     const crOpen=CR(g)?cruiseSet(g).filter(v=>openOK(v,t0)&&!visited(v.id)).length:0,crZ=CR(g)?crZone(g):null;
     ov.innerHTML=`<div id="crawlMap"></div><button class="shv-x mf-x" type="button" aria-label="Close">${I.x}</button>${CR(g)?`<button class="mf-pill" type="button" id="cmMove">${I.move}Move zone</button><div class="mf-card"><span class="mf-ring" aria-hidden="true"></span><div class="t"><b>Spin zone</b><small>${crZ.a}${crZ.r?" · "+crZ.r:""} · ${crPoolLbl(g)} · ${crOpen} open</small></div></div>`:`${canMove?`<button class="mf-pill" type="button" id="cmMove">${I.move}Move zone</button>`:""}<div class="mf-card"><span class="mf-ring" aria-hidden="true"></span><div class="t"><b>Your zone</b><small>${esc(g.areas[g.areas.length-1]||nearestSuburb(g.center))} · ${kmTxt(g.radius)} · ${plural(left,"rooftop")} left</small>${canMove?"":`<small>Zone move used</small>`}</div></div>`}`;
@@ -5136,6 +5137,8 @@ function appBack(){
   if($("wcPage")){if($("sheet").open){closeSheet();return true}wcBack();return true}
   if(document.querySelector(".jpx")||spinning)return true;   // a spin or the jackpot plays out
   const d=$("sheet");if(d&&d.open){if(d._back){d._back();return true}closeSheet();return true}
+  // a full-screen map (crawl map, Move zone, practice zone, big map): back steps out of the zone panel first, then closes the map
+  {const mf=[...document.querySelectorAll(".mapfull")].pop();if(mf){const b=mf.querySelector("#mvX")||mf.querySelector(".mf-x")||mf.querySelector('[aria-label="Back"],[aria-label="Close"]');if(b)b.click();else mf.remove();return true}}
   if(document.body.classList.contains("camon")&&CAM.once&&!CAM.rec){CAM.once=false;camSync();renderPlay();return true}
   if(S.route==="bars"&&bSearching){setSearching(false);return true}
   if(S.route==="intro"&&(S.intro||0)>0){S.intro--;save();renderIntro();return true}
