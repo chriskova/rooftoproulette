@@ -512,7 +512,7 @@ function mkMap(el,opts){
   L.tileLayer(ESRI_T("Reference"),{maxNativeZoom:16,maxZoom:19,pane:"overlayPane",opacity:.85}).addTo(m);
   return m;
 }
-const pinIcon=cls=>L.divIcon({className:"",html:`<div class="pin ${cls||""}"></div>`,iconSize:cls==="big"?[26,26]:cls==="seen"?[24,24]:cls&&/\boff\b/.test(cls)?[13,13]:[20,20]});
+const pinIcon=cls=>L.divIcon({className:"",html:`<div class="pin ${cls||""}"></div>`,iconSize:cls&&/\blite\b/.test(cls)?(/\boff\b/.test(cls)?[9,9]:[12,12]):cls==="big"?[26,26]:cls==="seen"?[24,24]:cls&&/\boff\b/.test(cls)?[13,13]:[20,20]});
 const numIcon=(n,x)=>L.divIcon({className:"",html:`<div class="num sm${x?" x":""}">${n}</div>`,iconSize:[16,16]});
 const meIcon=L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[18,18]});
 const zoneCircle=(c,r)=>L.circle([c.lat,c.lng],{radius:r*1000,color:"#F5B83D",weight:2,opacity:.9,fillColor:"#F5B83D",fillOpacity:.06,interactive:false});
@@ -550,7 +550,10 @@ function gWrap(el,o){
     circle(c,r){ov.push(new google.maps.Circle({map,center:LL(c),radius:r*1000,strokeColor:"#F5B83D",strokeOpacity:.9,strokeWeight:2,fillColor:"#F5B83D",fillOpacity:.06,clickable:false}))},
     pin(v,cls,onClick){ov.push(mk(v,`<div class="pin ${cls||""}"></div>`,cls==="big"?500:cls==="seen"?1100:0,onClick,v.name))},   // ticked bars sit above your dot
     num(p,n,x,title,onClick){ov.push(mk(p,`<div class="num sm${x?" x":""}">${n}</div>`,300,onClick||null,title))},
-    seen(p,n,onClick){ov.push(mk(p,`<div class="num pnum">${n}</div>`,1100,onClick,p.name))},   // a rooftop you've been to, numbered, above your dot
+    seen(p,n,onClick){ov.push(mk(p,`<div class="num pnum">${n}</div>`,1100,onClick,p.name))},
+    next(v,onClick){const n=document.createElement("div");n.innerHTML=nextPinHtml(v);n.style.transform="translateX(4px)";n.style.cursor="pointer";   // the logo's tip sits on the bar (it's left of centre)
+      const mm=new google.maps.marker.AdvancedMarkerElement({map,position:LL(v),content:n,zIndex:1200,title:v.name,gmpClickable:true});let last=0;
+      const go=()=>{const t=Date.now();tapAt=t;if(t-last<400)return;last=t;onClick()};mm.addListener("click",go);n.addEventListener("click",e=>{e.stopPropagation();go()});ov.push(mm)},   // a rooftop you've been to, numbered, above your dot
     dot(p){ov.push(mk(p,'<div class="me"></div>',1000))},
     route(pts,dashed){if(dashed){ov.push(new google.maps.Polyline({map,path:pts.map(LL),strokeOpacity:0,clickable:false,icons:[{icon:{path:"M 0,-1 0,1",strokeColor:isDark()?"#F5B83D":"#C98A10",strokeOpacity:isDark()?.45:.8,strokeWeight:2,scale:1.5},offset:"0",repeat:"9px"}]}));return}
       const P=(c,o,w)=>ov.push(new google.maps.Polyline({map,path:pts.map(LL),strokeColor:c,strokeOpacity:o,strokeWeight:w,clickable:false}));
@@ -577,6 +580,7 @@ function lWrap(el,o){
     pin(v,cls,onClick){const mm=L.marker([v.lat,v.lng],{icon:pinIcon(cls),zIndexOffset:cls==="big"?500:cls==="seen"?1100:0}).addTo(ov);if(onClick)mm.on("click",onClick);mm.bindTooltip(v.name,{direction:"top",offset:[0,-10]})},
     num(p,n,x,title,onClick){const mm=L.marker([p.lat,p.lng],{icon:numIcon(n,x)}).addTo(ov);if(title&&!onClick)mm.bindTooltip(title);if(onClick)mm.on("click",onClick)},
     seen(p,n,onClick){const mm=L.marker([p.lat,p.lng],{icon:L.divIcon({className:"",html:`<div class="num pnum">${n}</div>`,iconSize:[26,26]}),zIndexOffset:1100}).addTo(ov);if(onClick)mm.on("click",onClick)},
+    next(v,onClick){const mm=L.marker([v.lat,v.lng],{icon:L.divIcon({className:"",html:nextPinHtml(v),iconSize:[28,35],iconAnchor:[10,35]}),zIndexOffset:1200}).addTo(ov);mm.on("click",onClick)},
     dot(p){L.marker([p.lat,p.lng],{icon:meIcon}).addTo(ov)},
     route(pts,dashed){const ll=pts.map(p=>[p.lat,p.lng]);if(dashed){L.polyline(ll,{color:isDark()?"#F5B83D":"#C98A10",weight:2,opacity:isDark()?.35:.75,dashArray:"2 7",lineCap:"round"}).addTo(ov);return}
       const P=(c,o,w)=>L.polyline(ll,{color:c,weight:w,opacity:o,lineCap:"round",lineJoin:"round"}).addTo(ov);
@@ -594,6 +598,11 @@ function lWrap(el,o){
     resize(){m.invalidateSize()},remove(){m.remove()}
   };
 }
+// The next rooftop on the crawl map: the logo as the pin, labelled so it's obvious it's next
+const nextPinHtml=v=>`<div class="npin"><i class="npin-l"><b>Next</b>${esc(v.name)}</i></div>`;
+// keep the label on screen: near an edge it slides along to stay in view
+function nxTuck(root){const l=root&&root.querySelector(".npin-l");if(!l)return;l.style.marginLeft="0px";const r=l.getBoundingClientRect(),W=root.getBoundingClientRect();
+  if(r.left<W.left+8)l.style.marginLeft=(W.left+8-r.left)+"px";else if(r.right>W.right-8)l.style.marginLeft=(W.right-8-r.right)+"px"}
 // Every live map shows where you are and follows you (finished crawls opt out with noMe: they're a record, not a live view).
 const meMaps=[];
 async function makeMap(id,o){const el=$(id);if(!el)return null;let m;try{await gload();if(gBad)throw 0;m=gWrap(el,o)}catch(e){m=lWrap(el,o)}
@@ -3825,11 +3834,12 @@ async function crawlMap(o){o=o||{};const g=G();if(!g)return;S.tips=S.tips||{};if
     const t=now(),been=g.visits.filter(v=>v.arrivedAt!=null).map(v=>v.id),inZ=CR(g)?cruiseSet(g):playable(inCircle(g.center,g.radius),false).filter(v=>!(g.excluded||[]).includes(v.id));
     const crz=CR(g)?crCircle(g):null;
     if(!CR(g))m.circle(g.center,g.radius);else if(crz)m.circle(crz,crz.r);
-    inZ.filter(v=>!been.includes(v.id)&&v.id!==g.target).forEach(v=>m.pin(v,openOK(v,t)?"":"off",()=>barSheet(v)));
+    // rooftops you haven't been to sit back as small dots, so your stops and the next rooftop stand out
+    inZ.filter(v=>!been.includes(v.id)&&v.id!==g.target).forEach(v=>m.pin(v,openOK(v,t)?"lite":"off lite",()=>barSheet(v)));
     // rooftops you've been to: numbered in the order you went, tap for the bar card
     {const seq=[];g.visits.filter(v=>v.arrivedAt!=null).forEach(v=>{if(!seq.includes(v.id))seq.push(v.id)});
       seq.forEach((id,i)=>{const v=byId(id);if(v)m.seen(v,i+1,()=>barSheet(v))})}
-    if(g.target){const v=byId(g.target);if(v)m.pin(v,"big",()=>barSheet(v))}
+    if(g.target){const v=byId(g.target);if(v){m.next(v,()=>barSheet(v));const tk=()=>nxTuck(ov);m.onIdle(tk);setTimeout(tk,400)}}
     setMe(m);
     if(!CR(g))m.fitZone(g.center,g.radius,g.target?[byId(g.target)]:[],60);else if(crz)m.fitZone(crz,crz.r,g.target?[byId(g.target)]:[],60);else{const pts=inZ.concat(you()?[you()]:[]);if(pts.length)m.fitPts(pts,16,{top:80,left:30,right:30,bottom:60})}};
   // the same map, with the circle loose: drag the map under it, pinch or slide to make it bigger
