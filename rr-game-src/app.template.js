@@ -3811,7 +3811,7 @@ function rollWild(g,id){
     if(g.lastWild){g.wild={id,leg,text:g.lastWild};return}
   }
   // Practice crawls only ever deal 3 set Rooftop Originals cards, in turn, whatever decks you own, so practising can't spoil the rest
-  const PRACTICE_W=[2,5,3];   // Everyone orders the same thing · Rock-paper-scissors · Pick the drink for the person on your left
+  const PRACTICE_W=[1,4,7];   // Something none of you have tried · Strangest name on the menu · Toast a nearby table
   const before=freePlayed(),i=g.demo?PRACTICE_W[(S.demoWi=((S.demoWi||0)+1)%PRACTICE_W.length)]:drawWild(g.wlog),w=ALLW[i];
   if(!g.demo){const sk=WK("wseen");S[sk]=[i].concat((S[sk]||[]).filter(x=>x!==i)).slice(0,8);g.wlog=(g.wlog||[]).concat([{t:w,id,at:now()}])}
   g.wild={id,text:w,leg,t0:now()};g.lastWild=w;if(w===PICK3)g.pick3=true;
