@@ -599,10 +599,10 @@ function lWrap(el,o){
   };
 }
 // The next rooftop on the crawl map: the logo as the pin, labelled so it's obvious it's next
-const nextPinHtml=v=>`<div class="npin"><i class="npin-l"><b>Next</b>${esc(v.name)}</i></div>`;
-// keep the label on screen: near an edge it slides along to stay in view
-function nxTuck(root){const l=root&&root.querySelector(".npin-l");if(!l)return;l.style.marginLeft="0px";const r=l.getBoundingClientRect(),W=root.getBoundingClientRect();
-  if(r.left<W.left+8)l.style.marginLeft=(W.left+8-r.left)+"px";else if(r.right>W.right-8)l.style.marginLeft=(W.right-8-r.right)+"px"}
+const nextPinHtml=v=>`<div class="npin"><i class="npin-l"><small>Next</small><b>${esc(v.name)}</b></i></div>`;
+// keep the label on screen: beside the pin on the right, or on the left near the right-hand edge
+function nxTuck(root){const l=root&&root.querySelector(".npin-l");if(!l)return;l.classList.remove("flip");const r=l.getBoundingClientRect(),W=root.getBoundingClientRect();
+  if(r.right>W.right-8)l.classList.add("flip")}
 // Every live map shows where you are and follows you (finished crawls opt out with noMe: they're a record, not a live view).
 const meMaps=[];
 async function makeMap(id,o){const el=$(id);if(!el)return null;let m;try{await gload();if(gBad)throw 0;m=gWrap(el,o)}catch(e){m=lWrap(el,o)}
