@@ -2561,6 +2561,14 @@ dialog.wcpop.jp .cp-x{background:rgba(26,20,8,.12)!important}
 /* no photo (it didn't load): the strip goes light so its black text reads on the plain card */
 .bar.blank .wild,.bar:not(.photo) .wild{background:rgba(0,0,0,.05)!important;color:var(--text)!important}
 .bar.blank .wild .wpend,.bar:not(.photo) .wild .wpend{color:var(--muted)}
+
+/* wildcard pop-up: a solid card, not glass. Deck colour deepened (--dkp) so the white text reads; the screen behind dims properly */
+dialog.wcpop:not(.jp)::backdrop{background:rgba(0,0,0,.6)!important}
+dialog.wcpop:not(.jp) .cp-scrim{display:none}
+dialog.wcpop:not(.jp) .cp-big{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--dkp,var(--dkc)) 82%,#fff),var(--dkp,var(--dkc)) 60%,color-mix(in srgb,var(--dkp,var(--dkc)) 85%,#000))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 22px 44px -14px rgba(0,0,0,.6)!important}
+dialog.wcpop:not(.jp) .cp-deck{color:rgba(255,255,255,.8)!important}
+dialog.wcpop:not(.jp) .cp-rule{opacity:1!important;font-weight:500!important}
+dialog.wcpop:not(.jp) .cp-x{background:rgba(255,255,255,.18)!important;color:#fff!important}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
