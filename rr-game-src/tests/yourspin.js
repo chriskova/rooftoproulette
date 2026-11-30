@@ -24,15 +24,15 @@ await B.click('#wsGo');await B.waitForTimeout(4500);
 console.log('follower result:',await B.evaluate(()=>$('wsOut').textContent));
 await B.screenshot({path:'/tmp/ys-follower-res.png'});
 await B.click('#wsDone');await B.waitForTimeout(2000);
-console.log('follower strip:',await B.evaluate(()=>document.querySelector('.fv-ws').textContent));
+console.log('follower strip:',await B.evaluate(()=>document.querySelector('.fvbar').textContent));
 await B.screenshot({path:'/tmp/ys-follower-card.png'});
 console.log('host res:',await A.evaluate(()=>JSON.stringify(S.game.wild.res)));
 console.log('host card:',await A.evaluate(()=>{const w=document.querySelector('.wild');return w&&w.textContent}));
 await A.screenshot({path:'/tmp/ys-host.png'});
 // host spins for someone not following
-await A.evaluate(()=>wildSpin(S.game.wild.text));await A.waitForTimeout(300);await A.click('#wsGo');await A.waitForTimeout(4500);await A.click('#wsDone');await A.waitForTimeout(1500);
+await A.evaluate(()=>wildSpin(S.game.wild.text));await A.waitForTimeout(300);await A.click('#wsGo');await A.waitForTimeout(4500);await A.waitForTimeout(1500);
 console.log('host res after own spin:',await A.evaluate(()=>JSON.stringify(S.game.wild.res)));
-console.log('follower strip after:',await B.evaluate(()=>document.querySelector('.fv-ws').textContent));
+console.log('follower strip after:',await B.evaluate(()=>document.querySelector('.fvbar').textContent));
 // next bar spun: follower can't spin any more
 await A.evaluate(()=>{S.game.visits[0].leftAt=now();S.game.target="panorama-bar";S.game.wild=null;S.fake={lat:-33.8688,lng:151.2093};save();liveSync(true)});await B.waitForTimeout(2000);
 console.log('follower strip gone:',await B.evaluate(()=>!document.querySelector('[data-fws]')));

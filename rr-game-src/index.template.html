@@ -2495,6 +2495,12 @@ h1,h2,h3,h4,.q{text-wrap-style:balance}
 #lockBtn.locked svg{width:17px;height:17px}
 #v-play .again:has(#lockBtn.locked) .skiplink{margin-top:0}   /* the unlock note and Re-spin sit as an even pair under the card */
 #v-play .bar .btn.dir{height:56px;font-size:17px;border-radius:16px}   /* Directions is the screen's main action: the same button as Spin for the next one */
+/* Follower card: the host's wildcard strip, sitting at the bottom of the photo */
+.fv-ph .bar.fvbar{all:unset!important;position:absolute!important;left:12px!important;right:12px!important;bottom:12px!important;z-index:1!important;display:block!important}
+.fv-ph .bar.fvbar::before,.fv-ph .bar.fvbar::after{content:none!important;display:none!important}
+.fv-ph .bar.fvbar .wild{margin:0!important;padding:9px 11px;font-size:14px}.fv-ph .bar.fvbar.tap{cursor:pointer}
+.fv-ph .bar.fvbar .fv-wcap{display:block;margin-top:5px;color:var(--amber);font-weight:700;font-size:13px}
+.fv-ph .bar.fvbar .fvwait{display:flex;align-items:center;gap:6px;margin-top:7px;color:rgba(255,255,255,.75);font-weight:600;font-size:13px}.fv-ph .bar.fvbar .fvwait .fv-dots i{width:6px;height:6px;margin:0 2px}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};

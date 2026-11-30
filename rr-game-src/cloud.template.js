@@ -768,7 +768,12 @@ function fvCard0(d,g,t){const el=$("fvNow"),who=esc(fvHost(d));if(!el)return;
   const cp=cardPhoto(v);
   const meta=here?`<span id="fvDwell">${fvHere(t-at.arrivedAt)}</span>`:yy?`${walkMin(yy,v)<=45?walkMin(yy,v)+" min walk":Math.round(dist(yy,v)/1000*1.25/50*60)+4+" min drive"} · ${mOrKm(dist(yy,v))}`:(v.vibe?esc(v.vibe):"");
   el.innerHTML=`<div class="fv-ph${cp.cls?" on":""}${w?" has-w":""}"${cp.style}>${cp.cr}${jpOn?fvJTag(jd):""}<div class="fv-tx"><span class="eyebrow">${here?"At the rooftop":at?"Up next":"Heading to"}</span><h2>${esc(v.name)}</h2><div class="m">${meta}</div></div>
-    ${here?"":`<a class="fv-dir" href="${esc(dirURL(v))}" target="_blank" rel="noopener" aria-label="Directions">${I.nav}</a>`}${w?(ys?fvYStrip(w,mine):fvWStrip(w.text,fvRule(g,w))):""}</div>`;
+    ${here?"":`<a class="fv-dir" href="${esc(dirURL(v))}" target="_blank" rel="noopener" aria-label="Directions">${I.nav}</a>`}${w?fvWBox(g,w,ys,mine,who):""}</div>`;
+  // the wildcard strip is the host's own strip; the card grows to fit it, so the name and Directions sit just above
+  {const fb=el.querySelector(".fvbar"),ph=el.querySelector(".fv-ph");if(fb&&ph){const h=fb.offsetHeight,tx=ph.querySelector(".fv-tx"),dr=ph.querySelector(".fv-dir");
+    ph.style.height=(204+h)+"px";if(tx)tx.style.bottom=(h+24)+"px";if(dr)dr.style.bottom=(h+28)+"px"}}
+  // tapping the card opens the rooftop's Google listing, same as the host's card (not the wildcard, Directions or jackpot tag)
+  {const ph=el.querySelector(".fv-ph");if(ph){ph.setAttribute("role","link");ph.tabIndex=0;ph.style.cursor="pointer";ph.onclick=e=>{if(e.target.closest("a,button,.wild,.fvbar,.fv-jtag"))return;window.open(gmapsURL(v),"_blank","noopener")}}}
   const ysb=el.querySelector("[data-fws]");if(ysb)ysb.onclick=fvWildSpin;
   // the card opening at the rooftop pops the wheel up once
   if(ys&&!mine&&!fvAsked[wk]&&!document.hidden&&!$("sheet").open){fvAsked[wk]=1;setTimeout(()=>{if(fv&&!$("sheet").open&&!document.hidden){buzz(30);fvWildSpin()}else{fvAsked[wk]=0;el._k=""}},400)}
@@ -778,6 +783,13 @@ const FVJP={call:w=>`${w} picked this rooftop from three.`,freeze:()=>"Clock fro
 const JPI={call:()=>I.pin,freeze:()=>I.clock,spins:()=>I.redo,short:()=>I.nav,dealer:()=>I.dice};
 const jpIcon=k=>(JPI[k]||(()=>I.sparkle))();
 const fvJTag=jd=>`<button type="button" class="fv-jtag">${jpIcon(jd.k)}Jackpot · ${esc(jd.t)}</button>`;
+// The follower's wildcard: the same strip the host sees. A spin card shows "Everyone orders…" and waits for the host's
+// spin (no options listed, nothing given away), then the answer lands in big amber caps, like on the host's phone.
+const fvWBox=(g,w,ys,mine,who)=>{const m=WMETA[w.text];let h=wildBox(g,w,"",{follow:true});
+  const add=ys?`<small class="fv-wcap">${mine?"Your drink: "+esc(mine):"Tap to spin for your drink"}</small>`
+    :m&&m.spin&&!m.multi&&!(w.res||[]).length&&(!m.seal||wOpenNow(g,w))?`<small class="fvwait"><span class="fv-dots"><i></i><i></i><i></i></span>Waiting on ${who} to spin</small>`:"";
+  if(add){const i=h.lastIndexOf("</span></div>");if(i>0)h=h.slice(0,i)+add+h.slice(i)}
+  return `<div class="bar photo phd fvbar${ys&&!mine?" tap":""}"${ys&&!mine?` data-fws="1" role="button" tabindex="0"`:""}>${h}</div>`};
 const fvWStrip=(w,rule)=>`<div class="fv-ws">${wFace(w)}<span><b>${esc(wNm(w))}</b>${esc(rule)}</span></div>`;
 const fvYStrip=(w,mine)=>{const r=w.res||[];return `<div class="fv-ws${mine?"":" tap"}"${mine?"":` data-fws="1" role="button" tabindex="0"`}>${wFace(w.text)}<span><b>${esc(wNm(w.text))}</b>${r.length?esc(r.join(" · ")):"Everyone spins for their own drink."}<small class="fv-wcap">${mine?"Your drink: "+esc(mine):"Tap to spin for your drink"}</small></span></div>`};
 const fvMin=ms=>ms<60000?"<1 min":Math.floor(ms/60000)+" min";
