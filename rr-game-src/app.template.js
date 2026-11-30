@@ -550,6 +550,7 @@ function gWrap(el,o){
     circle(c,r){ov.push(new google.maps.Circle({map,center:LL(c),radius:r*1000,strokeColor:"#F5B83D",strokeOpacity:.9,strokeWeight:2,fillColor:"#F5B83D",fillOpacity:.06,clickable:false}))},
     pin(v,cls,onClick){ov.push(mk(v,`<div class="pin ${cls||""}"></div>`,cls==="big"?500:cls==="seen"?1100:0,onClick,v.name))},   // ticked bars sit above your dot
     num(p,n,x,title,onClick){ov.push(mk(p,`<div class="num sm${x?" x":""}">${n}</div>`,300,onClick||null,title))},
+    seen(p,n,onClick){ov.push(mk(p,`<div class="num pnum">${n}</div>`,1100,onClick,p.name))},   // a rooftop you've been to, numbered, above your dot
     dot(p){ov.push(mk(p,'<div class="me"></div>',1000))},
     route(pts,dashed){if(dashed){ov.push(new google.maps.Polyline({map,path:pts.map(LL),strokeOpacity:0,clickable:false,icons:[{icon:{path:"M 0,-1 0,1",strokeColor:isDark()?"#F5B83D":"#C98A10",strokeOpacity:isDark()?.45:.8,strokeWeight:2,scale:1.5},offset:"0",repeat:"9px"}]}));return}
       const P=(c,o,w)=>ov.push(new google.maps.Polyline({map,path:pts.map(LL),strokeColor:c,strokeOpacity:o,strokeWeight:w,clickable:false}));
@@ -575,6 +576,7 @@ function lWrap(el,o){
     circle(c,r){zoneCircle(c,r).addTo(ov)},
     pin(v,cls,onClick){const mm=L.marker([v.lat,v.lng],{icon:pinIcon(cls),zIndexOffset:cls==="big"?500:cls==="seen"?1100:0}).addTo(ov);if(onClick)mm.on("click",onClick);mm.bindTooltip(v.name,{direction:"top",offset:[0,-10]})},
     num(p,n,x,title,onClick){const mm=L.marker([p.lat,p.lng],{icon:numIcon(n,x)}).addTo(ov);if(title&&!onClick)mm.bindTooltip(title);if(onClick)mm.on("click",onClick)},
+    seen(p,n,onClick){const mm=L.marker([p.lat,p.lng],{icon:L.divIcon({className:"",html:`<div class="num pnum">${n}</div>`,iconSize:[26,26]}),zIndexOffset:1100}).addTo(ov);if(onClick)mm.on("click",onClick)},
     dot(p){L.marker([p.lat,p.lng],{icon:meIcon}).addTo(ov)},
     route(pts,dashed){const ll=pts.map(p=>[p.lat,p.lng]);if(dashed){L.polyline(ll,{color:isDark()?"#F5B83D":"#C98A10",weight:2,opacity:isDark()?.35:.75,dashArray:"2 7",lineCap:"round"}).addTo(ov);return}
       const P=(c,o,w)=>L.polyline(ll,{color:c,weight:w,opacity:o,lineCap:"round",lineJoin:"round"}).addTo(ov);
@@ -3345,12 +3347,12 @@ function wildSpin(t,trial,back,mine){const m=WMETA[t];if(!m||!m.spin)return;cons
             // and the answer itself flies from the wheel straight into its spot on the wildcard, shrinking as it goes.
             {const sd=$("sheet");if(S.route==="play")renderPlay();
               const wc=[...document.querySelectorAll("#v-play .wild")].pop(),ans=wc&&[...wc.querySelectorAll(".wfi")].pop(),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
-              const shut=()=>{sd.classList.add("instant");sd.classList.remove("wsfade");closeSheet();setTimeout(()=>sd.classList.remove("instant"),50)};
+              const fades=[],shut=()=>{sd.classList.add("instant");sd.classList.remove("wsfade");closeSheet();fades.forEach(x=>{try{x.cancel()}catch(e){}});setTimeout(()=>sd.classList.remove("instant"),50)};   // the fade must not stick: the next pop-up reuses this one
               if(!(wc&&ans&&ans.animate&&info&&info.nr)||calm){shut();if(ans&&ans.animate)ans.animate([{opacity:0},{opacity:1}],{duration:220});return}
               const kids=[...sd.children];sd.classList.add("wsfade");
               const FADE={duration:300,easing:"ease-out",fill:"forwards"};
-              kids.forEach(k=>k.animate([{opacity:1},{opacity:0}],FADE));
-              sd.animate([{backgroundColor:getComputedStyle(sd).backgroundColor,boxShadow:"none"},{backgroundColor:"rgba(0,0,0,0)",boxShadow:"none"}],FADE);
+              kids.forEach(k=>fades.push(k.animate([{opacity:1},{opacity:0}],FADE)));
+              fades.push(sd.animate([{backgroundColor:getComputedStyle(sd).backgroundColor,boxShadow:"none"},{backgroundColor:"rgba(0,0,0,0)",boxShadow:"none"}],FADE));
               const rg=document.createRange();rg.selectNodeContents(ans);const to=rg.getBoundingClientRect(),as=getComputedStyle(ans);
               const gh=document.createElement("div");gh.className="wsghost";gh.textContent=ans.textContent;
               Object.assign(gh.style,{left:to.left+"px",top:to.top+"px",font:as.font,letterSpacing:as.letterSpacing,textTransform:as.textTransform,transformOrigin:"0 0",color:as.color});
@@ -3824,7 +3826,9 @@ async function crawlMap(o){o=o||{};const g=G();if(!g)return;S.tips=S.tips||{};if
     const crz=CR(g)?crCircle(g):null;
     if(!CR(g))m.circle(g.center,g.radius);else if(crz)m.circle(crz,crz.r);
     inZ.filter(v=>!been.includes(v.id)&&v.id!==g.target).forEach(v=>m.pin(v,openOK(v,t)?"":"off",()=>barSheet(v)));
-    been.map(byId).filter(Boolean).forEach(v=>m.pin(v,"seen",()=>barSheet(v)));
+    // rooftops you've been to: numbered in the order you went, tap for the bar card
+    {const seq=[];g.visits.filter(v=>v.arrivedAt!=null).forEach(v=>{if(!seq.includes(v.id))seq.push(v.id)});
+      seq.forEach((id,i)=>{const v=byId(id);if(v)m.seen(v,i+1,()=>barSheet(v))})}
     if(g.target){const v=byId(g.target);if(v)m.pin(v,"big",()=>barSheet(v))}
     setMe(m);
     if(!CR(g))m.fitZone(g.center,g.radius,g.target?[byId(g.target)]:[],60);else if(crz)m.fitZone(crz,crz.r,g.target?[byId(g.target)]:[],60);else{const pts=inZ.concat(you()?[you()]:[]);if(pts.length)m.fitPts(pts,16,{top:80,left:30,right:30,bottom:60})}};
