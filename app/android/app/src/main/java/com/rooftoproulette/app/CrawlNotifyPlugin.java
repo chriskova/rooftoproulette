@@ -215,11 +215,29 @@ public class CrawlNotifyPlugin extends Plugin {
     /** The host's check-ins while the app's not on screen (see HostBeat). on: needs the crawl and the signed-in user's tokens. */
     @PluginMethod
     public void hostBeat(PluginCall call) {
-        if (Boolean.TRUE.equals(call.getBoolean("on", false))) {
+        if (Boolean.TRUE.equals(call.getBoolean("arm", false))) {
+            HostBeat.arm(call.getString("project"), call.getString("key"), call.getString("live"),
+                call.getString("uid"), call.getString("id"), call.getString("refresh"));
+        } else if (Boolean.TRUE.equals(call.getBoolean("disarm", false))) {
+            HostBeat.disarm();
+        } else if (Boolean.TRUE.equals(call.getBoolean("on", false))) {
             HostBeat.start(getContext(), call.getString("project"), call.getString("key"), call.getString("live"),
                 call.getString("uid"), call.getString("id"), call.getString("refresh"));
         } else HostBeat.stop();
         call.resolve();
+    }
+
+    /** Test mode: what the host's check-ins did while the app was off screen. */
+    @PluginMethod
+    public void beatStatus(PluginCall call) {
+        com.getcapacitor.JSObject r = new com.getcapacitor.JSObject();
+        r.put("armed", HostBeat.armed());
+        r.put("running", HostBeat.running());
+        r.put("started", HostBeat.stStarted);
+        r.put("lastOk", HostBeat.stLastOk);
+        r.put("ok", HostBeat.stOk);
+        r.put("err", HostBeat.stErr);
+        call.resolve(r);
     }
 
     /** The app's own light/dark choice (Settings > Appearance) for the system bars behind the icons. */

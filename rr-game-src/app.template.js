@@ -2930,6 +2930,7 @@ function openMenu(){
     </div>
     <div class="sgrp">
     ${S.test?r("mHome",I.back,"Home (test mode)","Drop this crawl · Not saved to My Tab"):""}
+    ${S.test&&NATIVE&&g.live?`<div class="strow" id="mBeat" style="cursor:default"><span class="t"><b>Host check-ins (test)</b><small id="mBeatS">Checking…</small></span></div>`:""}
     <button class="strow danger" type="button" id="mEnd">${I.flag}<span class="t"><b>${g.started?"End crawl":"Cancel crawl"}</b><small>${g.started?(cr?"Finish here · Saved to My Tab":"Stop the clock · Saved to My Tab"):"Back to home · Nothing’s saved yet"}</small></span></button>
     </div>
   </div>`,()=>{
@@ -2938,6 +2939,10 @@ function openMenu(){
     $("mHow").onclick=cr?cruiseHow:howSheet;if($("mWild"))$("mWild").onclick=deckSheet;
     $("mSound").onclick=()=>{S.sound=!S.sound;save();$("mSound").setAttribute("aria-checked",String(!!S.sound))};
     if($("mClips"))$("mClips").onclick=()=>clipsSheet(g.id);liveMenuBind();
+    // test mode: what the app's own check-ins did the last time it was off screen, so a drop-out shows its cause
+    if($("mBeatS"))natCall("CrawlNotify","beatStatus").then(x=>{const ago=t=>t?Math.max(0,Math.round((Date.now()-t)/1000))+"s ago":"never",c=x||{};
+      $("mBeatS").textContent=!c.armed?"Not armed (no crawl handed to the app)":!c.started?"Armed · not started yet (starts when the app leaves the screen)":
+        `Started ${ago(c.started)} · ${c.ok||0} sent, last ${ago(c.lastOk)}${c.err?" · Last error: "+c.err:""}`}).catch(()=>{$("mBeatS").textContent="This build can’t report check-ins (old app)"});
     $("mEnd").onclick=()=>{closeSheet();!g.started?askDlg("Cancel the crawl?","Nothing’s saved yet.","Cancel crawl","Keep it",()=>endGame(now())):askDlg("End the crawl?",`${g.started?(cr?"Your night is saved, with the time you spent at each rooftop.":"Your crawl card is saved. The rooftop you’re at counts if your visit’s been logged."):"You haven’t spun yet, so nothing will be saved."}`,"End crawl",cr?"Keep going":"Keep playing",()=>endGame(now()))};
   });
 }

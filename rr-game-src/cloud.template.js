@@ -440,7 +440,13 @@ async function liveSync(force){const g=G();if(!g||!g.live||!CLP||!isHost())retur
   const sig=liveSig(g)+"|"+Math.round((now()-Date.now())/5000),t=Date.now();if(!force&&sig===liveLastSig&&t-liveLastPut<BEAT_MS)return;
   if(!force&&sig!==liveLastSig&&t-liveLastPut<1000){clearTimeout(liveKickT);liveKickT=setTimeout(()=>{liveKickT=0;liveSync(false)},1000-(t-liveLastPut)+20);return}
   liveBusy=true;try{const B=await cloud();const patch={beat:t,upd:t,off:now()-Date.now()};if(sig!==liveLastSig||force)patch.g=gameForCloud(g);if(g.ended)patch.ended=true;
-    await B.set(`live/${g.live}`,patch,true);liveLastSig=sig;liveLastPut=t}catch(e){console.warn("live sync",e)}finally{liveBusy=false}}
+    await B.set(`live/${g.live}`,patch,true);liveLastSig=sig;liveLastPut=t;hostArm(g)}catch(e){console.warn("live sync",e)}finally{liveBusy=false}}
+// Android: the app itself is handed this crawl and fresh sign-in tokens while it's open, so it can start the host's
+// check-ins the instant the app's closed or the phone's locked, without the page having to wake up first
+var armAt=0,armLive="";
+function hostArm(g){if(!NATIVE||!g||!g.live)return;if(g.ended){if(armLive){armLive="";natCall("CrawlNotify","hostBeat",{disarm:true}).catch(()=>{})}return}
+  if(document.hidden||(armLive===g.live&&Date.now()-armAt<240000))return;armAt=Date.now();armLive=g.live;
+  cloud().then(B=>B.tokens&&B.tokens()).then(t=>{if(t)natCall("CrawlNotify","hostBeat",Object.assign({arm:true,live:g.live},t)).catch(()=>{})}).catch(()=>{armAt=0})}
 
 // everyone in a live crawl watches its doc
 async function liveAttach(){const id=(S.game&&S.game.live)||S.follow;if(!id)return;const B=await cloud();if(liveUnsub&&liveUnsub._id===id)return;if(liveUnsub)liveUnsub();

@@ -30,10 +30,18 @@ class HostBeat {
     private static PowerManager.WakeLock lock;
     private static String project, apiKey, liveId, uid, idToken, refreshToken;
     private static long tokenAt = 0;
+    private static volatile boolean markAway = false;
+    // for the test-mode line in the crawl menu: when it last started, how many check-ins got through, the last error
+    static volatile long stStarted = 0, stLastOk = 0, stOk = 0;
+    static volatile String stErr = "";
+    static synchronized boolean armed() { return aLive != null; }
+    static synchronized boolean running() { return ex != null; }   // the first check-in also says "away from the app", so followers wait for check-ins, not instant answers
 
     static synchronized void start(Context ctx, String p, String key, String live, String u, String id, String refresh) {
         stop();
         project = p; apiKey = key; liveId = live; uid = u; idToken = id; refreshToken = refresh; tokenAt = System.currentTimeMillis();
+        markAway = true;
+        stStarted = System.currentTimeMillis(); stOk = 0; stLastOk = 0; stErr = "";
         try {
             PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
             lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "rr:hostbeat");
@@ -42,6 +50,20 @@ class HostBeat {
         } catch (Exception ignore) {}
         ex = Executors.newSingleThreadScheduledExecutor();
         ex.scheduleWithFixedDelay(HostBeat::beat, 0, EVERY_S, TimeUnit.SECONDS);
+    }
+
+    // Armed while the app's open: the page hands over the crawl and fresh sign-in tokens every few minutes, so the
+    // moment the app leaves the screen the app itself can start checking in, without waiting on the page (which may
+    // already be asleep by then, the reason the host used to drop off after closing the app).
+    private static String aProject, aKey, aLive, aUid, aId, aRefresh;
+    static synchronized void arm(String p, String key, String live, String u, String id, String refresh) {
+        aProject = p; aKey = key; aLive = live; aUid = u; aId = id; aRefresh = refresh;
+    }
+    static synchronized void disarm() { aLive = null; stop(); }
+    static synchronized void startArmed(Context ctx) {
+        if (aLive == null || aUid == null || aRefresh == null) return;
+        if (ex != null && aLive.equals(liveId)) return;   // already going for this crawl
+        start(ctx, aProject, aKey, aLive, aUid, aId, aRefresh);
     }
 
     static synchronized void stop() {
@@ -60,10 +82,10 @@ class HostBeat {
             // who's asked "are you there?" since the last answer
             JSONObject doc = new JSONObject(http("GET", docUrl() + "?mask.fieldPaths=host&mask.fieldPaths=ended&mask.fieldPaths=members&mask.fieldPaths=pongs", null));
             JSONObject f = doc.optJSONObject("fields");
-            if (f == null) { stop(); return; }
+            if (f == null) { disarm(); return; }
             String host = f.has("host") ? f.getJSONObject("host").optString("stringValue", "") : "";
             boolean ended = f.has("ended") && f.getJSONObject("ended").optBoolean("booleanValue", false);
-            if (!uid.equals(host) || ended) { stop(); return; }
+            if (!uid.equals(host) || ended) { disarm(); return; }
             JSONObject pongs = new JSONObject();
             JSONObject old = f.has("pongs") ? f.getJSONObject("pongs").optJSONObject("mapValue") : null;
             JSONObject oldF = old != null ? old.optJSONObject("fields") : null;
@@ -86,10 +108,15 @@ class HostBeat {
             }
             JSONObject fields = new JSONObject().put("beat", new JSONObject().put("integerValue", String.valueOf(System.currentTimeMillis())));
             String mask = "?updateMask.fieldPaths=beat";
+            if (markAway) { fields.put("away", new JSONObject().put("integerValue", String.valueOf(System.currentTimeMillis()))); mask += "&updateMask.fieldPaths=away"; }
             if (answer) { fields.put("pongs", new JSONObject().put("mapValue", new JSONObject().put("fields", pongs))); mask += "&updateMask.fieldPaths=pongs"; }
             http("PATCH", docUrl() + mask, new JSONObject().put("fields", fields).toString());
+            markAway = false;
+            stOk++; stLastOk = System.currentTimeMillis(); stErr = "";
         } catch (Exception e) {
             // no signal for a moment: try again next time round
+            String m = String.valueOf(e.getMessage());
+            stErr = m.length() > 140 ? m.substring(0, 140) : m;
         }
     }
 

@@ -156,4 +156,18 @@ public class MainActivity extends BridgeActivity {
         super.onConfigurationChanged(c);
         applyBars(c);
     }
+
+    // The host's check-ins carry on from the app itself the moment it leaves the screen (home, app switch, locked),
+    // and hand back to the page when it's open again. See HostBeat.
+    @Override
+    public void onStop() {
+        super.onStop();
+        try { HostBeat.startArmed(getApplicationContext()); } catch (Exception ignore) {}
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        try { HostBeat.stop(); } catch (Exception ignore) {}
+    }
 }
