@@ -2077,6 +2077,8 @@ const JACKPOTS=[
   {k:"spins",t:"Free spins",d:"Your next 3 re-spins don’t cost a thing.",go:"Spin for your rooftop"},
   {k:"short",t:"Shortcut",d:"Your next rooftop is the closest one that’s open.",go:"Show me"},
   {k:"dealer",t:"Dealer’s choice",d:"You pick the wildcard for your next rooftop.",go:"Pick it"}];
+// the jackpot's own mark (the Rooftop Originals deck has the sparkle)
+const JPCROWN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 8 12l4-6.5 4 6.5 4.5-3.5L19 18H5z"/><path d="M5 21h14"/></svg>';
 function jackpotSpin(vel){
   const g=G(),opts=JACKPOTS.filter(j=>j.k!==S[WK("lastJP")]),j=(S.test&&S.forceJP&&JACKPOTS.find(x=>x.k===S.forceJP))||opts[Math.floor(Math.random()*opts.length)];
   g.jp={k:j.k,at:now(),leg:g.visits.length,claimed:false};S[WK("lastJP")]=j.k;g.spinAt=now();spinning=true;save();track("jackpot",{kind:j.k,leg:g.visits.length});
@@ -2112,7 +2114,7 @@ function jackpotRun(box,R_,vel,j,done,ctx){
   const tx=camUp?0:innerWidth/2-(r.left+r.width/2),ty=camUp?0:innerHeight*.5-(r.top+r.height/2),SC=camUp?1:Math.max(1,Math.min(1.12,(innerWidth-20)/(r.width*1.03)));
   box.classList.add("lifting");requestAnimationFrame(()=>{box.classList.add("gold","jpbig");ov.classList.add("live")});
   // a title over the wheel from the first moment, so nobody wonders why this spin looks different
-  {const tt=document.createElement("div");tt.className="jpx-title";tt.innerHTML=`<span>${I.sparkle}Jackpot spin</span>`;ov.appendChild(tt);
+  {const tt=document.createElement("div");tt.className="jpx-title";tt.innerHTML=`<span>${JPCROWN}Jackpot spin</span>`;ov.appendChild(tt);
     tt.firstChild.animate([{opacity:0,transform:"translateY(-14px) scale(.85)"},{opacity:1,transform:"none"}],{duration:380,delay:300,easing:"cubic-bezier(.2,.9,.3,1.25)",fill:"backwards"})}
   box.animate([{transform:"translate(0,0) scale(1)"},{transform:`translate(${tx}px,${ty}px) scale(${SC})`}],{duration:900,easing:"cubic-bezier(.33,0,.15,1)",fill:"forwards"});
   ov.querySelector(".jpx-bg").animate([{opacity:0},{opacity:1}],{duration:700,easing:"cubic-bezier(.4,0,.2,1)",fill:"forwards"});   // only the dark fades in; the wheel stays solid
@@ -3989,7 +3991,8 @@ addEventListener("resize",()=>{if(S.route==="end")fitEnd()});
 // who was on the crawl: their faces and first names under the summary's title; tap for the list
 function crewHTML(r){const c=Object.entries(r.crew||{});if(!c.length||typeof avHTML!=="function")return "";const nm=c.map(([,m])=>m.n||"Friend");
   const txt=nm.length<=2?nm.join(" and "):`${nm.slice(0,2).join(", ")} +${nm.length-2}`;
-  return `<button type="button" class="sccrew" id="scCrew"><span class="fpile">${c.slice(0,3).map(([u,m])=>avHTML(u,m)).join("")}</span><span>With ${esc(txt)}</span></button>`}
+  const show=c.length>3?c.slice(0,2):c,more=c.length-show.length;
+  return `<button type="button" class="sccrew" id="scCrew" aria-label="With ${esc(txt)}"><span class="fpile">${show.map(([u,m])=>avHTML(u,m)).join("")}${more?`<span class="pv more">+${more}</span>`:""}</span></button>`}
 function crewSheet(r){const c=Object.entries(r.crew||{});
   sheet(`<h3>On this crawl</h3><div class="plist">${c.map(([u,m])=>`<div class="prow">${avHTML(u,m,m.host?"host":"")}<span class="pn">${esc(m.n||"Friend")}</span>${m.host?`<span class="ptag">Had the spin</span>`:""}</div>`).join("")}</div><button class="btn line" type="button" id="crX" style="margin-top:var(--gap-section)">Close</button>`,()=>{$("crX").onclick=closeSheet})}
 function renderEnd(){
@@ -4014,13 +4017,13 @@ function renderEnd(){
     ${still?`<div class="still"><b>Still going?</b><span>Your crawl wrapped at 3 hours and it’s saved. Still out? Pick up where you left off.</span><div class="row2"><button class="btn sm" type="button" id="stY">Keep going</button><button class="btn sm dark" type="button" id="stN">That’s a wrap</button></div></div>`:""}
     ${pending.map(o=>`<div class="ask"><b>Should ${esc(byId(o.v.id).name)} count?</b><span class="small">You weren’t there long. Did you have a drink?</span><div class="row"><button class="btn sm" type="button" data-q="${o.i}" data-a="1">Count it</button><button class="btn sm dark" type="button" data-q="${o.i}" data-a="0">Don’t count it</button></div></div>`).join("")}
     <div class="sc">
-      <div class="sc-top">${S.endBack==="play"&&!isShared?`<button class="scback" type="button" id="doneBtn" aria-label="Close">${I.x}</button>`:`<button class="scback" type="button" id="doneBtn" aria-label="Back">${I.back}</button>`}<span class="eyebrow scttl">${cr?"R&amp;R":LEN(r.len)} · ${dateTxt(rt(r,r.startedAt))}</span><span class="sctr"><button class="scmore" type="button" id="scMore" aria-label="Crawl options">${I.more}</button></span></div>
+      <div class="sc-top">${S.endBack==="play"&&!isShared?`<button class="scback" type="button" id="doneBtn" aria-label="Close">${I.x}</button>`:`<button class="scback" type="button" id="doneBtn" aria-label="Back">${I.back}</button>`}<span class="eyebrow scttl">${cr?"R&amp;R":LEN(r.len)} · ${dateTxt(rt(r,r.startedAt))}</span><span class="sctr">${crewHTML(r)}<button class="scmore" type="button" id="scMore" aria-label="Crawl options">${I.more}</button></span></div>
       ${(()=>{const stays=st.arrived.filter(v=>v.leftAt&&!v.lastOrders).map(v=>v.leftAt-v.arrivedAt),lng=stays.length?Math.max(...stays):0;
         const K=r.noLoc?[[n,n===1?"Rooftop":"Rooftops"],[hmm(st.dur),"Total time"]]:cr?[[n,n===1?"Rooftop":"Rooftops"],[km(st.total),"Distance",st.arrived.length>1&&"dist"],[hmm(st.dur),"Total time"]]:[[n,n===1?"Rooftop":"Rooftops"],[km(st.total),"Distance",st.arrived.length>1&&"dist"],[hmm(moving),"Travel time"]];
         const M=r.noLoc?[]:cr?[[hmm(atBars),"Rooftop time",st.arrived.length&&"time"],[lng?hmm(lng):"—","Longest stay",lng&&"long"],[stays.length?hmm(stays.reduce((a,b)=>a+b,0)/stays.length):"—","Average stay"]]
           :[[hmm(atBars),"Rooftop time",st.arrived.length&&"time"],[stays.length?hmm(Math.min(...stays)):"—","Quickest stop",stays.length&&"quick"],[st.longest?mOrKm(st.longest.d):"—","Longest leg",st.longest&&"leg"]];
-        const meta=`${cr?`${I.pin} ${esc(placeOf(r))}`:`${I.pin} ${esc(placeOf(r))} · ${kmTxt(r.radius)}`}${r.jp&&!cr?`<span class="jpmini">${I.sparkle} ${(JACKPOTS.find(x=>x.k===r.jp.k)||{t:""}).t}</span>`:""}`;
-        return `<div class="schead"><div class="sct"><button class="scname${r.title&&!cr?"":" add"}" type="button" id="scName">${r.title?(cr?`${IC.edit} Rename`:esc(r.title)+` <span aria-hidden="true">${IC.edit}</span>`):"+ Name this crawl"}</button><div class="aw-t">${aw[0].plain?esc(aw[0].t):aw[0].t}</div>${aw[0].why?`<div class="aw-w">${aw[0].why}</div>`:""}<div class="scmeta">${meta}</div>${crewHTML(r)}</div>
+        const meta=`${cr?`${I.pin} ${esc(placeOf(r))}`:`${I.pin} ${esc(placeOf(r))} · ${kmTxt(r.radius)}`}${r.jp&&!cr?`<span class="jpmini">${jpIcon(r.jp.k)} ${(JACKPOTS.find(x=>x.k===r.jp.k)||{t:""}).t}</span>`:""}`;
+        return `<div class="schead"><div class="sct"><button class="scname${r.title&&!cr?"":" add"}" type="button" id="scName">${r.title?(cr?`${IC.edit} Rename`:esc(r.title)+` <span aria-hidden="true">${IC.edit}</span>`):"+ Name this crawl"}</button><div class="aw-t">${aw[0].plain?esc(aw[0].t):aw[0].t}</div>${aw[0].why?`<div class="aw-w">${aw[0].why}</div>`:""}<div class="scmeta">${meta}</div></div>
           <button class="scph${r.photo?"":" none"}" type="button" id="scPh" aria-label="${r.photo?"Change photo":"Add photo"}">${r.photo?`<img src="${r.photo}" alt=""><span class="scph-chg" data-chg="1">${I.camera}Change</span>`:`${I.camera}<small>Add photo</small>`}</button></div>
 ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
           const row=(v,i,k)=>{const b=byId(v.id),stay=v.leftAt?(v.leftAt-v.arrivedAt):(r.endedAt-v.arrivedAt),bod=r.barOfDay===v.id,tm=v.cant?"No entry":v.lastOrders?"Last orders":v.counted===false?"Didn’t count":r.noLoc?"":hmm(Math.max(0,stay)),cp=cardPhoto(b);
