@@ -3132,7 +3132,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
   if(g.finalBanner&&!a)banner=`<div class="banner"><b>Final stretch.</b> Out of time on the way? It still counts.</div>`;
   if(g.lastOrders&&now()>=g.endsAt&&g.target)banner=`<div class="banner"><b>Last orders.</b> Walk there. It counts if you arrive by ${clock12(new Date(g.lastOrders).getHours()*60+new Date(g.lastOrders).getMinutes())}.</div>`;
   const wild=(id)=>g.wild&&g.wild.id===id&&g.wild.locked?
-    '<div class="wild"><span aria-hidden="true">🔒</span><span><b>Locked wildcard</b>Play a real crawl to discover this one.</span></div>':
+    `<div class="wild locked" style="--dkc:${deckCol("free")}"><i class="wmini" style="--dkc:${deckCol("free")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg></i><span><b>Locked wildcard</b>Play a real crawl to discover this one.</span></div>`:
     g.wild&&g.wild.id===id?wildBox(g,g.wild).replace('<div class="wild"','<div class="wild"'+(g.wild.landed||g.wild.shown&&!g.wild.flying?"":' data-pending="1"')):"";
   if(a&&!g.reelOpen){
     const v=byId(a.id),o=openState(v,t),d=t-a.arrivedAt,ok=d>=DWELL(),nw=isNew(v.id);
@@ -3199,7 +3199,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
   const pv=a?byId(a.id):g.target?byId(g.target):null;
   if(pv&&phMem[pv.id]===undefined)barPhoto(pv).then(ph=>{if(!ph){if(G()===g&&g.target===pv.id)st.querySelector(".bar.loading")?.classList.remove("loading");return}afterReveal(()=>{const gg=G();if(gg&&(gg.target===pv.id||(atVisit()&&atVisit().id===pv.id))&&!spinning&&!gg.reelOpen)renderPlay()})});
   fitPlay();
-  st.querySelectorAll(".wild").forEach(w=>w.onclick=e=>{e.stopPropagation();const txt=w.dataset.t||"",m=WMETA[txt];
+  st.querySelectorAll(".wild").forEach(w=>w.onclick=e=>{e.stopPropagation();if(w.classList.contains("locked"))return;const txt=w.dataset.t||"",m=WMETA[txt];
     if(w.querySelector("[data-wspin]")){wildSpin(txt);return}
     const shown=m&&m.seal&&!wOpenNow(g,g.wild)?"Opens at the rooftop":"";
     // the card on its own, centred over the crawl: tap outside and you’re back on the rooftop
@@ -3810,7 +3810,9 @@ function rollWild(g,id){
     if(leg!==g.demoWildLeg){g.wild={id,leg,locked:true,shown:true};return}
     if(g.lastWild){g.wild={id,leg,text:g.lastWild};return}
   }
-  const before=freePlayed(),i=g.demo?shuffle(deckIdx())[0]:drawWild(g.wlog),w=ALLW[i];
+  // Practice crawls only ever deal 3 set Rooftop Originals cards, in turn, whatever decks you own, so practising can't spoil the rest
+  const PRACTICE_W=[2,5,3];   // Everyone orders the same thing · Rock-paper-scissors · Pick the drink for the person on your left
+  const before=freePlayed(),i=g.demo?PRACTICE_W[(S.demoWi=((S.demoWi||0)+1)%PRACTICE_W.length)]:drawWild(g.wlog),w=ALLW[i];
   if(!g.demo){const sk=WK("wseen");S[sk]=[i].concat((S[sk]||[]).filter(x=>x!==i)).slice(0,8);g.wlog=(g.wlog||[]).concat([{t:w,id,at:now()}])}
   g.wild={id,text:w,leg,t0:now()};g.lastWild=w;if(w===PICK3)g.pick3=true;
   if(!g.demo){markDeal(w);if(before<WILDS.length&&freePlayed()>=WILDS.length&&!S[WK("wfinished")]){S[WK("wfinished")]=true;g.wild.last=true}}
