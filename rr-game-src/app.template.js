@@ -3341,9 +3341,26 @@ function wildSpin(t,trial,back,mine){const m=WMETA[t];if(!m||!m.spin)return;cons
             // straight to the card, like a rooftop landing: the pop-up drops away and the answer pops in on the wildcard
             // exactly the main wheel's landing: it has already punched forward on the wheel; now the pop-up gets out of the way,
             // the slot grows into the wildcard and the answer rides into its place on the card
-            {const sd=$("sheet");sd.classList.add("instant");closeSheet();setTimeout(()=>sd.classList.remove("instant"),50);
-              if(S.route==="play")renderPlay();const wc=[...document.querySelectorAll("#v-play .wild")].pop(),ans=wc&&[...wc.querySelectorAll(".wfi")].pop();
-              if(wc&&ans&&info&&info.fr)reveal(info,wc.parentNode,{card:wc,h2:ans});else if(ans&&ans.animate)ans.animate([{transform:"scale(.4)",opacity:0},{transform:"none",opacity:1}],{duration:420})}
+            // One continuous move: the card underneath updates, the pop-up fades away around the big answer (no hard cut),
+            // and the answer itself flies from the wheel straight into its spot on the wildcard, shrinking as it goes.
+            {const sd=$("sheet");if(S.route==="play")renderPlay();
+              const wc=[...document.querySelectorAll("#v-play .wild")].pop(),ans=wc&&[...wc.querySelectorAll(".wfi")].pop(),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+              const shut=()=>{sd.classList.add("instant");sd.classList.remove("wsfade");closeSheet();setTimeout(()=>sd.classList.remove("instant"),50)};
+              if(!(wc&&ans&&ans.animate&&info&&info.nr)||calm){shut();if(ans&&ans.animate)ans.animate([{opacity:0},{opacity:1}],{duration:220});return}
+              const kids=[...sd.children];sd.classList.add("wsfade");
+              const FADE={duration:300,easing:"ease-out",fill:"forwards"};
+              kids.forEach(k=>k.animate([{opacity:1},{opacity:0}],FADE));
+              sd.animate([{backgroundColor:getComputedStyle(sd).backgroundColor,boxShadow:"none"},{backgroundColor:"rgba(0,0,0,0)",boxShadow:"none"}],FADE);
+              const rg=document.createRange();rg.selectNodeContents(ans);const to=rg.getBoundingClientRect(),as=getComputedStyle(ans);
+              const gh=document.createElement("div");gh.className="wsghost";gh.textContent=ans.textContent;
+              Object.assign(gh.style,{left:to.left+"px",top:to.top+"px",font:as.font,letterSpacing:as.letterSpacing,textTransform:as.textTransform,transformOrigin:"0 0",color:as.color});
+              sd.appendChild(gh);const gr=gh.getBoundingClientRect(),nr=info.nr,sc=Math.max(1,nr.height/Math.max(1,gr.height));
+              ans.style.visibility="hidden";
+              gh.animate([
+                {transform:`translate(${nr.left+nr.width/2-gr.width*sc/2-to.left}px,${nr.top+nr.height/2-gr.height*sc/2-to.top}px) scale(${sc})`,color:info.ink||as.color,textShadow:"0 0 18px rgba(245,184,61,.7)"},
+                {transform:"none",color:as.color,textShadow:"0 0 0 rgba(245,184,61,0)"}],{duration:560,easing:"cubic-bezier(.3,.75,.2,1)",fill:"forwards"}).onfinish=()=>{
+                ans.style.visibility="";gh.remove();shut();buzz(15);
+                ans.animate([{transform:"scale(1.1)"},{transform:"none"}],{duration:240,easing:"ease-out"})}}
             return}
           const more=!mine&&(m.multi||trial);
           $("wsOut").innerHTML=`<div class="acts">${more?`<button class="btn" type="button" id="wsAgain">${trial?"Spin again":"Next person"}</button>`:""}<button class="btn ${more?"line":""}" type="button" id="wsDone">${trial&&back?"Back to the deck":"Done"}</button></div>`;

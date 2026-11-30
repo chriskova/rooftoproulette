@@ -2428,6 +2428,10 @@ dialog.sheet.instant{animation:none!important;transition:none!important}
 .cp-big.back .cp-x{display:none}
 
 .cp-big.zooming{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:color-mix(in srgb,var(--dkc) 78%,var(--s1))!important}
+/* Double Spin landing: the pop-up and its dimming fade away while the answer flies onto the wildcard */
+dialog.sheet::backdrop{transition:opacity .3s ease-out}
+dialog.sheet.wsfade::backdrop{opacity:0}
+dialog.sheet.wsfade{pointer-events:none}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
