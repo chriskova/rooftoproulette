@@ -285,7 +285,7 @@ function tripSheet(){const live=CITIES.filter(x=>x.live);
     $("sheetBody").querySelectorAll("[data-fc]").forEach(b=>b.onclick=()=>{S.city=b.dataset.fc;S.cityManual=true;S.cityManualRun=RUN;save();track("explore_city",{city:S.city});closeSheet();go("bars")})})}
 // The demo: a 1-hour timed game in a zone you pick (it opens on Circular Quay, or your own city’s centre). "I’m here" stands in for the walk, "Skip 3 min" for the wait.
 const DEMO_START={lat:-33.8612,lng:151.2110,name:"Circular Quay"};let DEMO_REC=null;
-function askDemo(before){sheet(`<h3>Practice crawl</h3><p class="note">For a practice run from home. It won’t go on your&nbsp;tab.</p><div class="acts"><button class="btn" type="button" id="dmGo">Start practice crawl</button><button class="btn dark" type="button" id="dmNo">Cancel</button></div>`,()=>{
+function askDemo(before){sheet(`<h3>Practice crawl</h3><p class="note">Try out a crawl from wherever you are.<br>Practice crawls don’t go on your&nbsp;tab.</p><div class="acts"><button class="btn" type="button" id="dmGo">Start practice crawl</button><button class="btn dark" type="button" id="dmNo">Cancel</button></div>`,()=>{
   $("dmNo").onclick=closeSheet;$("dmGo").onclick=()=>{closeSheet();if(before)before();startDemo()}})}
 // The demo starts with picking a zone, same as a real crawl: drag the map, pinch or slide the radius, then go.
 // It’s practice from anywhere, any hour, so every bar counts as open and you’re dropped in the middle of it.
@@ -2949,9 +2949,9 @@ function openMenu(){
     ${r("mHow",I.help,"How it works")}
     </div>
     <div class="sgrp">
-    ${S.test?r("mHome",I.back,"Home (test mode)","Drop this crawl · Not saved to My Tab"):""}
+    ${S.test?r("mHome",I.back,"Home (test mode)","Drop this crawl · Not saved to your tab"):""}
     ${S.test&&NATIVE&&g.live?`<div class="strow" id="mBeat" style="cursor:default"><span class="t"><b>Host check-ins (test)</b><small id="mBeatS">Checking…</small></span></div>`:""}
-    <button class="strow danger" type="button" id="mEnd">${I.flag}<span class="t"><b>${g.started?"End crawl":"Cancel crawl"}</b><small>${g.started?(cr?"Finish here · Saved to My Tab":"Stop the clock · Saved to My Tab"):"Back to home · Nothing’s saved yet"}</small></span></button>
+    <button class="strow danger" type="button" id="mEnd">${I.flag}<span class="t"><b>${g.started?"End crawl":"Cancel crawl"}</b><small>${g.started?(cr?"Finish here · Saved to your tab":"Stop the clock · Saved to your tab"):"Back to home · Nothing’s saved yet"}</small></span></button>
     </div>
   </div>`,()=>{
     $("mMove").onclick=()=>{if(canMove)openMove(free)};if($("mZone"))$("mZone").onclick=()=>crawlMap({move:true,pre:true});
@@ -4051,7 +4051,7 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
             <div class="scdots dots" id="scdots2"><button type="button" data-p="0" aria-pressed="true" aria-label="Map and stats"></button><button type="button" data-p="1" aria-pressed="false" aria-label="The rooftops"></button></div>`;
           return mapblk+`<div class="bstrip">${arr.map((v,i)=>row(v,i,"strip")).join("")}</div>${pick}`})()}`})()}
     </div>
-    ${isShared?`<div class="row2"><button class="btn" type="button" id="addTab">${IC.tab||I.check} Add to My Tab</button><button class="btn dark" type="button" id="shareBtn">${I.share} Save card</button></div>${ANDROID_WEB&&SHARED_CODE?`<button class="txtbtn amber openapp" type="button" id="openApp">Open in the app</button>`:""}`
+    ${isShared?`<div class="row2"><button class="btn" type="button" id="addTab">${IC.tab||I.check} Add to your tab</button><button class="btn dark" type="button" id="shareBtn">${I.share} Save card</button></div>${ANDROID_WEB&&SHARED_CODE?`<button class="txtbtn amber openapp" type="button" id="openApp">Open in the app</button>`:""}`
       :`<div class="row2"><button class="btn" type="button" id="shareBtn">${I.share} Share crawl</button><button class="btn dark" type="button" id="runBack">${I.redo} Play again</button></div>${S.recapOpen===r.id?recapDeck(r)+recapSignIn(r):""}`}
     `;
   box.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{const v=r.visits[+b.dataset.q];v.counted=b.dataset.a==="1";
