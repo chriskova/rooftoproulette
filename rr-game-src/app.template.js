@@ -4486,24 +4486,32 @@ function paintSearch(){
   if(!s_){
     const rec=((S.recentB||{})[S.city]||[]).map(byId).filter(Boolean).slice(0,3),subs=[...new Set(VENUES.filter(inCityNow).map(v=>v.area))].sort();
     const rrow=v=>`<div class="barrow rrow" role="button" tabindex="0" data-id="${v.id}"><span class="rclock">${I.clock}</span><span class="t"><b>${esc(v.name)}</b><small>${esc(v.area)}</small></span><button class="rmx" type="button" data-rm="${v.id}" aria-label="Remove ${esc(v.name)}">${I.x}</button></div>`;
-    // suburbs first as one swipeable row (always above the keyboard), then recent
-    // everything scrolls one way (down): last 3 bars you opened, then every suburb with how many rooftops it has
+    // Before you type, a few likely picks rather than a directory (like Google Maps and Airbnb): the rooftops you opened
+    // last, the closest ones open now, and this city's busiest suburbs. Typing searches everywhere.
     const nIn=a=>VENUES.filter(v=>inCityNow(v)&&v.area===a).length;
+    const near=y?VENUES.filter(v=>inCityNow(v)&&openOK(v,t)&&!rec.includes(v)).sort((a,b)=>dist(y,a)-dist(y,b)).slice(0,3):[];
+    const pop=subs.map(a=>[a,nIn(a)]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,6).map(x=>x[0]);
     box.innerHTML=`${rec.length?`<div class="shd">Recent</div><div class="rlist">${rec.map(rrow).join("")}</div>`:""}
-      <div class="shd">Suburbs</div><div class="chips subwrap">${subs.map(a=>`<button class="chip" type="button" data-q="${esc(a)}">${esc(a)}</button>`).join("")}</div>`;
+      ${near.length?`<div class="shd">Near you</div><div class="card list" style="padding:4px 16px">${near.map(v=>rowHTML(v,openState(v,t),barStatus(v,c),y)).join("")}</div>`:""}
+      ${pop.length?`<div class="shd">Popular in ${esc(cityIn(S.city))}</div><div class="chips subwrap">${pop.map(a=>`<button class="chip" type="button" data-q="${esc(a)}">${esc(a)}</button>`).join("")}</div>`:""}`;
     box.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{q.value=b.dataset.q;paintSearch()});
     bindRows(box);
     box.querySelectorAll("[data-rm]").forEach(b=>b.onclick=e=>{e.stopPropagation();S.recentB[S.city]=(S.recentB[S.city]||[]).filter(x=>x!==b.dataset.rm);save();paintSearch()});return;
   }
-  const hit=v=>fold(v.name).includes(s_)||fold(v.area).includes(s_)||fold(areaOf(v).name).includes(s_);
+  const hit=v=>fold(v.name).includes(s_)||fold(v.area).includes(s_)||fold(areaOf(v).name).includes(s_)||fold(cityOf(v)).startsWith(s_);
   const rank=v=>(fold(v.name).startsWith(s_)?0:fold(v.name).includes(s_)?1:2);
   const sortR=(a,b)=>rank(a)-rank(b)||(y?dist(y,a)-dist(y,b):a.name.localeCompare(b.name));
   const here=VENUES.filter(v=>inCityNow(v)&&hit(v)).sort(sortR),away=VENUES.filter(v=>!inCityNow(v)&&hit(v)).sort(sortR);
   const row=v=>rowHTML(v,openState(v,t),barStatus(v,c),inCityNow(v)?y:null);
   // nothing here but a match in another city: just show that, no "not on Rooftop Roulette" message
-  box.innerHTML=(here.length?`<div class="card list" style="padding:4px 16px">${here.map(row).join("")}</div>`
+  // suburbs whose name matches come first, one row each with how many rooftops they have; tap one to see them
+  const sm=[...new Set(VENUES.filter(v=>fold(v.area).includes(s_)&&fold(v.area)!==s_).map(v=>v.area+"|"+cityOf(v)))].map(k=>k.split("|"))
+    .sort((a,b)=>(b[1]===S.city)-(a[1]===S.city)||a[0].localeCompare(b[0])).slice(0,4);
+  const srow=([a,ct])=>{const n=VENUES.filter(v=>v.area===a&&cityOf(v)===ct).length;return `<div class="barrow rrow subrow" role="button" tabindex="0" data-q="${esc(a)}"><span class="rclock">${I.pin}</span><span class="t"><b>${esc(a)}</b><small>${ct===S.city?"":esc(ct)+" · "}${n} rooftop${n===1?"":"s"}</small></span></div>`};
+  box.innerHTML=(sm.length?`<div class="rlist">${sm.map(srow).join("")}</div>`:"")+(here.length?`<div class="card list" style="padding:4px 16px">${here.map(row).join("")}</div>`
       :away.length?"":`<div class="nores"><b>No rooftop called "${esc(q.value.trim())}" in ${esc(cityIn(S.city))}</b><span>If it’s a rooftop bar, it’s not on Rooftop Roulette yet. Every rooftop here has been checked, so if it’s missing we haven’t got to it.</span></div>`)
     +(away.length?`<div class="shd">In ${[...new Set(away.map(cityOf))].join(" and ")}</div><div class="card list" id="bAway" style="padding:4px 16px">${away.map(row).join("")}</div>`:"");
+  box.querySelectorAll(".subrow").forEach(b=>b.onclick=()=>{q.value=b.dataset.q;paintSearch();$("v-bars").scrollTop=0});
   bindRows(box);
   // a rooftop in another city: switch to that city, then open it
   if($("bAway"))$("bAway").querySelectorAll("[data-id]").forEach(b=>{const v=byId(b.dataset.id);b.onclick=e=>{if(e.target.closest("[data-heart],[data-rm]"))return;rememberBar(v.id);
