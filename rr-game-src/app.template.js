@@ -318,7 +318,7 @@ function bindDemoBar(g){
   if($("dEnd"))$("dEnd").onclick=()=>{if(g.started&&g.visits.length)endGame(now());else{S.game=null;save();go("home")}}}
 function pickCity(p){if(!p||(S.cityManual&&S.cityManualRun===RUN))return;S.cityManual=false;const c=CITIES.filter(x=>x.live).map(x=>({x,d:dist(p,x)})).sort((a,b)=>a.d-b.d)[0];if(c&&c.d<80000&&S.city!==c.x.name){S.city=c.x.name;save()}}
 const cityBtn=()=>`<button class="citybtn" type="button" data-city>${esc(S.city)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
-function citySheet(){sheet(`<h3>Which city?</h3><p class="note" style="margin:4px 0 12px">We pick this up from where you are. Change it to plan a crawl somewhere else.</p>
+function citySheet(){sheet(`<h3>Which city?</h3><p class="note" style="margin:4px 0 12px">Set from your location. Change it to plan a crawl somewhere else.</p>
   <div class="opts">${CITIES.map(c=>`<button class="opt" type="button" data-c="${c.name}" ${c.live?"":"disabled"} role="radio" aria-checked="${S.city===c.name}"><span class="ic">${I.city}</span><span class="t"><b>${c.name}</b><small>${c.live?`${VENUES.filter(v=>cityOf(v)===c.name).length} rooftop bars${S.city===c.name?" · You're here":""}`:"Coming soon"}</small></span></button>`).join("")}</div>`,
   ()=>$("sheetBody").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{S.city=b.dataset.c;S.cityManual=true;S.cityManualRun=RUN;save();closeSheet();render()}))}
 document.addEventListener("click",e=>{if(e.target.closest("[data-city]"))citySheet()});
@@ -946,7 +946,7 @@ async function quickNearMe(){
       const t=now();if(rrPool({lat:p.lat,lng:p.lng,r:2},t,false).open.length<1){const city=nearLive(p)||S.city,O=VENUES.filter(v=>cityOf(v)===city&&!S.nfu[v.id]&&!v.tempClosed&&openOK(v,t)),best=O.length;
         const c=GAME_AREAS(city).find(a=>a.name==="The City")||GAME_AREAS(city)[0]||CITIES.find(x=>x.name===city);
         q.z={lat:c.lat,lng:c.lng,r:2};q.from={type:"pick",name:null,lat:c.lat,lng:c.lng};if(!best)q.far="Nothing's open right now. Showing the city centre."}}q.step=1}
-  catch(e){q.note="Couldn't find you just now. Try again, or spin from your Hit list."}
+  catch(e){q.note="Couldn't find your location. Try again, or spin from your Hit list."}
   save();renderQuick();
 }
 // smooth distance slider: 0–970 = 500 m to 15 km (finer at the short end), the last bit = the whole city (r 0)
@@ -1580,7 +1580,7 @@ async function useMe(){
   try{
     const p=await getOnce();const n=openIn(p,1.5).length,tot=playable(inCircle(p,1.5),false).length;
     w.me={lat:p.lat,lng:p.lng};if(tot>=3){const r_=w.z?w.z.r:null;zoneCity(p);w.z={lat:p.lat,lng:p.lng,r:r_}}w.meNote=null;
-  }catch(e){w.meNote="Couldn't find you just now."}
+  }catch(e){w.meNote="Couldn't find your location."}
   save();go("wiz");
 }
 $("wBack").onclick=()=>{const w=S.wiz;if(w.step===2){w.step=1;save();renderWiz();return}if(w.step===1||w.step===3){w.step=0;save();renderWiz();return}if(w.step>0)w.step--;else{go("home");return}save();renderWiz()};
@@ -1610,12 +1610,12 @@ async function tryStart2(noLoc){
 
 // Location blocked as a round starts: say what that means, then let them turn it on or play without it.
 function noLocSheet(go_){
-  sheet(`<h3>Location's off</h3><p class="note" style="margin:6px 0 14px">Without it, we can't check you in at each rooftop. You'll tap <b>I'm here</b> when you arrive, and your crawl card will show your rooftops and total time, but no route or timings.</p>
+  sheet(`<h3>Location's off</h3><p class="note" style="margin:6px 0 14px">Tap <b>I'm here</b> at each rooftop instead. Your crawl card shows rooftops and total time, but no route or timings.</p>
     <div class="acts"><button class="btn" type="button" id="nlOn">Turn on location</button><button class="btn line" type="button" id="nlGo">Play without it</button></div>`,()=>{
     $("nlOn").onclick=()=>{closeSheet();S.permNext=go_===startCruise?"cruise":"start";go("perm")};
     $("nlGo").onclick=()=>{closeSheet();go_(true)}})}
 /* ---------- permission primer ---------- */
-const PERM_SUB="So we can find rooftops near you and log each visit in the app when you arrive. Nothing to tap mid-crawl.";
+const PERM_SUB="Find rooftops near you and check in automatically when you arrive. Nothing to tap mid-crawl.";
 let permOk=false;   // location came on after a trip to settings: show it, and let them carry on with Continue
 function renderPerm(){$("pBack").innerHTML=I.back;$("permArt").innerHTML=permOk?I.check:I.pin;$("permArt").classList.toggle("ok",permOk);$("permWarn").hidden=true;
   $("permT").textContent=permOk?"Location's on":"Turn on location";$("permS").textContent=permOk?"You're good to go.":PERM_SUB;$("permGo").textContent=permOk?"Continue":"Allow location"}
@@ -2283,7 +2283,7 @@ function camSync(asked){
   const g=G(),spot=!!g&&!g.ended&&(spinning||!g.target&&(!atVisit()||g.reelOpen));
   const want=!!CAM.once&&S.route==="play"&&!document.hidden&&!!g&&(spot||!!CAM.rec);
   if(want&&!CAM.stream&&!CAM.busy){
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){CAM.once=false;toast("This browser can't use the camera.",3500);return}
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){CAM.once=false;toast("This browser can't use the camera",3500);return}
     CAM.busy=true;
     navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1920},height:{ideal:1080}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2},sampleRate:{ideal:48000}}}).then(st=>{
       CAM.busy=false;if(!(CAM.once&&S.route==="play"&&!document.hidden)){st.getTracks().forEach(t=>t.stop());return}
@@ -2351,7 +2351,7 @@ function camStart(){
   const parts=[],gid=G().id;rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
   rec.onstop=async()=>{setTimeout(()=>{CAM.saving=false},400);if(mix){try{OUT(a).disconnect(mix.g);mix.g.disconnect();OUTJ(a).disconnect(mix.j);mix.j.disconnect()}catch(e){}try{mix.m&&mix.m.disconnect()}catch(e){}}if(rec._drop)return;let type=rec.mimeType||mt||"video/webm",blob=new Blob(parts,{type});if(blob.size<2000)return;
     if(/mp4/.test(type)){try{const flat=mp4Flat(await blob.arrayBuffer());if(flat){blob=new Blob([flat],{type:"video/mp4"});type="video/mp4"}}catch(e){console.warn("clip: couldn't flatten",e)}}   // proper length in the gallery and on Instagram
-    const at=Date.now();const auto=NATIVE&&S.clipAuto!==false?nativeSaveVideo(blob,clipFile(blob,type,at).name).then(()=>true).catch(e=>{console.warn(e);toast(`Clip kept in the app, but couldn't save to your gallery: ${errOf(e)}`,6000);return false}):Promise.resolve(false);
+    const at=Date.now();const auto=NATIVE&&S.clipAuto!==false?nativeSaveVideo(blob,clipFile(blob,type,at).name).then(()=>true).catch(e=>{console.warn(e);toast("Clip kept in the app. Couldn't save it to your gallery.",4000);return false}):Promise.resolve(false);
     if(NATIVE&&!(S.clipAuto!==false))nativeFile(blob,clipFile(blob,type,at).name).catch(()=>{});
     track("clip_recorded",{seconds:Math.round((Date.now()-CAM.t0)/1000),gallery:NATIVE&&S.clipAuto!==false});
     clipPut({id:"c"+at,game:gid,at,type,blob}).then(()=>auto).then(inGal=>{if(inGal)clipPut({id:"c"+at,game:gid,at,type,blob,gal:true}).catch(()=>{});const g_=G();if(g_&&g_.id===gid){g_.clipN=(g_.clipN||0)+1;save()}camSaved(blob,type,at,inGal)}).catch(()=>toast("Couldn't save the clip. Phone storage might be full.",4000))};
@@ -2431,11 +2431,11 @@ let SHARED=null;
 let SHARED_CODE=null;
 async function openCrawlCode(code){if(!code)return;
   try{const r=await unpackCrawl(code);SHARED=r;SHARED_CODE=code;S.lastEnd=r.id;S.route="end";track("crawl_link_open",{in_tab:readH(HKEY).some(x=>x.id===r.id),native:NATIVE});render()}
-  catch(e){toast("That crawl link didn't work.",3500)}}
+  catch(e){toast("That crawl link didn't work",3500)}}
 async function openSharedFromHash(){const code=crawlCode(location.hash)||crawlCode(location.search);if(!code)return;
   await openCrawlCode(code);history.replaceState(null,"",location.pathname+location.search.replace(/[?&]crawl=[A-Za-z0-9_-]+/,"").replace(/^&/,"?"))}
 function addSharedToTab(){const r=SHARED;if(!r)return;const L=readH(HKEY);if(!L.some(x=>x.id===r.id)){L.push(r);L.sort((x,y)=>y.startedAt-x.startedAt);writeH(HKEY,L)}
-  if(!hTest)H=readH(HKEY);track("crawl_link_add");SHARED=null;toast("Added to your tab.",2500);
+  if(!hTest)H=readH(HKEY);track("crawl_link_add");SHARED=null;toast("Added to your tab",2500);
   if(cloudOn()&&!signedIn()&&canGoogle())setTimeout(()=>signInSheet("Keep your crawls, photos and saved lists across devices.","link_add","Save your tab"),1500);
   if(hTest){go("home")}else{S.lastEnd=r.id;save();renderEnd()}}
 let camPopT=null;
@@ -2614,9 +2614,9 @@ async function nativeSavePhoto(blob,name){
 async function nativeAlbum(){if(galleryAlbum)return galleryAlbum;const find=async()=>((await PLG.Media.getAlbums()).albums||[]).find(a=>a.name==="Rooftop Roulette");let a=await find();if(!a){await PLG.Media.createAlbum({name:"Rooftop Roulette"});a=await find()}galleryAlbum=a&&a.identifier;return galleryAlbum}
 function clipFile(blob,type,at){const ext=/mp4/.test(type)?"mp4":"webm",d=new Date(at||Date.now()),z=n=>String(n).padStart(2,"0");return new File([blob],`rooftop-roulette-${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.${ext}`,{type:type.split(";")[0]})}
 const errOf=e=>String((e&&(e.message||e.code))||e||"unknown error").slice(0,140);
-function clipSave(blob,type,at,quiet){if(NATIVE){const f=clipFile(blob,type,at);return nativeSaveVideo(blob,f.name).then(()=>{if(!quiet)toast("Saved to your gallery.",2500);return true}).catch(e=>{console.warn(e);toast(`Couldn't save to your gallery: ${errOf(e)}`,6000);return false})}
+function clipSave(blob,type,at,quiet){if(NATIVE){const f=clipFile(blob,type,at);return nativeSaveVideo(blob,f.name).then(()=>{if(!quiet)toast("Saved to your gallery",2500);return true}).catch(e=>{console.warn(e);toast("Couldn't save to your gallery. Try again.",4000);return false})}
   const f=clipFile(blob,type,at),u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
-function clipShare(blob,type,at,text){const f=clipFile(blob,type,at);if(NATIVE)return new Promise(open=>{nativeShare(blob,f.name,"Rooftop Roulette",text,open).catch(e=>{console.warn(e);open();if(!/cancel/i.test(errOf(e)))toast(`Couldn't share the clip: ${errOf(e)}`,6000)})});const o=text?{files:[f],text}:{files:[f]};if(navigator.canShare&&navigator.canShare(o))navigator.share(o).catch(()=>{});else clipSave(blob,type,at)}
+function clipShare(blob,type,at,text){const f=clipFile(blob,type,at);if(NATIVE)return new Promise(open=>{nativeShare(blob,f.name,"Rooftop Roulette",text,open).catch(e=>{console.warn(e);open();if(!/cancel/i.test(errOf(e)))toast("Couldn't share the clip. Try again.",4000)})});const o=text?{files:[f],text}:{files:[f]};if(navigator.canShare&&navigator.canShare(o))navigator.share(o).catch(()=>{});else clipSave(blob,type,at)}
 function clipsSheet(gid){clipList(gid).then(L=>{const urls=L.map(c=>URL.createObjectURL(c.blob));
   sheet(`<h3>Clips</h3><p class="note">Your spins from this crawl. They're saved on this phone.</p><div class="clips">${L.map((c,i)=>`<div class="clip"><video poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" src="${urls[i]}#t=0.1" controls playsinline preload="metadata"></video><div class="clipb"><span class="small">${(d=>clock12(d.getHours()*60+d.getMinutes()))(new Date(c.at))}</span><button class="btn sm" type="button" data-cs="${i}">Share</button><button class="btn sm dark" type="button" data-cv="${i}">Save</button><button class="btn sm line" type="button" data-cd="${i}" aria-label="Delete">Delete</button></div></div>`).join("")}</div>`,()=>{
     document.querySelectorAll("[data-cs]").forEach(b=>b.onclick=()=>{const c=L[+b.dataset.cs];shareTap(b,()=>clipShare(c.blob,c.type,c.at))});
@@ -2843,7 +2843,7 @@ async function apToggle(ap,k,getList,getGeo,force){
   apOpen=k;ap.classList.add("open");btn.setAttribute("aria-expanded","true");
   let L0;
   if(k==="__me"){body.innerHTML=`<p class="note" style="margin:12px 2px 2px">Finding you…</p>`;body.hidden=false}
-  try{L0=await getList(k)}catch(e){body.innerHTML=`<p class="note" style="margin:12px 2px 2px">Couldn't find you just now. Check location is on for this app, then try again.</p>`;body.hidden=false;return}
+  try{L0=await getList(k)}catch(e){body.innerHTML=`<p class="note" style="margin:12px 2px 2px">Couldn't find your location. Check location is on for this app, then try again.</p>`;body.hidden=false;return}
   if(apOpen!==k)return;
   const t=now(),L=L0.slice().sort((a,b)=>(openOK(b,t)?1:0)-(openOK(a,t)?1:0)||a.name.localeCompare(b.name)),id="apm"+(++apN);
   const st=v=>{const o=openState(v,t);return o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")};
@@ -2868,8 +2868,8 @@ const demoBtns=next=>next?`<button class="btn" type="button" id="howX" style="ma
 function bindDemoBtns(back,next){if(next)$("howX").onclick=()=>demoSheet(back,next);else{$("howX").onclick=closeSheet;$("demoGo").onclick=()=>demoSheet(back)}}
 function demoSheet(back,next,backLbl){
   const play=()=>{closeSheet();next()};
-  sheet(`<h3>Practice spin</h3><p class="note">Just a practice. Real rooftops, no game, nothing saved. Flick it down.</p><div class="demo"><div id="demoBox"></div></div>
-    <button class="btn dark" type="button" id="demoBack" style="margin-top:14px">${next?"Skip, let's play":backLbl||"Back to the rules"}</button>`,
+  sheet(`<h3>Practice spin</h3><p class="note">Real rooftops. No game, nothing saved. Flick the wheel down.</p><div class="demo"><div id="demoBox"></div></div>
+    <button class="btn dark" type="button" id="demoBack" style="margin-top:14px">${next?"Start playing":backLbl||"Back to the rules"}</button>`,
     ()=>{$("demoBack").onclick=next?play:back;
       bindDemo(next?`<div class="demoacts"><button class="btn line" type="button" id="demoAgain">Spin again</button><button class="btn" type="button" id="demoPlay">Let's play</button></div>`:null,
         ()=>{if(!next)return;$("demoBack").hidden=true;$("demoPlay").onclick=play})});
@@ -3180,9 +3180,9 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
     sheet(`<h3>Spin again?</h3><p class="note">${free?"This one's free.":`This re-spin costs <b style="color:var(--amber-text)">${SKIP_COST} minutes</b> off the clock${g.skipCost?` (you've used ${g.skipCost} so far)`:""}.`}${home?"<br>Trying it from home? A practice crawl plays anywhere.":""}</p><div class="acts"><button class="btn" type="button" id="sY">${free?"Spin again, free":"Spin again (−"+SKIP_COST+" min)"}</button><button class="btn dark" type="button" id="sN">Keep ${esc(byId(g.target).name)}</button>${home?'<button class="btn line" type="button" id="sD">Switch to a practice crawl</button>':""}</div>`,()=>{$("sN").onclick=closeSheet;
       if($("sD"))$("sD").onclick=()=>{closeSheet();if(G()!==g||g.visits.length)return;track("respin_demo",{});stopWatch();S.game=null;save();startDemo()};$("sY").onclick=()=>{closeSheet();if(free)g.freeSkips--;else{g.endsAt-=SKIP_COST*60000;g.skipCost=(g.skipCost||0)+SKIP_COST}(g.respins=g.respins||[]).push(now());(g.skipped=g.skipped||[]).push(g.target);g.target=null;save();if(remaining()<=0){loop();return}renderPlay()}})};
   {const dw=$("dWalk");if(dw)dw.onclick=()=>{const v=byId(g.target);if(!v)return;g.dpos={lat:v.lat+.0002,lng:v.lng,acc:5};save();animateId="at:"+v.id;onLocation()}}   // demo: arrive without walking
-  const cg=$("cantBtn");if(cg)cg.onclick=()=>{const v=byId(a.id);sheet(`<h3>Couldn't get in to ${esc(v.name)}?</h3><p class="note">Closed, full, or not letting groups in. You get a free re-spin${CR(g)?"":" and no time is lost"}. We'll note it so the rooftop gets checked.</p><div class="acts"><button class="btn" type="button" id="cY">Yes, free re-spin</button><button class="btn dark" type="button" id="cN">We're in</button></div>`,()=>{$("cN").onclick=closeSheet;$("cY").onclick=()=>{closeSheet();a.leftAt=now();a.counted=false;a.cant=true;S.reports.push({id:a.id,at:now()});(g.skipped=g.skipped||[]).push(a.id);save();renderPlay()}})};
+  const cg=$("cantBtn");if(cg)cg.onclick=()=>{const v=byId(a.id);sheet(`<h3>Couldn't get in to ${esc(v.name)}?</h3><p class="note">Closed, full or not letting groups in. Free re-spin${CR(g)?"":", no time lost"}. We'll check the rooftop.</p><div class="acts"><button class="btn" type="button" id="cY">Re-spin</button><button class="btn dark" type="button" id="cN">Keep this rooftop</button></div>`,()=>{$("cN").onclick=closeSheet;$("cY").onclick=()=>{closeSheet();a.leftAt=now();a.counted=false;a.cant=true;S.reports.push({id:a.id,at:now()});(g.skipped=g.skipped||[]).push(a.id);save();renderPlay()}})};
   const hb=$("hereBtn");if(hb)hb.onclick=()=>{const v=byId(g.target),far=here?dist(here,v):null;
-    if(g.noLoc){if(now()<hereAt(g)){toast("Check-in opens once estimated arrival time elapses.",2600);return}buzz(30);logArrival(true);return}   // playing without location: the tap is the check-in
+    if(g.noLoc){if(now()<hereAt(g)){toast("Check-in opens closer to your arrival time",2600);return}buzz(30);logArrival(true);return}   // playing without location: the tap is the check-in
     sheet(`<h3>At ${esc(v.name)}?</h3><p class="note">${far!=null&&far>800?`Your phone last placed you ${mOrKm(far)} away, but GPS can be off.`:"Your location isn't coming through properly, so you can log the visit yourself."} Only tap this if you're actually there.</p><div class="acts"><button class="btn" type="button" id="hY">Yes, log my visit</button><button class="btn dark" type="button" id="hN">Not yet</button></div>`,()=>{$("hN").onclick=closeSheet;$("hY").onclick=()=>{closeSheet();logArrival(true)}})};
   const gn=$("gpsNote");
   if(S.test||(G()&&(G().noLoc||G().demo)))gn.textContent="";   // the demo moves you itself: no GPS to wait for
@@ -3877,7 +3877,7 @@ async function crawlMap(o){o=o||{};const g=G();if(!g)return;S.tips=S.tips||{};if
         g.center={lat:zz.lat,lng:zz.lng};g.radius=zz.r;g.areas.push(name);g.moves.push({at:now(),to:name,free:!!free,m:Math.round(near||0)});if(!free)g.voluntaryUsed=true;
         if(far){endTripFreeze(g,true);startFreeze(g,20*60000,true);g.frz.zone=true}   // the clock waits till the first bar in the new zone
         g.target=null;g.reelOpen=false;save();renderPlay();renderClock();if(o.move)close();else view()}},
-      {...range,pool,onShrink:()=>{if(warned||!g.started)return;warned=true;toast("Your zone can only get bigger once the clock's running.",2600)}});
+      {...range,pool,onShrink:()=>{if(warned||!g.started)return;warned=true;toast("Once the clock's running, your zone can grow but not shrink",2600)}});
   };
   const crMove=()=>{drop();ov.classList.add("moving");
     const me=you()||fromPoint(),c=crCircle(g),z=c?{lat:c.lat,lng:c.lng,r:c.r}:{lat:me.lat,lng:me.lng,r:0},lst=g.cz.type==="list"?g.cz.list:null;
@@ -3950,7 +3950,7 @@ function renderEnd(){
   // just finished, 2+ bars, no pick yet: ask for bar of the day before the scorecard rolls in
   const reopen=S.bodOpen===r.id&&!r.followed;
   if(reopen||((S.rackEnd===r.id||S.bodDue===r.id)&&n>=2&&!r.barOfDay&&!r.bodDone)){
-    box.innerHTML=`<div class="bodpick"><div><div class="bodhd"><div class="eyebrow">${n} rooftop${n===1?"":"s"} ${dayWord(r.startedAt)}</div><button class="txtbtn amber" type="button" id="bodSkip">${reopen?"Back":"Skip"}</button></div><h1 class="q" style="margin-top:6px">Bar of the day?</h1><p class="sub" style="margin:6px 0 0">Saved to your History, so you can look back on your favourites.</p></div>
+    box.innerHTML=`<div class="bodpick"><div><div class="bodhd"><div class="eyebrow">${n} rooftop${n===1?"":"s"} ${dayWord(r.startedAt)}</div><button class="txtbtn amber" type="button" id="bodSkip">${reopen?"Back":"Skip"}</button></div><h1 class="q" style="margin-top:6px">Bar of the day?</h1><p class="sub" style="margin:6px 0 0">Shows on your crawl card and your tab.</p></div>
       <div class="bodgrid" style="--rows:${Math.ceil(st.counted.length/2)}">${st.counted.map(v=>{const b=byId(v.id),cp=cardPhoto(b);return `<button type="button" class="bodt${cp.cls}${r.barOfDay===b.id?" on":""}" data-bp="${b.id}"${cp.style}><b>${esc(b.name)}</b></button>`}).join("")}</div></div>`;
     box.scrollTop=0;
     box.querySelectorAll("[data-bp]").forEach(t=>t.onclick=()=>{r.barOfDay=t.dataset.bp;r.bodDone=true;delete S.bodOpen;delete S.bodDue;save();saveH();if(typeof liveMeta==="function")liveMeta(r);buzz(15);renderEnd()});
@@ -4373,7 +4373,7 @@ async function shareStory(r){track("share_open",{has_photo:!!r.photo});
       if(a==="messages"&&!NATIVE){track("share_sent",{to:"messages"});location.href="sms:?&body="+encodeURIComponent(text||crawlLine(r));return}
       const it=await item();if(!it)return;
       if(a==="save"){track("card_saved",{kind:it.look});if(it.clip){btn.classList.add("busy");await clipSave(it.c.blob,it.c.type,it.c.at);btn.classList.remove("busy");return}
-        if(NATIVE){nativeSavePhoto(it.b,it.name).then(()=>toast("Saved to your gallery.",2500)).catch(e=>{console.warn(e);toast("Couldn't save to your gallery.",3500)});return}
+        if(NATIVE){nativeSavePhoto(it.b,it.name).then(()=>toast("Saved to your gallery",2500)).catch(e=>{console.warn(e);toast("Couldn't save to your gallery. Try again.",3500)});return}
         const u=URL.createObjectURL(it.b),el=document.createElement("a");el.href=u;el.download=it.name;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return}
       track("share_sent",{kind:it.look,to:a});
       if(a==="more"){if(it.clip){btn.classList.add("busy");await clipShare(it.c.blob,it.c.type,it.c.at,text);btn.classList.remove("busy");return}
@@ -5094,7 +5094,7 @@ async function permSheet(){
     $("pmBack").onclick=closeSheet;
     $("sheetBody").querySelectorAll("[data-pm]").forEach(b=>b.onclick=async()=>{const k=b.dataset.pm,st=b.dataset.st;
       if(NATIVE){open();return}
-      if(st==="granted"||st==="denied"){toast("Change this in your browser's site settings.",3500);return}
+      if(st==="granted"||st==="denied"){toast("Change this in your browser's site settings",3500);return}
       try{if(k==="loc")await getOnce();else{const sm=await navigator.mediaDevices.getUserMedia(k==="cam"?{video:true}:{audio:true});sm.getTracks().forEach(t=>t.stop())}}catch(e){}
       permSheet()})});
   if(!permSheet._vis){permSheet._vis=1;document.addEventListener("visibilitychange",()=>{if(!document.hidden&&$("sheet").open&&$("sheetBody").querySelector("[data-pm]"))permSheet()})}
@@ -5140,7 +5140,7 @@ function liveModeHTML(){if(!(FB_CFG||(typeof FAKE_CLOUD!=="undefined"&&FAKE_CLOU
   <p class="note" style="margin:8px 0 0">${on?"Host on this phone (signed in) and join from the other with Join on home. Both phones can stay in test mode. Test crawls stay off real tabs.":"Sam and Jess are simulated on this phone. Nothing gets sent."}</p>`}
 function liveModeBind(){[["tLm1",false],["tLm2",true]].forEach(([id,v])=>{const el=$(id);if(!el)return;el.onclick=()=>{if(!!S.testLive===v)return;
   if(v){testGoReal(null);return}   // from Sam & Jess: their crawl ids are dropped, your crawl carries on
-  if((S.game&&S.game.live)||S.follow){toast("Finish the live crawl first.",2500);return}S.testLive=v;save();location.reload()}})}
+  if((S.game&&S.game.live)||S.follow){toast("Finish the live crawl first",2500);return}S.testLive=v;save();location.reload()}})}
 function simHTML(){if(typeof testReal==="function"&&testReal())return "";const g=G(),mine=g&&g.started&&!g.ended,k=simLiveKey(),d=k&&SIM.docs[k],fh=d&&!d.ended&&simFriend(d.host);
   const b=(id,t)=>`<button class="btn sm dark" type="button" id="${id}">${t}</button>`;let r="";
   if(fh)r=b("sQt",`${fh.n} goes quiet`)+b("sEn",`${fh.n} ends the crawl`);
@@ -5180,7 +5180,7 @@ function simBind(){liveModeBind();if(typeof testReal==='function'&&testReal())re
   if($("sNote"))natCall("CrawlNotify","status").then(r=>{const el=$("sNote");if(!el)return;el.innerHTML=r&&r.enabled?"Notifications: on":`Notifications: off. <button class="txtbtn" type="button" id="sNoteOn">Turn on</button>`;
     if($("sNoteOn"))$("sNoteOn").onclick=()=>natCall("CrawlNotify","openSettings").catch(()=>{})}).catch(()=>{const el=$("sNote");if(el)el.textContent="Notifications: this app version can't tell"});
   on("sPv",previewFollow);on("sQt",()=>{simQuiet();toast("Sam's phone has gone quiet. Take over shows up on the follow screen.",3500)});on("sEn",()=>simEnd(k));
-  SIMF.forEach(f=>{on("sF-"+f.uid,async()=>{await simFollowMe(f);toast(`${f.n} is following.`,2200);try{paintPeople()}catch(e){}});
+  SIMF.forEach(f=>{on("sF-"+f.uid,async()=>{await simFollowMe(f);toast(`${f.n} is following`,2200);try{paintPeople()}catch(e){}});
     on("sI-"+f.uid,async()=>{await cloud();watchInvites();await simInvite(f)})})}
 
 /* ---------- loop ---------- */
