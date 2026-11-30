@@ -3363,15 +3363,22 @@ function wildSpin(t,trial,back,mine){const m=WMETA[t];if(!m||!m.spin)return;cons
               kids.forEach(k=>fades.push(k.animate([{opacity:1},{opacity:0}],FADE)));
               fades.push(sd.animate([{backgroundColor:getComputedStyle(sd).backgroundColor,boxShadow:"none"},{backgroundColor:"rgba(0,0,0,0)",boxShadow:"none"}],FADE));
               const rg=document.createRange();rg.selectNodeContents(ans);const to=rg.getBoundingClientRect(),as=getComputedStyle(ans);
+              // the flying copy takes the card's exact type (each property set on its own: the "font" shorthand can come back
+              // empty on some phones, which made it fly in small and jump up to size on landing), and its path is measured
+              // end to end, so the last frame is exactly the answer on the card and the swap can't be seen
               const gh=document.createElement("div");gh.className="wsghost";gh.textContent=ans.textContent;
-              Object.assign(gh.style,{left:to.left+"px",top:to.top+"px",font:as.font,letterSpacing:as.letterSpacing,textTransform:as.textTransform,transformOrigin:"0 0",color:as.color});
-              sd.appendChild(gh);const gr=gh.getBoundingClientRect(),nr=info.nr,sc=Math.max(1,nr.height/Math.max(1,gr.height));
+              Object.assign(gh.style,{left:"0px",top:"0px",fontFamily:as.fontFamily,fontWeight:as.fontWeight,fontSize:as.fontSize,fontStyle:as.fontStyle,lineHeight:as.lineHeight,letterSpacing:as.letterSpacing,textTransform:as.textTransform,fontVariant:as.fontVariant,transformOrigin:"0 0",color:as.color});
+              sd.appendChild(gh);const gq=document.createRange();gq.selectNodeContents(gh);const gr=gq.getBoundingClientRect(),nr=info.nr,   // its text, measured the same way as the answer's
+                k1=to.height/Math.max(1,gr.height),k0=Math.max(k1,nr.height/Math.max(1,gr.height)),
+                at=(cx,cy,k)=>`translate(${cx-(gr.left+gr.width/2)*k}px,${cy-(gr.top+gr.height/2)*k}px) scale(${k})`,tx=to.left+to.width/2,ty=to.top+to.height/2;
               ans.style.visibility="hidden";
+              // one move: off the wheel, down onto the card, a small overshoot as it hits, settling at exactly its size
               gh.animate([
-                {transform:`translate(${nr.left+nr.width/2-gr.width*sc/2-to.left}px,${nr.top+nr.height/2-gr.height*sc/2-to.top}px) scale(${sc})`,color:info.ink||as.color,textShadow:"0 0 18px rgba(245,184,61,.7)"},
-                {transform:"none",color:as.color,textShadow:"0 0 0 rgba(245,184,61,0)"}],{duration:560,easing:"cubic-bezier(.3,.75,.2,1)",fill:"forwards"}).onfinish=()=>{
-                ans.style.visibility="";gh.remove();shut();buzz(15);
-                ans.animate([{transform:"scale(1.1)"},{transform:"none"}],{duration:240,easing:"ease-out"})}}
+                {transform:at(nr.left+nr.width/2,nr.top+nr.height/2,k0),color:info.ink||as.color,textShadow:"0 0 18px rgba(245,184,61,.7)",offset:0,easing:"cubic-bezier(.45,0,.2,1)"},
+                {transform:at(tx,ty,k1*1.12),color:as.color,textShadow:"0 0 10px rgba(245,184,61,.35)",offset:.72,easing:"cubic-bezier(.3,.6,.3,1)"},
+                {transform:at(tx,ty,k1*.97),offset:.88,easing:"ease-in-out"},
+                {transform:at(tx,ty,k1),color:as.color,textShadow:"0 0 0 rgba(245,184,61,0)",offset:1}],{duration:640,fill:"forwards"}).onfinish=()=>{
+                ans.style.visibility="";gh.remove();shut();buzz(15)}}
             return}
           const more=!mine&&(m.multi||trial);
           $("wsOut").innerHTML=`<div class="acts">${more?`<button class="btn" type="button" id="wsAgain">${trial?"Spin again":"Next person"}</button>`:""}<button class="btn ${more?"line":""}" type="button" id="wsDone">${trial&&back?"Back to the deck":"Done"}</button></div>`;
