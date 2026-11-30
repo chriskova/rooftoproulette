@@ -113,8 +113,8 @@ h1,h2,h3{margin:0}
 .eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 
 /* buttons */
-.btn{appearance:none;border:0;border-radius:16px;height:56px;padding:0 20px;width:100%;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--amber);color:var(--amber-ink);transition:transform .08s}
-.btn:active{transform:scale(.98)}
+.btn{appearance:none;border:0;border-radius:16px;height:56px;padding:0 20px;width:100%;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--amber);color:var(--amber-ink);transition:transform .08s,filter .08s}
+.btn:active{transform:scale(.97);filter:brightness(.9)}html.dark .btn.dark:active,html.dark .btn.line:active{filter:brightness(1.3)}
 .btn:disabled{opacity:.35}
 .btn.dark{background:var(--s2);color:var(--text)}
 .btn.apple{background:#000;color:#fff}html.dark .btn.apple{background:#fff;color:#000}
