@@ -1961,15 +1961,15 @@ function punchLand(el,frame,name,done){
 }
 let revealEnd=0;
 const afterReveal=fn=>setTimeout(fn,Math.max(0,revealEnd-Date.now()));
-function reveal(info,scope){
+function reveal(info,scope,o){o=o||{};
   /* Landing → card: the slot (as it looks, dark with the yellow outline) grows to the card's size and spot,
      the landed name rides along into the title position, then the card fades in over the top. */
-  const card=scope.querySelector(".bar,.camtgt,.wsc");if(!card||!card.animate)return;
+  const card=o.card||scope.querySelector(".bar,.camtgt,.wsc");if(!card||!card.animate)return;
   if(!info){card.animate([{opacity:0},{opacity:1}],{duration:220});return}
   revealEnd=Date.now()+960;
-  const h2=card.querySelector("h2,.ct-n"),cr=card.getBoundingClientRect(),hr=h2.getBoundingClientRect(),fr=info.fr,nr=info.nr;
+  const h2=o.h2||card.querySelector("h2,.ct-n"),cr=card.getBoundingClientRect(),hr=h2.getBoundingClientRect(),fr=info.fr,nr=info.nr;
   const cs=getComputedStyle(card),hs=getComputedStyle(h2),E="cubic-bezier(.3,.75,.2,1)",D=440,X=200;
-  const after=[];let n=card.nextElementSibling;while(n){after.push(n);n=n.nextElementSibling}
+  const after=[];let n=o.card?null:card.nextElementSibling;while(n){after.push(n);n=n.nextElementSibling}
   const host=scope.closest("dialog")||scope.closest(".jpx,.jpdemo,.followv")||document.body;
   const box=document.createElement("div");box.className="flybox"+(card.classList.contains("phd")?" fb-dk":"");host.appendChild(box);
   box.animate([
@@ -3339,11 +3339,11 @@ function wildSpin(t,trial,back,mine){const m=WMETA[t];if(!m||!m.spin)return;cons
           // the landed answer comes off the wheel onto its card, same as a rooftop landing
           if(mine)mine(pick);else if(!trial&&G()&&G().wild&&G().wild.text===t){const ww=G().wild;ww.res=m.multi?(ww.res||[]).concat([pick]):[pick];wLogRes(G());save();
             // straight to the card, like a rooftop landing: the pop-up drops away and the answer pops in on the wildcard
-            {const nr=info&&info.nr,fam=getComputedStyle(document.documentElement).getPropertyValue("--display")||'"Big Shoulders Display",Impact,sans-serif';
-              const src=nr&&nr.width?{r:nr,text:pick,font:`800 ${info.fs||30}px ${fam}`,ls:"0px",color:info.ink||getComputedStyle(document.documentElement).getPropertyValue("--amber-text")}:null;
-              // the pop-up gets out of the way at once (no slide), the card is already showing the answer, and the answer flies onto it
-              const sd=$("sheet");sd.classList.add("instant");closeSheet();setTimeout(()=>sd.classList.remove("instant"),50);
-              if(S.route==="play")renderPlay();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(src)flyToStrip(src);else{const a=[...document.querySelectorAll("#v-play .wild .wfi")].pop();if(a&&a.animate)a.animate([{transform:"scale(.4)",opacity:0},{transform:"none",opacity:1}],{duration:420})}}))}
+            // exactly the main wheel's landing: it has already punched forward on the wheel; now the pop-up gets out of the way,
+            // the slot grows into the wildcard and the answer rides into its place on the card
+            {const sd=$("sheet");sd.classList.add("instant");closeSheet();setTimeout(()=>sd.classList.remove("instant"),50);
+              if(S.route==="play")renderPlay();const wc=[...document.querySelectorAll("#v-play .wild")].pop(),ans=wc&&[...wc.querySelectorAll(".wfi")].pop();
+              if(wc&&ans&&info&&info.fr)reveal(info,wc.parentNode,{card:wc,h2:ans});else if(ans&&ans.animate)ans.animate([{transform:"scale(.4)",opacity:0},{transform:"none",opacity:1}],{duration:420})}
             return}
           const more=!mine&&(m.multi||trial);
           $("wsOut").innerHTML=`<div class="acts">${more?`<button class="btn" type="button" id="wsAgain">${trial?"Spin again":"Next person"}</button>`:""}<button class="btn ${more?"line":""}" type="button" id="wsDone">${trial&&back?"Back to the deck":"Done"}</button></div>`;

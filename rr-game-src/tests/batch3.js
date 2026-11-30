@@ -9,7 +9,7 @@ await p.waitForTimeout(900);
 await p.evaluate(t=>wildSpin(t),t);await p.waitForTimeout(700);
 const box=await p.$('#wsBox');const bb=await box.boundingBox();
 await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height*0.8);await p.mouse.down();await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height*0.1,{steps:5});await p.mouse.up();
-const frames=[];let shot=0;for(let i=0;i<60;i++){await p.waitForTimeout(60);const f=await p.evaluate(()=>({sheet:$('sheet').open,ghost:!!document.querySelector('.wsghost'),res:(G().wild.res||[]).join()}));frames.push(f);if(f.ghost&&shot<3){await p.screenshot({path:'out/b3-fly'+shot+'.png'});shot++}}
+const frames=[];let shot=0;for(let i=0;i<70;i++){await p.waitForTimeout(50);const f=await p.evaluate(()=>({sheet:$('sheet').open,ghost:!!document.querySelector('.punch,.flyname,.flybox'),res:(G().wild.res||[]).join()}));frames.push(f);if(f.ghost&&shot<6&&i%2==0){await p.screenshot({path:'out/b3-fly'+shot+'.png'});shot++}}
 await p.screenshot({path:'out/b3-wild.png'});
 console.log(t,frames.map(f=>`${f.sheet?'S':'-'}${f.ghost?'G':'-'}${f.res?'R':'-'}`).join(' '));
 await p.evaluate(()=>nightSheet());await p.waitForTimeout(1000);await p.screenshot({path:'out/b3-night.png'});
