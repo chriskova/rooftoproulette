@@ -3258,7 +3258,7 @@ const WIC={glass:'<path d="M5 4h14l-7 8z"/><path d="M12 12v7M8 20h8"/>',two:'<pa
  coin:'<circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.9 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8M12 16v1.5"/>',
  person:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>',
  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',shirt:'<path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/>'};
-const WNAME={"Bartender’s choice for the whole group.":["Bartender’s call","glass"],"Order something none of you have tried before.":["First timers","star"],"Everyone orders the same thing.":["Matching","two"],
+const WNAME={"Bartender’s choice for the whole group.":["Bartender’s call","glass"],"Pick something none of you have tried, straight off the back shelf or menu.":["First timers","star"],"Everyone orders the same thing.":["Matching","two"],
  "Pick the drink for the person on your left.":["Pass it left","left"],"Order the drink with the strangest name on the menu.":["Weirdest name","menu"],"Rock-paper-scissors. Loser picks the next round.":["Rock paper","hand"],
  "Whoever’s phone is on the lowest battery picks the drinks.":["Low battery","batt"],"Find out what a table nearby is celebrating, and toast them.":["Party crash","party"],"Shots all round.":["Shots","shot"],
  "Cheapest thing on the menu. No exceptions.":["Cheapskate","coin"],"Ask a stranger to pick your round.":["Stranger’s pick","person"],"Make a toast. Worst one buys the next round.":["Toastmaster","mic"],
@@ -3266,7 +3266,7 @@ const WNAME={"Bartender’s choice for the whole group.":["Bartender’s call","
 const wildFace=w=>{const[n,ic]=WNAME[w]||["Wildcard","star"];return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${WIC[ic]}</svg><b>${esc(n)}</b>`};
 const WILDS=[
  "Bartender’s choice for the whole group.",
- "Order something none of you have tried before.",
+ "Pick something none of you have tried, straight off the back shelf or menu.",
  "Everyone orders the same thing.",
  "Pick the drink for the person on your left.",
  "Order the drink with the strangest name on the menu.",
@@ -3811,7 +3811,7 @@ function rollWild(g,id){
     if(g.lastWild){g.wild={id,leg,text:g.lastWild};return}
   }
   // Practice crawls only ever deal 3 set Rooftop Originals cards, in turn, whatever decks you own, so practising can't spoil the rest
-  const PRACTICE_W=[1,4,7];   // Something none of you have tried · Strangest name on the menu · Toast a nearby table
+  const PRACTICE_W=[1,4,7];   // Something none of you have tried (back shelf or menu) · Strangest name on the menu · Toast a nearby table
   const before=freePlayed(),i=g.demo?PRACTICE_W[(S.demoWi=((S.demoWi||0)+1)%PRACTICE_W.length)]:drawWild(g.wlog),w=ALLW[i];
   if(!g.demo){const sk=WK("wseen");S[sk]=[i].concat((S[sk]||[]).filter(x=>x!==i)).slice(0,8);g.wlog=(g.wlog||[]).concat([{t:w,id,at:now()}])}
   g.wild={id,text:w,leg,t0:now()};g.lastWild=w;if(w===PICK3)g.pick3=true;
