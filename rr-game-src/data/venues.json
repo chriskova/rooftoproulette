@@ -10569,5 +10569,645 @@
   ],
   "pid": "ChIJwWWanfIPkWsR9HalsvSh1d4",
   "city": "Gold Coast"
+ },
+ {
+  "id": "adl-2kw",
+  "name": "2KW",
+  "area": "Adelaide CBD",
+  "lat": -34.92175,
+  "lng": 138.5998,
+  "rating": 4.2,
+  "address": "2 King William St",
+  "pid": "ChIJxdSC4dXOsGoR9vkHxWCoWrE",
+  "city": "Adelaide",
+  "hours": [
+   [
+    [
+     720,
+     1440
+    ]
+   ],
+   [
+    [
+     720,
+     1440
+    ]
+   ],
+   [
+    [
+     720,
+     1440
+    ]
+   ],
+   [
+    [
+     720,
+     1440
+    ]
+   ],
+   [
+    [
+     720,
+     1560
+    ]
+   ],
+   [
+    [
+     720,
+     1560
+    ]
+   ],
+   [
+    [
+     720,
+     1440
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "adl-merrymaker",
+  "name": "Merrymaker Rooftop",
+  "area": "Adelaide CBD",
+  "lat": -34.931132,
+  "lng": 138.597275,
+  "rating": 4.2,
+  "address": "23-29 Market St",
+  "pid": "ChIJTQRq-8fPsGoRciIij6dEbak",
+  "city": "Adelaide",
+  "hours": [
+   [],
+   [],
+   [
+    [
+     840,
+     1320
+    ]
+   ],
+   [
+    [
+     840,
+     1320
+    ]
+   ],
+   [
+    [
+     840,
+     1440
+    ]
+   ],
+   [
+    [
+     840,
+     1440
+    ]
+   ],
+   [
+    [
+     840,
+     1260
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "adl-luna10",
+  "name": "Luna10",
+  "area": "Adelaide CBD",
+  "lat": -34.92198,
+  "lng": 138.607631,
+  "rating": 4.2,
+  "address": "Level 10, 27 Frome St",
+  "pid": "ChIJcwNqUTbPsGoREBLlaJnKwJs",
+  "city": "Adelaide",
+  "hours": [
+   [
+    [
+     600,
+     1380
+    ]
+   ],
+   [
+    [
+     600,
+     1380
+    ]
+   ],
+   [
+    [
+     600,
+     1380
+    ]
+   ],
+   [
+    [
+     600,
+     1380
+    ]
+   ],
+   [
+    [
+     600,
+     1380
+    ]
+   ],
+   [
+    [
+     660,
+     1380
+    ]
+   ],
+   [
+    [
+     660,
+     1380
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "adl-sora",
+  "name": "SORA",
+  "area": "Adelaide CBD",
+  "lat": -34.925867,
+  "lng": 138.603243,
+  "rating": 3.7,
+  "address": "Level 9, 89 Pirie St",
+  "pid": "ChIJeU-OD07PsGoRG4QNjQbhCuc",
+  "city": "Adelaide",
+  "hours": [
+   [],
+   [],
+   [
+    [
+     900,
+     1320
+    ]
+   ],
+   [
+    [
+     900,
+     1320
+    ]
+   ],
+   [
+    [
+     900,
+     1620
+    ]
+   ],
+   [
+    [
+     1020,
+     1620
+    ]
+   ],
+   []
+  ]
+ },
+ {
+  "id": "adl-two-suns",
+  "name": "Two Suns",
+  "area": "Adelaide CBD",
+  "lat": -34.924887,
+  "lng": 138.597925,
+  "rating": 3.1,
+  "address": "Level 8, 41 Currie St",
+  "pid": "ChIJpQKjFijPsGoR9R7MZHQ4qZQ",
+  "city": "Adelaide",
+  "hours": [
+   [],
+   [],
+   [],
+   [],
+   [
+    [
+     960,
+     1560
+    ]
+   ],
+   [
+    [
+     960,
+     1560
+    ]
+   ],
+   []
+  ]
+ },
+ {
+  "id": "adl-sol",
+  "name": "Sol Rooftop",
+  "area": "Adelaide CBD",
+  "lat": -34.92002,
+  "lng": 138.596923,
+  "rating": 3.9,
+  "address": "SkyCity, 125 North Tce",
+  "pid": "ChIJF2gMAuvPsGoRhJuZ7x03VFE",
+  "city": "Adelaide",
+  "hours": [
+   [],
+   [],
+   [
+    [
+     840,
+     1320
+    ]
+   ],
+   [
+    [
+     840,
+     1320
+    ]
+   ],
+   [
+    [
+     840,
+     1500
+    ]
+   ],
+   [
+    [
+     660,
+     1500
+    ]
+   ],
+   [
+    [
+     720,
+     1320
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "adl-the-gallery",
+  "name": "The Gallery",
+  "area": "Adelaide CBD",
+  "lat": -34.92574,
+  "lng": 138.598347,
+  "rating": 4.4,
+  "address": "30 Waymouth St",
+  "pid": "ChIJ3dKBAyjPsGoRF20ShtfIAgg",
+  "city": "Adelaide",
+  "hours": [
+   [],
+   [
+    [
+     720,
+     1260
+    ]
+   ],
+   [
+    [
+     720,
+     1320
+    ]
+   ],
+   [
+    [
+     720,
+     1320
+    ]
+   ],
+   [
+    [
+     720,
+     1440
+    ]
+   ],
+   [
+    [
+     900,
+     1500
+    ]
+   ],
+   []
+  ]
+ },
+ {
+  "id": "adl-nineteen-ten",
+  "name": "Nineteen Ten",
+  "area": "Adelaide CBD",
+  "lat": -34.923492,
+  "lng": 138.594291,
+  "rating": 4.6,
+  "address": "Rooftop, 143 Hindley St",
+  "pid": "ChIJ0WdQy3HPsGoRQsSbtbhnPX4",
+  "city": "Adelaide",
+  "hours": [
+   [],
+   [],
+   [],
+   [
+    [
+     1140,
+     1440
+    ]
+   ],
+   [
+    [
+     1140,
+     1440
+    ]
+   ],
+   [
+    [
+     1140,
+     1440
+    ]
+   ],
+   []
+  ]
+ },
+ {
+  "id": "adl-rocket",
+  "name": "Rocket Rooftop",
+  "area": "Adelaide CBD",
+  "lat": -34.923066,
+  "lng": 138.594296,
+  "rating": 3.6,
+  "address": "142 Hindley St",
+  "pid": "ChIJyYXiyCjPsGoRiPrWCpT8O58",
+  "city": "Adelaide",
+  "hours": [
+   [],
+   [],
+   [],
+   [],
+   [
+    [
+     1320,
+     1740
+    ]
+   ],
+   [
+    [
+     1320,
+     1740
+    ]
+   ],
+   []
+  ]
+ },
+ {
+  "id": "adl-the-unley",
+  "name": "The Unley",
+  "area": "Parkside",
+  "lat": -34.943153,
+  "lng": 138.607161,
+  "rating": 4.1,
+  "address": "27 Unley Rd",
+  "pid": "ChIJhcyUdubOsGoRFEBlVnwcHLI",
+  "city": "Adelaide",
+  "hours": [
+   [
+    [
+     540,
+     1470
+    ]
+   ],
+   [
+    [
+     540,
+     1470
+    ]
+   ],
+   [
+    [
+     540,
+     1470
+    ]
+   ],
+   [
+    [
+     540,
+     1470
+    ]
+   ],
+   [
+    [
+     540,
+     1560
+    ]
+   ],
+   [
+    [
+     540,
+     1560
+    ]
+   ],
+   [
+    [
+     540,
+     1410
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "adl-henley-house",
+  "name": "Henley House Rooftop",
+  "area": "Henley Beach",
+  "lat": -34.918658,
+  "lng": 138.493703,
+  "rating": 4.2,
+  "address": "269 Seaview Rd",
+  "pid": "ChIJYUTvwUvFsGoR_OAfUwSEY_o",
+  "city": "Adelaide",
+  "hours": [
+   [],
+   [],
+   [],
+   [
+    [
+     960,
+     1320
+    ]
+   ],
+   [
+    [
+     960,
+     1320
+    ]
+   ],
+   [
+    [
+     840,
+     1440
+    ]
+   ],
+   [
+    [
+     840,
+     1440
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "adl-soda",
+  "name": "Soda Rooftop",
+  "area": "Glenelg",
+  "lat": -34.980083,
+  "lng": 138.512635,
+  "rating": 4.4,
+  "address": "Level 6, 1 Colley Tce",
+  "pid": "ChIJpRYXFzjbsGoR8i07WhcxluQ",
+  "city": "Adelaide",
+  "hours": [
+   [
+    [
+     720,
+     1320
+    ]
+   ],
+   [
+    [
+     720,
+     1320
+    ]
+   ],
+   [
+    [
+     720,
+     1320
+    ]
+   ],
+   [
+    [
+     720,
+     1380
+    ]
+   ],
+   [
+    [
+     720,
+     1500
+    ]
+   ],
+   [
+    [
+     720,
+     1500
+    ]
+   ],
+   [
+    [
+     720,
+     1320
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "adl-wonderland",
+  "name": "Wonderland",
+  "area": "Panorama",
+  "lat": -34.994443,
+  "lng": 138.59319,
+  "rating": 4.2,
+  "address": "625 Goodwood Rd",
+  "pid": "ChIJ612HPwDRsGoR14wD7b5dZSs",
+  "city": "Adelaide",
+  "hours": [
+   [
+    [
+     960,
+     1440
+    ]
+   ],
+   [
+    [
+     960,
+     1440
+    ]
+   ],
+   [
+    [
+     960,
+     1440
+    ]
+   ],
+   [
+    [
+     960,
+     1440
+    ]
+   ],
+   [
+    [
+     960,
+     1440
+    ]
+   ],
+   [
+    [
+     720,
+     1440
+    ]
+   ],
+   [
+    [
+     720,
+     1440
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "adl-belles-botanica",
+  "name": "Belle's Botanica",
+  "area": "Port Adelaide",
+  "lat": -34.842972,
+  "lng": 138.510958,
+  "rating": 4.7,
+  "address": "1 Santo Pde",
+  "pid": "ChIJNex8jsLHsGoRhgVV6OMRC94",
+  "city": "Adelaide",
+  "hours": [
+   [
+    [
+     600,
+     1320
+    ]
+   ],
+   [
+    [
+     600,
+     1320
+    ]
+   ],
+   [
+    [
+     600,
+     1320
+    ]
+   ],
+   [
+    [
+     600,
+     1320
+    ]
+   ],
+   [
+    [
+     600,
+     1320
+    ]
+   ],
+   [
+    [
+     600,
+     1320
+    ]
+   ],
+   [
+    [
+     600,
+     1320
+    ]
+   ]
+  ]
  }
 ]

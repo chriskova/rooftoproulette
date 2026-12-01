@@ -19,6 +19,9 @@ const REGIONS=[
  {name:"Broadbeach",city:"Gold Coast",d:"Broadbeach, Mermaid Beach"},
  {name:"Burleigh",city:"Gold Coast",d:"Burleigh Heads, Palm Beach"},
  {name:"Southport",city:"Gold Coast",d:"Nerang St, Main Beach"},
+ {name:"City",city:"Adelaide",d:"Adelaide CBD, North Terrace, Hindley St"},
+ {name:"Beaches",city:"Adelaide",d:"Glenelg, Henley Beach"},
+ {name:"Further out",city:"Adelaide",d:"Parkside, Panorama, Port Adelaide"},
  {name:"City",city:"Perth",d:"Perth CBD, Elizabeth Quay, East Perth"},
  {name:"Northbridge",city:"Perth",d:"Northbridge, Highgate"},
  {name:"Fremantle",city:"Perth",d:"Fremantle, East Fremantle"},
@@ -43,6 +46,12 @@ const AREAS=[
  {name:"Burleigh Heads",city:"Gold Coast",reg:"Burleigh",d:"Gold Coast Hwy, Goodwin Tce",lat:-28.0890,lng:153.4530,src:["Burleigh Heads"]},
  {name:"Palm Beach",city:"Gold Coast",reg:"Burleigh",d:"Gold Coast Hwy",lat:-28.1200,lng:153.4718,src:["Palm Beach"]},
  {name:"Southport",city:"Gold Coast",reg:"Southport",d:"Nerang St, Main Beach",lat:-27.9650,lng:153.4050,src:["Southport"]},
+ {name:"Adelaide CBD",city:"Adelaide",reg:"City",d:"North Tce, Hindley St, Pirie St, Currie St",lat:-34.9256,lng:138.5990,src:["Adelaide CBD"]},
+ {name:"Glenelg",city:"Adelaide",reg:"Beaches",d:"Colley Tce, Jetty Rd",lat:-34.9805,lng:138.5135,src:["Glenelg"]},
+ {name:"Henley Beach",city:"Adelaide",reg:"Beaches",d:"Seaview Rd, Henley Square",lat:-34.9195,lng:138.4935,src:["Henley Beach"]},
+ {name:"Parkside",city:"Adelaide",reg:"Further out",d:"Unley Rd",lat:-34.9440,lng:138.6105,src:["Parkside"]},
+ {name:"Panorama",city:"Adelaide",reg:"Further out",d:"Goodwood Rd",lat:-35.0005,lng:138.6005,src:["Panorama"]},
+ {name:"Port Adelaide",city:"Adelaide",reg:"Further out",d:"Santo Pde, Lipson St",lat:-34.8455,lng:138.5045,src:["Port Adelaide"]},
  {name:"Perth CBD",city:"Perth",reg:"City",d:"Murray St, William St, St Georges Tce",lat:-31.9530,lng:115.8575,src:["Perth CBD"]},
  {name:"Elizabeth Quay",city:"Perth",reg:"City",d:"Barrack St, The Esplanade",lat:-31.9580,lng:115.8580,src:["Elizabeth Quay"]},
  {name:"East Perth",city:"Perth",reg:"City",d:"Riverside Dr",lat:-31.9648,lng:115.8782,src:["East Perth"]},
@@ -219,7 +228,7 @@ const isEve=ts=>{const m=sydAt(ts).min;return m>=17*60||m<4*60};
 const dayWord=ts=>isEve(ts)?"tonight":"today";
 
 /* ---------- time + hours ---------- */
-const TZ={Sydney:"Australia/Sydney",Brisbane:"Australia/Brisbane",Melbourne:"Australia/Melbourne",Perth:"Australia/Perth","Gold Coast":"Australia/Brisbane"};
+const TZ={Sydney:"Australia/Sydney",Brisbane:"Australia/Brisbane",Melbourne:"Australia/Melbourne",Perth:"Australia/Perth","Gold Coast":"Australia/Brisbane",Adelaide:"Australia/Adelaide"};
 function sydAt(ts,tz){
   const p=new Intl.DateTimeFormat("en-AU",{timeZone:tz||"Australia/Sydney",weekday:"short",hour:"numeric",minute:"numeric",hour12:false}).formatToParts(new Date(ts));
   const g=t=>p.find(x=>x.type===t).value;let h=+g("hour");if(h===24)h=0;
@@ -262,7 +271,7 @@ function collectedMap(){ // id -> first date collected in a game
   return m;
 }
 /* Cities: picked up from where you are, changeable from "Sydney ▾". Your lists are per bar, so per city. */
-const CITIES=[{name:"Sydney",lat:-33.8688,lng:151.2093,live:true},{name:"Melbourne",lat:-37.8136,lng:144.9631,live:true},{name:"Brisbane",lat:-27.4698,lng:153.0251,live:true},{name:"Perth",lat:-31.9523,lng:115.8613,live:true},{name:"Gold Coast",lat:-28.0167,lng:153.4000,live:true}];
+const CITIES=[{name:"Sydney",lat:-33.8688,lng:151.2093,live:true},{name:"Melbourne",lat:-37.8136,lng:144.9631,live:true},{name:"Brisbane",lat:-27.4698,lng:153.0251,live:true},{name:"Perth",lat:-31.9523,lng:115.8613,live:true},{name:"Gold Coast",lat:-28.0167,lng:153.4000,live:true},{name:"Adelaide",lat:-34.9285,lng:138.6007,live:true}];
 const cityIn=c=>c==="Gold Coast"?"the Gold Coast":c;   // "in the Gold Coast", "all of the Gold Coast"
 const cityOf=v=>v.city||"Sydney",cityC=c=>CITIES.find(x=>x.name===(c||S.city))||CITIES[0],inCityNow=v=>cityOf(v)===S.city;
 const RUN=Date.now()+":"+Math.random();
@@ -622,7 +631,7 @@ function setMe(m){if(m)m.me(you())}
 const ISIOS=IOSNAT||/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const appleMaps=()=>ISIOS&&S.maps!=="google";
 if(ISIOS)document.documentElement.classList.add("ios");   // iPhone styling where it follows its own platform (frosted pop-up messages)
-const fullAddr=v=>v.name+", "+v.address+", "+({Brisbane:"QLD",Melbourne:"VIC",Perth:"WA","Gold Coast":"QLD"}[cityOf(v)]||"NSW");
+const fullAddr=v=>v.name+", "+v.address+", "+({Brisbane:"QLD",Melbourne:"VIC",Perth:"WA","Gold Coast":"QLD",Adelaide:"SA"}[cityOf(v)]||"NSW");
 const gmapsURL=v=>appleMaps()?`https://maps.apple.com/?q=${encodeURIComponent(v.name)}&address=${encodeURIComponent(fullAddr(v))}&ll=${v.lat},${v.lng}`
   :`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.name+", "+v.address)}${v.pid?"&query_place_id="+v.pid:""}`;
 const dirURL=v=>appleMaps()?`https://maps.apple.com/?daddr=${encodeURIComponent(fullAddr(v))}`
@@ -640,7 +649,7 @@ function phBump(id,k){k=k||"play";try{const d=phDayK(k);if(!d.ids.includes(id))d
 async function placeId(v){
   if(v.pid)return v.pid;S.pids=S.pids||{};if(S.pids[v.id])return S.pids[v.id];
   const {Place}=await google.maps.importLibrary("places");
-  const r=await Place.searchByText({textQuery:`${v.name}, ${v.address}, ${{Brisbane:"Brisbane QLD",Melbourne:"Melbourne VIC",Perth:"Perth WA","Gold Coast":"Gold Coast QLD"}[cityOf(v)]||"Sydney NSW"}`,fields:["id"],locationBias:{lat:v.lat,lng:v.lng},maxResultCount:1});
+  const r=await Place.searchByText({textQuery:`${v.name}, ${v.address}, ${{Brisbane:"Brisbane QLD",Melbourne:"Melbourne VIC",Perth:"Perth WA","Gold Coast":"Gold Coast QLD",Adelaide:"Adelaide SA"}[cityOf(v)]||"Sydney NSW"}`,fields:["id"],locationBias:{lat:v.lat,lng:v.lng},maxResultCount:1});
   const id=r&&r.places&&r.places[0]&&r.places[0].id;if(id){S.pids[v.id]=id;save()}return id;
 }
 const photoRetryAfter=new Map();
