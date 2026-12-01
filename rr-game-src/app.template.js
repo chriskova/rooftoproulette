@@ -4744,23 +4744,21 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
   sheet(`${opt.back?`<div class="sslv"><button class="ssbk" type="button" id="bsBack" aria-label="Back">${I.back}</button></div>`:""}<div class="bswrap">${sheetCard(v,bf)}<div class="cardacts">${been_&&!S.want[v.id]?"":`<button class="favbtn bm" type="button" id="bsWant" aria-pressed="${!!S.want[v.id]}" aria-label="Hit list">${HEART}</button>`}<button class="favbtn" type="button" id="bsFav" aria-pressed="${!!S.fav[v.id]}" aria-label="Favourite">${HRT}${HRTF}</button></div>${night?"":`<button class="favbtn bsmore" type="button" id="bsMore" aria-label="More">${DOTS}</button>`}</div>
     ${opt.visit?`<p class="note bsvisit">${opt.visit}</p>`:""}
     ${opt.lite&&visitsOf(v.id).length<=1?"":visitsHTML(v)}
-    <div class="acts">
-      ${night&&!night.followed&&night.barOfDay!==v.id&&night.visits.some(x=>x.id===v.id&&x.counted===true)&&night.visits.filter(x=>x.counted===true).length>=2?`<button class="btn" type="button" id="mkBod">${I.trophy} Make this bar of the day</button>`:""}
-    </div>
+    ${night&&!night.followed&&night.barOfDay!==v.id&&night.visits.some(x=>x.id===v.id&&x.counted===true)&&night.visits.filter(x=>x.counted===true).length>=2?`<div class="acts"><button class="btn" type="button" id="mkBod">${I.trophy} Make this bar of the day</button></div>`:""}
     <button class="txtbtn reportbtn" type="button" id="rpBar">Wrong hours or info? Let us know</button>`,()=>{
     $("rpBar").onclick=()=>{track("report_change");const sub=encodeURIComponent(`${v.name}: info update`),body=encodeURIComponent(`Bar: ${v.name} (${v.id})\nWhat’s changed:\n\n`);location.href=`mailto:hello@rooftoproulette.com?subject=${sub}&body=${body}`};bindSheetCard(v,bf);bindVisits();
     if($("mkBod"))$("mkBod").onclick=()=>{night.barOfDay=v.id;night.bodDone=true;saveH();if(typeof liveMeta==="function")liveMeta(night);buzz(15);closeSheet();if(S.route==="end")renderEnd()};
     if($("tgBeen"))$("tgBeen").onclick=()=>{if(S.been[v.id])delete S.been[v.id];else{S.been[v.id]=Date.now();delete S.want[v.id]}save();barSheet(v);if(S.route==="bars")renderBars()};
     if($("bsBack")){$("bsBack").onclick=opt.back;$("sheet")._back=opt.back}
     if($("tgNfu"))$("tgNfu").onclick=()=>{if(S.nfu[v.id])delete S.nfu[v.id];else{S.nfu[v.id]=1;delete S.want[v.id];delete S.fav[v.id]}save();barSheet(v,night,opt);if(S.route==="bars")renderBars()};
-    if($("bsMore"))$("bsMore").onclick=e=>{e.stopPropagation();listMenu(v,null,()=>barSheet(v,night,opt),{card:1})};
-    if($("bsFav"))$("bsFav").onclick=e=>{e.stopPropagation();toggleFav(v.id);const b=$("bsFav"),on=!!S.fav[v.id];b.setAttribute("aria-pressed",String(on));if($("bsWant"))$("bsWant").setAttribute("aria-pressed",String(!!S.want[v.id]));
+    if($("bsMore"))$("bsMore").onclick=e=>{e.stopPropagation();cardMenu(v,$("bsMore"),()=>barSheet(v,night,opt))};
+    if($("bsFav"))$("bsFav").onclick=e=>{e.stopPropagation();const wasW=!!S.want[v.id];toggleFav(v.id);const b=$("bsFav"),on=!!S.fav[v.id];b.setAttribute("aria-pressed",String(on));if($("bsWant"))$("bsWant").setAttribute("aria-pressed",String(!!S.want[v.id]));
       if(on&&b.animate)b.animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:320,easing:"ease-out"});
-      if(on)toast(`<span>Added to Favourites</span><button type="button" class="tundo">View</button>`,3200,tt=>{tt.querySelector(".tundo").onclick=()=>{hideToast();closeSheet();lsPage("fav")}});else toast("Removed from Favourites",1800);if(S.route==="bars")renderBars();if(S.route==="hist")renderHist()};
-    if($("bsWant"))$("bsWant").onclick=e=>{e.stopPropagation();const on=!S.want[v.id];if(on){S.want[v.id]=Date.now();delete S.nfu[v.id];delete S.fav[v.id];buzz(10)}else delete S.want[v.id];save();
+      if(on)toast(`<span>${wasW?"Moved to Favourites":"Added to Favourites"}</span><button type="button" class="tundo">View</button>`,3200,tt=>{tt.querySelector(".tundo").onclick=()=>{hideToast();closeSheet();lsPage("fav")}});else toast("Removed from Favourites",1800);if(S.route==="bars")renderBars();if(S.route==="hist")renderHist()};
+    if($("bsWant"))$("bsWant").onclick=e=>{e.stopPropagation();const on=!S.want[v.id],wasF=!!S.fav[v.id];if(on){S.want[v.id]=Date.now();delete S.nfu[v.id];delete S.fav[v.id];buzz(10)}else delete S.want[v.id];save();
       const b=$("bsWant");b.setAttribute("aria-pressed",String(on));if($("bsFav"))$("bsFav").setAttribute("aria-pressed",String(!!S.fav[v.id]));
       if(on&&b.animate)b.animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:320,easing:"ease-out"});
-      if(on)toast(`<span>Added to Hit list</span><button type="button" class="tundo">View</button>`,3200,tt=>{tt.querySelector(".tundo").onclick=()=>{hideToast();closeSheet();lsPage("want")}});else toast("Removed from Hit list",1800);if(S.route==="bars")renderBars();if(S.route==="hist")renderHist()};
+      if(on)toast(`<span>${wasF?"Moved to Hit list":"Added to Hit list"}</span><button type="button" class="tundo">View</button>`,3200,tt=>{tt.querySelector(".tundo").onclick=()=>{hideToast();closeSheet();lsPage("want")}});else toast("Removed from Hit list",1800);if(S.route==="bars")renderBars();if(S.route==="hist")renderHist()};
   });
 }
 
@@ -4909,6 +4907,30 @@ function listMenu(v,k,after,mo){mo=mo||{};if(!v)return;const t=now(),o=openState
       else if(a==="rm"){const was=S[k][id];delete S[k][id];msg="Removed from "+LN;undo=()=>{S[k][id]=was||Date.now()}}
       save();buzz(10);if(!mo.card)closeSheet();if(after)after();if(S.route==="bars")renderBars();if(S.route==="hist"&&typeof renderHist==="function")renderHist();
       toast(`<span><b>${esc(v.name)}</b> ${msg.charAt(0).toLowerCase()+msg.slice(1)}</span><button type="button" class="tundo">Undo</button>`,4500,tt=>{tt.querySelector(".tundo").onclick=()=>{undo();save();hideToast();if(after)after();if(S.route==="bars")renderBars();const pg=$("lsPage");if(pg&&pg._paint)pg._paint()}})})})}
+// the card's ⋯: a popup next to the button over the card (it's already in a sheet, so no second sheet). The card's own things only:
+// the bookmark and heart on the photo look after the lists.
+function popClose(){document.querySelectorAll("#sheet .fmenu,#sheet .fmback").forEach(x=>x.remove())}
+function cardMenu(v,anchor,after){popClose();const c=collectedMap(),id=v.id,
+    P='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>';
+  const items=[];
+  if(!c[id])items.push(S.been[id]?{icon:TICK,label:"Remove from Visited",a:"unbeen"}:{icon:TICK,label:"Mark as visited",a:"been"});
+  if(S.route!=="hist")items.push(S.nfu[id]?{icon:P,label:"Remove from Pass list",a:"unnfu"}:{icon:P,label:"Pass in R&amp;R",a:"nfu"});
+  items.push({icon:I.nav||"",label:"Directions",a:"dir"});
+  const r=anchor.getBoundingClientRect(),bk=document.createElement("div");bk.className="fmback";bk.onclick=popClose;$("sheet").appendChild(bk);
+  const M=document.createElement("div");M.className="fmenu";M.setAttribute("role","menu");
+  M.innerHTML=items.map((it,i)=>it.a==="dir"?`<a role="menuitem" data-i="${i}" href="${esc(dirURL(v))}" target="_blank" rel="noopener">${it.icon}<span>${it.label}</span></a>`:`<button type="button" role="menuitem" data-i="${i}">${it.icon}<span>${it.label}</span></button>`).join("");
+  $("sheet").appendChild(M);
+  const h=M.offsetHeight,w=M.offsetWidth,below=r.bottom+6+h<innerHeight-12;
+  M.style.left=Math.max(12,Math.min(r.right-w,innerWidth-w-12))+"px";M.style.top=(below?r.bottom+4:r.top-h-4)+"px";M.style.transformOrigin=below?"top right":"bottom right";
+  requestAnimationFrame(()=>M.classList.add("on"));const t0=Date.now();
+  M.querySelectorAll("[data-i]").forEach(bn=>bn.onclick=e=>{if(Date.now()-t0<350){e.preventDefault();return}const it=items[+bn.dataset.i];popClose();if(it.a==="dir")return;
+    let msg="",undo=null;
+    if(it.a==="been"){const w_=S.want[id];S.been[id]=Date.now();delete S.want[id];msg="marked as visited";undo=()=>{delete S.been[id];if(w_)S.want[id]=w_}}
+    else if(it.a==="unbeen"){const was=S.been[id];delete S.been[id];msg="removed from Visited";undo=()=>{S.been[id]=was||Date.now()}}
+    else if(it.a==="nfu"){const w_=S.want[id],f=S.fav[id];S.nfu[id]=1;delete S.want[id];delete S.fav[id];msg="added to Pass list";undo=()=>{delete S.nfu[id];if(w_)S.want[id]=w_;if(f)S.fav[id]=f}}
+    else if(it.a==="unnfu"){delete S.nfu[id];msg="removed from Pass list";undo=()=>{S.nfu[id]=1}}
+    save();buzz(10);if(after)after();if(S.route==="bars")renderBars();
+    toast(`<span><b>${esc(v.name)}</b> ${msg}</span><button type="button" class="tundo">Undo</button>`,4500,tt=>{tt.querySelector(".tundo").onclick=()=>{undo();save();hideToast();if(after)after();if(S.route==="bars")renderBars();const pg=$("lsPage");if(pg&&pg._paint)pg._paint()}})})}
 function closeLs(now_){const pg=$("lsPage");if(!pg)return;pg.classList.remove("on");setTimeout(()=>pg.remove(),now_?0:260)}
 
 /* ---------- history tab ---------- */
