@@ -4889,7 +4889,6 @@ function listMenu(v,k,after){if(!v)return;const t=now(),o=openState(v,t),c=colle
   const sub=`${esc(v.area)} · ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}`;
   const it=(a,ic,label,cls)=>`<button class="rmi${cls?" "+cls:""}" type="button" data-a="${a}">${ic}<span>${label}</span></button>`;
   sheet(`<div class="rmhd">${vthumb(v)}<span class="t"><b>${esc(v.name)}</b><small>${sub}</small></span></div><div class="rmlist">
-    ${it("view",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M9.5 14.5l5-5M10.5 9.5h4v4"/></svg>',"View rooftop")}
     ${k==="want"?it("fav",HRTF,"Move to Favourites"):k==="fav"?it("want",HEART,"Move to Hit list"):""}
     ${been||k==="been"?"":it("been",TICK,"Mark as visited")}
     ${k==="nfu"?"":it("nfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Pass in R&amp;R")}
@@ -4897,7 +4896,6 @@ function listMenu(v,k,after){if(!v)return;const t=now(),o=openState(v,t),c=colle
     ${fixed?"":it("rm",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',"Remove from "+LN,"red")}</div>`,()=>{
     $("sheetBody").querySelectorAll(".rmi[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a,id=v.id;
       if(a==="dir"){closeSheet();return}
-      if(a==="view"){barSheet(v);return}
       let msg="",undo=null;
       if(a==="fav"){const w=S.want[id];S.fav[id]=Date.now();delete S.want[id];msg="Moved to Favourites";undo=()=>{delete S.fav[id];if(w)S.want[id]=w}}
       else if(a==="want"){const f=S.fav[id];S.want[id]=Date.now();delete S.fav[id];msg="Moved to Hit list";undo=()=>{delete S.want[id];if(f)S.fav[id]=f}}
