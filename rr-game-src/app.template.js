@@ -1230,8 +1230,9 @@ function renderQuick(){
         sub=v=>{const o=openState(v,t);return `${esc(v.area)} · <span class="op">${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>`};
       return {title:`${A.length} rooftop${A.length===1?"":"s"} · ${L.length} open`,top:"",
         html:`<div class="card zlist rrpl"><button class="zrow rraddrow" type="button" id="rrAdd"><span class="pl">${I.plus}</span><span class="t"><b>Add rooftops</b></span></button>${A.map(v=>`<div class="zrow rrplrow${openOK(v,t)?"":" shut"}">${vthumb(v)}<button class="t zopen" type="button" data-z="${v.id}"><b>${esc(v.name)}</b><small>${sub(v)}</small></button><button class="rmdots" type="button" data-mm="${v.id}" aria-label="More for ${esc(v.name)}">${DOTS}</button></div>`).join("")}</div>`,
-        bind(root,again){root.querySelectorAll("[data-z]").forEach(x=>x.onclick=()=>barSheet(byId(x.dataset.z)));
-          root.querySelectorAll("[data-mm]").forEach(x=>x.onclick=e=>{e.stopPropagation();listMenu(byId(x.dataset.mm),k,()=>{if(S.route==="quick"&&b.isConnected&&b.querySelector(".fspanel"))again()})});
+        bind(root,again){const menu=id=>listMenu(byId(id),k,()=>{if(S.route==="quick"&&b.isConnected&&b.querySelector(".fspanel"))again()});
+          root.querySelectorAll(".rrplrow").forEach(row=>row.onclick=e=>{const z=row.querySelector("[data-z]"),id=z&&z.dataset.z;if(!id)return;const R_=row.getBoundingClientRect();
+            if(e.target.closest("[data-mm]")||(e.clientX&&e.clientX>R_.right-60))menu(id);else barSheet(byId(id))});
           const ad=root.querySelector("#rrAdd");if(ad)ad.onclick=()=>listSheet(k,null,()=>{if(S.route==="quick"&&b.isConnected&&b.querySelector(".fspanel"))again()},{pick:true})}}}
     return {title:`${L.length} rooftop${L.length===1?"":"s"} open in your zone`,top:"",html:`<div class="card zlist">${L.map(v=>{const o=openState(v,t);return `<div class="zrow"><button class="t zopen" type="button" data-z="${v.id}"><b>${esc(v.name)}</b><small>${esc(v.area)} · <span class="op">Open til ${clock12(o.closeAt)}</span></small></button><span class="zd">${mOrKm(dist(y,v))}</span></div>`}).join("")}</div>`,
       bind(root,again){const pb=root.querySelector(".fspass");if(pb)pb.onclick=()=>listSheet("nfu",null,()=>{if(qZB)qZB.paint(true);again()});const sb=root.querySelector(".fsskip");if(sb)sb.onclick=()=>{q.newOnly=!q.newOnly;S.last.rrNew=q.newOnly;save();if(qZB)qZB.paint(true);again()};root.querySelectorAll("[data-z]").forEach(x=>x.onclick=()=>barSheet(byId(x.dataset.z)))}}};
@@ -4740,7 +4741,7 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
   const t=now(),o=openState(v,t),y=you(),c=collectedMap(),s=barStatus(v,c);
   if(bMap&&S.route==="bars")bMap.setView(v,16);
   const bf=`<span>${I.clock} ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>${y?`<span>${I.pin} ${mOrKm(dist(y,v))}</span>`:""}`;
-  sheet(`${opt.back?`<div class="sslv"><button class="ssbk" type="button" id="bsBack" aria-label="Back">${I.back}</button></div>`:""}<div class="bswrap">${sheetCard(v,bf)}<div class="cardacts">${been_&&!S.want[v.id]?"":`<button class="favbtn bm" type="button" id="bsWant" aria-pressed="${!!S.want[v.id]}" aria-label="Hit list">${HEART}</button>`}<button class="favbtn" type="button" id="bsFav" aria-pressed="${!!S.fav[v.id]}" aria-label="Favourite">${HRT}${HRTF}</button>${night?"":`<button class="favbtn more" type="button" id="bsMore" aria-label="More">${DOTS}</button>`}</div></div>
+  sheet(`${opt.back?`<div class="sslv"><button class="ssbk" type="button" id="bsBack" aria-label="Back">${I.back}</button></div>`:""}<div class="bswrap">${sheetCard(v,bf)}<div class="cardacts">${been_&&!S.want[v.id]?"":`<button class="favbtn bm" type="button" id="bsWant" aria-pressed="${!!S.want[v.id]}" aria-label="Hit list">${HEART}</button>`}<button class="favbtn" type="button" id="bsFav" aria-pressed="${!!S.fav[v.id]}" aria-label="Favourite">${HRT}${HRTF}</button></div>${night?"":`<button class="favbtn bsmore" type="button" id="bsMore" aria-label="More">${DOTS}</button>`}</div>
     ${opt.visit?`<p class="note bsvisit">${opt.visit}</p>`:""}
     ${opt.lite&&visitsOf(v.id).length<=1?"":visitsHTML(v)}
     <div class="acts">
@@ -4871,7 +4872,8 @@ function lsPage(k){const c=collectedMap(),T={want:"Hit list",fav:"Favourites",be
     if($("lsSort"))$("lsSort").onchange=e=>{S.lsSort=S.lsSort||{};S.lsSort[k]=e.target.value;save();paint()};
     $("lsAdd").onclick=()=>listSheet(k,null,()=>{paint();renderBars()},{pick:true,changed:paint});
     $("lpItems").querySelectorAll("[data-m]").forEach(r=>{const v=byId(r.dataset.m);
-      r.onclick=()=>barSheet(v);{const dm=r.querySelector("[data-mm]");if(dm){dm.onpointerdown=e=>e.stopPropagation();dm.onclick=e=>{e.stopPropagation();listMenu(v,k,()=>{paint();renderBars()})}}}
+      const menu=()=>listMenu(v,k,()=>{paint();renderBars()});
+      r.onclick=e=>{const R_=r.getBoundingClientRect();if(e.target.closest("[data-mm]")||(e.clientX&&e.clientX>R_.right-60)){menu();return}barSheet(v)};
       if(!r.dataset.fixed)swipeRow(r,()=>{const was=S[k][v.id];delete S[k][v.id];save();paint();renderBars();
         toast(`<span><b>${esc(v.name)}</b> removed</span><button type="button" class="tundo">Undo</button>`,4500,t=>{t.querySelector(".tundo").onclick=()=>{S[k][v.id]=was||Date.now();save();hideToast();if($("lsPage"))paint();renderBars()}})})})};
   pg._paint=paint;paint()}

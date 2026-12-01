@@ -809,6 +809,8 @@ html.dark #wcPage.dkpage .wp-sw.sgrp{background:color-mix(in srgb,var(--dkc) 18%
 
 .bswrap{position:relative}
 .cardacts{position:absolute;right:12px;bottom:12px;display:flex;gap:8px;z-index:3}
+.bswrap .favbtn.bsmore{position:absolute;top:8px;right:8px;width:38px;height:38px;z-index:3;background:rgba(0,0,0,.5)}.bsmore svg{width:22px;height:22px}
+.bswrap:has(.bsmore) .bar>.cr{right:auto;left:10px;max-width:calc(100% - 76px)}
 .favbtn{position:relative;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(0,0,0,.35);color:#fff;cursor:pointer;z-index:3}
 .bswrap .sheetbar:not(.photo)~.cardacts .favbtn{background:rgba(36,24,3,.12);color:var(--amber-ink)}
 .favbtn svg{width:24px;height:24px}.favbtn svg+svg{display:none}
