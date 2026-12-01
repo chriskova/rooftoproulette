@@ -3230,6 +3230,22 @@ dialog.wcpop:not(.jp) .cp-big{-webkit-backdrop-filter:none!important;backdrop-fi
 dialog.wcpop:not(.jp) .cp-deck{color:rgba(255,255,255,.8)!important}
 dialog.wcpop:not(.jp) .cp-rule{opacity:1!important;font-weight:500!important}
 dialog.wcpop:not(.jp) .cp-x{background:rgba(255,255,255,.18)!important;color:#fff!important}
+
+/* bonus pop-up: a solid gold-foil card (no glass, no frame) so it never reads as a Rooftop Originals wildcard.
+   Soft overlapping glows instead of hard stripes, and one slow sheen that sweeps across as it opens */
+dialog.wcpop.jp::backdrop{background:rgba(0,0,0,.6)!important}
+dialog.wcpop.jp .cp-scrim{display:none}
+dialog.wcpop.jp .cp-big{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:hidden;color:#2A1E06!important;
+  background:linear-gradient(135deg,#C4922F 0%,#F2CC74 24%,#E4A733 45%,#F6D990 63%,#DDA136 82%,#EEC062 100%)!important;
+  box-shadow:0 22px 44px -14px rgba(0,0,0,.6)!important}
+dialog.wcpop.jp .cp-big::after{content:"";position:absolute;inset:-60% -30%;pointer-events:none;
+  background:linear-gradient(115deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.4) 50%,rgba(255,255,255,0) 62%);
+  transform:translateX(-70%);animation:jpsheen 1.6s cubic-bezier(.2,.7,.2,1) .25s forwards}
+@keyframes jpsheen{to{transform:translateX(70%)}}
+@media (prefers-reduced-motion:reduce){dialog.wcpop.jp .cp-big::after{animation:none;opacity:0}}
+dialog.wcpop.jp .cp-deck,dialog.wcpop.jp .cp-n,dialog.wcpop.jp .cp-rule,dialog.wcpop.jp .cp-mid svg{color:#2A1E06!important;opacity:1!important}
+dialog.wcpop.jp .cp-deck{opacity:.75!important}
+dialog.wcpop.jp .cp-x{background:rgba(42,30,6,.1)!important;color:#2A1E06!important}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
