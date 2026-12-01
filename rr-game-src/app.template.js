@@ -4893,7 +4893,9 @@ function listMenu(v,k,after,mo){mo=mo||{};if(!v)return;const t=now(),o=openState
     ${k==="nfu"||(mo.card&&S.route==="hist")?"":mo.card&&S.nfu[v.id]?it("unnfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Remove from Pass list"):it("nfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Pass in R&amp;R")}
     <a class="rmi" href="${esc(dirURL(v))}" target="_blank" rel="noopener" data-a="dir">${I.nav||""}<span>Directions</span></a>
     ${fixed||mo.card?"":it("rm",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',"Remove from "+LN,"red")}</div>`,()=>{
-    $("sheetBody").querySelectorAll(".rmi[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a,id=v.id;
+    // the menu opens under your finger: ignore any tap that lands in the first moment (a phone can repeat the opening tap onto it)
+    const t0=Date.now();
+    $("sheetBody").querySelectorAll(".rmi[data-a]").forEach(b=>b.onclick=e=>{if(Date.now()-t0<450){e.preventDefault();return}const a=b.dataset.a,id=v.id;
       if(a==="dir"){if(mo.card&&after)setTimeout(after,300);else closeSheet();return}
       let msg="",undo=null;
       if(a==="fav"){const w=S.want[id];S.fav[id]=Date.now();delete S.want[id];msg="Moved to Favourites";undo=()=>{delete S.fav[id];if(w)S.want[id]=w}}
