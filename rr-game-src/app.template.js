@@ -2536,7 +2536,7 @@ function camDraw(){
   const rrect=(r,rad,fill,stroke,lw)=>{x.beginPath();x.roundRect(r.left*k,r.top*k,r.width*k,r.height*k,rad*k);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=lw*k;x.stroke()}};
   // logo
   const mk=$("camMark");if(mk&&mk.offsetParent){const b=mk.querySelector("b"),r=b.getBoundingClientRect(),cs=getComputedStyle(b);x.save();x.font=`${cs.fontWeight} ${parseFloat(cs.fontSize)*k}px ${cs.fontFamily}`;try{x.letterSpacing=(parseFloat(cs.letterSpacing)||0)*k+"px"}catch(e){}
-    x.textBaseline="middle";x.textAlign="left";x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=8*k;x.fillStyle=cs.color;x.fillText("R",r.left*k,(r.top+r.height/2)*k);const w=x.measureText("R").width;x.fillStyle=getComputedStyle(b.querySelector("span")).color;x.fillText("R",r.left*k+w,(r.top+r.height/2)*k);x.restore();
+    x.textBaseline="middle";x.textAlign="left";x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=8*k;x.fillStyle=cs.color;const sp=b.querySelector("span"),t1=b.firstChild.textContent;x.fillText(t1,r.left*k,(r.top+r.height/2)*k);const w=x.measureText(t1).width;x.fillStyle=getComputedStyle(sp).color;x.fillText(sp.textContent,r.left*k+w,(r.top+r.height/2)*k);x.restore();
     x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=6*k;txt(mk.querySelector("small"));x.restore()}
   const lg=$("logo");if(lg&&lg.offsetParent){const r=lg.getBoundingClientRect(),cs=getComputedStyle(lg),sp=lg.querySelector("span");x.save();x.font=`${cs.fontWeight} ${parseFloat(cs.fontSize)*k}px ${cs.fontFamily}`;try{x.letterSpacing=(parseFloat(cs.letterSpacing)||0)*k+"px"}catch(e){}x.textBaseline="middle";x.textAlign="left";
     x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=8*k;x.fillStyle=cs.color;const a="ROOFTOP ";x.fillText(a,r.left*k,(r.top+r.height/2)*k);x.fillStyle=getComputedStyle(sp).color;x.fillText("ROULETTE",r.left*k+x.measureText(a).width,(r.top+r.height/2)*k);x.restore()}
@@ -2645,7 +2645,7 @@ function clipsSheet(gid){clipList(gid).then(L=>{const urls=L.map(c=>URL.createOb
 function fitPlay(){
   const v=$("v-play");if(!v||v.hidden)return;v.scrollTop=0;
   const rb=$("reelBox");
-  if(rb&&!rb.closest(".jpx")&&document.body.classList.contains("camon")){rb.style.height="250px";if(reel&&reel.redraw)reel.redraw()}
+  if(rb&&!rb.closest(".jpx")&&document.body.classList.contains("camon")){rb.style.height="186px";if(reel&&reel.redraw)reel.redraw()}   // filming: one name above and below the box
   else if(rb&&!rb.closest(".jpx")){rb.style.height="";
     // free space = the bottom of the usable area minus the bottom of the last thing on screen
     const vr=v.getBoundingClientRect(),pb=parseFloat(getComputedStyle(v).paddingBottom)||0,limit=vr.top+v.clientHeight-pb;

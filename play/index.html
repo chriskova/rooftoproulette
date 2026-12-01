@@ -1205,8 +1205,8 @@ body.camon .gear{display:none}
 .setv{text-align:center;color:var(--muted);font-size:12px;margin:18px 0 6px}
 .sheet .tlist{display:flex;flex-direction:column;gap:10px;margin-top:12px}
 body.camon #logo{display:none}
-body.camon .cammark{display:flex;align-items:baseline;gap:9px}
-.cammark b{font-family:var(--display);font-weight:800;font-size:26px;letter-spacing:.04em;line-height:1;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5)}.cammark b span{color:var(--amber-text)}
+body.camon .cammark{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.cammark b{font-family:var(--display);font-weight:800;font-size:22px;white-space:nowrap;letter-spacing:.04em;line-height:1;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5)}.cammark b span{color:var(--amber-text)}
 .cammark small{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.75);text-shadow:0 1px 6px rgba(0,0,0,.6)}
 body.camon #v-play .clock.cruise{visibility:hidden}
 body.camon .camloc{display:flex}
@@ -1306,7 +1306,7 @@ body.camon #v-play .ptop{order:0!important;display:flex!important;justify-conten
 body.camon #v-play .ptop .pleft,body.camon #v-play .ptop .pbtns{display:none!important}
 body.camon #v-play .clock{flex-direction:column;align-items:center;gap:0;padding:0;line-height:1;background:none!important;border-radius:0}
 /* big bare numbers over the camera, no pill: the layout from the green-screen clips */
-body.camon #v-play .clock b{font-size:46px;line-height:1;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+body.camon #v-play .clock b{font-size:37px;line-height:1;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.5)}
 body.camon #v-play .clock small{text-shadow:0 1px 8px rgba(0,0,0,.6)}
 body.camon #v-play .clock small{display:none}
 body.camon #v-play .clock.fs small,body.camon #v-play .clock.red small{display:block;font-size:11px;letter-spacing:.12em;margin-top:1px}
@@ -1319,6 +1319,8 @@ body.camon #v-play .reel .row .t{color:rgba(255,255,255,.78)}
 body.camon #v-play .reel .frame{background:rgba(11,13,18,.35)}
 
 body.camon #v-play .reel .frame{box-shadow:0 0 0 3px rgba(245,184,61,.12)}body.camon #v-play .reel .hint{display:none}
+/* filming: a slimmer wheel (80% wide, one name above and below) so faces stay clear; the landed name keeps its size */
+body.camon #v-play .reel{width:80%;height:186px;align-self:center;margin-left:auto;margin-right:auto;-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
 body.camon #v-play .reel .row{font-size:30px}body.camon #v-play .reel .row.long{font-size:25px}body.camon #v-play .reel .row.xlong{font-size:19px}
 body.camon .jpx-bg{background:radial-gradient(ellipse at 50% 50%,rgba(40,28,6,.25),rgba(3,4,7,.5) 70%)}
 .sctr{display:flex;align-items:center;gap:14px}.sctr #clipsBtn{display:inline-flex;align-items:center;gap:5px;color:var(--text)}.sctr #clipsBtn svg{width:16px;height:16px}
@@ -3247,7 +3249,7 @@ setTimeout(done,1200)})();</script>
 </head>
 <body>
 <div class="app" id="app">
-  <header class="appbar" id="appbar"><div class="logo" id="logo">ROOFTOP <span>ROULETTE</span></div><div class="cammark" id="camMark"><b>R<span>R</span></b><small id="camMode"></small></div><div class="camloc" id="camLoc"></div></header>
+  <header class="appbar" id="appbar"><div class="logo" id="logo">ROOFTOP <span>ROULETTE</span></div><div class="cammark" id="camMark"><b>ROOFTOP <span>ROULETTE</span></b><small id="camMode"></small></div><div class="camloc" id="camLoc"></div></header>
 
   <!-- INTRO (first open) -->
   <section class="view" id="v-intro" hidden>
