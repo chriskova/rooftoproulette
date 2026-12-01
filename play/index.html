@@ -3225,20 +3225,20 @@ dialog.wcpop.jp .cp-x{background:rgba(26,20,8,.12)!important}
 .bar.blank .wild,.bar:not(.photo) .wild{background:rgba(0,0,0,.05)!important;color:var(--text)!important}
 .bar.blank .wild .wpend,.bar:not(.photo) .wild .wpend{color:var(--muted)}
 
-/* wildcard pop-up: a solid card, not glass. Deck colour deepened (--dkp) so the white text reads; the screen behind dims properly */
-dialog.wcpop:not(.jp)::backdrop{background:rgba(0,0,0,.6)!important}
-dialog.wcpop:not(.jp) .cp-scrim{display:none}
+/* wildcard pop-up: a solid card, not glass. Deck colour deepened (--dkp) so the white text reads. The dim lives on .cp-scrim (not ::backdrop) so it fades with the zoom in and out instead of snapping */
+dialog.wcpop:not(.jp)::backdrop{background:transparent!important}
+dialog.wcpop:not(.jp) .cp-scrim{background:rgba(0,0,0,.6)}
 dialog.wcpop:not(.jp) .cp-big{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--dkp,var(--dkc)) 82%,#fff),var(--dkp,var(--dkc)) 60%,color-mix(in srgb,var(--dkp,var(--dkc)) 85%,#000))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 22px 44px -14px rgba(0,0,0,.6)!important}
 dialog.wcpop:not(.jp) .cp-deck{color:rgba(255,255,255,.8)!important}
 dialog.wcpop:not(.jp) .cp-rule{opacity:1!important;font-weight:500!important}
 dialog.wcpop:not(.jp) .cp-x{background:rgba(255,255,255,.18)!important;color:#fff!important}
 
 /* bonus pop-up: solid gold foil (mockup A, as approved) so it never reads as a Rooftop Originals wildcard */
-dialog.wcpop.jp::backdrop{background:rgba(0,0,0,.6)!important}
-dialog.wcpop.jp .cp-scrim{display:none}
+dialog.wcpop.jp::backdrop{background:transparent!important}
+dialog.wcpop.jp .cp-scrim{background:rgba(0,0,0,.6)}
 dialog.wcpop.jp .cp-big{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:hidden;
   background:linear-gradient(135deg,#B8862A 0%,#F6D27A 22%,#E2A12B 40%,#FBE3A0 58%,#D99A2B 78%,#F3C96A 100%)!important;color:#2A1E06!important;
-  box-shadow:inset 0 0 0 1.5px rgba(255,240,200,.7),inset 0 0 0 7px rgba(120,80,10,.18),0 22px 44px -14px rgba(0,0,0,.6)!important}
+  box-shadow:0 22px 44px -14px rgba(0,0,0,.6)!important}
 dialog.wcpop.jp .cp-big::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);transform:translateX(-30%);pointer-events:none}
 dialog.wcpop.jp .cp-deck,dialog.wcpop.jp .cp-n,dialog.wcpop.jp .cp-rule,dialog.wcpop.jp .cp-mid svg{color:#2A1E06!important;opacity:1!important}
 </style>

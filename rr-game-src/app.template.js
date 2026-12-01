@@ -3686,6 +3686,7 @@ function cardZoom(d,from,back,done){const c=d.querySelector(".cp-big"),sc=d.quer
   const A=box(a),B=box(b);A.borderRadius=r0;B.borderRadius=r1;
   const an=c.animate(back?[B,A]:[A,B],E);
   if(sc)sc.animate(back?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:1}],E);
+  if(back)c.animate([{opacity:1},{opacity:1,offset:.6},{opacity:0}],{duration:E.duration,easing:"linear",fill:"forwards"});   // dissolve onto the real chip underneath at the end, rather than a blank box swapping for it
   inner.animate(back?[{opacity:1},{opacity:0,offset:.5},{opacity:0}]:[{opacity:0},{opacity:0,offset:.35},{opacity:1}],{duration:E.duration,fill:"forwards"});
   an.onfinish=()=>{if(!back){c.append(...inner.childNodes);inner.remove();c.classList.remove("zooming");["left","top","width","height"].forEach(k=>c.style.removeProperty(k));c.getAnimations().forEach(x=>x.cancel());if(sc)sc.getAnimations().forEach(x=>x.cancel())}done&&done()};
 }
