@@ -2407,6 +2407,21 @@ dialog.sheet:has(.ssx)>#sheetBody{flex:1 1 auto;min-height:0;display:flex;flex-d
 .lspickt{font-size:22px;margin:2px 0 var(--gap-label)}.lshero[hidden],.lsearch[hidden],.lspickt[hidden]{display:none}
 
 .lstools{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}.lstools .lsaddrow{flex:1;border-bottom:0}
+/* a list's rows, like a playlist: photo, name and hours, ⋯ for everything else */
+.rmdots{flex:none;width:40px;height:40px;margin-right:-10px;border:0;background:none;border-radius:50%;display:grid;place-items:center;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rmdots svg{width:20px;height:20px}.rmdots:active{background:var(--s2)}
+.lsmine .vth,.rrplrow .vth{width:44px;height:44px}
+.rrpl .zrow{gap:12px}.rrpl .zopen{flex:1;min-width:0}.rrpl .zrow.shut .vth,.rrpl .zrow.shut .zopen{opacity:.55}
+.rrpl .op{color:var(--amber-text);font-weight:600}.rrpl .shut .op{color:inherit;font-weight:inherit}
+.rraddrow{width:100%;appearance:none;background:none;border:0;border-top:0!important;font:inherit;color:var(--text);text-align:left;cursor:pointer}
+.rraddrow .pl{width:44px;height:44px;border-radius:11px;border:1.5px dashed var(--line);color:var(--amber-text);display:grid;place-items:center;flex:none}.rraddrow .pl svg{width:20px;height:20px}
+.rraddrow .t b{font-weight:700}
+.rmhd{display:flex;align-items:center;gap:12px;padding:0 0 14px;margin:0 0 6px;border-bottom:1px solid var(--line)}.rmhd .t b{display:block;font-size:17px}.rmhd .t small{color:var(--muted)}
+.rmlist{display:flex;flex-direction:column}
+.rmi{display:flex;align-items:center;gap:16px;width:100%;min-height:52px;padding:0 2px;appearance:none;border:0;background:none;font:inherit;font-size:16.5px;color:var(--text);text-align:left;text-decoration:none;cursor:pointer;border-radius:12px}
+.rmi:active{background:var(--s2)}.rmi:focus:not(:focus-visible){outline:0;box-shadow:none}.rmi svg{width:22px;height:22px;flex:none;color:var(--muted)}
+.rmi.red,.rmi.red svg{color:var(--red,#C0392B)}
+.fstabs .tbi{display:inline-grid;vertical-align:-2px;margin-right:5px}.fstabs .tbi svg{width:14px;height:14px}
 .lssort{position:relative;flex:none;display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 10px 0 14px;border-radius:999px;background:var(--s2);font-size:14px;font-weight:650;color:var(--text);cursor:pointer}
 .lssort svg{width:15px;height:15px;color:var(--muted)}.lssort select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
 

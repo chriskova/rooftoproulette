@@ -1182,7 +1182,7 @@ function renderQuick(){
   const tick=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
   const caret=`<svg class="cr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
   const allN=rrPool(q.z,t,!!q.newOnly).open.length;
-  const chips=lists.length?`<div class="fstabs" role="tablist">${[["","All",allN]].concat(lists.map(k=>[k,listName(k),opn(k)])).map(([k,l,n])=>`<button type="button" role="tab" data-k="${k}" aria-selected="${(q.list||"")===k}">${l} <span>${n}</span></button>`).join("")}</div>`:"";
+  const chips=lists.length?`<div class="fstabs" role="tablist">${[["","All",allN]].concat(lists.map(k=>[k,listName(k),opn(k)])).map(([k,l,n])=>`<button type="button" role="tab" data-k="${k}" aria-selected="${(q.list||"")===k}">${k==="want"?`<i class="tbi">${HEART}</i>`:k==="fav"?`<i class="tbi">${HRTF}</i>`:""}${l} <span>${n}</span></button>`).join("")}</div>`:"";
   b.innerHTML=top+head+rrZoneHTML({searchHint:"Search a suburb"}).replace('<button class="mcard"',chips+'<button class="mcard"');
   bindTop();
   const visN=z=>q.list?0:rrPool(z,now(),false).all.filter(v=>!isNew(v.id)).length;
@@ -1226,6 +1226,13 @@ function renderQuick(){
     // a one-off message (nothing open near you, couldn’t find you): the same note as everywhere else, gone on its own or with a swipe
     if(q.far){const m=q.far;q.far=null;save();setTimeout(()=>toast(esc(m),4500),350)}}
   b._fsList=()=>{const z=q.z,t=now(),y=me||you()||z,P=q.list?listPool(z,t,false):rrPool(z,t,!!q.newOnly),L=P.open.slice().sort((a,c)=>dist(y,a)-dist(y,c));
+    if(q.list){const k=q.list,A=P.all.slice().sort((a,c)=>(openOK(c,t)?1:0)-(openOK(a,t)?1:0)||dist(y,a)-dist(y,c)),
+        sub=v=>{const o=openState(v,t);return `${esc(v.area)} · <span class="op">${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>`};
+      return {title:`${A.length} rooftop${A.length===1?"":"s"} · ${L.length} open`,top:"",
+        html:`<div class="card zlist rrpl"><button class="zrow rraddrow" type="button" id="rrAdd"><span class="pl">${I.plus}</span><span class="t"><b>Add rooftops</b></span></button>${A.map(v=>`<div class="zrow rrplrow${openOK(v,t)?"":" shut"}">${vthumb(v)}<button class="t zopen" type="button" data-z="${v.id}"><b>${esc(v.name)}</b><small>${sub(v)}</small></button><button class="rmdots" type="button" data-mm="${v.id}" aria-label="More for ${esc(v.name)}">${DOTS}</button></div>`).join("")}</div>`,
+        bind(root,again){root.querySelectorAll("[data-z]").forEach(x=>x.onclick=()=>barSheet(byId(x.dataset.z)));
+          root.querySelectorAll("[data-mm]").forEach(x=>x.onclick=e=>{e.stopPropagation();listMenu(byId(x.dataset.mm),k,()=>{if(S.route==="quick"&&b.isConnected&&b.querySelector(".fspanel"))again()})});
+          const ad=root.querySelector("#rrAdd");if(ad)ad.onclick=()=>listSheet(k,null,()=>{if(S.route==="quick"&&b.isConnected&&b.querySelector(".fspanel"))again()},{pick:true})}}}
     return {title:`${L.length} rooftop${L.length===1?"":"s"} open in your zone`,top:"",html:`<div class="card zlist">${L.map(v=>{const o=openState(v,t);return `<div class="zrow"><button class="t zopen" type="button" data-z="${v.id}"><b>${esc(v.name)}</b><small>${esc(v.area)} · <span class="op">Open til ${clock12(o.closeAt)}</span></small></button><span class="zd">${mOrKm(dist(y,v))}</span></div>`}).join("")}</div>`,
       bind(root,again){const pb=root.querySelector(".fspass");if(pb)pb.onclick=()=>listSheet("nfu",null,()=>{if(qZB)qZB.paint(true);again()});const sb=root.querySelector(".fsskip");if(sb)sb.onclick=()=>{q.newOnly=!q.newOnly;S.last.rrNew=q.newOnly;save();if(qZB)qZB.paint(true);again()};root.querySelectorAll("[data-z]").forEach(x=>x.onclick=()=>barSheet(byId(x.dataset.z)))}}};
   fsLayout(b,b);rrOpts(q.z);
@@ -4749,11 +4756,11 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
     if($("tgNfu"))$("tgNfu").onclick=()=>{if(S.nfu[v.id])delete S.nfu[v.id];else{S.nfu[v.id]=1;delete S.want[v.id];delete S.fav[v.id]}save();barSheet(v,night,opt);if(S.route==="bars")renderBars()};
     if($("bsFav"))$("bsFav").onclick=e=>{e.stopPropagation();toggleFav(v.id);const b=$("bsFav"),on=!!S.fav[v.id];b.setAttribute("aria-pressed",String(on));if($("bsWant"))$("bsWant").setAttribute("aria-pressed",String(!!S.want[v.id]));
       if(on&&b.animate)b.animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:320,easing:"ease-out"});
-      toast(on?"Added to Favourites":"Removed from Favourites",1800);if(S.route==="bars")renderBars();if(S.route==="hist")renderHist()};
+      if(on)toast(`<span>Added to Favourites</span><button type="button" class="tundo">View</button>`,3200,tt=>{tt.querySelector(".tundo").onclick=()=>{hideToast();closeSheet();lsPage("fav")}});else toast("Removed from Favourites",1800);if(S.route==="bars")renderBars();if(S.route==="hist")renderHist()};
     if($("bsWant"))$("bsWant").onclick=e=>{e.stopPropagation();const on=!S.want[v.id];if(on){S.want[v.id]=Date.now();delete S.nfu[v.id];delete S.fav[v.id];buzz(10)}else delete S.want[v.id];save();
       const b=$("bsWant");b.setAttribute("aria-pressed",String(on));if($("bsFav"))$("bsFav").setAttribute("aria-pressed",String(!!S.fav[v.id]));
       if(on&&b.animate)b.animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:320,easing:"ease-out"});
-      toast(on?"Added to Hit list":"Removed from Hit list",1800);if(S.route==="bars")renderBars();if(S.route==="hist")renderHist()};
+      if(on)toast(`<span>Added to Hit list</span><button type="button" class="tundo">View</button>`,3200,tt=>{tt.querySelector(".tundo").onclick=()=>{hideToast();closeSheet();lsPage("want")}});else toast("Removed from Hit list",1800);if(S.route==="bars")renderBars();if(S.route==="hist")renderHist()};
   });
 }
 
@@ -4860,12 +4867,12 @@ function lsPage(k){const c=collectedMap(),T={want:"Hit list",fav:"Favourites",be
     $("lpAlso").querySelectorAll("[data-cy]").forEach(b=>b.onclick=()=>{city=b.dataset.cy;paint()});
     const subM=v=>{const o=openState(v,t_);return `${esc(v.area)} · <span class="op">${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>`};
     $("lpItems").innerHTML=n?`<div class="lstools"><button class="lsrow lsaddrow" type="button" id="lsAdd"><span class="pl">${I.plus}</span><span class="t"><b>Add rooftops</b></span></button><label class="lssort"><span>${SO.find(o=>o[0]===so)[1]}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><select id="lsSort" aria-label="Sort">${SO.map(o=>`<option value="${o[0]}"${o[0]===so?" selected":""}>${o[1]}</option>`).join("")}</select></label></div>`
-      +`<div class="card list lscard">${mine.map(v=>`<div class="lsrow lsmine${openOK(v,t_)?" on":" shut"}" role="button" tabindex="0" data-m="${v.id}"${k==="been"&&c[v.id]&&!S.been[v.id]?' data-fixed="1"':""}><span class="t"><b>${esc(v.name)}${rowMarks(v,k,!!(c[v.id]||S.been[v.id]))}</b><small>${subM(v)}</small></span><span class="d">${y&&dk(v)<50000?mOrKm(dk(v)):""}</span></div>`).join("")}</div>`
+      +`<div class="card list lscard">${mine.map(v=>`<div class="lsrow lsmine${openOK(v,t_)?" on":" shut"}" role="button" tabindex="0" data-m="${v.id}"${k==="been"&&c[v.id]&&!S.been[v.id]?' data-fixed="1"':""}>${vthumb(v)}<span class="t"><b>${esc(v.name)}${rowMarks(v,k,!!(c[v.id]||S.been[v.id]))}</b><small>${subM(v)}</small></span><span class="d">${y&&dk(v)<50000?mOrKm(dk(v)):""}</span><button class="rmdots" type="button" data-mm="${v.id}" aria-label="More for ${esc(v.name)}">${DOTS}</button></div>`).join("")}</div>`
       :`<button class="btn lsaddbig" type="button" id="lsAdd">${I.plus} Add rooftops</button>`;
     if($("lsSort"))$("lsSort").onchange=e=>{S.lsSort=S.lsSort||{};S.lsSort[k]=e.target.value;save();paint()};
     $("lsAdd").onclick=()=>listSheet(k,null,()=>{paint();renderBars()},{pick:true,changed:paint});
     $("lpItems").querySelectorAll("[data-m]").forEach(r=>{const v=byId(r.dataset.m);
-      r.onclick=()=>barSheet(v);
+      r.onclick=()=>barSheet(v);{const dm=r.querySelector("[data-mm]");if(dm){dm.onpointerdown=e=>e.stopPropagation();dm.onclick=e=>{e.stopPropagation();listMenu(v,k,()=>{paint();renderBars()})}}}
       if(!r.dataset.fixed)swipeRow(r,()=>{const was=S[k][v.id];delete S[k][v.id];save();paint();renderBars();
         toast(`<span><b>${esc(v.name)}</b> removed</span><button type="button" class="tundo">Undo</button>`,4500,t=>{t.querySelector(".tundo").onclick=()=>{S[k][v.id]=was||Date.now();save();hideToast();if($("lsPage"))paint();renderBars()}})})})};
   pg._paint=paint;paint()}
@@ -4875,6 +4882,30 @@ function askDlg(title,text,yes,no,onYes){let d=$("askDlg");if(!d){d=document.cre
     d.addEventListener("click",e=>{if(e.target===d)d.close()})}
   d.innerHTML=`<h3>${title}</h3>${text?`<p>${text}</p>`:""}<div class="acts"><button class="btn red" type="button" id="adY">${yes}</button><button class="btn line" type="button" id="adN">${no}</button></div>`;
   $("adN").onclick=()=>d.close();$("adY").onclick=()=>{d.close();onYes()};d.showModal()}
+// ⋯ on a rooftop in a list (Hit list, Favourites, Visited, Pass), like a song's ⋯ in a playlist: everything you can do with it, Remove last and in red
+const DOTS='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+function listMenu(v,k,after){if(!v)return;const t=now(),o=openState(v,t),c=collectedMap(),been=!!(S.been[v.id]||c[v.id]),
+    LN={want:"Hit list",fav:"Favourites",been:"Visited",nfu:"Pass list"}[k]||"list",fixed=k==="been"&&c[v.id]&&!S.been[v.id];
+  const sub=`${esc(v.area)} · ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}`;
+  const it=(a,ic,label,cls)=>`<button class="rmi${cls?" "+cls:""}" type="button" data-a="${a}">${ic}<span>${label}</span></button>`;
+  sheet(`<div class="rmhd">${vthumb(v)}<span class="t"><b>${esc(v.name)}</b><small>${sub}</small></span></div><div class="rmlist">
+    ${it("view",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M9.5 14.5l5-5M10.5 9.5h4v4"/></svg>',"View rooftop")}
+    ${k==="want"?it("fav",HRTF,"Move to Favourites"):k==="fav"?it("want",HEART,"Move to Hit list"):""}
+    ${been||k==="been"?"":it("been",TICK,"Mark as visited")}
+    ${k==="nfu"?"":it("nfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Pass in R&amp;R")}
+    <a class="rmi" href="${esc(dirURL(v))}" target="_blank" rel="noopener" data-a="dir">${I.nav||""}<span>Directions</span></a>
+    ${fixed?"":it("rm",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',"Remove from "+LN,"red")}</div>`,()=>{
+    $("sheetBody").querySelectorAll(".rmi[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a,id=v.id;
+      if(a==="dir"){closeSheet();return}
+      if(a==="view"){barSheet(v);return}
+      let msg="",undo=null;
+      if(a==="fav"){const w=S.want[id];S.fav[id]=Date.now();delete S.want[id];msg="Moved to Favourites";undo=()=>{delete S.fav[id];if(w)S.want[id]=w}}
+      else if(a==="want"){const f=S.fav[id];S.want[id]=Date.now();delete S.fav[id];msg="Moved to Hit list";undo=()=>{delete S.want[id];if(f)S.fav[id]=f}}
+      else if(a==="been"){const w=S.want[id];S.been[id]=Date.now();delete S.want[id];msg="Marked as visited";undo=()=>{delete S.been[id];if(w)S.want[id]=w}}
+      else if(a==="nfu"){const w=S.want[id],f=S.fav[id];S.nfu[id]=1;delete S.want[id];delete S.fav[id];msg="Added to Pass list";undo=()=>{delete S.nfu[id];if(w)S.want[id]=w;if(f)S.fav[id]=f}}
+      else if(a==="rm"){const was=S[k][id];delete S[k][id];msg="Removed from "+LN;undo=()=>{S[k][id]=was||Date.now()}}
+      save();buzz(10);closeSheet();if(after)after();if(S.route==="bars")renderBars();
+      toast(`<span><b>${esc(v.name)}</b> ${msg.charAt(0).toLowerCase()+msg.slice(1)}</span><button type="button" class="tundo">Undo</button>`,4500,tt=>{tt.querySelector(".tundo").onclick=()=>{undo();save();hideToast();if(after)after();if(S.route==="bars")renderBars();const pg=$("lsPage");if(pg&&pg._paint)pg._paint()}})})})}
 function closeLs(now_){const pg=$("lsPage");if(!pg)return;pg.classList.remove("on");setTimeout(()=>pg.remove(),now_?0:260)}
 
 /* ---------- history tab ---------- */
