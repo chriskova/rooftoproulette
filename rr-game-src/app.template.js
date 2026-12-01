@@ -208,7 +208,7 @@ const writeH=(k,L)=>{try{localStorage.setItem(k,JSON.stringify(L))}catch(e){for(
 try{const R=readH(HKEY),sim=R.filter(r=>/^SIM/.test(r.liveId||""));if(sim.length){writeH(HKEY,R.filter(r=>!/^SIM/.test(r.liveId||"")));const T=readH(TKEY);sim.forEach(r=>{r.test=true;if(!T.some(x=>x.id===r.id))T.unshift(r)});writeH(TKEY,T)}}catch(e){}
 let hTest=!!S.test,H=readH(hTest?TKEY:HKEY);
 function syncH(){if(!!S.test!==hTest){hTest=!!S.test;H=readH(hTest?TKEY:HKEY)}}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{if(typeof liveKick==="function"&&S.game&&S.game.live)liveKick()}catch(e){}};   // a live crawl: friends see the change straight away
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{if(listWatch)listWatch()}catch(e){}try{if(typeof liveKick==="function"&&S.game&&S.game.live)liveKick()}catch(e){}};   // a live crawl: friends see the change straight away
 const saveH=()=>{writeH(hTest?TKEY:HKEY,H);if(!hTest)try{tabSyncSoon()}catch(e){}   // sign-in code not loaded yet (a crawl ending as the app opens): it syncs once it is
   ;if(typeof livePicCheck==="function")try{livePicCheck()}catch(e){}};   // a host’s new crawl photo goes out to followers
 // a game goes into the history of the mode it was played in
@@ -1213,6 +1213,14 @@ function renderQuick(){
     Object.assign({pool:(z,t,n)=>q.list?listPool(z,t,n):rrPool(z,t,n),allLbl:()=>q.list?"Your whole "+listName(q.list):"",pinSet:()=>q.list?wl():null,locate:me?null:()=>{const h=S.test&&S.fake?S.fake:here;if(h&&nearLive(h)===S.city){q.from={type:"me",lat:h.lat,lng:h.lng};q.z={lat:h.lat,lng:h.lng,r:q.z&&q.z.r||2};save();renderQuick();return}
       if(h){toast("You’re not near "+esc(S.city)+" right now.",3000);return}q.from=null;save();renderQuick()},   // the locate button, same as timed: back to where you are
       skip:{n:()=>rrPool(q.z,now(),false).open.filter(v=>!isNew(v.id)).length,show:()=>!q.list&&visN(q.z)>0,get:()=>!!q.newOnly,set:v=>{q.newOnly=v;S.last.rrNew=v;save()}}}));
+  {const sig=()=>Object.keys(S.want||{}).sort().join()+"|"+Object.keys(S.fav||{}).sort().join();let last=sig(),busy=false;
+   listWatch=()=>{if(busy)return;if(S.route!=="quick"||!b.isConnected||!b.querySelector(".fspanel")){listWatch=null;return}
+     const now_=sig();if(now_===last)return;last=now_;
+     const L2=["want","fav"].filter(k=>listOf(k).length>0);
+     // a tab appears or goes (a list emptied or started), or the one in play emptied: redraw the screen
+     if(L2.join()!==lists.join()||(q.list&&!L2.includes(q.list))){busy=true;listWatch=null;setTimeout(()=>{if(S.route==="quick")renderQuick()},0);return}
+     const t2=now();b.querySelectorAll(".fstabs [data-k]").forEach(x=>{const k=x.dataset.k,sp=x.querySelector("span");if(sp&&k)sp.textContent=listOf(k).filter(v=>openOK(v,t2)).length});
+     if(qZB)qZB.paint(true)}}
   // full screen: Spin from (a dropdown) and Skip visited up top under search, the open count as the See list pill
   {const cv=$("rrMap").parentElement;
     // a one-off message (nothing open near you, couldn’t find you): the same note as everywhere else, gone on its own or with a swipe
@@ -1376,6 +1384,8 @@ function renderWiz(){
     cta(`<button class="btn" id="wNext" type="button">Next</button>`,()=>{$("wNext").onclick=()=>{w.step=1;save();renderWiz()}});
   }
 }
+// R&R setup listens for Hit list / Favourites changes made over it (a rooftop's card, the list), so the tab counts and pins keep up
+let listWatch=null;
 let wizRepaint=null,wMapRef=null,wizSlot=null,zSliding=false;
 // Setup maps, full screen like Google Maps and Uber: back, search and locate across the top with the filters under them,
 // the open count as a "See list" pill above a fixed panel (title, line, distance, slider), Start the crawl below.
