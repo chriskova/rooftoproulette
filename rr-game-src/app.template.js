@@ -4740,13 +4740,11 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
   const t=now(),o=openState(v,t),y=you(),c=collectedMap(),s=barStatus(v,c);
   if(bMap&&S.route==="bars")bMap.setView(v,16);
   const bf=`<span>${I.clock} ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>${y?`<span>${I.pin} ${mOrKm(dist(y,v))}</span>`:""}`;
-  sheet(`${opt.back?`<div class="sslv"><button class="ssbk" type="button" id="bsBack" aria-label="Back">${I.back}</button></div>`:""}<div class="bswrap">${sheetCard(v,bf)}<div class="cardacts">${been_&&!S.want[v.id]?"":`<button class="favbtn bm" type="button" id="bsWant" aria-pressed="${!!S.want[v.id]}" aria-label="Hit list">${HEART}</button>`}<button class="favbtn" type="button" id="bsFav" aria-pressed="${!!S.fav[v.id]}" aria-label="Favourite">${HRT}${HRTF}</button></div></div>
+  sheet(`${opt.back?`<div class="sslv"><button class="ssbk" type="button" id="bsBack" aria-label="Back">${I.back}</button></div>`:""}<div class="bswrap">${sheetCard(v,bf)}<div class="cardacts">${been_&&!S.want[v.id]?"":`<button class="favbtn bm" type="button" id="bsWant" aria-pressed="${!!S.want[v.id]}" aria-label="Hit list">${HEART}</button>`}<button class="favbtn" type="button" id="bsFav" aria-pressed="${!!S.fav[v.id]}" aria-label="Favourite">${HRT}${HRTF}</button>${night?"":`<button class="favbtn more" type="button" id="bsMore" aria-label="More">${DOTS}</button>`}</div></div>
     ${opt.visit?`<p class="note bsvisit">${opt.visit}</p>`:""}
     ${opt.lite&&visitsOf(v.id).length<=1?"":visitsHTML(v)}
     <div class="acts">
       ${night&&!night.followed&&night.barOfDay!==v.id&&night.visits.some(x=>x.id===v.id&&x.counted===true)&&night.visits.filter(x=>x.counted===true).length>=2?`<button class="btn" type="button" id="mkBod">${I.trophy} Make this bar of the day</button>`:""}
-      ${c[v.id]||night?"":`<button class="toggle" type="button" id="tgBeen" role="switch" aria-checked="${!!S.been[v.id]}"><span class="t"><b>Visited</b><small>Been here before</small></span><span class="sw"></span></button>`}
-      ${S.route==="hist"?"":`<button class="toggle" type="button" id="tgNfu" role="switch" aria-checked="${!!S.nfu[v.id]}"><span class="t"><b>Pass</b><small>Skipped in R&amp;R</small></span><span class="sw"></span></button>`}
     </div>
     <button class="txtbtn reportbtn" type="button" id="rpBar">Wrong hours or info? Let us know</button>`,()=>{
     $("rpBar").onclick=()=>{track("report_change");const sub=encodeURIComponent(`${v.name}: info update`),body=encodeURIComponent(`Bar: ${v.name} (${v.id})\nWhat’s changed:\n\n`);location.href=`mailto:hello@rooftoproulette.com?subject=${sub}&body=${body}`};bindSheetCard(v,bf);bindVisits();
@@ -4754,6 +4752,7 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
     if($("tgBeen"))$("tgBeen").onclick=()=>{if(S.been[v.id])delete S.been[v.id];else{S.been[v.id]=Date.now();delete S.want[v.id]}save();barSheet(v);if(S.route==="bars")renderBars()};
     if($("bsBack")){$("bsBack").onclick=opt.back;$("sheet")._back=opt.back}
     if($("tgNfu"))$("tgNfu").onclick=()=>{if(S.nfu[v.id])delete S.nfu[v.id];else{S.nfu[v.id]=1;delete S.want[v.id];delete S.fav[v.id]}save();barSheet(v,night,opt);if(S.route==="bars")renderBars()};
+    if($("bsMore"))$("bsMore").onclick=e=>{e.stopPropagation();listMenu(v,null,()=>barSheet(v,night,opt),{card:1})};
     if($("bsFav"))$("bsFav").onclick=e=>{e.stopPropagation();toggleFav(v.id);const b=$("bsFav"),on=!!S.fav[v.id];b.setAttribute("aria-pressed",String(on));if($("bsWant"))$("bsWant").setAttribute("aria-pressed",String(!!S.want[v.id]));
       if(on&&b.animate)b.animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:320,easing:"ease-out"});
       if(on)toast(`<span>Added to Favourites</span><button type="button" class="tundo">View</button>`,3200,tt=>{tt.querySelector(".tundo").onclick=()=>{hideToast();closeSheet();lsPage("fav")}});else toast("Removed from Favourites",1800);if(S.route==="bars")renderBars();if(S.route==="hist")renderHist()};
@@ -4884,25 +4883,27 @@ function askDlg(title,text,yes,no,onYes){let d=$("askDlg");if(!d){d=document.cre
   $("adN").onclick=()=>d.close();$("adY").onclick=()=>{d.close();onYes()};d.showModal()}
 // ⋯ on a rooftop in a list (Hit list, Favourites, Visited, Pass), like a song's ⋯ in a playlist: everything you can do with it, Remove last and in red
 const DOTS='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
-function listMenu(v,k,after){if(!v)return;const t=now(),o=openState(v,t),c=collectedMap(),been=!!(S.been[v.id]||c[v.id]),
+function listMenu(v,k,after,mo){mo=mo||{};if(!v)return;const t=now(),o=openState(v,t),c=collectedMap(),been=!!(S.been[v.id]||c[v.id]),
     LN={want:"Hit list",fav:"Favourites",been:"Visited",nfu:"Pass list"}[k]||"list",fixed=k==="been"&&c[v.id]&&!S.been[v.id];
   const sub=`${esc(v.area)} · ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}`;
   const it=(a,ic,label,cls)=>`<button class="rmi${cls?" "+cls:""}" type="button" data-a="${a}">${ic}<span>${label}</span></button>`;
   sheet(`<div class="rmhd">${vthumb(v)}<span class="t"><b>${esc(v.name)}</b><small>${sub}</small></span></div><div class="rmlist">
     ${k==="want"?it("fav",HRTF,"Move to Favourites"):k==="fav"?it("want",HEART,"Move to Hit list"):""}
-    ${been||k==="been"?"":it("been",TICK,"Mark as visited")}
-    ${k==="nfu"?"":it("nfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Pass in R&amp;R")}
+    ${k==="been"||(been&&!mo.card)||(mo.card&&c[v.id])?"":mo.card&&S.been[v.id]?it("unbeen",TICK,"Remove from Visited"):it("been",TICK,"Mark as visited")}
+    ${k==="nfu"||(mo.card&&S.route==="hist")?"":mo.card&&S.nfu[v.id]?it("unnfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Remove from Pass list"):it("nfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Pass in R&amp;R")}
     <a class="rmi" href="${esc(dirURL(v))}" target="_blank" rel="noopener" data-a="dir">${I.nav||""}<span>Directions</span></a>
-    ${fixed?"":it("rm",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',"Remove from "+LN,"red")}</div>`,()=>{
+    ${fixed||mo.card?"":it("rm",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',"Remove from "+LN,"red")}</div>`,()=>{
     $("sheetBody").querySelectorAll(".rmi[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a,id=v.id;
-      if(a==="dir"){closeSheet();return}
+      if(a==="dir"){if(mo.card&&after)setTimeout(after,300);else closeSheet();return}
       let msg="",undo=null;
       if(a==="fav"){const w=S.want[id];S.fav[id]=Date.now();delete S.want[id];msg="Moved to Favourites";undo=()=>{delete S.fav[id];if(w)S.want[id]=w}}
       else if(a==="want"){const f=S.fav[id];S.want[id]=Date.now();delete S.fav[id];msg="Moved to Hit list";undo=()=>{delete S.want[id];if(f)S.fav[id]=f}}
       else if(a==="been"){const w=S.want[id];S.been[id]=Date.now();delete S.want[id];msg="Marked as visited";undo=()=>{delete S.been[id];if(w)S.want[id]=w}}
       else if(a==="nfu"){const w=S.want[id],f=S.fav[id];S.nfu[id]=1;delete S.want[id];delete S.fav[id];msg="Added to Pass list";undo=()=>{delete S.nfu[id];if(w)S.want[id]=w;if(f)S.fav[id]=f}}
+      else if(a==="unbeen"){const was=S.been[id];delete S.been[id];msg="Removed from Visited";undo=()=>{S.been[id]=was||Date.now()}}
+      else if(a==="unnfu"){delete S.nfu[id];msg="Removed from Pass list";undo=()=>{S.nfu[id]=1}}
       else if(a==="rm"){const was=S[k][id];delete S[k][id];msg="Removed from "+LN;undo=()=>{S[k][id]=was||Date.now()}}
-      save();buzz(10);closeSheet();if(after)after();if(S.route==="bars")renderBars();
+      save();buzz(10);if(!mo.card)closeSheet();if(after)after();if(S.route==="bars")renderBars();if(S.route==="hist"&&typeof renderHist==="function")renderHist();
       toast(`<span><b>${esc(v.name)}</b> ${msg.charAt(0).toLowerCase()+msg.slice(1)}</span><button type="button" class="tundo">Undo</button>`,4500,tt=>{tt.querySelector(".tundo").onclick=()=>{undo();save();hideToast();if(after)after();if(S.route==="bars")renderBars();const pg=$("lsPage");if(pg&&pg._paint)pg._paint()}})})})}
 function closeLs(now_){const pg=$("lsPage");if(!pg)return;pg.classList.remove("on");setTimeout(()=>pg.remove(),now_?0:260)}
 
