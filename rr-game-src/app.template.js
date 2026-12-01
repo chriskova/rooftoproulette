@@ -4493,14 +4493,20 @@ async function mediaView(r,start){
   const close=()=>{ov.querySelectorAll("video").forEach(v=>v.pause());ov.classList.remove("on");setTimeout(()=>{items.forEach(x=>{if(x.k==="c")URL.revokeObjectURL(x.src)});ov.remove()},220)};
   ov.querySelector(".mv-x").onclick=close;
   const paint=()=>{const x=items[cur];ov.querySelector(".mv-n").textContent=`${cur+1} / ${items.length}`;
-    acts.innerHTML=r.followed?"":x.k==="p"?(r.photo===x.src?`<span class="mv-on">On your crawl card</span>`:`<button class="btn sm" type="button" data-a="use">Use on crawl card</button>`)+`<button class="btn sm line" type="button" data-a="add">Add photo</button>`
+    acts.innerHTML=x.k==="p"?(r.followed?"":(r.photo===x.src?`<span class="mv-on">On your crawl card</span>`:`<button class="btn sm" type="button" data-a="use">Use on crawl card</button>`))+`<button class="btn sm dark" type="button" data-a="psave">Save</button>`+(r.followed?"":`<button class="btn sm line" type="button" data-a="add">Add photo</button>`):r.followed?""
       :`<button class="btn sm" type="button" data-a="share">Share</button><button class="btn sm line" type="button" data-a="save">Save</button>`;
     acts.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a;
       if(a==="use"){r.photo=x.src;delete r.noPhoto;saveH();paint();if(S.route==="end")renderEnd()}
       else if(a==="add"){close();photoSheet(r,renderEnd)}
+      else if(a==="psave")saveTap(b,()=>photoSave(x.src));
       else if(a==="share")shareTap(b,()=>clipShare(x.c.blob,x.c.type,x.c.at));else if(a==="save")saveTap(b,()=>clipSave(x.c.blob,x.c.type,x.c.at,true))})};
   car.addEventListener("scroll",()=>{const i=Math.round(car.scrollLeft/car.clientWidth);if(i!==cur){cur=i;ov.querySelectorAll("video").forEach(v=>v.pause());paint()}},{passive:true});
   requestAnimationFrame(()=>{car.scrollLeft=cur*car.clientWidth;paint()})}
+/* a crawl photo kept in the app, saved back out to the phone's gallery (or downloaded on the web) */
+function photoSave(src){return fetch(src).then(x=>x.blob()).then(b=>{const name=`rooftop-roulette-photo-${Date.now()}.jpg`;
+  if(NATIVE)return nativeSavePhoto(b,name).then(()=>{toast("Saved to your gallery",2500);return true});
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();return true})
+  .catch(e=>{console.warn(e);toast("Couldn’t save to your gallery. Try again.",4000);return false})}
 function photoSheet(r,after){
   const ph=r.photos||[];
   sheet(`<h3>Photo for your crawl card</h3><p class="note">The group, the view, whatever’s in your glass.</p>
