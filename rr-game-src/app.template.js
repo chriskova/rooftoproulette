@@ -2460,13 +2460,13 @@ function addSharedToTab(){const r=SHARED;if(!r)return;const L=readH(HKEY);if(!L.
 let camPopT=null;
 function camSaved(blob,type,at,inGal){S.tips=S.tips||{};if(!S.tips.camSwipe){S.tips.camSwipe=1;save()}let p=$("camPop");if(p){clearTimeout(camPopT);p.remove()}
   p=document.createElement("div");p.id="camPop";p.className="campop";const u=URL.createObjectURL(blob);
-  p.innerHTML=`<video poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" src="${u}" muted playsinline autoplay loop></video><span class="cpt"><b>Clip recorded</b><small>On your crawl card</small></span><button type="button" data-a="save">Save</button><button type="button" data-a="share" class="pri">Share</button>`;
+  p.innerHTML=`<video poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" src="${u}" muted playsinline autoplay loop></video><span class="cpt"><b>Clip recorded</b><small>On your crawl card</small></span><button type="button" data-a="save" class="pri">Save</button>`;
   document.body.appendChild(p);requestAnimationFrame(()=>p.classList.add("on"));
   const bye=()=>{clearTimeout(camPopT);p.classList.remove("on");setTimeout(()=>{p.remove();URL.revokeObjectURL(u)},250)};
   // it stays up while you use it, and goes a few seconds after you’re done (or swipe it away)
   const later=ms=>{clearTimeout(camPopT);camPopT=setTimeout(bye,ms)};const sv=p.querySelector('[data-a="save"]');if(inGal)savedState(sv);
   sv.onclick=()=>{clearTimeout(camPopT);saveTap(sv,()=>clipSave(blob,type,at,true)).then(()=>later(5000))};
-  p.querySelector('[data-a="share"]').onclick=e=>{clearTimeout(camPopT);shareTap(e.currentTarget,()=>clipShare(blob,type,at)).then(()=>later(5000))};
+  // no Share here: you're mid-crawl. Clips are shared from the crawl card afterwards.
   let x0=null,dx=0;p.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;x0=e.clientX;dx=0});p.addEventListener("pointermove",e=>{if(x0===null)return;dx=e.clientX-x0;p.style.translate=dx+"px 0"});
   p.addEventListener("pointerup",()=>{if(x0===null)return;x0=null;if(Math.abs(dx)>60)bye();else p.style.translate=""});
   camPopT=setTimeout(bye,7000)}
