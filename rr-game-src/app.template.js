@@ -4056,7 +4056,7 @@ addEventListener("resize",()=>{if(S.route==="end")fitEnd()});
 function crewHTML(r){const c=Object.entries(r.crew||{});if(!c.length||typeof avHTML!=="function")return "";const nm=c.map(([,m])=>m.n||"Friend");
   const txt=nm.length<=2?nm.join(" and "):`${nm.slice(0,2).join(", ")} +${nm.length-2}`;
   const show=c.length>3?c.slice(0,2):c,more=c.length-show.length;
-  return `<button type="button" class="sccrew" id="scCrew" aria-label="With ${esc(txt)}"><span class="fpile">${show.map(([u,m])=>avHTML(u,m)).join("")}${more?`<span class="pv more">+${more}</span>`:""}</span></button>`}
+  return `<button type="button" class="sccrew" id="scCrew" aria-label="With ${esc(txt)}"><svg class="scppl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9" r="2.6"/><path d="M16 14.2c2.4.1 4 1.7 4.5 4.8"/></svg><span class="fpile">${show.map(([u,m])=>avHTML(u,m)).join("")}${more?`<span class="pv more">+${more}</span>`:""}</span></button>`}
 // everyone, you included: the host first with a Host tag (you, on your own crawl), then the followers
 function crewSheet(r){let c=Object.entries(r.crew||{});const me=typeof ME!=="undefined"&&ME&&ME.uid?[ME.uid,{n:ME.name||"You",p:ME.photo||"",host:!r.followed,me:1}]:null;
   if(me){c=c.filter(([u])=>u!==me[0]);if(r.followed){const i=c.findIndex(([,m])=>m.host);c.splice(i+1,0,me)}else c.unshift(me)}
@@ -4133,7 +4133,9 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
   box.querySelector(".scmap").onclick=e=>{if(!e.target.closest("a"))bigMap(r,st)};
 
   if(!isShared&&!pending.length)prefetchCards(r);
-  $("doneBtn").onclick=()=>{SHARED=null;const to=["hist","bars"].includes(S.endBack)?S.endBack:"home",f=to==="hist"?RET:null;RET=null;go(to);if(f)f()};
+  $("doneBtn").onclick=()=>{SHARED=null;const to=["hist","bars"].includes(S.endBack)?S.endBack:"home",f=to==="hist"?RET:null;RET=null;go(to);
+    // back to the list you opened it from: that list is simply there again, not sliding up a second time
+    if(f){const d=$("sheet");d.classList.add("instant");f();if(d.open)d.addEventListener("close",()=>d.classList.remove("instant"),{once:true});else d.classList.remove("instant")}};   // removing the class while open would restart the slide
   fitLine(box.querySelector(".scttl"),9);
   // an old crawl: no "Play again", Share takes the row
   if(S.endBack!=="play"&&!r.demo){const rb=$("runBack");if(rb)rb.remove()}if($("addTab"))$("addTab").onclick=addSharedToTab;endSignInBind();if($("rcDeck"))$("rcDeck").onclick=()=>{r.deckAsked=true;saveH();$("rcDeck").remove();wcPage()};if($("rcIn"))$("rcIn").onclick=()=>{r.recapAsked=true;saveH();signInSheet("Keep your crawls, photos and saved lists across devices.","recap","Save your crawls")};if(S.recapOpen===r.id&&$("rcIn")){r.recapAsked=true;saveH()}delete S.recapOpen;if($("openApp"))$("openApp").onclick=openInApp;
