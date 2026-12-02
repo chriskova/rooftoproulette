@@ -1197,8 +1197,8 @@ function renderQuick(){
   const listPool=(z,t,newOnly)=>{const all=wl().filter(v=>(!z.r||dist(z,v)<=z.r*1000)&&(!newOnly||isNew(v.id)));return {all,open:all.filter(v=>openOK(v,t))}};
   const tick=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
   const caret=`<svg class="cr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
-  const allN=rrPool(q.z,t,!!q.newOnly).open.length;
-  const chips=lists.length?`<div class="fstabs" role="tablist">${[["","All",allN]].concat(lists.map(k=>[k,listName(k),opn(k)])).map(([k,l,n])=>`<button type="button" role="tab" data-k="${k}" aria-selected="${(q.list||"")===k}">${k==="want"?`<i class="tbi">${HEART}</i>`:k==="fav"?`<i class="tbi">${HRTF}</i>`:""}${l} <span>${n}</span></button>`).join("")}</div>`:"";
+  const allN=rrPool(q.z,t,!!q.newOnly).all.length;   // tab counts are what’s in each pool, open or not; the button at the bottom says how many are open
+  const chips=lists.length?`<div class="fstabs" role="tablist">${[["","Zone",allN]].concat(lists.map(k=>[k,listName(k),listOf(k).length])).map(([k,l,n])=>`<button type="button" role="tab" data-k="${k}" aria-selected="${(q.list||"")===k}">${k==="want"?`<i class="tbi">${HEART}</i>`:k==="fav"?`<i class="tbi">${HRTF}</i>`:""}${l} <span>${n}</span></button>`).join("")}</div>`:"";
   b.innerHTML=top+head+rrZoneHTML({searchHint:"Search a suburb or rooftop"}).replace('<button class="mcard"',chips+'<button class="mcard"');
   bindTop();
   const visN=z=>q.list?0:rrPool(z,now(),false).all.filter(v=>!isNew(v.id)).length;
@@ -1218,7 +1218,7 @@ function renderQuick(){
     if($("rrPass"))$("rrPass").onclick=()=>listSheet("nfu",null,()=>{if(qZB)qZB.paint(true)})}
   qZB=rrZoneBind(q.z,me,()=>!q.list&&!!q.newOnly,(P,z,moved)=>{
     q.z.all=!z.r;   // remember a deliberate "All" so a redraw doesn’t put the circle back
-    {const tb=document.querySelector('.fstabs [data-k=""] span');if(tb)tb.textContent=rrPool(z,now(),!!q.newOnly).open.length}
+    {const tb=document.querySelector('.fstabs [data-k=""] span');if(tb)tb.textContent=rrPool(z,now(),!!q.newOnly).all.length}
     $("rrNB").hidden=!(q.newOnly&&!q.list?rrPool(z,now(),false):P).open.length;rrOpts(z);
     const nOpen=P.open.length,few=q.list?nOpen<2:!nOpen;
     const goTxt=!few?"Start the crawl":q.list==="fav"?(nOpen?"Only one of your favourites is open":"None of your favourites are open"):q.list?(nOpen?"Only one on your Hit list is open":"Nothing on your Hit list is open"):"Nothing open in your zone";
@@ -1235,7 +1235,7 @@ function renderQuick(){
      const L2=["want","fav"].filter(k=>listOf(k).length>0);
      // a tab appears or goes (a list emptied or started), or the one in play emptied: redraw the screen
      if(L2.join()!==lists.join()||(q.list&&!L2.includes(q.list))){busy=true;listWatch=null;setTimeout(()=>{if(S.route==="quick")renderQuick()},0);return}
-     const t2=now();b.querySelectorAll(".fstabs [data-k]").forEach(x=>{const k=x.dataset.k,sp=x.querySelector("span");if(sp&&k)sp.textContent=listOf(k).filter(v=>openOK(v,t2)).length});
+     const t2=now();b.querySelectorAll(".fstabs [data-k]").forEach(x=>{const k=x.dataset.k,sp=x.querySelector("span");if(sp&&k)sp.textContent=listOf(k).length});
      if(qZB)qZB.paint(true)}}
   // full screen: Spin from (a dropdown) and Skip visited up top under search, the open count as the See list pill
   {const cv=$("rrMap").parentElement;
