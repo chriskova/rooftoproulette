@@ -4907,7 +4907,7 @@ function listMenu(v,k,after,mo){mo=mo||{};if(!v)return;const t=now(),o=openState
   const sub=`${esc(v.area)} · ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}`;
   const it=(a,ic,label,cls)=>`<button class="rmi${cls?" "+cls:""}" type="button" data-a="${a}">${ic}<span>${label}</span></button>`;
   sheet(`<div class="rmhd">${vthumb(v)}<span class="t"><b>${esc(v.name)}</b><small>${sub}</small></span></div><div class="rmlist">
-    ${k==="want"?it("fav",HRTF,"Move to Favourites"):k==="fav"?it("want",HEART,"Move to Hit list"):""}
+    ${k==="want"&&!S.fav[v.id]?it("fav",HRTF,"Move to Favourites"):k==="fav"&&!S.want[v.id]?it("want",HEART,"Move to Hit list"):""}
     ${k==="been"||(been&&!mo.card)||(mo.card&&c[v.id])?"":mo.card&&S.been[v.id]?it("unbeen",TICK,"Remove from Visited"):it("been",TICK,"Mark as visited")}
     ${k==="nfu"||(mo.card&&S.route==="hist")?"":mo.card&&S.nfu[v.id]?it("unnfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Remove from Pass list"):it("nfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Pass in R&amp;R")}
     <a class="rmi" href="${esc(dirURL(v))}" target="_blank" rel="noopener" data-a="dir">${I.nav||""}<span>Directions</span></a>
