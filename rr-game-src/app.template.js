@@ -4133,7 +4133,7 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
   box.querySelector(".scmap").onclick=e=>{if(!e.target.closest("a"))bigMap(r,st)};
 
   if(!isShared&&!pending.length)prefetchCards(r);
-  $("doneBtn").onclick=()=>{SHARED=null;const to=["hist","bars"].includes(S.endBack)?S.endBack:"home",f=to==="hist"?RET:null;RET=null;go(to);
+  $("doneBtn").onclick=()=>{SHARED=null;const to=["hist","bars"].includes(S.endBack)?S.endBack:"home",f=to==="hist"?RET:null;RET=null;go(to);{const sc=RETSC;RETSC=null;const v=$("v-"+to);if(sc&&sc.r===to&&v){const put=()=>{if(S.route===to&&Math.abs(v.scrollTop-sc.t)>2)v.scrollTop=sc.t};put();requestAnimationFrame(put);[80,200,400].forEach(ms=>setTimeout(put,ms))}}
     // back to the list you opened it from: that list is simply there again, not sliding up a second time
     if(f){const d=$("sheet");d.classList.add("instant");f();if(d.open)d.addEventListener("close",()=>d.classList.remove("instant"),{once:true});else d.classList.remove("instant")}};   // removing the class while open would restart the slide
   fitLine(box.querySelector(".scttl"),9);
@@ -5076,13 +5076,16 @@ function statData(kind){const yr=String(new Date(now()).getFullYear());let m=nul
 // the title; back (arrow or gesture) swaps it back, at the same scroll position.
 function statSheet(kind,o){o=o||{};const d=statData(kind),was=$("sheet").open&&o.swap;
   sheet(ssx(ssHead(d.title,d.big,d.sub),`<div class="vlist2 stlist">${d.list}</div>`),()=>{const b=$("sheetBody");d.bind(b);const l=b.querySelector(".ssx-l");if(l&&o.scroll)l.scrollTop=o.scroll});
+  // back from a crawl the sheet was closed, and a closed sheet can't hold a scroll: put the list back where you left it once it's open
+  if(o.scroll){const l=$("sheetBody").querySelector(".ssx-l");if(l){l.scrollTop=o.scroll;requestAnimationFrame(()=>{l.scrollTop=o.scroll})}}
   if(was)sheetSwap()}
 const stScroll=()=>{const l=$("sheetBody").querySelector(".ssx-l");return l?l.scrollTop:0};
 function sheetSwap(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;try{$("sheetBody").animate([{opacity:0},{opacity:1}],{duration:170,easing:"ease-out"})}catch(e){}}
 const lvHead=(title,id)=>`<div class="sslv"><button class="ssbk" type="button" id="${id}" aria-label="Back">${I.back}</button><span class="eyebrow">${title}</span></div>`;
 // Open a crawl card from a stat sheet; back from the crawl card puts you back where you were
 let RET=null;
-function openCrawl(id,again){closeSheet();S.lastEnd=id;go("end");RET=again||null}
+let RETSC=null;   // where the page under the list was scrolled, so coming back puts it there
+function openCrawl(id,again){const v=$("v-"+S.route);RETSC=v?{r:S.route,t:v.scrollTop}:null;closeSheet();S.lastEnd=id;go("end");RET=again||null}
 // Distance or time, crawl by crawl. Tap a crawl for its legs (distance) or its bars (time).
 function crawlStatSheet(kind,id,rec,lv){
   const isD=kind==="dist",isB=kind==="bars",N=H.filter(r=>isB||!r.noLoc).map(r=>({r,st:stats(r)})),val=x=>isD?x.st.total:x.st.counted.reduce((s,v)=>s+Math.max(0,(v.leftAt||x.r.endedAt)-v.arrivedAt),0),fmt=isD?km:hmm,lbl=isD?"Distance":"Time at rooftops";
