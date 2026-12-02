@@ -3289,7 +3289,7 @@ const WNAME={"Bartender’s choice for the whole group.":["Bartender’s call","
  "Pick the drink for the person on your left.":["Pass it left","left"],"Order the drink with the strangest name on the menu.":["Weirdest name","menu"],"Rock-paper-scissors. Loser picks the next round.":["Rock paper","hand"],
  "Whoever’s phone is on the lowest battery picks the drinks.":["Low battery","batt"],"Find out what a table nearby is celebrating, and toast them.":["Party crash","party"],"Shots all round.":["Shots","shot"],
  "Cheapest thing on the menu. No exceptions.":["Cheapskate","coin"],"Ask a stranger to pick your round.":["Stranger’s pick","person"],"Make a toast. Worst one buys the next round.":["Toastmaster","mic"],
- "Buffalo. Left hand only.":["Buffalo","hand"],"Order whatever the bartender just made for the last person. The whole group.":["Copycat","copy"],"Whoever’s wearing the most black picks the round.":["Most black","shirt"]};
+ "Buffalo. Left hand only.":["Buffalo","hand"],"Order whatever the bartender just made for the last person. The whole group.":["Copycat","copy"],"Order whatever the bartender just made for the last person.":["Copycat","copy"],"Whoever’s wearing the most black picks the round.":["Most black","shirt"]};
 const wildFace=w=>{const[n,ic]=WNAME[w]||["Wildcard","star"];return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${WIC[ic]}</svg><b>${esc(n)}</b>`};
 const WILDS=[
  "Bartender’s choice for the whole group.",
@@ -3305,7 +3305,7 @@ const WILDS=[
  "Ask a stranger to pick your round.",
  "Make a toast. Worst one buys the next round.",
  "Buffalo. Left hand only.",
- "Order whatever the bartender just made for the last person. The whole group.",
+ "Order whatever the bartender just made for the last person.",
  "Whoever’s wearing the most black picks the round."
 ];
 // ---------- Wildcard packs ----------
