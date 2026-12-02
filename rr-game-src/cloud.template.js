@@ -960,7 +960,7 @@ async function followMetaPull(){if(!cloudOn()||Date.now()-metaAt<60000)return;
   if(ch){saveH();if(S.route==="end"||S.route==="hist")render()}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(H.some(r=>r.followed&&r.bodWait))metaAt=0;followMetaPull()}});
 setTimeout(()=>{try{followMetaPull()}catch(e){}},2500);   // opening the app fresh (it was fully closed) checks too
-function followEnded(d){if(!d.rec)return;const id=S.follow;if(H.some(r=>r.liveId===id))return;
+function followEnded(d){if(!d.rec)return;const id=S.follow;if(S.gone&&S.gone["f"+id]){S.follow=null;save();return}if(H.some(r=>r.liveId===id))return;
   let r;try{r=JSON.parse(d.rec)}catch(e){return}
   // fill in anything an older host version left out, so the crawl card and tab can always draw it
   r.visits=r.visits||[];r.moves=r.moves||[];r.excluded=r.excluded||[];if(!(r.areas&&r.areas.length))r.areas=[r.center?nearestSuburb(r.center):""];

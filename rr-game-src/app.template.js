@@ -194,7 +194,8 @@ const TKEY="rr-history-test";
 const fixRec=r=>{if(!r||typeof r!=="object")return null;if(!Array.isArray(r.visits))r.visits=[];r.visits=r.visits.filter(v=>v&&v.id);
   if(!(Array.isArray(r.areas)&&r.areas.length)){let a="";try{a=(r.zone&&r.zone.name)||(r.center?nearestSuburb(r.center):"")}catch(e){}r.areas=[a||""]}
   if(!Array.isArray(r.moves))r.moves=[];if(!Array.isArray(r.excluded))r.excluded=[];if(!r.startedAt&&r.visits[0])r.startedAt=r.visits[0].arrivedAt;if(!r.len&&r.mode!=="cruise")r.len=60;return r};
-const readH=k=>{try{return (JSON.parse(localStorage.getItem(k)||"[]")||[]).map(fixRec).filter(Boolean)}catch(e){return []}};
+// a crawl you deleted (S.gone) never comes back onto the tab, whichever way it tries to: backup, a friend's crawl, a restart
+const readH=k=>{try{const G=(typeof S!=="undefined"&&S&&S.gone)||{};return (JSON.parse(localStorage.getItem(k)||"[]")||[]).map(fixRec).filter(r=>r&&!G[r.id])}catch(e){return []}};
 const writeH=(k,L)=>{try{localStorage.setItem(k,JSON.stringify(L))}catch(e){for(let i=L.length-1;i>=0;i--){if(L[i].photo){L[i].photo=null;try{localStorage.setItem(k,JSON.stringify(L));return}catch(_){}}}}};
 // One-off: before the split, test games went into the real history. A test game is one marked as test, dated in the
 // future (time travel), or whose start point is exactly the first bar (test mode puts it there; real GPS never lands on it).
@@ -212,7 +213,7 @@ const save=()=>{try{if(here&&here.t&&(!S.lastPos||S.lastPos.t!==here.t))S.lastPo
 const saveH=()=>{writeH(hTest?TKEY:HKEY,H);if(!hTest)try{tabSyncSoon()}catch(e){}   // sign-in code not loaded yet (a crawl ending as the app opens): it syncs once it is
   ;if(typeof livePicCheck==="function")try{livePicCheck()}catch(e){}};   // a host’s new crawl photo goes out to followers
 // a game goes into the history of the mode it was played in
-function pushH(rec){if(!!rec.test===hTest){H.unshift(rec);saveH()}else{const k=rec.test?TKEY:HKEY,L=readH(k);L.unshift(rec);writeH(k,L)}}
+function pushH(rec){if(S.gone&&S.gone[rec.id])return;if(!!rec.test===hTest){H.unshift(rec);saveH()}else{const k=rec.test?TKEY:HKEY,L=readH(k);L.unshift(rec);writeH(k,L)}}
 // Time travel only ever applies in test mode, so a real game always runs on the phone’s clock.
 const DEMO=()=>!!(S.game&&S.game.demo);
 // Time travel applies in test mode, and in the demo (its "skip 3 minutes"); a real game always runs on the phone’s clock.
