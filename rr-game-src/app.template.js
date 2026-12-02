@@ -4915,7 +4915,7 @@ function listMenu(v,k,after,mo){mo=mo||{};if(!v)return;const t=now(),o=openState
   sheet(`<div class="rmhd">${vthumb(v)}<span class="t"><b>${esc(v.name)}</b><small>${sub}</small></span></div><div class="rmlist">
     ${k==="want"&&!S.fav[v.id]?it("fav",HRTF,"Move to Favourites"):k==="fav"&&!S.want[v.id]?it("want",HEART,"Move to Hit list"):""}
     ${k==="been"||(been&&!mo.card)||(mo.card&&c[v.id])?"":mo.card&&S.been[v.id]?it("unbeen",TICK,"Remove from Visited"):it("been",TICK,"Mark as visited")}
-    ${k==="nfu"||(mo.card&&S.route==="hist")?"":mo.card&&S.nfu[v.id]?it("unnfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Remove from Pass list"):it("nfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Pass in R&amp;R")}
+    ${k==="nfu"||(mo.card&&S.route==="hist")?"":mo.card&&S.nfu[v.id]?it("unnfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Remove from Pass list"):it("nfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Add to Pass list")}
     <a class="rmi" href="${esc(dirURL(v))}" target="_blank" rel="noopener" data-a="dir">${I.nav||""}<span>Directions</span></a>
     ${fixed||mo.card?"":it("rm",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',"Remove from "+LN,"red")}</div>`,()=>{
     // the menu opens under your finger: ignore any tap that lands in the first moment (a phone can repeat the opening tap onto it)
@@ -4939,7 +4939,7 @@ function cardMenu(v,anchor,after){popClose();const c=collectedMap(),id=v.id,
     P='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>';
   const items=[];
   if(!c[id])items.push(S.been[id]?{icon:TICK,label:"Remove from Visited",a:"unbeen"}:{icon:TICK,label:"Mark as visited",a:"been"});
-  if(S.route!=="hist")items.push(S.nfu[id]?{icon:P,label:"Remove from Pass list",a:"unnfu"}:{icon:P,label:"Pass in R&amp;R",a:"nfu"});
+  if(S.route!=="hist")items.push(S.nfu[id]?{icon:P,label:"Remove from Pass list",a:"unnfu"}:{icon:P,label:"Add to Pass list",a:"nfu"});
   items.push({icon:I.nav||"",label:"Directions",a:"dir"});
   const r=anchor.getBoundingClientRect(),bk=document.createElement("div");bk.className="fmback";bk.onclick=popClose;$("sheet").appendChild(bk);
   const M=document.createElement("div");M.className="fmenu";M.setAttribute("role","menu");
