@@ -208,7 +208,7 @@ const writeH=(k,L)=>{try{localStorage.setItem(k,JSON.stringify(L))}catch(e){for(
 try{const R=readH(HKEY),sim=R.filter(r=>/^SIM/.test(r.liveId||""));if(sim.length){writeH(HKEY,R.filter(r=>!/^SIM/.test(r.liveId||"")));const T=readH(TKEY);sim.forEach(r=>{r.test=true;if(!T.some(x=>x.id===r.id))T.unshift(r)});writeH(TKEY,T)}}catch(e){}
 let hTest=!!S.test,H=readH(hTest?TKEY:HKEY);
 function syncH(){if(!!S.test!==hTest){hTest=!!S.test;H=readH(hTest?TKEY:HKEY)}}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{if(listWatch)listWatch()}catch(e){}try{if(typeof liveKick==="function"&&S.game&&S.game.live)liveKick()}catch(e){}};   // a live crawl: friends see the change straight away
+const save=()=>{try{if(here&&here.t&&(!S.lastPos||S.lastPos.t!==here.t))S.lastPos={lat:here.lat,lng:here.lng,t:here.t}}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{if(listWatch)listWatch()}catch(e){}try{if(typeof liveKick==="function"&&S.game&&S.game.live)liveKick()}catch(e){}};   // a live crawl: friends see the change straight away
 const saveH=()=>{writeH(hTest?TKEY:HKEY,H);if(!hTest)try{tabSyncSoon()}catch(e){}   // sign-in code not loaded yet (a crawl ending as the app opens): it syncs once it is
   ;if(typeof livePicCheck==="function")try{livePicCheck()}catch(e){}};   // a host’s new crawl photo goes out to followers
 // a game goes into the history of the mode it was played in
@@ -954,6 +954,11 @@ function quickFix(){
     navigator.geolocation.getCurrentPosition(p=>{if(done)return;here={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};lastFix=Date.now();locErr=null;pickCity(here);try{meAll()}catch(x){}ok(here)},no,{enableHighAccuracy:false,maximumAge:600000,timeout:6000});
     getOnce().then(ok,no)})}
 const fixFresh=()=>!!(here&&here.t&&Date.now()-here.t<10*60000);
+// R&R opened on an older position: get a real fix in the background and move the zone, unless you've already moved it yourself
+function rrRefresh(q){if(rrRefresh.busy)return;rrRefresh.busy=1;
+  permState().then(st=>st==="granted"?quickFix():null).then(p=>{if(!p)return;const Q=S.quick;
+    if(Q===q&&S.route==="quick"&&Q.from&&Q.from.type==="me"&&Q.z&&dist(Q.z,Q.from)<25&&dist(p,Q.from)>150){Q.from={type:"me",name:"Near you",lat:p.lat,lng:p.lng};Q.z={lat:p.lat,lng:p.lng,r:Q.z.r};save();renderQuick()}
+  }).catch(()=>{}).finally(()=>{rrRefresh.busy=0})}
 async function quickNearMe(){
   const q=S.quick;q.note=null;
   try{const p=await quickFix();q.from={type:"me",name:"Near you",lat:p.lat,lng:p.lng};if(!q.z||dist(q.z,p)>5000){q.z={lat:p.lat,lng:p.lng,r:q.z?q.z.r:2};
@@ -1164,7 +1169,10 @@ function renderQuick(){
   const hp=S.test&&S.fake?S.fake:here,away=!!hp&&nearLive(hp)!==S.city;
   const cityStart=()=>{const a=GAME_AREAS(S.city)[0]||CITIES.find(c=>c.name===S.city);q.from={type:"pick",name:null,lat:a.lat,lng:a.lng};q.z={lat:a.lat,lng:a.lng,r:q.z&&q.z.r||2}};
   if(q.note&&!q.from){q.note=null;cityStart();q.far="Couldn’t find your location. Drag the map to where you’ll start."}
-  if(!q.from&&!away&&!q.far&&(fixFresh()||(S.test&&S.fake))){const p=S.test&&S.fake?S.fake:here;q.from={type:"me",name:"Near you",lat:p.lat,lng:p.lng};
+  // no fresh fix: open straight away on the last place we had you (from earlier today), then quietly re-centre once the phone answers
+  const lastKnown=()=>{const L=here&&here.t?here:S.lastPos;return L&&Date.now()-L.t<12*3600000?L:null};
+  if(!q.from&&!away&&!q.far&&(fixFresh()||(S.test&&S.fake)||lastKnown())){const p=S.test&&S.fake?S.fake:fixFresh()?here:lastKnown();
+    if(!fixFresh()&&!(S.test&&S.fake))rrRefresh(q);q.from={type:"me",name:"Near you",lat:p.lat,lng:p.lng};
     if(!q.z||dist(q.z,p)>5000){q.z={lat:p.lat,lng:p.lng,r:q.z?q.z.r:2};const t=now();if(rrPool({lat:p.lat,lng:p.lng,r:2},t,false).open.length<1){q.from=null;q.z=null}}if(q.from){q.step=1;save()}}   // nothing open near you: the usual path picks the city centre
   if(!q.from){b.classList.remove("fsv");
     b.innerHTML=top+head+`<p class="note" style="margin:10px 2px">Finding you…</p>`;bindTop();
