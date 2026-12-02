@@ -4913,24 +4913,30 @@ function listMenu(v,k,after,mo){mo=mo||{};if(!v)return;const t=now(),o=openState
     LN={want:"Hit list",fav:"Favourites",been:"Visited",nfu:"Pass list"}[k]||"list",fixed=k==="been"&&c[v.id]&&!S.been[v.id];
   const sub=`${esc(v.area)} · ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}`;
   const it=(a,ic,label,cls)=>`<button class="rmi${cls?" "+cls:""}" type="button" data-a="${a}">${ic}<span>${label}</span></button>`;
-  sheet(`<div class="rmhd">${vthumb(v)}<span class="t"><b>${esc(v.name)}</b><small>${sub}</small></span></div><div class="rmlist">
+  sheet(`<div class="rmhd">${vthumb(v)}<span class="t"><b>${esc(v.name)}</b><small>${sub}</small></span></div><div class="rmlist">${mo.card?`
     ${k==="all"?(S.want[v.id]?it("rmwant",HEART,"Remove from Hit list"):it("want",HEART,"Add to Hit list"))+(S.fav[v.id]?it("rmfav",HRTF,"Remove from Favourites"):it("fav",HRTF,"Add to Favourites")):""}
     ${k==="want"&&!S.fav[v.id]?it("fav",HRTF,"Move to Favourites"):k==="fav"&&!S.want[v.id]?it("want",HEART,"Move to Hit list"):""}
     ${k==="been"||(been&&!mo.card&&k!=="all")||((mo.card||k==="all")&&c[v.id])?"":(mo.card||k==="all")&&S.been[v.id]?it("unbeen",TICK,"Remove from Visited"):it("been",TICK,"Mark as visited")}
-    ${k==="nfu"||(mo.card&&S.route==="hist")?"":(mo.card||k==="all")&&S.nfu[v.id]?it("unnfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Remove from Pass list"):it("nfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Add to Pass list")}
+    ${k==="nfu"||(mo.card&&S.route==="hist")?"":(mo.card||k==="all")&&S.nfu[v.id]?it("unnfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Remove from Pass list"):it("nfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',(S.want[v.id]||S.fav[v.id]?"Move":"Add")+" to Pass list")}
     <a class="rmi" href="${esc(dirURL(v))}" target="_blank" rel="noopener" data-a="dir">${I.nav||""}<span>Directions</span></a>
-    ${fixed||mo.card||k==="all"?"":it("rm",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',"Remove from "+LN,"red")}</div>`,()=>{
+    ${fixed||mo.card||k==="all"?"":it("rm",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',"Remove from "+LN,"red")}`:
+    // every list's menu has the same rows in the same order; each row says Add, Move or Remove for where this rooftop is now
+    (S.want[v.id]?it("rmwant",HEART,"Remove from Hit list"):it("want",HEART,(S.fav[v.id]||S.nfu[v.id]?"Move":"Add")+" to Hit list"))
+    +(S.fav[v.id]?it("rmfav",HRTF,"Remove from Favourites"):it("fav",HRTF,(S.want[v.id]||S.nfu[v.id]?"Move":"Add")+" to Favourites"))
+    +(c[v.id]?"":S.been[v.id]?it("unbeen",TICK,"Remove from Visited"):it("been",TICK,"Mark as visited"))
+    +(S.nfu[v.id]?it("unnfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Remove from Pass list"):it("nfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',(S.want[v.id]||S.fav[v.id]?"Move":"Add")+" to Pass list"))
+    +`<a class="rmi" href="${esc(dirURL(v))}" target="_blank" rel="noopener" data-a="dir">${I.nav||""}<span>Directions</span></a>`}</div>`,()=>{
     // the menu opens under your finger: ignore any tap that lands in the first moment (a phone can repeat the opening tap onto it)
     const t0=Date.now();
     $("sheetBody").querySelectorAll(".rmi[data-a]").forEach(b=>b.onclick=e=>{if(Date.now()-t0<450){e.preventDefault();return}const a=b.dataset.a,id=v.id;
       if(a==="dir"){if(mo.card&&after)setTimeout(after,300);else closeSheet();return}
       let msg="",undo=null;
-      if(a==="fav"){const w=S.want[id],nf=S.nfu[id];S.fav[id]=Date.now();delete S.want[id];delete S.nfu[id];msg=w?"Moved to Favourites":"Added to Favourites";undo=()=>{delete S.fav[id];if(w)S.want[id]=w;if(nf)S.nfu[id]=nf}}
+      if(a==="fav"){const w=S.want[id],nf=S.nfu[id];S.fav[id]=Date.now();delete S.want[id];delete S.nfu[id];msg=w||nf?"Moved to Favourites":"Added to Favourites";undo=()=>{delete S.fav[id];if(w)S.want[id]=w;if(nf)S.nfu[id]=nf}}
       else if(a==="rmwant"){const was=S.want[id];delete S.want[id];msg="Removed from Hit list";undo=()=>{S.want[id]=was||Date.now()}}
       else if(a==="rmfav"){const was=S.fav[id];delete S.fav[id];msg="Removed from Favourites";undo=()=>{S.fav[id]=was||Date.now()}}
-      else if(a==="want"){const f=S.fav[id];S.want[id]=Date.now();delete S.fav[id];delete S.nfu[id];msg=f?"Moved to Hit list":"Added to Hit list";undo=()=>{delete S.want[id];if(f)S.fav[id]=f}}
+      else if(a==="want"){const f=S.fav[id],nf=S.nfu[id];S.want[id]=Date.now();delete S.fav[id];delete S.nfu[id];msg=f||nf?"Moved to Hit list":"Added to Hit list";undo=()=>{delete S.want[id];if(f)S.fav[id]=f;if(nf)S.nfu[id]=nf}}
       else if(a==="been"){const w=S.want[id];S.been[id]=Date.now();delete S.want[id];msg="Marked as visited";undo=()=>{delete S.been[id];if(w)S.want[id]=w}}
-      else if(a==="nfu"){const w=S.want[id],f=S.fav[id];S.nfu[id]=1;delete S.want[id];delete S.fav[id];msg="Added to Pass list";undo=()=>{delete S.nfu[id];if(w)S.want[id]=w;if(f)S.fav[id]=f}}
+      else if(a==="nfu"){const w=S.want[id],f=S.fav[id];S.nfu[id]=1;delete S.want[id];delete S.fav[id];msg=w||f?"Moved to Pass list":"Added to Pass list";undo=()=>{delete S.nfu[id];if(w)S.want[id]=w;if(f)S.fav[id]=f}}
       else if(a==="unbeen"){const was=S.been[id];delete S.been[id];msg="Removed from Visited";undo=()=>{S.been[id]=was||Date.now()}}
       else if(a==="unnfu"){delete S.nfu[id];msg="Removed from Pass list";undo=()=>{S.nfu[id]=1}}
       else if(a==="rm"){const was=S[k][id];delete S[k][id];msg="Removed from "+LN;undo=()=>{S[k][id]=was||Date.now()}}
@@ -4943,7 +4949,7 @@ function cardMenu(v,anchor,after){popClose();const c=collectedMap(),id=v.id,
     P='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>';
   const items=[];
   if(!c[id])items.push(S.been[id]?{icon:TICK,label:"Remove from Visited",a:"unbeen"}:{icon:TICK,label:"Mark as visited",a:"been"});
-  if(S.route!=="hist")items.push(S.nfu[id]?{icon:P,label:"Remove from Pass list",a:"unnfu"}:{icon:P,label:"Add to Pass list",a:"nfu"});
+  if(S.route!=="hist")items.push(S.nfu[id]?{icon:P,label:"Remove from Pass list",a:"unnfu"}:{icon:P,label:(S.want[id]||S.fav[id]?"Move":"Add")+" to Pass list",a:"nfu"});
   items.push({icon:I.nav||"",label:"Directions",a:"dir"});
   const r=anchor.getBoundingClientRect(),bk=document.createElement("div");bk.className="fmback";bk.onclick=popClose;$("sheet").appendChild(bk);
   const M=document.createElement("div");M.className="fmenu";M.setAttribute("role","menu");
@@ -4956,7 +4962,7 @@ function cardMenu(v,anchor,after){popClose();const c=collectedMap(),id=v.id,
     let msg="",undo=null;
     if(it.a==="been"){const w_=S.want[id];S.been[id]=Date.now();delete S.want[id];msg="marked as visited";undo=()=>{delete S.been[id];if(w_)S.want[id]=w_}}
     else if(it.a==="unbeen"){const was=S.been[id];delete S.been[id];msg="removed from Visited";undo=()=>{S.been[id]=was||Date.now()}}
-    else if(it.a==="nfu"){const w_=S.want[id],f=S.fav[id];S.nfu[id]=1;delete S.want[id];delete S.fav[id];msg="added to Pass list";undo=()=>{delete S.nfu[id];if(w_)S.want[id]=w_;if(f)S.fav[id]=f}}
+    else if(it.a==="nfu"){const w_=S.want[id],f=S.fav[id];S.nfu[id]=1;delete S.want[id];delete S.fav[id];msg=w_||f?"moved to Pass list":"added to Pass list";undo=()=>{delete S.nfu[id];if(w_)S.want[id]=w_;if(f)S.fav[id]=f}}
     else if(it.a==="unnfu"){delete S.nfu[id];msg="removed from Pass list";undo=()=>{S.nfu[id]=1}}
     save();buzz(10);if(after)after();if(S.route==="bars")renderBars();
     toast(`<span><b>${esc(v.name)}</b> ${msg}</span><button type="button" class="tundo">Undo</button>`,4500,tt=>{tt.querySelector(".tundo").onclick=()=>{undo();save();hideToast();if(after)after();if(S.route==="bars")renderBars();const pg=$("lsPage");if(pg&&pg._paint)pg._paint()}})})}
