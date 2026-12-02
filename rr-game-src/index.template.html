@@ -2622,6 +2622,13 @@ dialog.wcpop.jp .cp-deck,dialog.wcpop.jp .cp-n,dialog.wcpop.jp .cp-rule,dialog.w
 
 /* Crawls list: one label for the number column, stuck to the top of the list as you scroll */
 .colhd{position:sticky;top:0;z-index:3;padding:8px 2px;margin:0 0 4px;background:var(--s1);border-bottom:1px solid var(--line);font:700 11px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+/* a rooftop's visits: date with the crawl under it, time spent there on the right */
+.vlist button{align-items:center;gap:10px}
+.vlist button .vd{flex:1;display:flex;flex-direction:column;gap:2px;color:var(--text)}
+.vlist button .vd small{font-size:13px;color:var(--muted)}
+.vlist button .vs{color:var(--text);font-weight:600}
+.vlist button .chev{color:var(--muted);font-size:18px;line-height:1}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
