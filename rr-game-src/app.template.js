@@ -4596,7 +4596,7 @@ function bindRows(root){
 }
 function paintLists(){
   const c=collectedMap(),inCity=v=>cityOf(v)===S.city,nWant=VENUES.filter(v=>S.want[v.id]&&inCity(v)).length,nBeen=VENUES.filter(v=>(c[v.id]||S.been[v.id])&&inCity(v)).length,nFav=VENUES.filter(v=>S.fav[v.id]&&inCity(v)).length;
-  $("barsLists").innerHTML=[["want","Hit list",nWant],["fav","Favourites",nFav],["been","Visited",nBeen]].map(([k,l,n])=>`<button class="blist ${k}" type="button" data-l="${k}">${k==="want"?`<i class="blic">${HEART}</i>`:k==="fav"?`<i class="blic">${HRTF}</i>`:""}<b>${n}</b><span>${l}</span></button>`).join("")+`<button class="txtbtn nfulink" type="button" data-l="nfu">Pass list ›</button>`;
+  $("barsLists").innerHTML=[["want","Hit list",nWant],["fav","Favourites",nFav],["been","Visited",nBeen]].map(([k,l,n])=>`<button class="blist ${k}" type="button" data-l="${k}">${k==="want"?`<i class="blic">${HEART}</i>`:k==="fav"?`<i class="blic">${HRTF}</i>`:`<i class="blic">${BEENIC.replace(/^<i[^>]*>|<\/i>$/g,"")}</i>`}<b>${n}</b><span>${l}</span></button>`).join("")+`<button class="txtbtn nfulink" type="button" data-l="nfu">Pass list ›</button>`;
   $("barsLists").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>lsPage(b.dataset.l));
 }
 function sfield(el){if(!el||el._sf)return el;el._sf=1;
