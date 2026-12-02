@@ -5076,7 +5076,7 @@ function statData(kind){const yr=String(new Date(now()).getFullYear());let m=nul
     const where=r=>{const cy=cityR(r);if(cy&&cy!==homeCity)return cy;const a=r.areas&&r.areas[0];return a&&a!==usual?a:""};
     const DOT3='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg>';
     return {title:"Crawls",big:H.length,sub:"",
-      list:H.map((r,i)=>{const st=N[i],bod=r.barOfDay?byId(r.barOfDay):null,nw=(r.newIds||[]).length,n=st.counted.length;
+      list:(H.length?`<div class="colhd"><span>Rooftops</span></div>`:"")+H.map((r,i)=>{const st=N[i],bod=r.barOfDay?byId(r.barOfDay):null,nw=(r.newIds||[]).length,n=st.counted.length;
         const line2=[r.title?dateTxt(rt(r,r.startedAt)):"",modeTxt(r),esc(where(r)),bod?"★ "+esc(bod.name):""].filter(Boolean).join(" · ");
         const cw=Object.entries(r.crew||{}),nm=cw.map(([,m])=>nFirst(m.n)||"Friend"),ntx=nm.length<=2?nm.join(", "):nm.slice(0,2).join(", ")+" +"+(nm.length-2);
         const line3=cw.length&&typeof avHTML==="function"?`<span class="hcrew"><span class="fpile">${cw.slice(0,3).map(([u,m])=>avHTML(u,m)).join("")}</span>${esc(ntx)}</span>`:"";

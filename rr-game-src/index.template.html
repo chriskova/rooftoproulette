@@ -2619,6 +2619,9 @@ dialog.wcpop.jp .cp-deck,dialog.wcpop.jp .cp-n,dialog.wcpop.jp .cp-rule,dialog.w
 .hrow .hmore{flex:none;width:32px;height:44px;margin:0 -8px 0 -6px;display:grid;place-items:center;color:var(--muted);border-radius:50%}
 .hrow .hmore svg{width:20px;height:20px}
 .hrow .hmore:active{background:rgba(127,127,127,.14)}
+
+/* Crawls list: one label for the number column, stuck to the top of the list as you scroll */
+.colhd{position:sticky;top:0;z-index:3;padding:8px 2px;margin:0 0 4px;background:var(--s1);border-bottom:1px solid var(--line);font:700 11px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
