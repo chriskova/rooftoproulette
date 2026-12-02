@@ -42,7 +42,7 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 var(--ui);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:clip}
 a{color:inherit}
 p,small{text-wrap:pretty}
-.wrap{max-width:1160px;margin:0 auto;padding:0 max(5vw,20px)}
+.wrap{max-width:1160px;margin:0 auto;padding:0 clamp(20px,5vw,72px)}
 .band{padding:clamp(64px,9vw,112px) 0;position:relative}
 .alt{background:var(--s2);border-block:1px solid var(--line)}
 .how{--pt:clamp(40px,5vw,56px);padding-top:var(--pt);background-image:linear-gradient(to bottom,color-mix(in srgb,var(--sky2) 30%,var(--s2)) 0,var(--s2) calc(var(--pt) + 20px))}
@@ -313,10 +313,22 @@ const fitPin=()=>{if(!pin)return;if(innerWidth>820){pin.style.top=pin.style.heig
 fitPin();addEventListener("resize",fitPin);document.fonts&&document.fonts.ready.then(fitPin);
 /* desktop hero layout: the phone's top sits level with the wordmark; the skyline sits low enough that no building
    reaches the "Be first to know" button or comes above the phone's Directions button; the numbered stops peek in below */
+/* the low stretch right of the phone gets building shapes; where it sits over the phone, buildings are only cut down into it, never raised */
+const SKYR=[[1061,1064,106],[1064,1070,140],[1070,1073,118],[1073,1076,110],[1076,1086,104],[1086,1089,110],[1089,1092,118],[1092,1104,146],[1104,1107,96],[1107,1111,86],[1111,1119,78],[1119,1123,86],[1123,1128,96],[1128,1140,128],[1140,1150,134],[1150,1156,158],[1156,1160,112],[1160,1174,104],[1174,1178,112],[1178,1196,132],[1196,1200,100],[1200,1205,92],[1205,1213,86],[1213,1218,92],[1218,1222,100],[1222,1240,138],[1240,1244,156],[1244,1248,118],[1248,1264,112],[1264,1268,118],[1268,1274,140],[1274,1278,116],[1278,1290,108],[1290,1294,116]];
+const skyShape=()=>{const svg=document.querySelector(".skyw .sky"),path=svg.querySelector("path.skn"),vb=svg.viewBox.baseVal;
+  if(!path.dataset.d0)path.dataset.d0=path.getAttribute("d");
+  const P=path.dataset.d0.match(/[\d.]+,[\d.]+/g).map(t=>t.split(",").map(Number)),H=vb.height,W=vb.width,top=new Array(W).fill(H);
+  let cx=0,cy=H;for(const [x,y] of P){for(let t=Math.round(cx);t<Math.min(W,Math.round(x));t++)top[t]=cy;cx=x;cy=y}
+  const r=svg.getBoundingClientRect(),sc=Math.max(r.width/W,r.height/H),ox=r.left+(r.width-W*sc)/2,
+    phR=(document.querySelector(".phone").getBoundingClientRect().right-ox)/sc+4/sc;  // the phone's right edge, plus its edge shadow
+  // over the phone each new building keeps the existing height; a building that starts past the phone gets its own height
+  for(const [a,b,y] of SKYR){const over=a<phR;for(let t=a;t<b;t++)top[t]=over?Math.max(y,top[t]):y}
+  const Q=[[0,H]];let prev=null;for(let t=0;t<W;t++){if(top[t]!==prev){if(prev!==null)Q.push([t,prev]);Q.push([t,top[t]]);prev=top[t]}}Q.push([W,prev],[W,H]);
+  const d="M"+Q.map(q=>q.join(",")).join(" L")+"Z";if(path.getAttribute("d")!==d)path.setAttribute("d",d)};
 const skyFit=()=>{const hero=document.querySelector(".hero"),how=document.getElementById("how");hero.style.zoom="";
-  if(innerWidth<=820){hero.style.paddingBottom="";hero.style.removeProperty("--phtop");how.style.removeProperty("--pt");return}
+  if(innerWidth<=820){hero.style.paddingBottom="";hero.style.removeProperty("--phtop");how.style.removeProperty("--pt");skyShape();return}
   const svg=document.querySelector(".skyw .sky"),path=svg.querySelector("path.skn"),vb=svg.viewBox.baseVal,
-    pts=(path.getAttribute("d").match(/[\d.]+,[\d.]+/g)||[]).map(t=>t.split(",").map(Number)),
+    pts=((path.dataset.d0||path.getAttribute("d")).match(/[\d.]+,[\d.]+/g)||[]).map(t=>t.split(",").map(Number)),
     k=innerWidth/vb.width,skyh=vb.height*k;   // the skyline always spans the window at its own size, zoomed or not
   const tallest=(x0,x1)=>{let m=0;for(let i=0;i<pts.length-1;i++){const[xa,ya]=pts[i],[xb]=pts[i+1];const a=(xa-vb.x)*k,b=(Math.max(xb,xa)-vb.x)*k;if(b>=x0&&a<=x1&&ya<vb.height)m=Math.max(m,vb.height-ya)}return m*k};
   // lay the section out at zoom z (all measurements are on-screen pixels); returns where the section ends
@@ -332,7 +344,7 @@ const skyFit=()=>{const hero=document.querySelector(".hero"),how=document.getEle
     return hero.getBoundingClientRect().bottom};
   let z=1,hb=lay(1);const limit=innerHeight-66;
   for(let i=0;i<6&&hb>limit&&z>.6;i++){const ht=hero.getBoundingClientRect().top;z=Math.max(.6,z*(limit-ht)/(hb-ht));hb=lay(z)}
-  const room=innerHeight-hb-56;how.style.setProperty("--pt",Math.max(10,Math.min(56,room))+"px")};
+  const room=innerHeight-hb-56;how.style.setProperty("--pt",Math.max(10,Math.min(56,room))+"px");skyShape()};
 skyFit();addEventListener("resize",skyFit);document.fonts&&document.fonts.ready.then(skyFit);addEventListener("load",skyFit);
 /* cities: the info button shows the list (hover on desktop, tap on phones; tap anywhere else to close) */
 {const b=document.getElementById("cinfo"),w=b.closest(".cshort");
