@@ -10976,36 +10976,6 @@
   ]
  },
  {
-  "id": "adl-rocket",
-  "name": "Rocket Rooftop",
-  "area": "Adelaide CBD",
-  "lat": -34.923066,
-  "lng": 138.594296,
-  "rating": 3.6,
-  "address": "142 Hindley St",
-  "pid": "ChIJyYXiyCjPsGoRiPrWCpT8O58",
-  "city": "Adelaide",
-  "hours": [
-   [],
-   [],
-   [],
-   [],
-   [
-    [
-     1320,
-     1740
-    ]
-   ],
-   [
-    [
-     1320,
-     1740
-    ]
-   ],
-   []
-  ]
- },
- {
   "id": "adl-the-unley",
   "name": "The Unley",
   "area": "Parkside",
