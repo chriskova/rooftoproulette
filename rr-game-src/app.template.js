@@ -1198,7 +1198,7 @@ function renderQuick(){
   const tick=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
   const caret=`<svg class="cr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
   const allN=rrPool(q.z,t,!!q.newOnly).all.length;   // tab counts are what’s in each pool, open or not; the button at the bottom says how many are open
-  const chips=lists.length?`<div class="fstabs" role="tablist">${[["","Zone",allN]].concat(lists.map(k=>[k,listName(k),listOf(k).length])).map(([k,l,n])=>`<button type="button" role="tab" data-k="${k}" aria-selected="${(q.list||"")===k}">${k==="want"?`<i class="tbi">${HEART}</i>`:k==="fav"?`<i class="tbi">${HRTF}</i>`:""}${l} <span>${n}</span></button>`).join("")}</div>`:"";
+  const chips=lists.length?`<div class="fstabs" role="tablist">${[["","Zone",allN]].concat(lists.map(k=>[k,listName(k),listOf(k).length])).map(([k,l,n])=>`<button type="button" role="tab" data-k="${k}" aria-selected="${(q.list||"")===k}">${k==="want"?`<i class="tbi">${HEART}</i>`:k==="fav"?`<i class="tbi">${HRTF}</i>`:""}${l}${k?` <span>${n}</span>`:""}</button>`).join("")}</div>`:"";
   b.innerHTML=top+head+rrZoneHTML({searchHint:"Search a suburb or rooftop"}).replace('<button class="mcard"',chips+'<button class="mcard"');
   bindTop();
   const visN=z=>q.list?0:rrPool(z,now(),false).all.filter(v=>!isNew(v.id)).length;
@@ -1262,7 +1262,7 @@ function renderQuick(){
       if(q.z.r&&L.length){const la=L.map(v=>v.lat),ln=L.map(v=>v.lng),c={lat:(Math.min(...la)+Math.max(...la))/2,lng:(Math.min(...ln)+Math.max(...ln))/2},
           far=Math.max(0,...L.map(v=>dist(c,v)/1000)),mx=rrToR(RRALL-1);
         if(far*1.12>mx)q.z.r=0;else{q.z.lat=c.lat;q.z.lng=c.lng;q.z.r=Math.max(0.5,Math.ceil(far*1.12*10)/10)}}}
-    else if(q.allZ){Object.assign(q.z,q.allZ);delete q.allZ}
+    else delete q.allZ;   // back on Zone the circle stays where the list put it (or where you moved it), so the list can be the starting point
     q.list=k;q.z.all=!q.z.r;save();
     b.querySelectorAll(".fstabs [data-k]").forEach(y=>y.setAttribute("aria-selected",String(y===x)));
     if(qZB&&qZB.refit)qZB.refit();else renderQuick()}});
