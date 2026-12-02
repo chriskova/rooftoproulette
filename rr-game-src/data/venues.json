@@ -492,7 +492,8 @@
    ]
   ],
   "pid": "ChIJT_GmSEKuEmsRyjWPfU3NleQ",
-  "vibe": "Big sports pub"
+  "vibe": "Big sports pub",
+  "photo": "bar-photos/jacksons-on-george.jpg"
  },
  {
   "id": "taylor-s-rooftop",
@@ -802,7 +803,8 @@
    ]
   ],
   "pid": "ChIJuasXSJivEmsR8XembUrbNVc",
-  "vibe": "Secret menu"
+  "vibe": "Secret menu",
+  "photo": "bar-photos/old-mate-s-place.jpg"
  },
  {
   "id": "zephyr",
@@ -1677,7 +1679,8 @@
    ]
   ],
   "pid": "ChIJb8UmMBGuEmsR0lfFBnciMAM",
-  "vibe": "Sunday roast"
+  "vibe": "Sunday roast",
+  "photo": "bar-photos/east-village-hotel.jpg"
  },
  {
   "id": "darlo-bar",
@@ -2527,7 +2530,8 @@
    ]
   ],
   "pid": "ChIJqZNV7DWvEmsRWMshJxavX24",
-  "vibe": "Corner pub rooftop"
+  "vibe": "Corner pub rooftop",
+  "photo": "bar-photos/the-rooftop-pyrmont.jpg"
  },
  {
   "id": "the-old-clare-rooftop",
@@ -3864,7 +3868,8 @@
    ]
   ],
   "pid": "ChIJlYsqLIxZkWsRk0_5cMfcS6g",
-  "city": "Brisbane"
+  "city": "Brisbane",
+  "photo": "bar-photos/bne-fiume.jpg"
  },
  {
   "id": "bne-stock-exchange",
@@ -5471,7 +5476,9 @@
    ]
   ],
   "pid": "ChIJh1-3NCRo1moR-z74M9dBDP4",
-  "city": "Melbourne"
+  "city": "Melbourne",
+  "photo": "bar-photos/mel-transit.jpg",
+  "credit": "Casey Horsfield"
  },
  {
   "id": "mel-bomba",
@@ -5616,7 +5623,8 @@
    []
   ],
   "pid": "ChIJLzCh9TBD1moRSUAqm95HPlA",
-  "city": "Melbourne"
+  "city": "Melbourne",
+  "photo": "bar-photos/mel-doms-social-club.jpg"
  },
  {
   "id": "mel-heroes",

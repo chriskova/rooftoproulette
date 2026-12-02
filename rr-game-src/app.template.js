@@ -645,7 +645,7 @@ function phDay(){try{const d=JSON.parse(localStorage.getItem("rr-ph")||"{}");if(
 // Browsing the Rooftops tab has its own, smaller allowance (25 bars a day), so it can’t use up a game’s photos.
 const PH_KIND={play:{key:"rr-ph",bars:PH_BARS,loads:PH_LOADS},browse:{key:"rr-ph-b",bars:25,loads:60}};
 function phDayK(k){try{const d=JSON.parse(localStorage.getItem(PH_KIND[k].key)||"{}");if(d.k===new Date().toDateString()&&Array.isArray(d.ids))return d}catch(e){}return {k:new Date().toDateString(),ids:[],n:0}}
-function phAllowed(id,k){k=k||"play";const d=phDayK(k);if(d.n>=PH_KIND[k].loads)return false;return d.ids.includes(id)||d.ids.length<PH_KIND[k].bars}
+function phAllowed(id,k){k=k||"play";if(VENUES.some(v=>v.id===id&&v.photo))return true;const d=phDayK(k);if(d.n>=PH_KIND[k].loads)return false;return d.ids.includes(id)||d.ids.length<PH_KIND[k].bars}
 function phBump(id,k){k=k||"play";try{const d=phDayK(k);if(!d.ids.includes(id))d.ids.push(id);d.n++;localStorage.setItem(PH_KIND[k].key,JSON.stringify(d))}catch(e){}}
 async function placeId(v){
   if(v.pid)return v.pid;S.pids=S.pids||{};if(S.pids[v.id])return S.pids[v.id];
@@ -661,7 +661,10 @@ function loadPhotoImage(url){
     img.onload=()=>finish(img.naturalWidth>0);img.onerror=()=>finish(false);img.src=url;
   });
 }
+// Venue-supplied photos live in bar-photos/ on the site: no Google lookup, no daily photo allowance.
+const ownPhotoURL=f=>(BUNDLED?SITE:(window.RR_ROOT||""))+f;
 function barPhoto(v,kind="play"){
+  if(v.photo)return Promise.resolve(phMem[v.id]=phMem[v.id]&&phMem[v.id].own?phMem[v.id]:{url:ownPhotoURL(v.photo),by:v.credit||"",byUri:"",gm:"",own:1});
   if(phMem[v.id])return Promise.resolve(phMem[v.id]);
   if(!phAllowed(v.id,kind)||Date.now()<(photoRetryAfter.get(v.id)||0))return Promise.resolve(null);
   if(phWait[v.id])return phWait[v.id];
@@ -702,9 +705,10 @@ function fillPhotos(root){
     });
   });
 }
-const phInner=(v,ph)=>`<img src="${ph.url}" alt="${esc(v.name)}" onerror="this.parentNode.remove()"><span class="cr">${ph.by?`Photo: <a href="${esc(ph.byUri)}" target="_blank" rel="noopener">${esc(ph.by)}</a> · `:""}<a href="${esc(ph.gm||"https://maps.google.com")}" target="_blank" rel="noopener">Google Maps</a></span>`;
+const phCredit=ph=>ph.own?(ph.by?`<span class="cr">Photo: ${esc(ph.by)}</span>`:""):`<span class="cr">${ph.by?`Photo: <a href="${esc(ph.byUri)}" target="_blank" rel="noopener">${esc(ph.by)}</a> · `:""}<a href="${esc(ph.gm||"https://maps.google.com")}" target="_blank" rel="noopener">Google Maps</a></span>`;
+const phInner=(v,ph)=>`<img src="${ph.url}" alt="${esc(v.name)}" onerror="this.parentNode.remove()">${phCredit(ph)}`;
 function cardPhoto(v){const ph=phMem[v.id];if(!ph)return {cls:"",style:"",cr:""};
-  return {cls:" photo phd",style:` style="background-image:url('${ph.url}')"`,cr:`<span class="cr">${ph.by?`Photo: <a href="${esc(ph.byUri)}" target="_blank" rel="noopener">${esc(ph.by)}</a> · `:""}<a href="${esc(ph.gm||"https://maps.google.com")}" target="_blank" rel="noopener">Google Maps</a></span>`}}
+  return {cls:" photo phd",style:` style="background-image:url('${ph.url}')"`,cr:`${phCredit(ph)}`}}
 // The card at the top of a bar’s sheet: same look as the game’s bar card. Tap it to open the Google listing.
 function sheetCard(v,facts){const cp=cardPhoto(v),wait=phMem[v.id]===undefined&&phAllowed(v.id,"browse")&&!gBad;
   return `<div class="bar sheetbar${cp.cls||" photo blank"}${wait?" loading":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" data-sc="${v.id}" role="link" tabindex="0">${cp.cr}<span class="eyebrow">${esc(v.area)}</span><h2>${esc(v.name)}</h2><div class="facts">${facts}</div></div>`}
