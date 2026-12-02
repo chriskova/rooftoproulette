@@ -5074,9 +5074,10 @@ function statData(kind){const yr=String(new Date(now()).getFullYear());let m=nul
     const DOT3='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg>';
     return {title:"Crawls",big:H.length,sub:"",
       list:(H.length?`<div class="colhd"><span>Rooftops</span></div>`:"")+H.map((r,i)=>{const st=N[i],bod=r.barOfDay?byId(r.barOfDay):null,nw=(r.newIds||[]).length,n=st.counted.length;
-        const line2=[r.title?dateTxt(rt(r,r.startedAt)):"",modeTxt(r),esc(where(r)),bod?"★ "+esc(bod.name):""].filter(Boolean).join(" · ");
+        const line2=[r.title?dateTxt(rt(r,r.startedAt)):"",modeTxt(r),esc(where(r))].filter(Boolean).join(" · ");
         const cw=Object.entries(r.crew||{}),nm=cw.map(([,m])=>nFirst(m.n)||"Friend"),ntx=nm.length<=2?nm.join(", "):nm.slice(0,2).join(", ")+" +"+(nm.length-2);
-        const line3=cw.length&&typeof avHTML==="function"?`<span class="hcrew"><span class="fpile">${cw.slice(0,3).map(([u,m])=>avHTML(u,m)).join("")}</span>${esc(ntx)}</span>`:"";
+        const who=cw.length&&typeof avHTML==="function"?`<span class="fpile">${cw.slice(0,3).map(([u,m])=>avHTML(u,m)).join("")}</span><span class="hnm">${esc(ntx)}</span>`:"";
+        const line3=bod||who?`<span class="hcrew">${bod?`<span class="hbod">★ ${esc(bod.name)}</span>`:""}${bod&&who?`<span class="hsep">·</span>`:""}${who}</span>`:"";   // Bar of the day then who came, on their own line
         return mon(rt(r,r.startedAt))+`<button class="hrow" type="button" data-id="${r.id}"><span class="n" aria-label="${n} rooftop${n===1?"":"s"}">${n}</span><span class="t"><b>${r.title?esc(r.title):dateTxt(rt(r,r.startedAt))}${nw?`<span class="newpill">+${nw} new</span>`:""}</b><small>${line2}</small>${line3}</span>${r.photo?`<img src="${r.photo}" alt="">`:""}<span class="hmore" role="button" tabindex="0" aria-label="Options">${DOT3}</span></button>`}).join(""),
       bind(pg){pg.querySelectorAll(".hrow").forEach(x=>{const r_=()=>H.find(y=>y.id===x.dataset.id);x.onclick=e=>{if(e.target.closest(".hmore")){e.stopPropagation();const r=r_();if(r)crawlMini(r,x.querySelector(".hmore"));return}const sc=stScroll();openCrawl(x.dataset.id,()=>statSheet("crawls",{scroll:sc}))};longPress(x,()=>{const r=r_();if(r)crawlMini(r,x)})})}}}
   const isD=kind==="dist",N=H.filter(r=>!r.noLoc).map(r=>({r,st:stats(r)})),val=x=>isD?x.st.total:x.st.counted.reduce((s_,v)=>s_+Math.max(0,(v.leftAt||x.r.endedAt)-v.arrivedAt),0),fmt=isD?km:hmm,tot=N.reduce((s_,x)=>s_+val(x),0);
