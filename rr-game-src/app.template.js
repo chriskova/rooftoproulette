@@ -4867,7 +4867,7 @@ function lsPage(k){const c=collectedMap(),T={want:"Hit list",fav:"Favourites",be
   let pg=$("lsPage");if(!pg){pg=document.createElement("div");pg.id="lsPage";pg.className="setpage";document.body.appendChild(pg);try{history.pushState({lsPage:1},"")}catch(e){}requestAnimationFrame(()=>requestAnimationFrame(()=>pg.classList.add("on")))}
   if($("sheet").open)closeSheet();
   pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="lpBack" aria-label="Back">${I.back}</button><b>${T}</b></div><div class="spbody">
-    <div class="lshero${fan?"":" plain"}">${fan?`<div class="lsmos" id="lsMos"></div>`:""}<div class="lsht"><div class="eyebrow" id="lpCity"></div><h3 class="sptitle">${T}</h3><small id="lsN"></small>${k==="want"||k==="fav"?`<button class="lsspin" type="button" id="lsSpin">${I.dice||""}Spin this list</button>`:""}</div></div>
+    <div class="lshero${fan?"":" plain"}">${fan?`<div class="lsmos" id="lsMos"></div>`:""}<div class="lsht"><div class="eyebrow" id="lpCity"></div><h3 class="sptitle">${T}</h3><small id="lsN"></small>${k==="want"||k==="fav"?`<button class="lsspin" type="button" id="lsSpin">${I.dice||""}Spin this list</button>`:""}</div></div><p class="lsdesc">${{want:"Rooftops you want to try",fav:"Rooftops you’ve been to and loved",been:"Your crawls add rooftops here. Add any you’ve been to outside the app.",nfu:"Rooftops left out of R&amp;R. Timed crawls aren’t affected."}[k]}</p>
     <div class="lsalso" id="lpAlso"></div><div id="lpItems"></div></div>`;
   lgTitle(pg);pageAbove(pg);
   $("lpBack").onclick=()=>{try{if(history.state&&history.state.lsPage)history.back();else closeLs()}catch(e){closeLs()}};
