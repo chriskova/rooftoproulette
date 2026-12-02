@@ -996,7 +996,7 @@ const zRange=o=>{if(!o||!o.lo)return {toR:rrToR,toX:rrToX,raw:x=>x>=RRALL?0:0.5*
   const k=Math.log(o.hi/o.lo),toR=x=>Math.round(o.lo*Math.exp(k*x/RRMAX)*10)/10,toX=r=>Math.round(Math.log(Math.max(o.lo,Math.min(o.hi,r))/o.lo)/k*RRMAX);
   return {toR,toX,raw:x=>o.lo*Math.exp(k*x/RRMAX),ticks:o.ticks,all:false,max:RRMAX,snap:r=>Math.round(r*20)/20}};
 const rrZoneHTML=o=>{const Z=zRange(o),sr=`<button class="rrme" type="button" id="rrHome" aria-label="Back to your location" hidden>${I.target}</button>
-      <div class="msearch">${I.search}<div id="rrQ" class="sfield" contenteditable="plaintext-only" role="searchbox" inputmode="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" data-hint="${o&&o.searchHint||"Search a suburb"}"></div></div><div class="mres" id="rrRes" hidden></div>`;
+      <div class="msearch">${I.search}<div id="rrQ" class="sfield" contenteditable="plaintext-only" role="searchbox" inputmode="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" data-hint="${o&&o.searchHint||"Search a suburb or rooftop"}"></div></div><div class="mres" id="rrRes" hidden></div>`;
   return (o&&o.row?`<div class="rrmap stack">${sr}<div class="map rrcanvas"><div id="rrMap"></div><i class="rrpin" id="rrPin"></i><button class="mcard" type="button" id="rrCard" hidden></button></div></div>`
     :`<div class="map rrmap"><div id="rrMap"></div><i class="rrpin" id="rrPin"></i>${sr}<button class="mcard" type="button" id="rrCard" hidden></button></div>`)+`
       <div class="rrsum"><b id="rrLbl"></b>${o&&o.row?"":`<button class="rrnb" type="button" id="rrNB"><span id="rrN"></span> <span class="chev">›</span></button>`}</div>
@@ -1020,7 +1020,7 @@ function rrZoneBind(z,me,newOnly,onPaint,o){const Z=zRange(o),pool=o&&o.pool||rr
   const P0=P=>newOnly()?pool(z,now(),false):P;
   const paint=full=>{if(!$("rrLbl"))return;const P=pool(z,now(),newOnly());
     {const rr=$("rrR");if(rr)rr.style.setProperty("--p",((rr.value-rr.min)/((rr.max-rr.min)||1)*100)+"%")}   // amber fill up to the thumb
-    $("rrLbl").innerHTML=z.r?`Within <strong>${kmTxt(Z.toR(Z.toX(z.r))||z.r)}</strong> of ${esc(moved()||!me?nearestSuburb(z):"you")}`:esc((o&&(typeof o.allLbl==="function"?o.allLbl():o.allLbl))||`All of ${S.city}`);
+    $("rrLbl").innerHTML=z.r?`Within <strong>${kmTxt(Z.toR(Z.toX(z.r))||z.r)}</strong> of ${esc(z.at&&dist(z,z.at)<60?z.at.name:moved()||!me?nearestSuburb(z):"you")}`:esc((o&&(typeof o.allLbl==="function"?o.allLbl():o.allLbl))||`All of ${S.city}`);
     // skipping visited: the count stays honest (everything open) and says how many are skipped, e.g. "3 open · 3 skipped"
     {const sk=newOnly()?P0(P).open.length-P.open.length:0,n0=P.open.length+sk;$("rrN").textContent=n0?`${n0} open${sk>0?` · ${sk} skipped`:""}`:"None open"}
     $("rrHome").hidden=!z.r||(!me&&!(o&&o.locate));$("rrHome").classList.toggle("on",!!me&&!moved());$("rrPin").hidden=!z.r;
@@ -1072,10 +1072,15 @@ function rrZoneBind(z,me,newOnly,onPaint,o){const Z=zRange(o),pool=o&&o.pool||rr
   {const q=sfield($("rrQ")),res=$("rrRes");
     ["pointerdown","touchstart","mousedown","dblclick","wheel"].forEach(ev=>[q.parentNode,res].forEach(x=>x.addEventListener(ev,e=>e.stopPropagation(),{passive:true})));
     const show=()=>{const t=fold(q.value.trim());if(!t){res.hidden=true;return}
-      const L=subs().filter(o=>fold(o.name).includes(t)).sort((a,b)=>(fold(a.name).startsWith(t)?0:1)-(fold(b.name).startsWith(t)?0:1)||(a.city===S.city?0:1)-(b.city===S.city?0:1)||b.n-a.n).slice(0,5);
-      res.innerHTML=L.length?L.map((o,i)=>`<button type="button" data-s="${i}"><b>${esc(o.name)}</b><span>${o.city===S.city?"":esc(o.city)+" · "}${o.n} rooftop${o.n===1?"":"s"}</span></button>`).join(""):`<div class="mnone">No rooftops in a suburb called "${esc(q.value.trim())}" yet</div>`;
-      res.hidden=false;res.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{const o=L[+b.dataset.s];q.value="";res.hidden=true;q.blur();
-        z.lat=o.lat;z.lng=o.lng;if(!z.r){z.r=2;$("rrR").value=Z.toX(2)}followCity(z);save();paint(true);fit()})};
+      // suburbs first, then rooftops by name: picking a rooftop centres the zone on it, to crawl around a place you have in mind
+      const L=subs().filter(o=>fold(o.name).includes(t)).sort((a,b)=>(fold(a.name).startsWith(t)?0:1)-(fold(b.name).startsWith(t)?0:1)||(a.city===S.city?0:1)-(b.city===S.city?0:1)||b.n-a.n).slice(0,4).map(o=>({...o,k:"s"}));
+      const pool=typeof playable==="function"?playable(VENUES,false):VENUES;
+      const R=pool.filter(v=>fold(v.name).includes(t)).sort((a,b)=>(fold(a.name).startsWith(t)?0:1)-(fold(b.name).startsWith(t)?0:1)||(cityOf(a)===S.city?0:1)-(cityOf(b)===S.city?0:1)||a.name.localeCompare(b.name)).slice(0,L.length?3:5).map(v=>({name:v.name,city:cityOf(v),area:v.area,lat:v.lat,lng:v.lng,k:"r",id:v.id}));
+      const A=L.concat(R);
+      res.innerHTML=A.length?A.map((o,i)=>`<button type="button" data-s="${i}"><b>${esc(o.name)}</b><span>${o.k==="r"?`Rooftop · ${esc(o.area)}`:`${o.city===S.city?"":esc(o.city)+" · "}${o.n} rooftop${o.n===1?"":"s"}`}</span></button>`).join(""):`<div class="mnone">No suburb or rooftop called "${esc(q.value.trim())}" yet</div>`;
+      res.hidden=false;res.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{const o=A[+b.dataset.s];q.value="";res.hidden=true;q.blur();
+        z.lat=o.lat;z.lng=o.lng;if(o.k==="r")z.at={name:o.name,lat:o.lat,lng:o.lng};else delete z.at;if(!z.r){z.r=2;$("rrR").value=Z.toX(2)}followCity(z);save();paint(true);fit();
+        if(o.k==="r"){const v=byId(o.id);if(v)setTimeout(()=>{if(card.isConnected)pinCard0(v)},900)}})};   // the rooftop you searched gets its card, so you can see which pin it is
     q.oninput=show;
     const v_=q.closest(".view");
     q.addEventListener("focus",()=>{if(!v_)return;document.body.classList.add("mapq");fitMap(v_)});
@@ -1183,7 +1188,7 @@ function renderQuick(){
   const caret=`<svg class="cr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
   const allN=rrPool(q.z,t,!!q.newOnly).open.length;
   const chips=lists.length?`<div class="fstabs" role="tablist">${[["","All",allN]].concat(lists.map(k=>[k,listName(k),opn(k)])).map(([k,l,n])=>`<button type="button" role="tab" data-k="${k}" aria-selected="${(q.list||"")===k}">${k==="want"?`<i class="tbi">${HEART}</i>`:k==="fav"?`<i class="tbi">${HRTF}</i>`:""}${l} <span>${n}</span></button>`).join("")}</div>`:"";
-  b.innerHTML=top+head+rrZoneHTML({searchHint:"Search a suburb"}).replace('<button class="mcard"',chips+'<button class="mcard"');
+  b.innerHTML=top+head+rrZoneHTML({searchHint:"Search a suburb or rooftop"}).replace('<button class="mcard"',chips+'<button class="mcard"');
   bindTop();
   const visN=z=>q.list?0:rrPool(z,now(),false).all.filter(v=>!isNew(v.id)).length;
   // Skip visited on the panel under the distance, like timed setup’s Skip row:
@@ -1330,7 +1335,7 @@ function renderWiz(){
   if(w.step===1){
     // drag the circle where you’re starting; the size moves in 100 m steps within what this game length allows
     const R1=w.len===60?{lo:.5,hi:1,step:.1,ticks:[[.5,"Less travel"],[1,"More rooftops"]]}:{lo:.5,hi:2,step:.1,ticks:[[.5,"Less travel"],[2,"More rooftops"]]};
-    R1.searchHint="Search a suburb";   // search floats on the map; the open count sits beside the distance, like R&R
+    R1.searchHint="Search a suburb or rooftop";   // search floats on the map; the open count sits beside the distance, like R&R
     const me=w.me||null;
     if(!me&&!w._loc){w._loc=1;permState().then(st=>{if(st==="granted"&&S.route==="wiz"&&S.wiz===w&&w.step===1)useMe()})}
     if(!w.z){const c0=me&&GAME_AREAS(cityAt(me)||S.city).some(a=>dist(a,me)<6000)?me:(GAME_AREAS().find(a=>a.name==="The City")||GAME_AREAS()[0]);w.z={lat:c0.lat,lng:c0.lng,r:null}}
