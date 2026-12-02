@@ -5044,61 +5044,6 @@
   "city": "Melbourne"
  },
  {
-  "id": "mel-farmers-daughters",
-  "name": "Farmer's Daughters",
-  "area": "Melbourne CBD",
-  "lat": -37.813554,
-  "lng": 144.971025,
-  "rating": 4.4,
-  "address": "80 Collins, 95 Exhibition St",
-  "hours": [
-   [
-    [
-     720,
-     1260
-    ]
-   ],
-   [
-    [
-     720,
-     1260
-    ]
-   ],
-   [
-    [
-     720,
-     1260
-    ]
-   ],
-   [
-    [
-     720,
-     1290
-    ]
-   ],
-   [
-    [
-     720,
-     1290
-    ]
-   ],
-   [
-    [
-     690,
-     1290
-    ]
-   ],
-   [
-    [
-     690,
-     1260
-    ]
-   ]
-  ],
-  "pid": "ChIJbVfLiJdD1moRk7I8Ws1zp7w",
-  "city": "Melbourne"
- },
- {
   "id": "mel-fleet",
   "name": "Fleet Rooftop Bar",
   "area": "Melbourne CBD",
