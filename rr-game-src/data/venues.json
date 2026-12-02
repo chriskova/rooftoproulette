@@ -3502,6 +3502,116 @@
   "vibe": "Sunday roast"
  },
  {
+  "id": "the-malaya-terrace",
+  "name": "The Malaya Terrace",
+  "area": "Sydney CBD",
+  "lat": -33.8623282,
+  "lng": 151.2073123,
+  "rating": 4.5,
+  "address": "Rooftop terrace, 225 George St",
+  "hours": [
+   [
+    [
+     990,
+     1110
+    ]
+   ],
+   [
+    [
+     990,
+     1110
+    ]
+   ],
+   [
+    [
+     990,
+     1110
+    ]
+   ],
+   [
+    [
+     990,
+     1110
+    ]
+   ],
+   [
+    [
+     990,
+     1110
+    ]
+   ],
+   [
+    [
+     990,
+     1110
+    ]
+   ],
+   [
+    [
+     990,
+     1110
+    ]
+   ]
+  ],
+  "pid": "ChIJ4U8HhjiuEmsRyevJVTxWbFo",
+  "vibe": "Malaysian snacks"
+ },
+ {
+  "id": "sydney-park-hotel",
+  "name": "Sydney Park Hotel",
+  "area": "Newtown",
+  "lat": -33.9066806,
+  "lng": 151.181275,
+  "rating": 4.5,
+  "address": "631 King St",
+  "hours": [
+   [
+    [
+     660,
+     1380
+    ]
+   ],
+   [
+    [
+     660,
+     1380
+    ]
+   ],
+   [
+    [
+     660,
+     1440
+    ]
+   ],
+   [
+    [
+     660,
+     1440
+    ]
+   ],
+   [
+    [
+     660,
+     1440
+    ]
+   ],
+   [
+    [
+     660,
+     1440
+    ]
+   ],
+   [
+    [
+     660,
+     1320
+    ]
+   ]
+  ],
+  "pid": "ChIJaTak4UuwEmsRzHiD-BxKNNs",
+  "vibe": "Heritage pub"
+ },
+ {
   "id": "bne-sixteen-antlers",
   "name": "Sixteen Antlers",
   "area": "Brisbane City",
