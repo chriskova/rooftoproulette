@@ -4588,9 +4588,10 @@ const heartBtn=v=>`<button class="heart" type="button" data-heart="${v.id}" aria
 const stTxt=o=>o.open?"Open til "+clock12(o.closeAt):o.temp?"Temporarily closed":o.opens!=null?"Opens "+clock12(o.opens):"Closed today";
 const BEENIC='<i class="beenic" title="Visited" aria-label="Visited"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.6 12.4l3 3 5.8-5.8" fill="none" stroke="var(--s1,#fff)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';   // solid like the heart and bookmark, tick cut out
 const rowMarks=(v,skip,been)=>`${skip!=="fav"&&S.fav[v.id]?`<i class="fv rfv" aria-label="In your Favourites">${HRTF}</i>`:""}${skip!=="want"&&S.want[v.id]?`<i class="fv rfv wv" aria-label="On your Hit list">${HEART}</i>`:""}${skip!=="been"&&been?BEENIC:""}`;
-function rowHTML(v,o,s,y){return `<div class="barrow${s==="nfu"?" hid":""}${o.open?"":" shut"}" role="button" tabindex="0" data-id="${v.id}"><span class="t"><b>${esc(v.name)}${rowMarks(v,null,s==="col"||s==="been")}</b><small>${esc(v.area)} · ${stTxt(o)}</small></span><span class="rt">${y&&dist(y,v)<50000?mOrKm(dist(y,v)):""}</span>${stampHTML(s)}</div>`}
+function rowHTML(v,o,s,y){return `<div class="barrow${s==="nfu"?" hid":""}${o.open?"":" shut"}" role="button" tabindex="0" data-id="${v.id}"><span class="t"><b>${esc(v.name)}${rowMarks(v,null,s==="col"||s==="been")}</b><small>${esc(v.area)} · ${stTxt(o)}</small></span><span class="rt">${y&&dist(y,v)<50000?mOrKm(dist(y,v)):""}</span>${stampHTML(s)}<button class="rmdots" type="button" data-dots="${v.id}" aria-label="More for ${esc(v.name)}">${DOTS}</button></div>`}
 function bindRows(root){
-  root.querySelectorAll("[data-id]").forEach(b=>{const v=byId(b.dataset.id);b.onclick=e=>{if(e.target.closest("[data-heart],[data-rm]"))return;if(root.id==="barsResults")rememberBar(v.id);barSheet(v)};warmOnHold(b,v)});
+  root.querySelectorAll("[data-id]").forEach(b=>{const v=byId(b.dataset.id);b.onclick=e=>{if(e.target.closest("[data-heart],[data-rm],[data-dots]"))return;if(root.id==="barsResults")rememberBar(v.id);barSheet(v)};warmOnHold(b,v)});
+  root.querySelectorAll("[data-dots]").forEach(d=>d.onclick=e=>{e.stopPropagation();listMenu(byId(d.dataset.dots),"all",()=>{if(typeof paintLists==="function")paintLists()})});   // the same quick menu the lists use
   root.querySelectorAll("[data-heart]").forEach(h=>h.onclick=e=>{e.stopPropagation();const id=h.dataset.heart,wasF=!!S.fav[id];if(S.want[id])delete S.want[id];else{S.want[id]=Date.now();delete S.nfu[id];delete S.fav[id];buzz(10)}save();toast(S.want[id]?(wasF?"Moved to Hit list":"Added to Hit list"):"Removed from Hit list",1800);
     document.querySelectorAll(`[data-heart="${id}"]`).forEach(x=>x.setAttribute("aria-pressed",String(!!S.want[id])));paintLists()});
 }
@@ -4913,18 +4914,21 @@ function listMenu(v,k,after,mo){mo=mo||{};if(!v)return;const t=now(),o=openState
   const sub=`${esc(v.area)} · ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}`;
   const it=(a,ic,label,cls)=>`<button class="rmi${cls?" "+cls:""}" type="button" data-a="${a}">${ic}<span>${label}</span></button>`;
   sheet(`<div class="rmhd">${vthumb(v)}<span class="t"><b>${esc(v.name)}</b><small>${sub}</small></span></div><div class="rmlist">
+    ${k==="all"?(S.want[v.id]?it("rmwant",HEART,"Remove from Hit list"):it("want",HEART,"Add to Hit list"))+(S.fav[v.id]?it("rmfav",HRTF,"Remove from Favourites"):it("fav",HRTF,"Add to Favourites")):""}
     ${k==="want"&&!S.fav[v.id]?it("fav",HRTF,"Move to Favourites"):k==="fav"&&!S.want[v.id]?it("want",HEART,"Move to Hit list"):""}
-    ${k==="been"||(been&&!mo.card)||(mo.card&&c[v.id])?"":mo.card&&S.been[v.id]?it("unbeen",TICK,"Remove from Visited"):it("been",TICK,"Mark as visited")}
-    ${k==="nfu"||(mo.card&&S.route==="hist")?"":mo.card&&S.nfu[v.id]?it("unnfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Remove from Pass list"):it("nfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Add to Pass list")}
+    ${k==="been"||(been&&!mo.card&&k!=="all")||((mo.card||k==="all")&&c[v.id])?"":(mo.card||k==="all")&&S.been[v.id]?it("unbeen",TICK,"Remove from Visited"):it("been",TICK,"Mark as visited")}
+    ${k==="nfu"||(mo.card&&S.route==="hist")?"":(mo.card||k==="all")&&S.nfu[v.id]?it("unnfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Remove from Pass list"):it("nfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Add to Pass list")}
     <a class="rmi" href="${esc(dirURL(v))}" target="_blank" rel="noopener" data-a="dir">${I.nav||""}<span>Directions</span></a>
-    ${fixed||mo.card?"":it("rm",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',"Remove from "+LN,"red")}</div>`,()=>{
+    ${fixed||mo.card||k==="all"?"":it("rm",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',"Remove from "+LN,"red")}</div>`,()=>{
     // the menu opens under your finger: ignore any tap that lands in the first moment (a phone can repeat the opening tap onto it)
     const t0=Date.now();
     $("sheetBody").querySelectorAll(".rmi[data-a]").forEach(b=>b.onclick=e=>{if(Date.now()-t0<450){e.preventDefault();return}const a=b.dataset.a,id=v.id;
       if(a==="dir"){if(mo.card&&after)setTimeout(after,300);else closeSheet();return}
       let msg="",undo=null;
-      if(a==="fav"){const w=S.want[id];S.fav[id]=Date.now();delete S.want[id];msg="Moved to Favourites";undo=()=>{delete S.fav[id];if(w)S.want[id]=w}}
-      else if(a==="want"){const f=S.fav[id];S.want[id]=Date.now();delete S.fav[id];msg="Moved to Hit list";undo=()=>{delete S.want[id];if(f)S.fav[id]=f}}
+      if(a==="fav"){const w=S.want[id],nf=S.nfu[id];S.fav[id]=Date.now();delete S.want[id];delete S.nfu[id];msg=w?"Moved to Favourites":"Added to Favourites";undo=()=>{delete S.fav[id];if(w)S.want[id]=w;if(nf)S.nfu[id]=nf}}
+      else if(a==="rmwant"){const was=S.want[id];delete S.want[id];msg="Removed from Hit list";undo=()=>{S.want[id]=was||Date.now()}}
+      else if(a==="rmfav"){const was=S.fav[id];delete S.fav[id];msg="Removed from Favourites";undo=()=>{S.fav[id]=was||Date.now()}}
+      else if(a==="want"){const f=S.fav[id];S.want[id]=Date.now();delete S.fav[id];delete S.nfu[id];msg=f?"Moved to Hit list":"Added to Hit list";undo=()=>{delete S.want[id];if(f)S.fav[id]=f}}
       else if(a==="been"){const w=S.want[id];S.been[id]=Date.now();delete S.want[id];msg="Marked as visited";undo=()=>{delete S.been[id];if(w)S.want[id]=w}}
       else if(a==="nfu"){const w=S.want[id],f=S.fav[id];S.nfu[id]=1;delete S.want[id];delete S.fav[id];msg="Added to Pass list";undo=()=>{delete S.nfu[id];if(w)S.want[id]=w;if(f)S.fav[id]=f}}
       else if(a==="unbeen"){const was=S.been[id];delete S.been[id];msg="Removed from Visited";undo=()=>{S.been[id]=was||Date.now()}}
