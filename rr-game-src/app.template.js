@@ -5025,6 +5025,13 @@ function crawlMenu(r){const n=stats(r).counted.length,isT=!!r.test;
     $("cmMove").onclick=()=>{closeSheet();moveCrawl(r)};
     $("cmDel").onclick=()=>{closeSheet();deleteCrawl(r)};
   })}
+// holding a crawl in a list: a small menu by the row, over the list, instead of a sheet that replaces it
+function crawlMini(r,row){const sc=stScroll(),again=()=>{if($("sheet").open)statSheet("crawls",{scroll:sc,swap:true})};
+  clipList(r.id).catch(()=>[]).then(L=>{if(!row.isConnected)return;const np=(r.photos||[]).length;
+    rowMenu(row,[...(np+L.length?[{icon:I.camera,label:"Photos &amp; clips",act:()=>{closeSheet();mediaView(r)}}]:[]),
+      ...(r.followed?[]:[{icon:IC.edit,label:r.title?"Rename":"Name this crawl",act:()=>nameCrawl(r)}]),
+      {icon:IC.swap,label:r.test?"Move to real crawls":"Move to test crawls",act:()=>{moveCrawl(r);again();const u=document.querySelector(".tundo");if(u)u.addEventListener("click",()=>setTimeout(again,0))}},
+      {icon:IC.bin,label:"Delete crawl",red:true,act:()=>{deleteCrawl(r);again();const u=document.querySelector(".tundo");if(u)u.addEventListener("click",()=>setTimeout(again,0))}}])})}
 function nameCrawl(r){
   sheet(`<h3>Name this crawl</h3><input id="cnIn" class="cnin" type="text" maxlength="40" placeholder="${esc(dateTxt(rt(r,r.startedAt)))}" value="${esc(r.title||"")}" enterkeyhint="done" autocomplete="off">
     <div class="acts"><button class="btn" type="button" id="cnSave">Save</button>${r.title?`<button class="btn line" type="button" id="cnClr">Remove name</button>`:""}</div>`,()=>{
@@ -5066,7 +5073,7 @@ function statData(kind){const yr=String(new Date(now()).getFullYear());let m=nul
     return {title:"Crawls",big:H.length,sub:"Hold one for options",
       list:H.map((r,i)=>{const st=N[i],bod=r.barOfDay?byId(r.barOfDay):null,nw=(r.newIds||[]).length;
         return mon(rt(r,r.startedAt))+`<button class="hrow" type="button" data-id="${r.id}"><span class="n">${st.counted.length}</span><span class="t"><b>${r.title?esc(r.title):dateTxt(rt(r,r.startedAt))+" · "+modeTxt(r)}${nw?`<span class="newpill">+${nw} new</span>`:""}</b><small>${r.title?dateTxt(rt(r,r.startedAt))+" · "+modeTxt(r)+" · ":""}${esc(r.areas.filter((a,j)=>a!==r.areas[j-1]).join(" → "))} · ${km(st.total)}${bod?" · ★ "+esc(bod.name):""}</small></span>${r.photo?`<img src="${r.photo}" alt="">`:""}</button>`}).join(""),
-      bind(pg){pg.querySelectorAll(".hrow").forEach(x=>{x.onclick=()=>{const sc=stScroll();openCrawl(x.dataset.id,()=>statSheet("crawls",{scroll:sc}))};longPress(x,()=>{const r=H.find(y=>y.id===x.dataset.id);if(r)crawlMenu(r)})})}}}
+      bind(pg){pg.querySelectorAll(".hrow").forEach(x=>{x.onclick=()=>{const sc=stScroll();openCrawl(x.dataset.id,()=>statSheet("crawls",{scroll:sc}))};longPress(x,()=>{const r=H.find(y=>y.id===x.dataset.id);if(r)crawlMini(r,x)})})}}}
   const isD=kind==="dist",N=H.filter(r=>!r.noLoc).map(r=>({r,st:stats(r)})),val=x=>isD?x.st.total:x.st.counted.reduce((s_,v)=>s_+Math.max(0,(v.leftAt||x.r.endedAt)-v.arrivedAt),0),fmt=isD?km:hmm,tot=N.reduce((s_,x)=>s_+val(x),0);
   const name=r=>r.title?esc(r.title):dateTxt(rt(r,r.startedAt));
   return {title:isD?"Distance":"Time at rooftops",big:fmt(tot),sub:`${N.length} crawl${N.length===1?"":"s"} · ${fmt(tot/Math.max(1,N.length))} a crawl`,
