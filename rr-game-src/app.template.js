@@ -4057,8 +4057,10 @@ function crewHTML(r){const c=Object.entries(r.crew||{});if(!c.length||typeof avH
   const txt=nm.length<=2?nm.join(" and "):`${nm.slice(0,2).join(", ")} +${nm.length-2}`;
   const show=c.length>3?c.slice(0,2):c,more=c.length-show.length;
   return `<button type="button" class="sccrew" id="scCrew" aria-label="With ${esc(txt)}"><span class="fpile">${show.map(([u,m])=>avHTML(u,m)).join("")}${more?`<span class="pv more">+${more}</span>`:""}</span></button>`}
-function crewSheet(r){const c=Object.entries(r.crew||{});
-  sheet(`<h3>On this crawl</h3><div class="plist">${c.map(([u,m])=>`<div class="prow">${avHTML(u,m,m.host?"host":"")}<span class="pn">${esc(m.n||"Friend")}</span>${m.host?`<span class="ptag">Had the spin</span>`:""}</div>`).join("")}</div><button class="btn line" type="button" id="crX" style="margin-top:var(--gap-section)">Close</button>`,()=>{$("crX").onclick=closeSheet})}
+// everyone, you included: the host first with a Host tag (you, on your own crawl), then the followers
+function crewSheet(r){let c=Object.entries(r.crew||{});const me=typeof ME!=="undefined"&&ME&&ME.uid?[ME.uid,{n:ME.name||"You",p:ME.photo||"",host:!r.followed,me:1}]:null;
+  if(me){c=c.filter(([u])=>u!==me[0]);if(r.followed){const i=c.findIndex(([,m])=>m.host);c.splice(i+1,0,me)}else c.unshift(me)}
+  sheet(`<h3>On this crawl</h3><div class="plist">${c.map(([u,m])=>`<div class="prow">${avHTML(u,m,m.host?"host":"")}<span class="pn">${esc(m.me?nFirst(m.n)||"You":m.n||"Friend")}${m.me?` <small>(you)</small>`:""}</span>${m.host?`<span class="ptag">Host</span>`:""}</div>`).join("")}</div><button class="btn line" type="button" id="crX" style="margin-top:var(--gap-section)">Close</button>`,()=>{$("crX").onclick=closeSheet})}
 function renderEnd(){
   const r=(DEMO_REC&&DEMO_REC.id===S.lastEnd)?DEMO_REC:(SHARED&&SHARED.id===S.lastEnd&&!H.some(x=>x.id===SHARED.id))?SHARED:H.find(x=>x.id===S.lastEnd),box=$("v-end");if(!r){SHARED=null;go("home");return}
   const isShared=r===SHARED;
