@@ -214,6 +214,9 @@ footer{border-top:1px solid var(--line);padding:28px 0 calc(28px + env(safe-area
 @media (hover:hover){.cinfo:hover+.ctip{opacity:1;visibility:visible;transform:none;transition:opacity .15s,transform .15s}}
 .ask{margin:clamp(48px,6vw,72px) 0 0;color:var(--muted);font-size:16px;text-wrap:balance}.ask a{color:var(--amber-text);font-weight:700;text-decoration:none;white-space:nowrap}.ask a:hover{text-decoration:underline}
 @media (max-width:600px){.ask a{display:block;margin-top:4px}}
+/* phones: Notify me never gets squeezed; the header wordmark shrinks to make room instead */
+.hpill{flex:none}
+@media (max-width:420px){.mt{font-size:clamp(18px,6.1vw,26px)}.hpill.show{padding:0 15px}}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Rooftop Roulette","url":"https://rooftoproulette.com/"}</script>
 </head>
