@@ -4817,7 +4817,7 @@ function listSheet(k,msg,after,o){o=o||{};
     nfu:{t:"Pass list",d:"Rooftops to leave out of R&amp;R."},
     fav:{t:"Favourites",d:"Rooftops you love. Spin from this list in R&amp;R."}}[k];
   const has=id=>k==="been"?!!(S.been[id]||c[id]):!!S[k][id];
-  const add=id=>{if(k==="been"){S.been[id]=Date.now();delete S.want[id]}else if(k==="fav"){S.fav[id]=Date.now();delete S.want[id];delete S.nfu[id]}else{S[k][id]=Date.now();delete S[k==="want"?"nfu":"want"][id];if(k==="nfu")delete S.fav[id]}save();buzz(10)};
+  const add=id=>{if(k==="been"){S.been[id]=Date.now();delete S.want[id]}else if(k==="fav"){S.fav[id]=Date.now();delete S.want[id];delete S.nfu[id]}else{S[k][id]=Date.now();delete S[k==="want"?"nfu":"want"][id];delete S.fav[id]}save();buzz(10)};   // Hit list or Pass: off Favourites too, the lists never overlap
   const del=id=>{delete S[k][id];save()};
   // opens full height on every rooftop: the ones on your list ticked at the top, the rest underneath.
   // Tap to tick or untick. Typing narrows it. The order holds while you tick, so nothing jumps.
