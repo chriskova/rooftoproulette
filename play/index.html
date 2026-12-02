@@ -3259,6 +3259,11 @@ dialog.wcpop.jp .cp-big{-webkit-backdrop-filter:none!important;backdrop-filter:n
   box-shadow:0 22px 44px -14px rgba(0,0,0,.6)!important}
 dialog.wcpop.jp .cp-big::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);transform:translateX(-30%);pointer-events:none}
 dialog.wcpop.jp .cp-deck,dialog.wcpop.jp .cp-n,dialog.wcpop.jp .cp-rule,dialog.wcpop.jp .cp-mid svg{color:#2A1E06!important;opacity:1!important}
+
+/* remove a photo from the crawl: a plain bin icon at the end of the viewer's bar, like a photos app */
+.mv-del{flex:none;width:44px;height:44px;margin:-4px -8px -4px 0;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:#fff;cursor:pointer}
+.mv-del svg{width:22px;height:22px}
+.mv-del:active{background:rgba(255,255,255,.14)}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};

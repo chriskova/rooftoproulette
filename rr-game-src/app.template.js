@@ -4521,12 +4521,16 @@ async function mediaView(r,start){
   const close=()=>{ov.querySelectorAll("video").forEach(v=>v.pause());ov.classList.remove("on");setTimeout(()=>{items.forEach(x=>{if(x.k==="c")URL.revokeObjectURL(x.src)});ov.remove()},220)};
   ov.querySelector(".mv-x").onclick=close;
   const paint=()=>{const x=items[cur];ov.querySelector(".mv-n").textContent=`${cur+1} / ${items.length}`;
-    acts.innerHTML=x.k==="p"?(r.followed?"":(r.photo===x.src?`<span class="mv-on">On your crawl card</span>`:`<button class="btn sm" type="button" data-a="use">Use on crawl card</button>`))+`<button class="btn sm dark" type="button" data-a="psave">Save</button>`+(r.followed?"":`<button class="btn sm line" type="button" data-a="add">Add photo</button>`):r.followed?""
+    acts.innerHTML=x.k==="p"?(r.followed?"":(r.photo===x.src?`<span class="mv-on">On your crawl card</span>`:`<button class="btn sm" type="button" data-a="use">Use on crawl card</button>`))+`<button class="btn sm dark" type="button" data-a="psave">Save</button>`+(r.followed?"":`<button class="btn sm line" type="button" data-a="add">Add photo</button>`)+`<button class="mv-del" type="button" data-a="del" aria-label="Remove photo">${IC.bin}</button>`:r.followed?""
       :`<button class="btn sm" type="button" data-a="share">Share</button><button class="btn sm line" type="button" data-a="save">Save</button>`;
     acts.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a;
       if(a==="use"){r.photo=x.src;delete r.noPhoto;saveH();paint();if(S.route==="end")renderEnd()}
       else if(a==="add"){close();photoSheet(r,renderEnd)}
       else if(a==="psave")saveTap(b,()=>photoSave(x.src));
+      else if(a==="del")askDlg("Remove photo?","Any copy in your gallery stays there.","Remove","Cancel",()=>{   // off this crawl only; the cover moves to the newest photo left, or the map
+        const pi=(r.photos||[]).indexOf(x.src);if(pi>=0)r.photos.splice(pi,1);if(r.photo===x.src)r.photo=r.photos.length?r.photos[r.photos.length-1]:null;saveH();
+        items.splice(cur,1);car.children[cur].remove();if(S.route==="end")renderEnd();toast("Photo removed",2000);
+        if(!items.length){close();return}cur=Math.min(cur,items.length-1);car.scrollLeft=cur*car.clientWidth;paint()})
       else if(a==="share")shareTap(b,()=>clipShare(x.c.blob,x.c.type,x.c.at));else if(a==="save")saveTap(b,()=>clipSave(x.c.blob,x.c.type,x.c.at,true))})};
   car.addEventListener("scroll",()=>{const i=Math.round(car.scrollLeft/car.clientWidth);if(i!==cur){cur=i;ov.querySelectorAll("video").forEach(v=>v.pause());paint()}},{passive:true});
   requestAnimationFrame(()=>{car.scrollLeft=cur*car.clientWidth;paint()})}
