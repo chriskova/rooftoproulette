@@ -1173,7 +1173,9 @@ function renderQuick(){
   const lastKnown=()=>{const L=here&&here.t?here:S.lastPos;return L&&Date.now()-L.t<12*3600000?L:null};
   if(!q.from&&!away&&!q.far&&(fixFresh()||(S.test&&S.fake)||lastKnown())){const p=S.test&&S.fake?S.fake:fixFresh()?here:lastKnown();
     if(!fixFresh()&&!(S.test&&S.fake))rrRefresh(q);q.from={type:"me",name:"Near you",lat:p.lat,lng:p.lng};
-    if(!q.z||dist(q.z,p)>5000){q.z={lat:p.lat,lng:p.lng,r:q.z?q.z.r:2};const t=now();if(rrPool({lat:p.lat,lng:p.lng,r:2},t,false).open.length<1){q.from=null;q.z=null}}if(q.from){q.step=1;save()}}   // nothing open near you: the usual path picks the city centre
+    if(!q.z||dist(q.z,p)>5000){q.z={lat:p.lat,lng:p.lng,r:q.z?q.z.r:2};const t=now();if(rrPool({lat:p.lat,lng:p.lng,r:2},t,false).open.length<1){   // nothing open near you: straight to the closest city’s CBD, no waiting on the GPS
+      const city=nearLive(p)||S.city,best=VENUES.filter(v=>cityOf(v)===city&&!S.nfu[v.id]&&!v.tempClosed&&openOK(v,t)).length,c=GAME_AREAS(city).find(a=>a.name==="The City")||GAME_AREAS(city)[0]||CITIES.find(x=>x.name===city);
+      q.z={lat:c.lat,lng:c.lng,r:2};q.from={type:"pick",name:null,lat:c.lat,lng:c.lng};if(!best)q.far="Nothing’s open right now. Showing the city centre."}}if(q.from){q.step=1;save()}}
   if(!q.from){b.classList.remove("fsv");
     b.innerHTML=top+head+`<p class="note" style="margin:10px 2px">Finding you…</p>`;bindTop();
     cta(`<button class="btn" type="button" disabled>Start the crawl</button>`,()=>{});
