@@ -5070,10 +5070,7 @@ function statData(kind){const yr=String(new Date(now()).getFullYear());let m=nul
       list:vs.map(x=>mon(x.t)+`<button class="vrow" type="button" data-b="${x.b.id}">${vthumb(x.b)}<span class="t"><b>${esc(x.b.name)}${S.fav[x.b.id]?` <i class="fv">${HRTF}</i>`:""}</b><small>${dateTxt(x.t)} · ${clock12(sydAt(x.t).min)} · ${x.r.mode==="cruise"?"R&amp;R":LEN(x.r.len)}</small></span><span class="chev vch">›</span></button>`).join(""),
       bind(pg){pg.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{const v=byId(x.dataset.b),sc=stScroll();if(v){barSheet(v,null,{back:()=>statSheet("visits",{scroll:sc,swap:true})});sheetSwap()}})}}}
   if(kind==="crawls"){const N=H.map(stats);
-    // where you usually crawl stays off the rows (it would be on all of them); anywhere else shows, and another city shows the city
-    const cityR=r=>{for(const v of r.visits){const b=byId(v.id);if(b)return cityOf(b)}return r.center?nearLive(r.center):S.city},cnt=(f)=>{const c={};H.forEach(r=>{const k=f(r);if(k)c[k]=(c[k]||0)+1});const L=Object.entries(c).sort((a,b)=>b[1]-a[1]);return L[0]&&L[0][1]>=3&&(!L[1]||L[0][1]>L[1][1])?L[0][0]:null};
-    const homeCity=cnt(cityR)||S.city,usual=cnt(r=>r.areas&&r.areas[0]);
-    const where=r=>{const cy=cityR(r);if(cy&&cy!==homeCity)return cy;const a=r.areas&&r.areas[0];return a&&a!==usual?a:""};
+    const where=r=>(r.areas&&r.areas[0])||"";   // every row shows where it was, same parts in the same place
     const DOT3='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg>';
     return {title:"Crawls",big:H.length,sub:"",
       list:(H.length?`<div class="colhd"><span>Rooftops</span></div>`:"")+H.map((r,i)=>{const st=N[i],bod=r.barOfDay?byId(r.barOfDay):null,nw=(r.newIds||[]).length,n=st.counted.length;
