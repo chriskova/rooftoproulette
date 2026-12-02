@@ -1145,7 +1145,7 @@ function rrZoneSheet(mode,keep){const g=G();if(!g||!CR(g))return;clearInactiveZo
       $("rzCount").innerHTML=`<b style="color:var(--text)">${L.length} on your Hit list</b> · ${lo} open now${lo<2?". Add a couple that are open now and the wheel spins these.":""}`;
       $("lsClr").hidden=!q.value;$("rzOk").disabled=lo<2;
       $("lsItems").innerHTML=order.length?order.map(v=>{const on=!!S.want[v.id];return `<button class="lsrow lspick" type="button" data-t="${v.id}"><span class="t"><b>${esc(v.name)}</b><small>${sub(v)}</small></span><span class="pl${on?" on":""}">${on?TICK:I.plus}</span></button>`}).join(""):`<div class="lsempty">No rooftops match "${esc(q.value.trim())}".</div>`;
-      $("lsItems").querySelectorAll("[data-t]").forEach(b=>{b.onpointerdown=e=>{if(document.activeElement===q)e.preventDefault()};b.onclick=()=>{const id=b.dataset.t;if(S.want[id])delete S.want[id];else{S.want[id]=Date.now();delete S.nfu[id];buzz(10)}save();paint()}})};
+      $("lsItems").querySelectorAll("[data-t]").forEach(b=>{b.onpointerdown=e=>{if(document.activeElement===q)e.preventDefault()};b.onclick=()=>{const id=b.dataset.t;if(S.want[id])delete S.want[id];else{S.want[id]=Date.now();delete S.nfu[id];delete S.fav[id];buzz(10)}save();paint()}})};
     q.oninput=()=>{sortNow();paint()};$("lsClr").onclick=()=>{q.value="";sortNow();paint();q.blur()};
     {let y0=null;const it=$("lsItems");it.addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});it.addEventListener("touchmove",e=>{if(y0!==null&&Math.abs(e.touches[0].clientY-y0)>8&&document.activeElement===q){q.blur();y0=null}},{passive:true})}
     sortNow();paint();
@@ -4586,7 +4586,7 @@ const rowMarks=(v,skip,been)=>`${skip!=="fav"&&S.fav[v.id]?`<i class="fv rfv" ar
 function rowHTML(v,o,s,y){return `<div class="barrow${s==="nfu"?" hid":""}${o.open?"":" shut"}" role="button" tabindex="0" data-id="${v.id}"><span class="t"><b>${esc(v.name)}${rowMarks(v,null,s==="col"||s==="been")}</b><small>${esc(v.area)} · ${stTxt(o)}</small></span><span class="rt">${y&&dist(y,v)<50000?mOrKm(dist(y,v)):""}</span>${stampHTML(s)}</div>`}
 function bindRows(root){
   root.querySelectorAll("[data-id]").forEach(b=>{const v=byId(b.dataset.id);b.onclick=e=>{if(e.target.closest("[data-heart],[data-rm]"))return;if(root.id==="barsResults")rememberBar(v.id);barSheet(v)};warmOnHold(b,v)});
-  root.querySelectorAll("[data-heart]").forEach(h=>h.onclick=e=>{e.stopPropagation();const id=h.dataset.heart;if(S.want[id])delete S.want[id];else{S.want[id]=Date.now();delete S.nfu[id];buzz(10)}save();toast(S.want[id]?"Added to Hit list":"Removed from Hit list",1800);
+  root.querySelectorAll("[data-heart]").forEach(h=>h.onclick=e=>{e.stopPropagation();const id=h.dataset.heart,wasF=!!S.fav[id];if(S.want[id])delete S.want[id];else{S.want[id]=Date.now();delete S.nfu[id];delete S.fav[id];buzz(10)}save();toast(S.want[id]?(wasF?"Moved to Hit list":"Added to Hit list"):"Removed from Hit list",1800);
     document.querySelectorAll(`[data-heart="${id}"]`).forEach(x=>x.setAttribute("aria-pressed",String(!!S.want[id])));paintLists()});
 }
 function paintLists(){
