@@ -2609,6 +2609,19 @@ dialog.wcpop.jp .cp-deck,dialog.wcpop.jp .cp-n,dialog.wcpop.jp .cp-rule,dialog.w
 .sccrew .scppl{width:17px;height:17px;flex:none}
 .sccrew .pv{width:26px;height:26px;font-size:12px}
 .sccrew:active{background:rgba(127,127,127,.2)}
+
+/* Crawls list rows: the count says what it counts, who came on a line of their own, a ⋯ for the options */
+.hrow .n{display:flex;flex-direction:column;align-items:center;gap:3px}
+.hrow .n{width:56px!important;flex:none}
+.hrow .n small{font:600 11px var(--ui);color:var(--muted)}
+.hrow .t small{display:block}
+.hrow .hcrew{display:flex;align-items:center;gap:6px;margin-top:5px;font:500 13px var(--ui);color:var(--muted)}
+.hrow .hcrew .fpile{display:inline-flex}
+.hrow .hcrew .pv{width:20px;height:20px;font-size:10px;margin-left:-5px;border-width:1.5px}
+.hrow .hcrew .pv:first-child{margin-left:0}
+.hrow .hmore{flex:none;width:32px;height:44px;margin:0 -8px 0 -6px;display:grid;place-items:center;color:var(--muted);border-radius:50%}
+.hrow .hmore svg{width:20px;height:20px}
+.hrow .hmore:active{background:rgba(127,127,127,.14)}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};

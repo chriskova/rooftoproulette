@@ -5070,10 +5070,18 @@ function statData(kind){const yr=String(new Date(now()).getFullYear());let m=nul
       list:vs.map(x=>mon(x.t)+`<button class="vrow" type="button" data-b="${x.b.id}">${vthumb(x.b)}<span class="t"><b>${esc(x.b.name)}${S.fav[x.b.id]?` <i class="fv">${HRTF}</i>`:""}</b><small>${dateTxt(x.t)} · ${clock12(sydAt(x.t).min)} · ${x.r.mode==="cruise"?"R&amp;R":LEN(x.r.len)}</small></span><span class="chev vch">›</span></button>`).join(""),
       bind(pg){pg.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{const v=byId(x.dataset.b),sc=stScroll();if(v){barSheet(v,null,{back:()=>statSheet("visits",{scroll:sc,swap:true})});sheetSwap()}})}}}
   if(kind==="crawls"){const N=H.map(stats);
-    return {title:"Crawls",big:H.length,sub:"Hold one for options",
-      list:H.map((r,i)=>{const st=N[i],bod=r.barOfDay?byId(r.barOfDay):null,nw=(r.newIds||[]).length;
-        return mon(rt(r,r.startedAt))+`<button class="hrow" type="button" data-id="${r.id}"><span class="n">${st.counted.length}</span><span class="t"><b>${r.title?esc(r.title):dateTxt(rt(r,r.startedAt))+" · "+modeTxt(r)}${nw?`<span class="newpill">+${nw} new</span>`:""}</b><small>${r.title?dateTxt(rt(r,r.startedAt))+" · "+modeTxt(r)+" · ":""}${esc(r.areas.filter((a,j)=>a!==r.areas[j-1]).join(" → "))} · ${km(st.total)}${bod?" · ★ "+esc(bod.name):""}</small></span>${r.photo?`<img src="${r.photo}" alt="">`:""}</button>`}).join(""),
-      bind(pg){pg.querySelectorAll(".hrow").forEach(x=>{x.onclick=()=>{const sc=stScroll();openCrawl(x.dataset.id,()=>statSheet("crawls",{scroll:sc}))};longPress(x,()=>{const r=H.find(y=>y.id===x.dataset.id);if(r)crawlMini(r,x)})})}}}
+    // where you usually crawl stays off the rows (it would be on all of them); anywhere else shows, and another city shows the city
+    const cityR=r=>{for(const v of r.visits){const b=byId(v.id);if(b)return cityOf(b)}return r.center?nearLive(r.center):S.city},cnt=(f)=>{const c={};H.forEach(r=>{const k=f(r);if(k)c[k]=(c[k]||0)+1});const L=Object.entries(c).sort((a,b)=>b[1]-a[1]);return L[0]&&L[0][1]>=3&&(!L[1]||L[0][1]>L[1][1])?L[0][0]:null};
+    const homeCity=cnt(cityR)||S.city,usual=cnt(r=>r.areas&&r.areas[0]);
+    const where=r=>{const cy=cityR(r);if(cy&&cy!==homeCity)return cy;const a=r.areas&&r.areas[0];return a&&a!==usual?a:""};
+    const DOT3='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg>';
+    return {title:"Crawls",big:H.length,sub:"",
+      list:H.map((r,i)=>{const st=N[i],bod=r.barOfDay?byId(r.barOfDay):null,nw=(r.newIds||[]).length,n=st.counted.length;
+        const line2=[r.title?dateTxt(rt(r,r.startedAt)):"",modeTxt(r),esc(where(r)),bod?"★ "+esc(bod.name):""].filter(Boolean).join(" · ");
+        const cw=Object.entries(r.crew||{}),nm=cw.map(([,m])=>nFirst(m.n)||"Friend"),ntx=nm.length<=2?nm.join(", "):nm.slice(0,2).join(", ")+" +"+(nm.length-2);
+        const line3=cw.length&&typeof avHTML==="function"?`<span class="hcrew"><span class="fpile">${cw.slice(0,3).map(([u,m])=>avHTML(u,m)).join("")}</span>${esc(ntx)}</span>`:"";
+        return mon(rt(r,r.startedAt))+`<button class="hrow" type="button" data-id="${r.id}"><span class="n">${n}<small>${n===1?"rooftop":"rooftops"}</small></span><span class="t"><b>${r.title?esc(r.title):dateTxt(rt(r,r.startedAt))}${nw?`<span class="newpill">+${nw} new</span>`:""}</b><small>${line2}</small>${line3}</span>${r.photo?`<img src="${r.photo}" alt="">`:""}<span class="hmore" role="button" tabindex="0" aria-label="Options">${DOT3}</span></button>`}).join(""),
+      bind(pg){pg.querySelectorAll(".hrow").forEach(x=>{const r_=()=>H.find(y=>y.id===x.dataset.id);x.onclick=e=>{if(e.target.closest(".hmore")){e.stopPropagation();const r=r_();if(r)crawlMini(r,x.querySelector(".hmore"));return}const sc=stScroll();openCrawl(x.dataset.id,()=>statSheet("crawls",{scroll:sc}))};longPress(x,()=>{const r=r_();if(r)crawlMini(r,x)})})}}}
   const isD=kind==="dist",N=H.filter(r=>!r.noLoc).map(r=>({r,st:stats(r)})),val=x=>isD?x.st.total:x.st.counted.reduce((s_,v)=>s_+Math.max(0,(v.leftAt||x.r.endedAt)-v.arrivedAt),0),fmt=isD?km:hmm,tot=N.reduce((s_,x)=>s_+val(x),0);
   const name=r=>r.title?esc(r.title):dateTxt(rt(r,r.startedAt));
   return {title:isD?"Distance":"Time at rooftops",big:fmt(tot),sub:`${N.length} crawl${N.length===1?"":"s"} · ${fmt(tot/Math.max(1,N.length))} a crawl`,
