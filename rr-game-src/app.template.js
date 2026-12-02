@@ -4817,7 +4817,8 @@ function listSheet(k,msg,after,o){o=o||{};
     nfu:{t:"Pass list",d:"Rooftops to leave out of R&amp;R."},
     fav:{t:"Favourites",d:"Rooftops you love. Spin from this list in R&amp;R."}}[k];
   const has=id=>k==="been"?!!(S.been[id]||c[id]):!!S[k][id];
-  const add=id=>{if(k==="been"){S.been[id]=Date.now();delete S.want[id]}else if(k==="fav"){S.fav[id]=Date.now();delete S.want[id];delete S.nfu[id]}else{S[k][id]=Date.now();delete S[k==="want"?"nfu":"want"][id];delete S.fav[id]}save();buzz(10)};   // Hit list or Pass: off Favourites too, the lists never overlap
+  const add=id=>{const from=k!=="fav"&&S.fav[id]&&k!=="been"?"Favourites":k!=="want"&&S.want[id]?"Hit list":k==="fav"&&S.nfu[id]?"Pass list":k==="want"&&S.nfu[id]?"Pass list":null;if(from)toast("Moved from "+from,1800);   // the lists never overlap, so say when a tick takes it off another one
+    if(k==="been"){S.been[id]=Date.now();delete S.want[id]}else if(k==="fav"){S.fav[id]=Date.now();delete S.want[id];delete S.nfu[id]}else{S[k][id]=Date.now();delete S[k==="want"?"nfu":"want"][id];delete S.fav[id]}save();buzz(10)};   // Hit list or Pass: off Favourites too, the lists never overlap
   const del=id=>{delete S[k][id];save()};
   // opens full height on every rooftop: the ones on your list ticked at the top, the rest underneath.
   // Tap to tick or untick. Typing narrows it. The order holds while you tick, so nothing jumps.
@@ -4838,7 +4839,7 @@ function listSheet(k,msg,after,o){o=o||{};
       $("lsAlso").innerHTML=also.length?`Also saved: ${also.map(o=>`<button type="button" data-cy="${o.x.name}">${o.x.name} ${o.n} ›</button>`).join(" ")}`:"";
       $("lsAlso").querySelectorAll("[data-cy]").forEach(b=>b.onclick=()=>{city=b.dataset.cy;q.value="";sortNow();paint();$("sheet").scrollTop=0});
       $("lsItems").innerHTML=order.length?order.map(v=>{const on=has(v.id),fixed=k==="been"&&c[v.id]&&!S.been[v.id];
-        return `<button class="lsrow lspick" type="button" data-t="${v.id}" ${fixed?"disabled":""}><span class="t"><b>${esc(v.name)}</b><small>${fixed?esc(v.area)+" · Visited on a crawl":sub(v)}</small></span><span class="pl${on?" on":""}">${on?TICK:I.plus}</span></button>`}).join("")
+        return `<button class="lsrow lspick" type="button" data-t="${v.id}" ${fixed?"disabled":""}><span class="t"><b>${esc(v.name)}${rowMarks(v,k==="been"?"been":null,k!=="been"&&!!(S.been[v.id]||c[v.id]))}</b><small>${fixed?esc(v.area)+" · Visited on a crawl":sub(v)}</small></span><span class="pl${on?" on":""}">${on?TICK:I.plus}</span></button>`}).join("")
         :`<div class="lsempty">No rooftops match "${esc(q.value.trim())}".</div>`;
       $("lsItems").querySelectorAll("[data-t]").forEach(b=>{b.onpointerdown=e=>{if(document.activeElement===q)e.preventDefault()};b.onclick=()=>{const id=b.dataset.t;if(has(id))del(id);else add(id);paint();renderBars();if(o.changed)o.changed()}});
     };
