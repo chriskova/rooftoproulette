@@ -3063,7 +3063,7 @@ dialog.sheet:has(.ssx)>#sheetBody{flex:1 1 auto;min-height:0;display:flex;flex-d
 
 /* your list: just your rooftops; open ones lead, with the hours in amber; closed ones sit faded at the bottom */
 .lsmine{cursor:pointer;background:var(--s1)}.lsmine .d{flex:none;font-size:14px;font-weight:700;color:var(--text)}
-.lsmine.on .op{color:var(--amber-text);font-weight:600}.lsmine.shut .t,.lsmine.shut .d{opacity:.55}
+.lsmine.on .op{color:var(--amber-text);font-weight:600}
 .swp:has(>.lsmine){border-bottom:1px solid var(--line)}.swp:has(>.lsmine)>.swpx{top:2px;bottom:2px}.swp:has(>.lsmine):last-child{border-bottom:0}.swp>.lsmine{position:relative;z-index:1;width:100%;box-sizing:border-box;touch-action:pan-y;border-bottom:0!important}
 .lsaddrow{width:100%;appearance:none;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;color:var(--text);text-align:left;cursor:pointer}
 .lsaddrow .pl{width:30px;height:30px;border-radius:50%;background:var(--amber);color:var(--amber-ink);display:grid;place-items:center;flex:none}.lsaddrow .pl svg{width:16px;height:16px}
@@ -3218,7 +3218,7 @@ dialog.wcpop.jp .cp-x{background:rgba(26,20,8,.12)!important}
 .lsmine .t small,.zrow .t small{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lsmine .op,.lsmine.on .op,.zrow .op{color:inherit;font-weight:400}
 .lsmine .d,.zrow .zd,.fslb .zd{flex:none;font-size:13px;font-weight:400;color:var(--muted);padding-right:0}
-.lsmine.shut .t,.lsmine.shut .d{opacity:.5}
+
 .lscard,.fslb .zlist,.fsrows .card.zlist{padding:0 16px;background:var(--s1);border:1px solid var(--line);border-radius:var(--r);margin-top:0}
 #lsPage .lscard .lsmine,#lsPage .lscard .swp>.lsmine{background:var(--s1)}
 .lscard>.lsmine:first-child,.lscard>.swp:first-child>.lsmine{border-top:0}
@@ -3299,6 +3299,9 @@ dialog.wcpop.jp .cp-deck,dialog.wcpop.jp .cp-n,dialog.wcpop.jp .cp-rule,dialog.w
 .hrow .hcrew .hnm{flex:none}
 
 .blist.been .blic{color:var(--dim)}.blist.been .blic svg{width:17px;height:17px}
+
+/* your lists: closed rooftops look normal (only closed for now); open ones say so in green */
+.lsrow .op.on{color:var(--green);font-weight:600}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
