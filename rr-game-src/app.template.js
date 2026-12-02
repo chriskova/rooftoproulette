@@ -5210,7 +5210,7 @@ function settingsSheet(){
 }
 // Privacy policy and terms open on a page of their own inside the app; back comes back to settings
 function docPage(file,title){if($("docPage"))return;const pg=document.createElement("div");pg.id="docPage";pg.className="setpage docpage";
-  pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="dpBack" aria-label="Back">${I.back}</button><b>${title}</b></div><iframe src="${(BUNDLED||location.hostname==="localhost"?SITE:(window.RR_ROOT||""))+file}?embed" title="${title}"></iframe>`;
+  pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="dpBack" aria-label="Back">${I.back}</button><b>${title}</b></div><iframe src="${(BUNDLED||location.hostname==="localhost"?SITE:(window.RR_ROOT||""))+file}?embed&theme=${isDark()?"dark":"light"}" title="${title}"></iframe>`;
   document.body.appendChild(pg);try{history.pushState({docPage:1},"")}catch(e){}requestAnimationFrame(()=>requestAnimationFrame(()=>pg.classList.add("on")));
   $("dpBack").onclick=()=>{try{if(history.state&&history.state.docPage)history.back();else closeDoc()}catch(e){closeDoc()}}}
 function closeDoc(){const pg=$("docPage");if(!pg)return;pg.id="";pg.classList.remove("on");setTimeout(()=>pg.remove(),260)}
