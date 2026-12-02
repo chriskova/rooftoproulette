@@ -298,9 +298,9 @@ const STEPS=[
   ["Spin for a rooftop","Every stop is chosen at random. Friends can join live from their phone.","scr-spin"],
   ["Race the clock","Set your zone and timer (1 hr or 2). The clock starts at the first rooftop.","scr-map"],
   ["Drink and repeat","Finish the round and spin again. Watch for wildcards and the odd bonus spin 👀","scr-wild"],
-  ["Get your crawl card","When time's up, see every rooftop you made it to.","crawl-card"]];
+  ["Get your crawl card","Every rooftop, how long you stayed and your crawl\u00a0stats.","crawl-card"]];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-document.getElementById("steps").innerHTML=STEPS.map(([t,d,img],i)=>`<li><span class="stop" aria-hidden="true">${i+1}</span><div class="shot${i===3?" card":""}"><img src="img/${img}-640.webp" srcset="img/${img}-360.webp 360w, img/${img}-640.webp 640w" sizes="(max-width:900px) 36vw, 224px" width="640" height="1385" alt="" decoding="async"></div><div><h3>${esc(t)}</h3><p>${esc(d)}</p></div></li>`).join("");
+document.getElementById("steps").innerHTML=STEPS.map(([t,d,img],i)=>`<li><span class="stop" aria-hidden="true">${i+1}</span><div class="shot${i===3?" card":""}"><img src="img/${img}-640.webp?v=2" srcset="img/${img}-360.webp?v=2 360w, img/${img}-640.webp?v=2 640w" sizes="(max-width:900px) 36vw, 224px" width="640" height="1385" alt="" decoding="async"></div><div><h3>${esc(t)}</h3><p>${esc(d)}</p></div></li>`).join("");
 /* header: line once the page scrolls; Notify me once the hero button is out of sight above */
 const hp=document.getElementById("hpill"),gate=()=>{const f0=document.getElementById("f"),d0=document.getElementById("done"),el=f0.hidden?d0:document.getElementById("go");return el.getBoundingClientRect().bottom<64};
 const onP=()=>{const on=gate();hp.classList.toggle("show",on);document.getElementById("top").classList.toggle("past",on);hp.tabIndex=on?0:-1;hp.setAttribute("aria-hidden",on?"false":"true")};onP();addEventListener("scroll",onP,{passive:true});
