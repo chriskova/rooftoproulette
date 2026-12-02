@@ -4903,32 +4903,42 @@ function lsPage(k){const c=collectedMap(),T={want:"Hit list",fav:"Favourites",be
   pg._paint=paint;paint()}
 $("sheet").addEventListener("close",()=>{const pg=$("lsPage");if(pg&&pg._paint)pg._paint()});   // a change made in a rooftop’s card shows on the list straight away
 // a small yes-or-no dialog in the middle of the screen (ending a crawl): the red button does it, the other keeps you where you were
-function askDlg(title,text,yes,no,onYes){let d=$("askDlg");if(!d){d=document.createElement("dialog");d.id="askDlg";d.className="askdlg";document.body.appendChild(d);
+function askDlg(title,text,yes,no,onYes,o){o=o||{};let d=$("askDlg");if(!d){d=document.createElement("dialog");d.id="askDlg";d.className="askdlg";document.body.appendChild(d);
     d.addEventListener("click",e=>{if(e.target===d)d.close()})}
-  d.innerHTML=`<h3>${title}</h3>${text?`<p>${text}</p>`:""}<div class="acts"><button class="btn red" type="button" id="adY">${yes}</button><button class="btn line" type="button" id="adN">${no}</button></div>`;
+  d.innerHTML=`<h3>${title}</h3>${text?`<p>${text}</p>`:""}<div class="acts"><button class="btn${o.plain?"":" red"}" type="button" id="adY">${yes}</button><button class="btn line" type="button" id="adN">${no}</button></div>`;
   $("adN").onclick=()=>d.close();$("adY").onclick=()=>{d.close();onYes()};d.showModal()}
 // ⋯ on a rooftop in a list (Hit list, Favourites, Visited, Pass), like a song's ⋯ in a playlist: everything you can do with it, Remove last and in red
 const DOTS='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+// the Pass list only changes R&R, so say exactly that before adding to it (an easy tap to make by accident, or to read as "never show me this")
+// menu icons: filled when the rooftop is on that list, outline when it isn't
+const MI={bmF:'<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/></svg>',
+  bmO:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/></svg>',
+  hF:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  hO:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  vF:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="M7.8 12.4l2.9 2.9 5.5-5.6" fill="none" stroke="var(--s1,#fff)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  vO:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.2 12.4l2.6 2.6 5-5.1"/></svg>'};
+function passAsk(v,go){askDlg(`${S.want[v.id]||S.fav[v.id]?"Move":"Add"} to Pass list?`,`${esc(v.name)} won’t come up in R&amp;R. Timed crawls aren’t affected.`,`${S.want[v.id]||S.fav[v.id]?"Move":"Add"} to Pass list`,"Cancel",go,{plain:true})}
 function listMenu(v,k,after,mo){mo=mo||{};if(!v)return;const t=now(),o=openState(v,t),c=collectedMap(),been=!!(S.been[v.id]||c[v.id]),
     LN={want:"Hit list",fav:"Favourites",been:"Visited",nfu:"Pass list"}[k]||"list",fixed=k==="been"&&c[v.id]&&!S.been[v.id];
   const sub=`${esc(v.area)} · ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}`;
   const it=(a,ic,label,cls)=>`<button class="rmi${cls?" "+cls:""}" type="button" data-a="${a}">${ic}<span>${label}</span></button>`;
   sheet(`<div class="rmhd">${vthumb(v)}<span class="t"><b>${esc(v.name)}</b><small>${sub}</small></span></div><div class="rmlist">${mo.card?`
-    ${k==="all"?(S.want[v.id]?it("rmwant",HEART,"Remove from Hit list"):it("want",HEART,"Add to Hit list"))+(S.fav[v.id]?it("rmfav",HRTF,"Remove from Favourites"):it("fav",HRTF,"Add to Favourites")):""}
+    ${k==="all"?(S.want[v.id]?it("rmwant",MI.bmF,"Remove from Hit list"):it("want",MI.bmO,"Add to Hit list"))+(S.fav[v.id]?it("rmfav",MI.hF,"Remove from Favourites"):it("fav",MI.hO,"Add to Favourites")):""}
     ${k==="want"&&!S.fav[v.id]?it("fav",HRTF,"Move to Favourites"):k==="fav"&&!S.want[v.id]?it("want",HEART,"Move to Hit list"):""}
     ${k==="been"||(been&&!mo.card&&k!=="all")||((mo.card||k==="all")&&c[v.id])?"":(mo.card||k==="all")&&S.been[v.id]?it("unbeen",TICK,"Remove from Visited"):it("been",TICK,"Mark as visited")}
     ${k==="nfu"||(mo.card&&S.route==="hist")?"":(mo.card||k==="all")&&S.nfu[v.id]?it("unnfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Remove from Pass list"):it("nfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',(S.want[v.id]||S.fav[v.id]?"Move":"Add")+" to Pass list")}
     <a class="rmi" href="${esc(dirURL(v))}" target="_blank" rel="noopener" data-a="dir">${I.nav||""}<span>Directions</span></a>
     ${fixed||mo.card||k==="all"?"":it("rm",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',"Remove from "+LN,"red")}`:
     // every list's menu has the same rows in the same order; each row says Add, Move or Remove for where this rooftop is now
-    (S.want[v.id]?it("rmwant",HEART,"Remove from Hit list"):it("want",HEART,(S.fav[v.id]||S.nfu[v.id]?"Move":"Add")+" to Hit list"))
-    +(S.fav[v.id]?it("rmfav",HRTF,"Remove from Favourites"):it("fav",HRTF,(S.want[v.id]||S.nfu[v.id]?"Move":"Add")+" to Favourites"))
-    +(c[v.id]?"":S.been[v.id]?it("unbeen",TICK,"Remove from Visited"):it("been",TICK,"Mark as visited"))
+    (S.want[v.id]?it("rmwant",MI.bmF,"Remove from Hit list"):it("want",MI.bmO,(S.fav[v.id]||S.nfu[v.id]?"Move":"Add")+" to Hit list"))
+    +(S.fav[v.id]?it("rmfav",MI.hF,"Remove from Favourites"):it("fav",MI.hO,(S.want[v.id]||S.nfu[v.id]?"Move":"Add")+" to Favourites"))
+    +(c[v.id]?"":S.been[v.id]?it("unbeen",MI.vF,"Remove from Visited"):it("been",MI.vO,"Mark as visited"))
     +(S.nfu[v.id]?it("unnfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',"Remove from Pass list"):it("nfu",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>',(S.want[v.id]||S.fav[v.id]?"Move":"Add")+" to Pass list"))
     +`<a class="rmi" href="${esc(dirURL(v))}" target="_blank" rel="noopener" data-a="dir">${I.nav||""}<span>Directions</span></a>`}</div>`,()=>{
     // the menu opens under your finger: ignore any tap that lands in the first moment (a phone can repeat the opening tap onto it)
     const t0=Date.now();
     $("sheetBody").querySelectorAll(".rmi[data-a]").forEach(b=>b.onclick=e=>{if(Date.now()-t0<450){e.preventDefault();return}const a=b.dataset.a,id=v.id;
+      if(a==="nfu"&&!b._ok){passAsk(v,()=>{b._ok=1;b.click()});return}
       if(a==="dir"){if(mo.card&&after)setTimeout(after,300);else closeSheet();return}
       let msg="",undo=null;
       if(a==="fav"){const w=S.want[id],nf=S.nfu[id];S.fav[id]=Date.now();delete S.want[id];delete S.nfu[id];msg=w||nf?"Moved to Favourites":"Added to Favourites";undo=()=>{delete S.fav[id];if(w)S.want[id]=w;if(nf)S.nfu[id]=nf}}
@@ -4948,7 +4958,7 @@ function popClose(){document.querySelectorAll("#sheet .fmenu,#sheet .fmback").fo
 function cardMenu(v,anchor,after){popClose();const c=collectedMap(),id=v.id,
     P='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>';
   const items=[];
-  if(!c[id])items.push(S.been[id]?{icon:TICK,label:"Remove from Visited",a:"unbeen"}:{icon:TICK,label:"Mark as visited",a:"been"});
+  if(!c[id])items.push(S.been[id]?{icon:MI.vF,label:"Remove from Visited",a:"unbeen"}:{icon:MI.vO,label:"Mark as visited",a:"been"});
   if(S.route!=="hist")items.push(S.nfu[id]?{icon:P,label:"Remove from Pass list",a:"unnfu"}:{icon:P,label:(S.want[id]||S.fav[id]?"Move":"Add")+" to Pass list",a:"nfu"});
   items.push({icon:I.nav||"",label:"Directions",a:"dir"});
   const r=anchor.getBoundingClientRect(),bk=document.createElement("div");bk.className="fmback";bk.onclick=popClose;$("sheet").appendChild(bk);
@@ -4958,14 +4968,14 @@ function cardMenu(v,anchor,after){popClose();const c=collectedMap(),id=v.id,
   const h=M.offsetHeight,w=M.offsetWidth,below=r.bottom+6+h<innerHeight-12;
   M.style.left=Math.max(12,Math.min(r.right-w,innerWidth-w-12))+"px";M.style.top=(below?r.bottom+4:r.top-h-4)+"px";M.style.transformOrigin=below?"top right":"bottom right";
   requestAnimationFrame(()=>M.classList.add("on"));const t0=Date.now();
-  M.querySelectorAll("[data-i]").forEach(bn=>bn.onclick=e=>{if(Date.now()-t0<350){e.preventDefault();return}const it=items[+bn.dataset.i];popClose();if(it.a==="dir")return;
+  M.querySelectorAll("[data-i]").forEach(bn=>bn.onclick=e=>{if(Date.now()-t0<350){e.preventDefault();return}const it=items[+bn.dataset.i];if(it.a==="nfu"&&!bn._ok){popClose();passAsk(v,()=>{bn._ok=1;run()});return}run();function run(){popClose();if(it.a==="dir")return;
     let msg="",undo=null;
     if(it.a==="been"){const w_=S.want[id];S.been[id]=Date.now();delete S.want[id];msg="marked as visited";undo=()=>{delete S.been[id];if(w_)S.want[id]=w_}}
     else if(it.a==="unbeen"){const was=S.been[id];delete S.been[id];msg="removed from Visited";undo=()=>{S.been[id]=was||Date.now()}}
     else if(it.a==="nfu"){const w_=S.want[id],f=S.fav[id];S.nfu[id]=1;delete S.want[id];delete S.fav[id];msg=w_||f?"moved to Pass list":"added to Pass list";undo=()=>{delete S.nfu[id];if(w_)S.want[id]=w_;if(f)S.fav[id]=f}}
     else if(it.a==="unnfu"){delete S.nfu[id];msg="removed from Pass list";undo=()=>{S.nfu[id]=1}}
     save();buzz(10);if(after)after();if(S.route==="bars")renderBars();
-    toast(`<span><b>${esc(v.name)}</b> ${msg}</span><button type="button" class="tundo">Undo</button>`,4500,tt=>{tt.querySelector(".tundo").onclick=()=>{undo();save();hideToast();if(after)after();if(S.route==="bars")renderBars();const pg=$("lsPage");if(pg&&pg._paint)pg._paint()}})})}
+    toast(`<span><b>${esc(v.name)}</b> ${msg}</span><button type="button" class="tundo">Undo</button>`,4500,tt=>{tt.querySelector(".tundo").onclick=()=>{undo();save();hideToast();if(after)after();if(S.route==="bars")renderBars();const pg=$("lsPage");if(pg&&pg._paint)pg._paint()}})}})}
 function closeLs(now_){const pg=$("lsPage");if(!pg)return;pg.classList.remove("on");setTimeout(()=>pg.remove(),now_?0:260)}
 
 /* ---------- history tab ---------- */
