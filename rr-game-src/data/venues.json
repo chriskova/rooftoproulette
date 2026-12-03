@@ -8675,7 +8675,8 @@
   ],
   "pid": "ChIJ72Mb8q67MioRog8tSi0lfrM",
   "city": "Perth",
-  "photo": "bar-photos/per-songbird.jpg"
+  "photo": "bar-photos/per-songbird.jpg",
+  "photoPos": "center 60%"
  },
  {
   "id": "per-hq-bar",

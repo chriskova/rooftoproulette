@@ -725,7 +725,7 @@ function fillPhotos(root){
 const phCredit=ph=>ph.own?(ph.by?`<span class="cr">Photo: ${esc(ph.by)}</span>`:""):`<span class="cr">${ph.by?`Photo: <a href="${esc(ph.byUri)}" target="_blank" rel="noopener">${esc(ph.by)}</a> · `:""}<a href="${esc(ph.gm||"https://maps.google.com")}" target="_blank" rel="noopener">Google Maps</a></span>`;
 const phInner=(v,ph)=>`<img src="${ph.url}" alt="${esc(v.name)}" onerror="this.parentNode.remove()">${phCredit(ph)}`;
 function cardPhoto(v){const ph=phMem[v.id];if(!ph)return {cls:"",style:"",cr:""};
-  return {cls:" photo phd",style:` style="background-image:url('${ph.url}')"`,cr:`${phCredit(ph)}`}}
+  return {cls:" photo phd",style:` style="background-image:url('${ph.url}')${v.photoPos?`;background-position:${esc(v.photoPos)}`:""}"`,cr:`${phCredit(ph)}`}}
 // The card at the top of a bar’s sheet: same look as the game’s bar card. Tap it to open the Google listing.
 function sheetCard(v,facts){const cp=cardPhoto(v),wait=phMem[v.id]===undefined&&phAllowed(v.id,"browse")&&!gBad;
   return `<div class="bar sheetbar${cp.cls||" photo blank"}${wait?" loading":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" data-sc="${v.id}" role="link" tabindex="0">${cp.cr}<span class="eyebrow">${esc(v.area)}</span><h2>${esc(v.name)}</h2><div class="facts">${facts}</div></div>`}
