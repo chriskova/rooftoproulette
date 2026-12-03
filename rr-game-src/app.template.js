@@ -4518,7 +4518,7 @@ function shareTargetsP(){if(shareTargets)return shareTargets;
   shareTargets=NATIVE&&CAPX.getPlatform()==="android"?Promise.resolve().then(()=>PLG.ShareTo.available()).then(o=>o||{}).catch(()=>({}))
     :Promise.resolve(ANDROID_WEB?{whatsapp:true,messages:true}:{});
   return shareTargets}
-const SI={
+const SI={group:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
   copy:I.link,
   whatsapp:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2A9.8 9.8 0 0 0 3.6 17l-1.4 4.9 5-1.3A9.8 9.8 0 1 0 12 2.2zm0 17.8a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6.5-.1 1.4-.6 1.6-1.2.2-.6.2-1 .1-1.2l-.5-.2z"/></svg>',
   stories:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg>',
@@ -4541,6 +4541,7 @@ async function shareStory(r){track("share_open",{has_photo:!!r.photo});
     ov.innerHTML=`<div class="shv-top"><b>Share crawl</b><button type="button" class="shv-x" aria-label="Close">${I.x}</button></div>
       <div class="shv-car">${looks.map((l,i)=>`<div class="shv-s" data-s="${i}"><div class="shv-ph"></div></div>`).join("")}</div>
       <div class="shv-ctl"><div class="shv-dots dots">${looks.map((l,i)=>`<button type="button" data-k="${i}" aria-pressed="${i===cur}"></button>`).join("")}</div>${r.photo?thumbs:r.followed?"":`<button class="txtbtn" type="button" id="shvAdd2">${I.camera} Add a photo</button>`}</div>
+      ${r.shared||r.demo?"":`<button type="button" class="shv-inv" id="shvInv"><span class="ic">${SI.group}</span><span class="tx"><b>Add your group</b><small>Adds the crawl to their tab</small></span><span class="ch">›</span></button>`}
       <div class="shv-row">${acts.map(([k,l])=>`<button type="button" class="shv-a sa-${k}" data-a="${k}"><span>${SI[k]}</span><small>${l}</small></button>`).join("")}</div>`;
     ov.querySelector(".shv-x").onclick=close;
     const car=ov.querySelector(".shv-car"),slides=()=>[...ov.querySelectorAll(".shv-s")],dots=()=>[...ov.querySelectorAll("[data-k]")];
@@ -4551,6 +4552,12 @@ async function shareStory(r){track("share_open",{has_photo:!!r.photo});
     requestAnimationFrame(()=>{car.scrollLeft=cur*car.clientWidth;mark()});
     ov.querySelectorAll("[data-ph]").forEach(b=>b.onclick=()=>{r.photo=r.photos[+b.dataset.ph];saveH();build(cur)});
     if($("shvAdd2"))$("shvAdd2").onclick=addPhoto;
+    // Add your group: a message with the link only (no card), worded as an invite, through the phone's share sheet
+    if($("shvInv"))$("shvInv").onclick=async()=>{buzz(10);const link=await linkP;if(!link)return;track("invite_sent");
+      const text=`${r.title?r.title+". ":""}Add the crawl to your tab: ${link}`;
+      try{if(NATIVE){await PLG.Share.share({title:"Rooftop Roulette",text,dialogTitle:"Add your group"});return}
+        if(navigator.share){await navigator.share({text}).catch(()=>{});return}}catch(e){console.warn(e)}
+      toast((await copyText(text))?"Invite copied":"Couldn’t copy the link",2200)};
     // cards fill in as they’re ready (straight away when the scorecard already made them)
     const ready=looks.map((l,i)=>cardBlob(r,l).then(b=>{if(g!==gen)return null;const sl=slides()[i];
       if(!b){if(sl)sl.innerHTML=`<div class="shv-ph none">Couldn’t make this one</div>`;return null}

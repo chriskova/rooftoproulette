@@ -3372,6 +3372,18 @@ body:not(.bppeek) .bplace .bphead{opacity:0;pointer-events:none}
 body.bpon #v-bars.bfs #barsMapWrap{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + var(--bppeek,96px))}
 body.bpon #bView{transform:translateX(-50%) translateY(calc(-1 * var(--bpup,0px)));z-index:1201}
 body.bpon #bView{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + var(--bppeek,96px) + 14px)}
+
+/* share screen: Add your group sits between the cards and the app row (one line each so the cards keep their room) */
+.shv-inv{display:flex;align-items:center;gap:12px;width:100%;padding:8px 14px;border:0;border-radius:18px;background:#1C2029;color:#fff;font:inherit;text-align:left;cursor:pointer;transition:transform .12s,background .12s}
+.shv-inv:active{transform:scale(.98);background:#252a35}
+.shv-inv .ic{width:40px;height:40px;border-radius:50%;background:var(--amber);color:var(--amber-ink);display:grid;place-items:center;flex:none}
+.shv-inv .ic svg{width:21px;height:21px}
+.shv-inv .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.shv-inv b{font-size:16px;font-weight:750}
+.shv-inv small{font-size:13.5px;color:#A9AFBD;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shv-inv .ch{font-size:22px;color:#A9AFBD;line-height:1}
+.sharev:has(.shv-inv){gap:8px}
+.sharev:has(.shv-inv) .shv-top{min-height:36px}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
