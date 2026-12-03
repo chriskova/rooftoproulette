@@ -2583,6 +2583,7 @@ html,body{overflow-x:hidden;max-width:100%}
 .fsv .rrmap:has(.fstabs) .fsbanner{top:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 124px)}
 /* no app bar on the full-screen maps: the map runs up under the status bar with a soft fade, like Uber */
 .app:has(.view.fsv:not([hidden])) #appbar{display:none}
+.app:has(#v-bars.bfs:not([hidden])) #appbar{display:none}   /* Rooftops map: nothing above it, so the map runs under the status bar like setup */
 .fsv .rrmap::before{content:"";position:absolute;top:0;left:0;right:0;height:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 64px);background:linear-gradient(var(--bg),color-mix(in srgb,var(--bg) 55%,transparent) 45%,transparent);z-index:550;pointer-events:none}
 /* options in the panel: Spin from (opens a menu) and Skip bars you’ve been to (a switch) */
 .fsopts{display:flex;flex-direction:column;border-top:1px solid var(--line);margin-top:2px}
@@ -3326,6 +3327,9 @@ dialog.wcpop.jp .cp-deck,dialog.wcpop.jp .cp-n,dialog.wcpop.jp .cp-rule,dialog.w
 #v-bars.bfs #barsSeg .chip[aria-pressed="false"],#v-bars.bfs #barsSeg .citybtn{background:var(--s1)}
 #v-bars.bfs #barsMapWrap{position:absolute;top:0;left:0;right:0;bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));margin:0;border:0;border-radius:0}   /* ends at the tabs, so Google's logo stays visible */
 #v-bars.bfs #barsMap{height:100%!important;min-height:0!important;border-radius:0}
+
+/* the status bar fades into the Rooftops map exactly like it does on the setup map */
+#v-bars.bfs #barsMapWrap::before{content:"";position:absolute;top:0;left:0;right:0;height:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 64px);background:linear-gradient(var(--bg),color-mix(in srgb,var(--bg) 55%,transparent) 45%,transparent);z-index:550;pointer-events:none}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
