@@ -5013,7 +5013,9 @@ function lsPage(k){const c=collectedMap(),T={want:"Hit list",fav:"Favourites",be
     const mine=VENUES.filter(v=>cityOf(v)===city&&has(v.id)).sort((a,b)=>(openOK(b,t_)?1:0)-(openOK(a,t_)?1:0)||(so==="az"?a.name.localeCompare(b.name):so==="recent"?when(b)-when(a):dk(a)-dk(b))||a.name.localeCompare(b.name)),n=mine.length;
     const SO=[["near","Nearest"],["az","A–Z"],["recent",k==="been"?"Recently visited":"Recently added"]];
     $("lpCity").textContent=city;
-    $("lsN").textContent=n?`${n} rooftop${n===1?"":"s"}`:{want:"Add rooftops you want to try",fav:"Add rooftops you love",been:"Crawls add rooftops here",nfu:"Rooftops you leave out of R&R"}[k];
+    // Visited: the split between rooftops from crawls and ones added by hand (only once there's a hand-added one)
+    const nc=k==="been"?mine.filter(v=>c[v.id]).length:0,na=k==="been"?n-nc:0;
+    $("lsN").textContent=n?`${n} rooftop${n===1?"":"s"}${na?` · ${nc} on crawls · ${na} added`:""}`:{want:"Add rooftops you want to try",fav:"Add rooftops you love",been:"Crawls add rooftops here",nfu:"Rooftops you leave out of R&R"}[k];
     if($("lsSpin"))$("lsSpin").hidden=n<2;
     if(fan){const four=[...mine].sort((a,b)=>(phMem[b.id]?1:0)-(phMem[a.id]?1:0)).slice(0,3),mos=$("lsMos");mos.className="lsmos fan f"+four.length+(n?"":" none");
       mos.innerHTML=n?four.map(v=>{const ph=phMem[v.id];return `<i data-mp="${v.id}"${ph?` style="background-image:url('${ph.url}')"`:""}>${ph?"":esc(v.name.replace(/^the\s+/i,"")[0]||"")}</i>`}).reverse().join(""):`<i>${k==="want"?HEART:k==="been"?TICK:HRT}</i>`;
