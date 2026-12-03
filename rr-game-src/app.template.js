@@ -3266,7 +3266,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
     const v=byId(a.id),o=openState(v,t),d=t-a.arrivedAt,ok=d>=ASKW()||a._ans===true,nw=isNew(v.id);
     const cp=cardPhoto(v);
     st.innerHTML=ask+`<div class="bar at${cp.cls||" photo blank"}${animateId===("at:"+a.id)?" anim":""}"${cp.style}>${cp.cr}<span class="eyebrow">${CR(g)?"You’re here":"Visit logged"}${nw?'<span class="newpill">New to you</span>':""}</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="wi">${esc(v.fact)}</div>`:""}
-      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><div class="small">Time here</div><div class="dwell" id="dwell">${mmss(d)}</div></div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px">${CR(g)?"":`<div><div class="small">Time here</div><div class="dwell" id="dwell">${mmss(d)}</div></div>`}
       <div class="small" style="text-align:right">${o.open?"Closes "+clock12(o.closeAt):""}</div></div>
       ${g.wild&&g.wild.id===v.id?wild(v.id).replace(' data-pending="1"',''):""}</div>
       ${CR(g)&&g.nudge&&d>=g.nudge*60000?`<div class="nudge">${I.clock}<span><b>Keen to try another rooftop?</b> Spin whenever you’re ready.</span></div>`:""}
