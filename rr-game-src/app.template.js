@@ -2906,14 +2906,17 @@ let bpState="closed";
 const placeOpen=()=>bpState!=="closed";
 function placePeekH(){const h=$("bPlace").querySelector(".bphead");return h?h.offsetTop+h.offsetHeight:96}
 function placeY(st){const p=$("bPlace");return st==="peek"?Math.max(0,p.offsetHeight-placePeekH()):st==="closed"?p.offsetHeight+20:0}
-function placeSet(st,anim){const p=$("bPlace");bpState=st;p.style.transition=anim===false?"none":"transform .26s cubic-bezier(.2,.8,.2,1)";p.style.transform=`translateY(${placeY(st)}px)`;
+function placeFab(y,anim){const f=$("bView");if(!f)return;f.style.transition=anim?"transform .26s cubic-bezier(.2,.8,.2,1)":"none";document.documentElement.style.setProperty("--bpup",Math.max(0,placeY("peek")-y)+"px")}
+function placeSet(st,anim){const p=$("bPlace");bpState=st;p.style.transition=anim===false?"none":"transform .26s cubic-bezier(.2,.8,.2,1)";p.style.transform=`translateY(${placeY(st)}px)`;placeFab(st==="closed"?placeY("peek"):placeY(st),anim!==false);
   document.body.classList.toggle("bppeek",st==="peek");document.documentElement.style.setProperty("--bppeek",placePeekH()+"px")}
 function placeShow(html,bind,st){const p=$("bPlace"),was=placeOpen();$("bPlaceBody").innerHTML=html;fillPhotos($("bPlaceBody"));if(bind)bind();p.hidden=false;document.body.classList.add("bpon");
   if(!was){placeSet("closed",false);void p.offsetHeight}placeSet(st||"open")}
 function placeClose(){const p=$("bPlace");if(!p||bpState==="closed")return;placeSet("closed");document.body.classList.remove("bpon","bppeek");setTimeout(()=>{if(bpState==="closed"){p.hidden=true;$("bPlaceBody").innerHTML=""}},280)}
 (()=>{const p=$("bPlace");if(!p)return;let y0=null,b0=0,cur=0,t0=0,moved=false;
+  // the card grows when its photo arrives: keep the tucked position and List button in step
+  if(window.ResizeObserver)new ResizeObserver(()=>{if(y0!==null||bpState==="closed")return;p.style.transition="none";p.style.transform=`translateY(${placeY(bpState)}px)`;placeFab(placeY(bpState),false);document.documentElement.style.setProperty("--bppeek",placePeekH()+"px")}).observe(p);
   p.addEventListener("touchstart",e=>{if(e.target.closest("button,a,.cardacts,.bsmore,.vlist"))return;y0=e.touches[0].clientY;b0=placeY(bpState);cur=b0;t0=Date.now();moved=false;p.style.transition="none"},{passive:true});
-  p.addEventListener("touchmove",e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0;if(Math.abs(dy)>4)moved=true;cur=Math.min(placeY("peek"),Math.max(0,b0+dy));p.style.transform=`translateY(${cur}px)`},{passive:true});
+  p.addEventListener("touchmove",e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0;if(Math.abs(dy)>4)moved=true;cur=Math.min(placeY("peek"),Math.max(0,b0+dy));p.style.transform=`translateY(${cur}px)`;placeFab(cur,false)},{passive:true});
   p.addEventListener("touchend",()=>{if(y0===null)return;const dy=cur-b0,v=dy/Math.max(1,Date.now()-t0);y0=null;
     if(!moved){if(bpState==="peek")placeSet("open");else placeSet(bpState);return}
     placeSet(v>0.4||(dy>0&&cur>placeY("peek")/2)?"peek":v<-0.4||cur<placeY("peek")/2?"open":bpState)});
