@@ -3476,6 +3476,9 @@ const wShort=t=>wSealed(t)?"Opens at the rooftop":WMETA[t]?wLead(WMETA[t]):t;   
 const wOpenNow=(g,w)=>!!(g&&w&&(g.visits||[]).some(v=>v.id===w.id&&v.arrivedAt!=null&&v.leftAt==null));
 // The inside of a wildcard box: sealed on the way, the rule once you’re there, then what the spin landed on
 function wildInner(g,w,o){o=o||{};const m=WMETA[w.text];
+  // a follower was there too: once the card is open on their phone it counts as played for them as well (Rooftop
+  // Originals, or a paid deck they own too), so their own crawls don't deal it again
+  if(o.follow&&g&&!g.demo&&w.text&&!WP()[w.text]&&(!m||!m.seal||wOpenNow(g,w))){const d=deckOf(w.text);if(d==="free"||packOwned(d)){markPlayed(w.text);save()}}
   if(!m)return `<i class="wmini" style="--dkc:${deckCol(deckOf(w.text))}">${wFace(w.text)}</i><span><b>${esc(wNm(w.text))}</b>${esc(w.text)}${lastLine(w)}</span>`;
   const here=wOpenNow(g,w),open=!m.seal||here,ic=`<i class="wmini" style="--dkc:${deckCol(deckOf(w.text))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${WIC[m.ic]||WIC.star}</svg></i>`;   // the card itself, small
   if(!open)return `${ic}<span><b>${esc(m.n)}</b>Opens at the rooftop</span>`;
