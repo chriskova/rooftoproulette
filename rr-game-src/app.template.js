@@ -2078,7 +2078,7 @@ function farBarSheet(g,rushing){const v=byId(g.target),y=you();
     $("fbDemo").onclick=()=>{closeSheet();if(G()!==g||g.visits.length)return;track("far_bar_demo",{});stopWatch();S.game=null;save();startDemo()}})}
 function askDrink(a0,then){const v=byId(a0.id);
   // Count it / Don't count it side by side, "Couldn't get in?" as the quieter exception; closing the pop-up just doesn't spin
-  sheet(`<h3>Did you have a drink at ${esc(v.name)}?</h3><p class="note">Rooftops you don’t count stay off your crawl card.</p><div class="row dkrow"><button class="btn" type="button" id="dY">Count it</button><button class="btn dark" type="button" id="dN">Don’t count it</button></div><div class="cantrow"><button class="txtbtn" type="button" id="dC">Couldn’t get in?</button></div>`,()=>{
+  sheet(`<h3>Did you have a drink at ${esc(v.name)}?</h3><p class="note">Rooftops you don’t count don’t go on your crawl card.</p><div class="row dkrow"><button class="btn" type="button" id="dY">Count it</button><button class="btn dark" type="button" id="dN">Don’t count it</button></div><div class="cantrow"><button class="txtbtn" type="button" id="dC">Couldn’t get in?</button></div>`,()=>{
     $("dC").onclick=()=>{closeSheet();const g=G();a0.leftAt=now();a0.counted=false;a0.cant=true;S.reports.push({id:a0.id,at:now()});if(g)(g.skipped=g.skipped||[]).push(a0.id);save();renderPlay();then()};
     $("dY").onclick=()=>{closeSheet();a0._ans=true;save();if(!a0._flew&&!(G()&&G().demo)){renderPlay();setTimeout(()=>{flyToCounter(true);setTimeout(then,1100)},250)}else then()};
     $("dN").onclick=()=>{closeSheet();a0._ans=false;save();then()};
