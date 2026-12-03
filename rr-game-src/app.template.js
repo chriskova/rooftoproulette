@@ -327,7 +327,7 @@ function startDemoAt(st,r){if(S.game)return;const c=CITIES.filter(x=>x.live).map
 function demoBar(g){return `<div class="demobar"><span class="dtag">Practice</span><span>Not saved to your tab</span><button class="btn sm line" type="button" id="dEnd">End practice</button></div>`}
 function bindDemoBar(g){
   if($("dWalk"))$("dWalk").onclick=()=>{const v=byId(g.target);if(!v)return;g.dpos={lat:v.lat+.0002,lng:v.lng,acc:5};save();animateId="at:"+v.id;onLocation()};
-  if($("dSkip"))$("dSkip").onclick=()=>{const a=atVisit();if(!a)return;g.dff=(g.dff||0)+Math.max(0,DWELL_MIN*60000+2000-(now()-a.arrivedAt));save();loop();renderPlay()};
+  if($("dSkip"))$("dSkip").onclick=()=>{const a=atVisit();if(!a)return;g.dff=(g.dff||0)+Math.max(0,ASK_MIN*60000+2000-(now()-a.arrivedAt));save();loop();renderPlay()};
   if($("dEnd"))$("dEnd").onclick=()=>{if(g.started&&g.visits.length)endGame(now());else{S.game=null;save();go("home")}}}
 function pickCity(p){if(!p||(S.cityManual&&S.cityManualRun===RUN))return;S.cityManual=false;const c=CITIES.filter(x=>x.live).map(x=>({x,d:dist(p,x)})).sort((a,b)=>a.d-b.d)[0];if(c&&c.d<80000&&S.city!==c.x.name){S.city=c.x.name;save()}}
 const cityBtn=()=>`<button class="citybtn" type="button" data-city>${esc(S.city)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
@@ -2080,7 +2080,7 @@ function askDrink(a0,then){const v=byId(a0.id);
   // Count it / Don't count it side by side, "Couldn't get in?" as the quieter exception; closing the pop-up just doesn't spin
   sheet(`<h3>Did you have a drink at ${esc(v.name)}?</h3><p class="note">Rooftops you don’t count stay off your crawl card.</p><div class="row dkrow"><button class="btn" type="button" id="dY">Count it</button><button class="btn dark" type="button" id="dN">Don’t count it</button></div><div class="cantrow"><button class="txtbtn" type="button" id="dC">Couldn’t get in?</button></div>`,()=>{
     $("dC").onclick=()=>{closeSheet();const g=G();a0.leftAt=now();a0.counted=false;a0.cant=true;S.reports.push({id:a0.id,at:now()});if(g)(g.skipped=g.skipped||[]).push(a0.id);save();renderPlay();then()};
-    $("dY").onclick=()=>{closeSheet();a0._ans=true;save();then()};
+    $("dY").onclick=()=>{closeSheet();a0._ans=true;save();if(!a0._flew&&!(G()&&G().demo)){renderPlay();setTimeout(()=>{flyToCounter(true);setTimeout(then,1100)},250)}else then()};
     $("dN").onclick=()=>{closeSheet();a0._ans=false;save();then()};
   })}
 function gameReelNames(){const g=G(),P=spinPool().pool.map(v=>v.name);if(P.length>=6)return P;return P.concat(inCircle(g.center,g.radius).filter(v=>!v.tempClosed).map(v=>v.name)).concat(P.length?[]:VENUES.slice(0,10).map(v=>v.name))}
@@ -3186,7 +3186,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
     `<div class="wild locked" style="--dkc:${deckCol("free")}"><i class="wmini" style="--dkc:${deckCol("free")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg></i><span><b>Locked wildcard</b>Play a real crawl to discover this one.</span></div>`:
     g.wild&&g.wild.id===id?wildBox(g,g.wild).replace('<div class="wild"','<div class="wild"'+(g.wild.landed||g.wild.shown&&!g.wild.flying?"":' data-pending="1"')):"";
   if(a&&!g.reelOpen){
-    const v=byId(a.id),o=openState(v,t),d=t-a.arrivedAt,ok=d>=DWELL(),nw=isNew(v.id);
+    const v=byId(a.id),o=openState(v,t),d=t-a.arrivedAt,ok=d>=ASKW()||a._ans===true,nw=isNew(v.id);
     const cp=cardPhoto(v);
     st.innerHTML=ask+`<div class="bar at${cp.cls||" photo blank"}${animateId===("at:"+a.id)?" anim":""}"${cp.style}>${cp.cr}<span class="eyebrow">${CR(g)?"You’re here":"Visit logged"}${nw?'<span class="newpill">New to you</span>':""}</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="wi">${esc(v.fact)}</div>`:""}
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><div class="small">Time here</div><div class="dwell" id="dwell">${mmss(d)}</div></div>
@@ -5540,8 +5540,8 @@ function loop(){
   if(S.route==="play"&&g&&g.noLoc&&g.target){const hb=$("hereBtn");if(hb&&hb.classList.contains("locked")){if(now()>=hereAt(g)){hb.classList.remove("locked");hb.setAttribute("aria-disabled","false");hb.innerHTML=hereLbl(g);buzz(20)}else hb.innerHTML=hereLbl(g)}}
   if(S.route==="play"&&g){
     renderClock();const a=atVisit(),d=$("dwell");if(a&&d)d.textContent=CR(g)&&now()-a.arrivedAt>=3600000?hmm(now()-a.arrivedAt):mmss(now()-a.arrivedAt);
-    if(a&&!spinning&&(now()-a.arrivedAt)>=DWELL()&&!a._shown){a._shown=1;renderPlay()}
-    if(a&&!spinning&&!a._flew&&(now()-a.arrivedAt)>=DWELL()&&!$("sheet").open&&!g.reelOpen)flyToCounter();
+    if(a&&!spinning&&(now()-a.arrivedAt)>=ASKW()&&!a._shown){a._shown=1;renderPlay()}   // "it counts" lands at 10 minutes, once the app stops asking
+    if(a&&!spinning&&!a._flew&&(now()-a.arrivedAt)>=ASKW()&&!$("sheet").open&&!g.reelOpen)flyToCounter();
     if(CR(g)&&g.nudge&&a&&!a._nudged&&!document.hidden&&now()-a.arrivedAt>=g.nudge*60000){a._nudged=1;save();ding();buzz([80,60,80]);if(!spinning)renderPlay()}
     if(a&&!spinning&&(now()-a.arrivedAt)<DWELL_MIN*60000&&$("cantBtn")===null&&false)renderPlay();
     if(!spinning&&g.started&&remaining()<=FINAL*60000&&!g.shownFinal)renderPlay();
@@ -5562,7 +5562,7 @@ document.addEventListener("visibilitychange",()=>{
   const g=G();
   if(g&&g.celebrate){const a=g.visits.find(v=>v.leftAt==null);
     // arrived while the phone was away: if it already counts, one quick beat; otherwise the usual arrival
-    if(a&&a.id===g.celebrate&&now()-a.arrivedAt>=DWELL())setTimeout(()=>catchUp(g.celebrate),200);else setTimeout(()=>celebrate(g.celebrate),350)}
+    if(a&&a.id===g.celebrate&&now()-a.arrivedAt>=ASKW())setTimeout(()=>catchUp(g.celebrate),200);else setTimeout(()=>celebrate(g.celebrate),350)}
   else if(S.route==="play")renderPlay();
   loop();
 });
