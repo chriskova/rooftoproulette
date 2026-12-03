@@ -3554,7 +3554,7 @@ function packSheet(id,back){const p=packById(id);if(!p)return;const own=packOwne
   const pl=WP(),n=p.cards.filter(c=>pl[c.t]).length;
   sheet(`<h3>${esc(p.name)}</h3>
     <button class="toggle" type="button" role="switch" id="pkOn" aria-checked="${packOn(id)}"><span class="t"><b>Play in crawls</b><small>Mixed in with ${BASE_DECK}</small></span><span class="sw"></span></button>
-    <div class="eyebrow pkcount">${n} of ${p.cards.length} played</div>
+    <div class="eyebrow pkcount">${n>=p.cards.length?"All "+n:n+" of "+p.cards.length} played</div>
     <div class="pkcards">${p.cards.map(c=>`<div class="wild wexplain pkc${pl[c.t]?"":" unseen"}">${face(c)}<span><b>${esc(c.n)}</b>${pl[c.t]?esc(wLead(c)):"Play it to see the rule"}</span></div>`).join("")}</div>
     <div class="acts">${back?`<button class="btn line" type="button" id="pkBack">Back</button>`:""}${S.test?`<button class="txtbtn" type="button" id="pkLock">Lock again (test mode)</button>`:""}</div>`,()=>{
     $("pkOn").onclick=()=>{S.packOff=S.packOff||{};S.packOff[id]=!S.packOff[id];if(!S.packOff[id])delete S.packOff[id];if(g)g.wdeck=null;save();$("pkOn").setAttribute("aria-checked",String(packOn(id)));refreshDeckLbl()};
@@ -3610,10 +3610,10 @@ function packToPile(){S[WK("wbag")]=[]}   // a new deck joins the turns straight
   S.wplayed=real;delete S.wpile;S.wbag=[];S.twbag=[];S.wfinished=WILDS.every(t=>real[t]);S.wfix1=1;save()}catch(e){}})();
 // My Tab: under the headline stats
 function deckCardHTML(){const pl=WP(),own=PACKS.filter(p=>packOwned(p.id)),cards=WILDS.concat(...own.map(p=>p.cards.map(c=>c.t))),n=cards.filter(t=>pl[t]).length,tot=cards.length,done=n>=tot;
-  return `<button class="deckcard" type="button" id="hDeck"><span class="dk-l"><small>Wildcards</small><b>${done?(own.length?(own.length+1)+" decks":BASE_DECK):n+" of "+tot+" played"}</b>${done?"":`<span class="dk-bar"><i style="width:${Math.round(n/tot*100)}%"></i></span>`}</span><span class="dk-fan dk-fan2"><span class="dkmini" style="--dkc:${deckCol("free")}">${deckLogo("free")}</span></span><span class="chev">›</span></button>`}
+  return `<button class="deckcard" type="button" id="hDeck"><span class="dk-l"><small>Wildcards</small><b>${done?"All wildcards played":n+" of "+tot+" played"}</b>${done?"":`<span class="dk-bar"><i style="width:${Math.round(n/tot*100)}%"></i></span>`}</span><span class="dk-fan dk-fan2"><span class="dkmini" style="--dkc:${deckCol("free")}">${deckLogo("free")}</span></span><span class="chev">›</span></button>`}
 const PACK_PITCH={house:"Odd ways to pick a drink",spin:"Every card has its own wheel",free:"The classics every crawl starts with"};
-// a deck you’ve played through keeps a useful line (its pitch), not "Complete": you’ll keep playing it
-const deckSub=(k,n,len)=>n>=len?(PACK_PITCH[k]||""):n+" of "+len+" played";
+// a deck you’ve played through says so ("All 15 played"), not "Complete": it reshuffles and you keep playing it
+const deckSub=(k,n,len)=>n>=len?"All "+len+" played":n+" of "+len+" played";
 // Each deck has its own colour: the cards are solid in it, so a deck is known at a glance and cards stand out on a
 // light or dark page alike. Rooftop Originals is a deeper gold than the buttons; packs take the next muted colour from
 // DECK_PALETTE (in order) so new decks stay one family.
