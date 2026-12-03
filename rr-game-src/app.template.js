@@ -298,7 +298,7 @@ function tripSheet(){const live=CITIES.filter(x=>x.live);
     $("sheetBody").querySelectorAll("[data-fc]").forEach(b=>b.onclick=()=>{S.city=b.dataset.fc;S.cityManual=true;S.cityManualRun=RUN;save();track("explore_city",{city:S.city});closeSheet();go("bars")})})}
 // The demo: a 1-hour timed game in a zone you pick (it opens on Circular Quay, or your own city’s centre). "I’m here" stands in for the walk, "Skip 3 min" for the wait.
 const DEMO_START={lat:-33.8612,lng:151.2110,name:"Circular Quay"};let DEMO_REC=null;
-function askDemo(before){sheet(`<h3>Practice crawl</h3><p class="note">Try out a crawl from wherever you are.<br>Practice crawls don’t go on your&nbsp;tab.</p><div class="acts"><button class="btn" type="button" id="dmGo">Start practice crawl</button><button class="btn dark" type="button" id="dmNo">Cancel</button></div>`,()=>{
+function askDemo(before){sheet(`<h3>Practice crawl</h3><p class="note">Try out a crawl from wherever you are.<br>Practice crawls won’t go on your&nbsp;tab.</p><div class="acts"><button class="btn" type="button" id="dmGo">Start practice crawl</button><button class="btn dark" type="button" id="dmNo">Cancel</button></div>`,()=>{
   $("dmNo").onclick=closeSheet;$("dmGo").onclick=()=>{closeSheet();if(before)before();startDemo()}})}
 // The demo starts with picking a zone, same as a real crawl: drag the map, pinch or slide the radius, then go.
 // It’s practice from anywhere, any hour, so every bar counts as open and you’re dropped in the middle of it.
