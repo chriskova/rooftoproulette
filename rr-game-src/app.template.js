@@ -582,7 +582,7 @@ function gWrap(el,o){
     fitZone(c,r,extra,pad,k){const b=new google.maps.Circle({center:LL(c),radius:r*1000*(k||1.03)}).getBounds();(extra||[]).forEach(p=>b.extend(LL(p)));const f=()=>map.fitBounds(b,pad?{top:pad.t!=null?pad.t:pad,bottom:pad.b!=null?pad.b:pad,left:4,right:4}:4);
       if(el.offsetHeight)f();else google.maps.event.addListenerOnce(map,"idle",f)},   // fit once: repeat fits used to fight a pinch that had already started
     fitPts(pts,maxZoom,pad){const b=new google.maps.LatLngBounds();pts.forEach(p=>b.extend(LL(p)));const f=()=>{map.fitBounds(b,pad||50);google.maps.event.addListenerOnce(map,"idle",()=>{if(map.getZoom()>(maxZoom||16))map.setZoom(maxZoom||16)})};f();setTimeout(f,400)},
-    setView(p,z){map.panTo(LL(p));map.setZoom(z)},
+    setView(p,z){map.panTo(LL(p));map.setZoom(z)},panBy(x,y){map.panBy(x,y)},
     me(p){if(!p){if(meM){meM.map=null;meM=null}return}if(!meM)meM=mk(p,'<div class="me"></div>',5000);else meM.position=LL(p)},
     onTap(fn){map.addListener("click",e=>{if(Date.now()-tapAt<500)return;fn(e.latLng.lat(),e.latLng.lng())})},
     center(){const c=map.getCenter();return {lat:c.lat(),lng:c.lng()}},onMove(fn){map.addListener("center_changed",fn)},onIdle(fn){map.addListener("idle",fn)},
@@ -608,7 +608,7 @@ function lWrap(el,o){
       if(isDark()){P(themeBg(),.85,9);P("#F5B83D",1,5)}else{P("#7A5300",.22,12);P("#FFFFFF",1,9);P("#E99A12",1,5)}},
     fitZone(c,r,extra,pad,k,anim){fitZone(m,c,r,(extra||[]).map(p=>L.latLng(p.lat,p.lng)),pad,k,anim)},
     fitPts(pts,maxZoom,pad){const bb=L.latLngBounds(pts.map(p=>[p.lat,p.lng]));pad?m.fitBounds(bb,{animate:false,maxZoom:maxZoom||16,paddingTopLeft:[pad.left,pad.top],paddingBottomRight:[pad.right,pad.bottom]}):m.fitBounds(bb.pad(.3),{animate:false,maxZoom:maxZoom||16})},
-    setView(p,z){m.setView([p.lat,p.lng],z,{animate:true})},
+    setView(p,z){m.setView([p.lat,p.lng],z,{animate:true})},panBy(x,y){m.panBy([x,y],{animate:true})},
     me(p){if(!p){if(meM){m.removeLayer(meM);meM=null}return}if(!meM)meM=L.marker([p.lat,p.lng],{icon:meIcon,zIndexOffset:5000,interactive:false}).addTo(m);else meM.setLatLng([p.lat,p.lng])},
     onTap(fn){m.on("click",e=>fn(e.latlng.lat,e.latlng.lng))},
     center(){const c=m.getCenter();return {lat:c.lat,lng:c.lng}},onMove(fn){m.on("move",fn)},onIdle(fn){m.on("moveend",fn)},
@@ -4612,7 +4612,7 @@ const BEENIC='<i class="beenic" title="Visited" aria-label="Visited"><svg viewBo
 const rowMarks=(v,skip,been)=>`${skip!=="fav"&&S.fav[v.id]?`<i class="fv rfv" aria-label="In your Favourites">${HRTF}</i>`:""}${skip!=="want"&&S.want[v.id]?`<i class="fv rfv wv" aria-label="On your Hit list">${HEART}</i>`:""}${skip!=="been"&&been?BEENIC:""}`;
 function rowHTML(v,o,s,y){return `<div class="barrow${s==="nfu"?" hid":""}${o.open?"":" shut"}" role="button" tabindex="0" data-id="${v.id}"><span class="t"><b>${esc(v.name)}${rowMarks(v,null,s==="col"||s==="been")}</b><small>${esc(v.area)} · ${stTxt(o)}</small></span><span class="rt">${y&&dist(y,v)<50000?mOrKm(dist(y,v)):""}</span>${stampHTML(s)}<button class="rmdots" type="button" data-dots="${v.id}" aria-label="More for ${esc(v.name)}">${DOTS}</button></div>`}
 function bindRows(root){
-  root.querySelectorAll("[data-id]").forEach(b=>{const v=byId(b.dataset.id);b.onclick=e=>{if(e.target.closest("[data-heart],[data-rm],[data-dots]"))return;if(root.id==="barsResults")rememberBar(v.id);barSheet(v)};warmOnHold(b,v)});
+  root.querySelectorAll("[data-id]").forEach(b=>{const v=byId(b.dataset.id);b.onclick=e=>{if(e.target.closest("[data-heart],[data-rm],[data-dots]"))return;if(root.id==="barsResults"){rememberBar(v.id);if(S.barsView==="map"){showOnMap(v);return}}barSheet(v)};warmOnHold(b,v)});
   root.querySelectorAll("[data-dots]").forEach(d=>d.onclick=e=>{e.stopPropagation();listMenu(byId(d.dataset.dots),"all",()=>{if(typeof paintLists==="function")paintLists()})});   // the same quick menu the lists use
   root.querySelectorAll("[data-heart]").forEach(h=>h.onclick=e=>{e.stopPropagation();const id=h.dataset.heart,wasF=!!S.fav[id];if(S.want[id])delete S.want[id];else{S.want[id]=Date.now();delete S.nfu[id];delete S.fav[id];buzz(10)}save();toast(S.want[id]?(wasF?"Moved to Hit list":"Added to Hit list"):"Removed from Hit list",1800);
     document.querySelectorAll(`[data-heart="${id}"]`).forEach(x=>x.setAttribute("aria-pressed",String(!!S.want[id])));paintLists()});
@@ -4668,8 +4668,15 @@ function paintSearch(){
   bindRows(box);
   // a rooftop in another city: switch to that city, then open it
   if($("bAway"))$("bAway").querySelectorAll("[data-id]").forEach(b=>{const v=byId(b.dataset.id);b.onclick=e=>{if(e.target.closest("[data-heart],[data-rm]"))return;rememberBar(v.id);
-    S.city=cityOf(v);S.cityManual=true;S.cityManualRun=RUN;save();setSearching(false);render();setTimeout(()=>barSheet(v),120)}});
+    if(S.barsView==="map"){showOnMap(v);return}S.city=cityOf(v);S.cityManual=true;S.cityManualRun=RUN;save();setSearching(false);render();setTimeout(()=>barSheet(v),120)}});
 }
+// A rooftop on the Rooftops map: search ends, the map shows the whole city with this rooftop's pin picked out and centred,
+// and its card opens over it. Closing the card leaves you on the map with every rooftop around it.
+function showOnMap(v){closeSheet();if($("lsPage"))closeLs(true);
+  if(cityOf(v)!==S.city){S.city=cityOf(v);S.cityManual=true;S.cityManualRun=RUN}
+  S.barsView="map";S.barsFilter="all";S.barsRegion="all";S.mapFocus=v.id;bMapFit=false;save();
+  if(bSearching)setSearching(false);else renderBars();
+  (async()=>{for(let i=0;i<20&&!bMapP;i++)await new Promise(f=>setTimeout(f,100));const m=bMapP&&await bMapP;if(!m||S.route!=="bars")return;m._fitRg="all";await new Promise(f=>setTimeout(f,250));barSheet(v)})()}
 function setSearching(on){
   bSearching=on;$("app").classList.toggle("searching",on);$("barsMain").hidden=on;$("barsResults").hidden=!on;$("bQx").hidden=!on;$("bView").hidden=on;
   if(on)paintSearch();else{$("bQ").value="";$("bQclr").hidden=true;$("bQ").blur();renderBars()}
@@ -4681,7 +4688,7 @@ $("bQclr").onclick=()=>{$("bQ").value="";paintSearch();$("bQ").focus()};
 $("bQx").onclick=()=>setSearching(false);
 {let y0=null;const r=$("barsResults");r.addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});r.addEventListener("touchmove",e=>{if(y0!==null&&Math.abs(e.touches[0].clientY-y0)>8&&document.activeElement===$("bQ")){$("bQ").blur();y0=null}},{passive:true})}
 /* List or map: the map’s a tap away instead of taking half the screen */
-$("bView").onclick=()=>{S.barsView=S.barsView==="map"?"list":"map";save();renderBars();$("v-bars").scrollTop=0};
+$("bView").onclick=()=>{S.barsView=S.barsView==="map"?"list":"map";S.mapFocus=null;save();renderBars();$("v-bars").scrollTop=0};
 function renderBars(){tickOff();
   if(!$("barsLists"))return;
   if(bSearching){paintSearch();return}
@@ -4751,7 +4758,7 @@ function renderBars(){tickOff();
     intro="";
     const op=list.filter(v=>os(v).open),ok=v=>{const x=os(v);return x.opens!=null&&!x.temp?x.opens:1e9},cl=list.filter(v=>!os(v).open).sort((a,b)=>ok(a)-ok(b)||sortD(a,b));   // closed: opening soonest first
     rows=[...groupedRows(op,v=>rowHTML(v,os(v),barStatus(v,c),y)),...(cl.length?[`<div class="grouphd shuthd">Closed now</div>`,...cl.map(v=>rowHTML(v,os(v),barStatus(v,c),y))]:[])];
-    pins=list.map(v=>({v,cls:barStatus(v,c)==="col"?"done":os(v).open?"":"off"}));fitTo=list;
+    pins=list.map(v=>({v,cls:v.id===S.mapFocus?"big":barStatus(v,c)==="col"?"done":os(v).open?"":"off"}));fitTo=S.mapFocus?null:list;
   }
   $("barsIntro").hidden=f==="all"&&!intro&&!extra;
   $("barsIntro").innerHTML=f==="all"?`${extra}${intro?`<p class="note" style="margin:10px 0 0">${intro}</p>`:""}`:`<p class="note" style="margin:0">${intro}</p>${extra}`;
@@ -4772,7 +4779,7 @@ function renderBars(){tickOff();
 }
 $("barsSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.hasAttribute("data-open")){S.barsOpen=b.getAttribute("aria-pressed")!=="true";S.barsOpenDay=new Date().toDateString();save();renderBars();return}
-  const w=b.dataset.w;if(w==="zone")S.barsFilter="zone";else{S.barsFilter="all";S.barsRegion=w}bMapFit=true;save();renderBars()};
+  const w=b.dataset.w;if(w==="zone")S.barsFilter="zone";else{S.barsFilter="all";S.barsRegion=w}S.mapFocus=null;bMapFit=true;save();renderBars()};
 function visitsOf(id){const out=[];const add=r=>{const x=r.visits.find(w=>w.id===id&&w.counted===true);if(x)out.push({r,t:rt(r,x.arrivedAt),d:Math.max(0,(x.leftAt||r.endedAt||now())-x.arrivedAt)})};
   H.forEach(add);if(S.game&&!S.game.ended)add(S.game);return out.sort((a,b)=>b.t-a.t)}
 const stayTxt=ms=>{const m=Math.max(1,Math.round(ms/60000));if(m<60)return m+" min";const h=Math.floor(m/60),r=m%60;return h+"h "+String(r).padStart(2,"0")+"m"};   // same as everywhere else: 1h 01m
@@ -4786,13 +4793,15 @@ function bindVisits(){const b=$("vHist");if(!b)return;b.onclick=()=>{const on=b.
   $("vList").querySelectorAll("[data-g]").forEach(x=>x.onclick=()=>{const id=x.dataset.g;if(!id||!H.some(r=>r.id===id))return;openCrawl(id,S.route==="hist"?()=>barSheet(v,night,opt):null)})}
 function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
   const t=now(),o=openState(v,t),y=you(),c=collectedMap(),s=barStatus(v,c);
-  if(bMap&&S.route==="bars")bMap.setView(v,16);
+  if(bMap&&S.route==="bars"&&S.barsView==="map"&&!bSearching){bMap.setView(v,16);setTimeout(()=>{const sh=$("sheet");if(bMap&&bMap.panBy&&sh&&sh.open)bMap.panBy(0,Math.round(sh.getBoundingClientRect().height/2))},420)}
   const bf=`<span>${I.clock} ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>${y?`<span>${I.pin} ${mOrKm(dist(y,v))}</span>`:""}`;
   sheet(`${opt.back?`<div class="sslv"><button class="ssbk" type="button" id="bsBack" aria-label="Back">${I.back}</button></div>`:""}<div class="bswrap">${sheetCard(v,bf)}<div class="cardacts">${been_&&!S.want[v.id]?"":`<button class="favbtn bm" type="button" id="bsWant" aria-pressed="${!!S.want[v.id]}" aria-label="Hit list">${HEART}</button>`}<button class="favbtn" type="button" id="bsFav" aria-pressed="${!!S.fav[v.id]}" aria-label="Favourite">${HRT}${HRTF}</button></div>${night?"":`<button class="favbtn bsmore" type="button" id="bsMore" aria-label="More">${DOTS}</button>`}</div>
+    ${S.route==="bars"&&!night&&(S.barsView!=="map"||bSearching||$("lsPage"))?`<button class="btn sm line bsmap" type="button" id="bsMap">${I.pin} View on map</button>`:""}
     ${opt.visit?`<p class="note bsvisit">${opt.visit}</p>`:""}
     ${opt.lite&&visitsOf(v.id).length<=1?"":visitsHTML(v)}
     ${night&&!night.followed&&night.barOfDay!==v.id&&night.visits.some(x=>x.id===v.id&&x.counted===true)&&night.visits.filter(x=>x.counted===true).length>=2?`<div class="acts"><button class="btn" type="button" id="mkBod">${I.trophy} Make this bar of the day</button></div>`:""}
     <button class="txtbtn reportbtn" type="button" id="rpBar">Wrong hours or info? <span>Let us know</span></button>`,()=>{
+    if($("bsMap"))$("bsMap").onclick=()=>showOnMap(v);
     $("rpBar").onclick=()=>{track("report_change");const sub=encodeURIComponent(`${v.name}: info update`),body=encodeURIComponent(`Bar: ${v.name} (${v.id})\nWhat’s changed:\n\n`);location.href=`mailto:hello@rooftoproulette.com?subject=${sub}&body=${body}`};bindSheetCard(v,bf);bindVisits();
     if($("mkBod"))$("mkBod").onclick=()=>{night.barOfDay=v.id;night.bodDone=true;saveH();if(typeof liveMeta==="function")liveMeta(night);buzz(15);closeSheet();if(S.route==="end")renderEnd()};
     if($("tgBeen"))$("tgBeen").onclick=()=>{if(S.been[v.id])delete S.been[v.id];else{S.been[v.id]=Date.now();delete S.want[v.id]}save();barSheet(v);if(S.route==="bars")renderBars()};
