@@ -789,7 +789,7 @@ function renderMini(){const g=G(),m=$("mini");if(!m)return;
   m.onclick=()=>{go("play");const v=$("v-play");v.classList.remove("rise");void v.offsetWidth;v.classList.add("rise");setTimeout(()=>v.classList.remove("rise"),520)}}
 function cta(html,on){const c=$("cta");c.innerHTML=html;c.hidden=false;$("app").classList.add("has-cta");if(on)on(c)}
 [["tPlay","play","Play"],["tBars","bars","Rooftops"],["tHist","hist","My Tab"]].forEach(([id,k,l])=>{$(id).innerHTML=tabIcons[k]+`<span>${l}</span>`;$(id).dataset.tab=k});
-$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.tab;minWhy=`the ${k==="play"?"Play":k==="bars"?"Rooftops":"My Tab"} tab`;if(typeof fv!=="undefined"&&fv){if(k!=="play")minFollow(k);return}if(k==="bars"&&S.route!=="bars"&&S.barsView==="map"){S.barsView="list";save()}go(k==="play"?"home":k)};   // Rooftops always opens on the list
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.tab;minWhy=`the ${k==="play"?"Play":k==="bars"?"Rooftops":"My Tab"} tab`;if(typeof fv!=="undefined"&&fv){if(k!=="play")minFollow(k);return}if(k==="bars"&&S.route==="bars"){roofReset();return}if(k==="bars"&&S.route!=="bars"&&S.barsView==="map"){S.barsView="list";save()}go(k==="play"?"home":k)};   // Rooftops always opens on the list
 
 /* ---------- shared copy ---------- */
 
@@ -4638,6 +4638,15 @@ function shrink(file,max){return new Promise(res=>{const img=new Image(),u=URL.c
 
 /* ---------- rooftops tab ---------- */
 let bMap=null,bMapP=null,bMapFit=false;
+// Rooftops keeps its search, picked rooftop and area while you move between tabs. Tapping Rooftops again, a fresh
+// launch, or 30 min away puts it back to the start (the whole city, nothing picked).
+const ROOF_AWAY=30*60*1000;
+function roofClear(){S.mapFocus=null;S.mapCentre=null;S.barsRegion="all";S.barsFilter="all";bMapFit=true}
+function roofReset(){if(typeof bSearching!=="undefined"&&bSearching)setSearching(false);roofClear();placeClose();save();
+  if(S.route==="bars"){renderBars();const v=$("v-bars");if(v)v.scrollTo({top:0,behavior:"smooth"})}}
+if(!S.roofAt||Date.now()-S.roofAt>ROOF_AWAY){roofClear();save()}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){S.roofAt=Date.now();save();return}
+  if(S.roofAt&&Date.now()-S.roofAt>ROOF_AWAY&&(S.mapFocus||(S.barsRegion||"all")!=="all"||(typeof bSearching!=="undefined"&&bSearching)))roofReset()});
 const regionChips=(rg,openOnly)=>`<div class="rgrow"><label class="dd"><select id="rgSel" aria-label="Part of town">${[["all","All of "+cityIn(S.city)],...REG().map(r=>[r.name,r.name])].map(([k,l])=>`<option value="${esc(k)}" ${k===rg?"selected":""}>${esc(l)}</option>`).join("")}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></label><button class="chip" type="button" id="rgOpen" aria-pressed="${openOnly}">${I.clock} Open now</button></div>`;
 function barStatus(v,c){if(S.nfu[v.id])return "nfu";if(c[v.id])return "col";if(S.been[v.id])return "been";return ""}
 const stampHTML=s=>s==="col"||s==="been"?'':s==="nfu"?'<span class="stamp nfu">Pass</span>':s==="next"?'<span class="stamp col">Next</span>':s==="done"?`<span class="stamp been">${dayWord(now())==="tonight"?"Tonight":"Today"}</span>`:"";
