@@ -743,7 +743,8 @@ function pageView(route){if(!route||route===anLastPage)return;anLastPage=route;c
   track("$pageview",{$pathname:base+"/"+nm,$current_url:location.origin+base+"/"+nm,screen:nm})}
 let prevRoute=null;
 let minWhy="";
-function go(route){prevRoute=S.route;if(route!=="bars"&&typeof placeClose==="function")placeClose();if(route!=="hist"&&typeof RET!=="undefined")RET=null;if(route!=="home")backArm();
+function go(route){prevRoute=S.route;if(route!=="bars"&&typeof placeClose==="function")placeClose();if(route!=="bars"&&S.route==="bars"){S.mapFocus=null;S.mapCentre=null}   // a searched or picked rooftop is a one-off: leaving the tab clears it (the area and list/map stay)
+  if(route!=="hist"&&typeof RET!=="undefined")RET=null;if(route!=="home")backArm();
   // test mode: say what dropped a crawl into the bar above the tabs (tracking down an unexpected minimise)
   if(S.test&&S.route==="play"&&route==="home"&&S.game&&!S.game.ended){const w=minWhy||(new Error().stack||"").split("\n").slice(2,4).map(x=>x.trim().replace(/^at /,"").split(" ")[0]).join(" < ");setTimeout(()=>toast(`Test: minimised by ${esc(w)}`,5000),300)}minWhy="";
   // leaving a setup screen: clear it, so its map can’t be mistaken for the next one’s (both use the same names)
