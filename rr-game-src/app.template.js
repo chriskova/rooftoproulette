@@ -2987,7 +2987,8 @@ const HOW={rush:()=>[
     ["Spin","For a random rooftop in your zone."],
     ["Race the clock","It starts at your first rooftop. Have a drink and spin again."],
     ["Not feeling it?",`The first re-spin’s free, then it’s ${SKIP_COST} min off the clock.`],
-    ["Watch for wildcards","Some spins bring a little challenge. Once a crawl, you get a bonus spin."]],rr:()=>[
+    ["Watch for wildcards","Some spins bring a little challenge. Once a crawl, you get a bonus spin."],
+    ["Get your crawl card","Every rooftop, how long you stayed and your crawl stats."]],rr:()=>[
   ["Spin","For a rooftop near you, or one from your Hit list."],
   ["Not feeling it?","Spin again. Re&#8209;spins are free, as many as you like."],
   ["Stay as long as you like","No clock, no wildcards, no bonus spins. When you’re ready for the next one, spin again."],
