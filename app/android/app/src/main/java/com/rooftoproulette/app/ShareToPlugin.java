@@ -1,6 +1,7 @@
 package com.rooftoproulette.app;
 
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -80,5 +81,29 @@ public class ShareToPlugin extends Plugin {
             } else { call.reject("unknown target"); return; }
             call.resolve();
         } catch (Exception e) { call.reject("couldn't open", e); }
+    }
+
+    /** Add your group: the phone's share sheet with a text message (the link), headed by a title and a small picture
+     *  of the crawl card so it doesn't read as plain "Sharing text" (Android 10+ text previews: EXTRA_TITLE + ClipData). */
+    @PluginMethod
+    public void link(PluginCall call) {
+        String text = call.getString("text"), title = call.getString("title"), path = call.getString("path");
+        if (text == null) { call.reject("no text"); return; }
+        Context ctx = getContext();
+        Intent i = new Intent(Intent.ACTION_SEND);
+        i.setType("text/plain");
+        i.putExtra(Intent.EXTRA_TEXT, text);
+        if (title != null) i.putExtra(Intent.EXTRA_TITLE, title);
+        if (path != null) {
+            try {
+                File f = new File(Uri.parse(path).getPath());
+                Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", f);
+                i.setClipData(ClipData.newUri(ctx.getContentResolver(), null, uri));
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Exception e) { /* no picture: the title still shows */ }
+        }
+        Intent chooser = Intent.createChooser(i, null);
+        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { ctx.startActivity(chooser); call.resolve(); } catch (Exception e) { call.reject("couldn't open", e); }
     }
 }

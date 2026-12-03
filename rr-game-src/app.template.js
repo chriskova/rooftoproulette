@@ -4555,10 +4555,12 @@ async function shareStory(r){track("share_open",{has_photo:!!r.photo});
     // Add your group: a message with the link only (no card), worded as an invite, through the phone's share sheet
     if($("shvInv"))$("shvInv").onclick=async()=>{buzz(10);const link=await linkP;if(!link)return;track("invite_sent");
       const text=`${r.title?r.title+". ":""}Add the crawl to your tab: ${link}`;
-      // the card on screen goes with it (a clip slide sends the first card), so the share sheet and the chat show the crawl
-      const i=looks[cur]==="clip"?0:cur,b=blobs[i]||await ready[i],name=`rooftop-roulette-${looks[i]}.png`;
-      try{if(NATIVE){if(b)await nativeShare(b,name,"Add your group",text);else await PLG.Share.share({title:"Rooftop Roulette",text,dialogTitle:"Add your group"});return}
-        if(navigator.share){const o=b?{files:[new File([b],name,{type:"image/png"})],text}:{text};await navigator.share(navigator.canShare&&!navigator.canShare(o)?{text}:o).catch(()=>{});return}}catch(e){console.warn(e)}
+      // just the message: the chat draws its own link preview (the crawl page's preview picture), like a YouTube link.
+      // On Android the share sheet is headed by the crawl's name and a small picture of the card on screen.
+      try{if(NATIVE){const i=looks[cur]==="clip"?0:cur,b=blobs[i]||await ready[i];
+          if(CAPX.getPlatform()==="android")try{const path=b?await nativeFile(b,`rooftop-roulette-${looks[i]}.png`):null;await PLG.ShareTo.link({text,title:r.title||"Add the crawl to your tab",path});return}catch(e){console.warn("link share",e)}   // RR builds before this one don't have it
+          await PLG.Share.share({title:r.title||"Rooftop Roulette",text,dialogTitle:"Add your group"});return}
+        if(navigator.share){await navigator.share({text}).catch(()=>{});return}}catch(e){console.warn(e)}
       toast((await copyText(text))?"Invite copied":"Couldn’t copy the link",2200)};
     // cards fill in as they’re ready (straight away when the scorecard already made them)
     const ready=looks.map((l,i)=>cardBlob(r,l).then(b=>{if(g!==gen)return null;const sl=slides()[i];
