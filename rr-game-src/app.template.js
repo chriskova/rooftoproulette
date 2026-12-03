@@ -4748,10 +4748,12 @@ function renderBars(){tickOff();
   const today=new Date().toDateString(),ct=sydAt(t,TZ[S.city]);
   const openOnly=false;
   const rgSel=f==="all"&&!fv?(S.barsRegion||"all"):null;
-  $("barsSeg").hidden=false;
-  $("barsSeg").innerHTML=(mapV?cityBtn():"")
+  const seg=$("barsSeg"),segX=seg.scrollLeft;seg.hidden=false;
+  seg.innerHTML=(mapV?cityBtn():"")
     +`<button class="chip" type="button" data-w="all" aria-pressed="${rgSel==="all"}">All of ${esc(cityIn(S.city))}<span class="cn">${VENUES.filter(inCityNow).length}</span></button>`
     +REG().map(r=>`<button class="chip" type="button" data-w="${esc(r.name)}" aria-pressed="${rgSel===r.name}">${esc(r.name)}<span class="cn">${VENUES.filter(v=>inCityNow(v)&&areaOf(v).reg===r.name).length}</span></button>`).join("");
+  // keep the picked area in view (switching list/map rebuilds the row, which would jump back to the start)
+  seg.scrollLeft=segX;{const on=seg.querySelector('.chip[aria-pressed="true"]');if(on){const l=on.offsetLeft-14,r=on.offsetLeft+on.offsetWidth+14;if(l<seg.scrollLeft||r>seg.scrollLeft+seg.clientWidth)seg.scrollLeft=on.dataset.w==="all"?0:Math.max(0,r-seg.clientWidth)}}
   const sortD=(a,b)=>y?dist(y,a)-dist(y,b):a.name.localeCompare(b.name);
   const os=v=>openState(v,t);
   let intro="",rows=[],pins=[],extra="",fitTo=null;
