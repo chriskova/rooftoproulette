@@ -743,7 +743,7 @@ function pageView(route){if(!route||route===anLastPage)return;anLastPage=route;c
   track("$pageview",{$pathname:base+"/"+nm,$current_url:location.origin+base+"/"+nm,screen:nm})}
 let prevRoute=null;
 let minWhy="";
-function go(route){prevRoute=S.route;if(route!=="hist"&&typeof RET!=="undefined")RET=null;if(route!=="home")backArm();
+function go(route){prevRoute=S.route;if(route!=="bars"){const d_=$("sheet");if(d_&&d_.open&&d_._dock)d_.close()}if(route!=="hist"&&typeof RET!=="undefined")RET=null;if(route!=="home")backArm();
   // test mode: say what dropped a crawl into the bar above the tabs (tracking down an unexpected minimise)
   if(S.test&&S.route==="play"&&route==="home"&&S.game&&!S.game.ended){const w=minWhy||(new Error().stack||"").split("\n").slice(2,4).map(x=>x.trim().replace(/^at /,"").split(" ")[0]).join(" < ");setTimeout(()=>toast(`Test: minimised by ${esc(w)}`,5000),300)}minWhy="";
   // leaving a setup screen: clear it, so its map can’t be mistaken for the next one’s (both use the same names)
@@ -2883,9 +2883,20 @@ function tip(k,text,arrow){if(S.tips[k])return "";return `<div class="tip${arrow
 document.addEventListener("click",e=>{const b=e.target.closest(".tip button");if(!b)return;const t=b.closest(".tip");seen(t.dataset.tip);t.remove()});
 
 /* ---------- sheets ---------- */
-function sheet(html,bind){backArm();$("sheet")._back=null;{const d_=$("sheet");if(!d_.open){d_.classList.add("fresh");clearTimeout(d_._fr);d_._fr=setTimeout(()=>d_.classList.remove("fresh"),380);sheetFree()}}
+// Rooftops map: a rooftop's card docks over the map without dimming it, and the map still pans and zooms underneath.
+// Swiping it down (or back) tucks it into a peek with just the name; tap the peek to bring it back. The pick clears when
+// you tap empty map, clear the search bar, pick an area or a city, or pick another rooftop.
+let sheetDockReq=false;
+const mapDock=()=>S.route==="bars"&&S.barsView==="map"&&!bSearching&&!$("lsPage");
+// the map ends where the docked card starts, so the rooftop stays centred in what's visible and Google's logo isn't covered
+function dockState(){const d=$("sheet"),on=d.open&&d._dock;document.body.classList.toggle("dockon",!!on);document.body.classList.toggle("dockpeek",!!(on&&d.classList.contains("peek")));
+  const set=()=>{document.documentElement.style.setProperty("--dockh",(on&&d.open?Math.round(d.getBoundingClientRect().height):0)+"px");if(bMap&&S.route==="bars")bMap.resize()};set();requestAnimationFrame(set);setTimeout(set,300)}
+function sheetPeek(){const d=$("sheet");if(!d.open||!d._dock){closeSheet();return}d.classList.add("peek");d.style.transform="";d.style.transition="";sheetFree();dockState()}
+function sheetUnpeek(){const d=$("sheet");d.classList.remove("peek");dockState()}
+function clearMapFocus(){S.mapFocus=null;save();const d=$("sheet");if(d.open&&d._dock)closeSheet();if(S.route==="bars"&&!bSearching)renderBars()}
+function sheet(html,bind){backArm();$("sheet")._back=null;{const dock=sheetDockReq,d_=$("sheet");sheetDockReq=false;if(d_.open&&!!d_._dock!==dock)d_.close();d_._dock=dock;d_.classList.toggle("dock",dock);d_.classList.remove("peek")}{const d_=$("sheet");if(!d_.open){d_.classList.add("fresh");clearTimeout(d_._fr);d_._fr=setTimeout(()=>d_.classList.remove("fresh"),380);sheetFree()}}
   const d=$("sheet"),h0=d.open?d.getBoundingClientRect().height:0;if(d.open)sheetFree();
-  d.classList.remove("full","tq");$("sheetBody").innerHTML=html;fillPhotos($("sheetBody"));if(bind)bind();if(!d.open)d.showModal();
+  d.classList.remove("full","tq");$("sheetBody").innerHTML=html;fillPhotos($("sheetBody"));if(bind)bind();if(!d.open){if(d._dock)d.show();else d.showModal()}dockState();
   // already open: ease from the old height to the new one (one pop-up leading to the next shouldn’t jump)
   if(h0&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const h1=d.getBoundingClientRect().height;if(Math.abs(h1-h0)>6)try{d._noHold=(d._noHold||0)+1;const an=d.animate([{height:h0+"px",overflow:"hidden"},{height:h1+"px",overflow:"hidden"}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});
     // while it eases, the hold mustn’t lock in the in-between height
@@ -2896,7 +2907,7 @@ const closeSheet=()=>{const d=$("sheet");if(d.open)d.close()};
 function sheetHold(){const d=$("sheet");if(!d.open||d._noHold)return;const cs=getComputedStyle(d),pad=cs.boxSizing==="border-box"?0:parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
   const cap=parseFloat(cs.maxHeight)||innerHeight,h=Math.min(d.getBoundingClientRect().height,cap);if(h>(d._hmax||0)+.5){d._hmax=h;d.style.minHeight=Math.max(0,h-pad)+"px"}}
 function sheetFree(){const d=$("sheet");d._hmax=0;d.style.minHeight=""}
-(()=>{const d=$("sheet");$("sheet").addEventListener("close",sheetFree);
+(()=>{const d=$("sheet");$("sheet").addEventListener("close",sheetFree);$("sheet").addEventListener("close",()=>{d._dock=false;d.classList.remove("dock","peek");dockState()});
   if(window.ResizeObserver)new ResizeObserver(()=>sheetHold()).observe($("sheetBody"));
   // the screen changed size (keyboard, rotation): start again from what fits now
   addEventListener("resize",()=>{if(!d.open)return;sheetFree();requestAnimationFrame(sheetHold)})})();
@@ -2904,7 +2915,7 @@ $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
 (()=>{const d=$("sheet");let y0=null,dy=0;
   d.addEventListener("touchstart",e=>{const sl=e.target.closest&&e.target.closest(".ssx-l");if(d.scrollTop>0||(sl&&sl.scrollTop>0)||e.target.closest&&e.target.closest(".rrmap,.rrslide,.map,input")){y0=null;return}y0=e.touches[0].clientY;dy=0;d.style.transition="none"},{passive:true});
   d.addEventListener("touchmove",e=>{if(y0===null)return;dy=Math.max(0,e.touches[0].clientY-y0);if(dy>0)d.style.transform=`translateY(${dy}px)`},{passive:true});
-  d.addEventListener("touchend",()=>{if(y0===null)return;d.style.transition="transform .2s ease";if(dy>90){d.style.transform="translateY(100%)";setTimeout(()=>{closeSheet();d.style.transform="";d.style.transition=""},180)}else d.style.transform="";y0=null});
+  d.addEventListener("touchend",()=>{if(y0===null)return;d.style.transition="transform .2s ease";if(dy>90){if(d._dock&&!d.classList.contains("peek")){sheetPeek();y0=null;return}d.style.transform="translateY(100%)";setTimeout(()=>{closeSheet();d.style.transform="";d.style.transition=""},180)}else d.style.transform="";y0=null});
 })();
 
 function moveOptions(){
@@ -4685,11 +4696,11 @@ function setSearching(on){
 sfield($("bQ"));
 $("bQ").onfocus=()=>{if(!bSearching)setSearching(true)};
 $("bQ").oninput=()=>{paintSearch();$("v-bars").scrollTop=0};
-$("bQclr").onclick=()=>{$("bQ").value="";paintSearch();$("bQ").focus()};
+$("bQclr").onclick=e=>{if(!bSearching){e.stopPropagation();clearMapFocus();return}$("bQ").value="";paintSearch();$("bQ").focus()};
 $("bQx").onclick=()=>setSearching(false);
 {let y0=null;const r=$("barsResults");r.addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});r.addEventListener("touchmove",e=>{if(y0!==null&&Math.abs(e.touches[0].clientY-y0)>8&&document.activeElement===$("bQ")){$("bQ").blur();y0=null}},{passive:true})}
 /* List or map: the map’s a tap away instead of taking half the screen */
-$("bView").onclick=()=>{S.barsView=S.barsView==="map"?"list":"map";S.mapFocus=null;save();renderBars();$("v-bars").scrollTop=0};
+$("bView").onclick=()=>{S.barsView=S.barsView==="map"?"list":"map";if($("sheet").open&&$("sheet")._dock)closeSheet();if(bMap)bMap._fv=null;save();if(S.barsView==="map"&&S.mapFocus&&byId(S.mapFocus))setTimeout(()=>{const v=byId(S.mapFocus);if(v&&mapDock()){barSheet(v);sheetPeek()}},500);renderBars();$("v-bars").scrollTop=0};
 function renderBars(){tickOff();
   if(!$("barsLists"))return;
   if(bSearching){paintSearch();return}
@@ -4703,6 +4714,8 @@ function renderBars(){tickOff();
   const t=now(),y=you(),c=collectedMap(),g=G();
   // one list, filtered: everything, the ones you’ve been to, the ones you’ve hidden (and your zone, mid-game)
   const tabs=[["all","All"]];   // your crawl’s map lives on Play now
+  let fv=S.mapFocus&&byId(S.mapFocus);if(fv&&cityOf(fv)!==S.city){S.mapFocus=null;fv=null}   // a different city: the pick goes
+  if(!bSearching){$("bQ").value=fv?fv.name:"";$("bQclr").hidden=!fv;$("app").classList.toggle("bpick",!!fv)}
   let f=S.barsFilter;if(!tabs.some(x=>x[0]===f))f=tabs[0][0];
   $("barsCity").innerHTML=cityBtn();
   const inCity=v=>cityOf(v)===S.city,nWant=VENUES.filter(v=>S.want[v.id]&&inCity(v)).length,nBeen=VENUES.filter(v=>(c[v.id]||S.been[v.id])&&inCity(v)).length,nNfu=Object.keys(S.nfu).filter(id=>byId(id)).length;
@@ -4710,7 +4723,7 @@ function renderBars(){tickOff();
   if(false)$("barsLists").innerHTML=[["want","Hit list",nWant],["been","Visited",nBeen]].map(([k,l,n])=>`<button class="blist ${k}" type="button" data-l="${k}">${k==="want"?`<i class="blic">${HEART}</i>`:k==="fav"?`<i class="blic">${HRTF}</i>`:""}<b>${n}</b><span>${l}</span></button>`).join("")+`<button class="txtbtn nfulink" type="button" data-l="nfu">Pass list ›</button>`;
   const today=new Date().toDateString(),ct=sydAt(t,TZ[S.city]);
   const openOnly=false;
-  const rgSel=f==="all"?(S.barsRegion||"all"):null;
+  const rgSel=f==="all"&&!fv?(S.barsRegion||"all"):null;
   $("barsSeg").hidden=false;
   $("barsSeg").innerHTML=(mapV?cityBtn():"")
     +`<button class="chip" type="button" data-w="all" aria-pressed="${rgSel==="all"}">All of ${esc(cityIn(S.city))}<span class="cn">${VENUES.filter(inCityNow).length}</span></button>`
@@ -4755,12 +4768,12 @@ function renderBars(){tickOff();
     const rg=S.barsRegion||"all";
     if(rg!=="all"&&!REG().some(r=>r.name===rg)){S.barsRegion="all";save();return renderBars()}
     if(bMap&&bMap._city!==S.city){bMap._city=S.city;bMapFit=true}
-    const list=VENUES.filter(v=>inCityNow(v)&&(rg==="all"||areaOf(v).reg===rg)&&(!openOnly||os(v).open)).sort(sortD);
+    const all=VENUES.filter(v=>inCityNow(v)&&(rg==="all"||areaOf(v).reg===rg)&&(!openOnly||os(v).open)).sort(sortD),list=fv?[fv]:all;   // picked: the list is just that rooftop
     extra="";
     intro="";
     const op=list.filter(v=>os(v).open),ok=v=>{const x=os(v);return x.opens!=null&&!x.temp?x.opens:1e9},cl=list.filter(v=>!os(v).open).sort((a,b)=>ok(a)-ok(b)||sortD(a,b));   // closed: opening soonest first
     rows=[...groupedRows(op,v=>rowHTML(v,os(v),barStatus(v,c),y)),...(cl.length?[`<div class="grouphd shuthd">Closed now</div>`,...cl.map(v=>rowHTML(v,os(v),barStatus(v,c),y))]:[])];
-    pins=list.filter(v=>v.id!==S.mapFocus).map(v=>({v,cls:barStatus(v,c)==="col"?"done":os(v).open?"":"off"}));fitTo=S.mapFocus?null:list;
+    pins=(fv?VENUES.filter(v=>inCityNow(v)):all).filter(v=>v.id!==S.mapFocus).map(v=>({v,cls:barStatus(v,c)==="col"?"done":os(v).open?"":"off"}));fitTo=fv?null:all;
   }
   $("barsIntro").hidden=f==="all"&&!intro&&!extra;
   $("barsIntro").innerHTML=f==="all"?`${extra}${intro?`<p class="note" style="margin:10px 0 0">${intro}</p>`:""}`:`<p class="note" style="margin:0">${intro}</p>${extra}`;
@@ -4771,18 +4784,18 @@ function renderBars(){tickOff();
   if($("bMove"))$("bMove").onclick=()=>openMove(g.started&&basePool().length<2);
   if(!mapV)return;
   requestAnimationFrame(async()=>{
-    if(!bMapP)bMapP=makeMap("barsMap",{greedy:true}).then(m=>{m.setView(cityC(),13);m.onTap((lat,lng)=>{if(S.test){S.fake={lat,lng};save();onLocation();renderBars()}});return m});
+    if(!bMapP)bMapP=makeMap("barsMap",{greedy:true}).then(m=>{m.setView(cityC(),13);m.onTap((lat,lng)=>{if(S.mapFocus){clearMapFocus();return}if(S.test){S.fake={lat,lng};save();onLocation();renderBars()}});return m});
     const m=bMap=await bMapP;if(!m)return;m.resize();m.clear();
     if(g&&!CR(g)&&f==="zone"){m.circle(g.center,g.radius);if(bMapFit||m._zoneFor!==g.id+g.center.lat){m._zoneFor=g.id+g.center.lat;bMapFit=false;m.fitZone(g.center,g.radius)}}
     pins.forEach(({v,cls})=>m.pin(v,cls,()=>barSheet(v)));
-    {const fv=S.mapFocus&&byId(S.mapFocus);if(fv&&f==="all")m.next(fv,()=>barSheet(fv),"")}
+    if(fv&&f==="all"){m.next(fv,()=>barSheet(fv),"");if(m._fv!==fv.id){m._fv=fv.id;m.setView(fv,16)}}else m._fv=null
     if(fitTo&&fitTo.length&&(bMapFit||m._fitRg!==(S.barsRegion||"all"))){m._fitRg=S.barsRegion||"all";bMapFit=false;m.fitPts(fitTo,15)}
     setMe(m);
   });
 }
 $("barsSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.hasAttribute("data-open")){S.barsOpen=b.getAttribute("aria-pressed")!=="true";S.barsOpenDay=new Date().toDateString();save();renderBars();return}
-  const w=b.dataset.w;if(w==="zone")S.barsFilter="zone";else{S.barsFilter="all";S.barsRegion=w}S.mapFocus=null;bMapFit=true;save();renderBars()};
+  const w=b.dataset.w;if(w==="zone")S.barsFilter="zone";else{S.barsFilter="all";S.barsRegion=w}S.mapFocus=null;if($("sheet").open&&$("sheet")._dock)closeSheet();bMapFit=true;save();renderBars()};
 function visitsOf(id){const out=[];const add=r=>{const x=r.visits.find(w=>w.id===id&&w.counted===true);if(x)out.push({r,t:rt(r,x.arrivedAt),d:Math.max(0,(x.leftAt||r.endedAt||now())-x.arrivedAt)})};
   H.forEach(add);if(S.game&&!S.game.ended)add(S.game);return out.sort((a,b)=>b.t-a.t)}
 const stayTxt=ms=>{const m=Math.max(1,Math.round(ms/60000));if(m<60)return m+" min";const h=Math.floor(m/60),r=m%60;return h+"h "+String(r).padStart(2,"0")+"m"};   // same as everywhere else: 1h 01m
@@ -4796,15 +4809,18 @@ function bindVisits(){const b=$("vHist");if(!b)return;b.onclick=()=>{const on=b.
   $("vList").querySelectorAll("[data-g]").forEach(x=>x.onclick=()=>{const id=x.dataset.g;if(!id||!H.some(r=>r.id===id))return;openCrawl(id,S.route==="hist"?()=>barSheet(v,night,opt):null)})}
 function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
   const t=now(),o=openState(v,t),y=you(),c=collectedMap(),s=barStatus(v,c);
-  if(bMap&&S.route==="bars"&&S.barsView==="map"&&!bSearching){bMap.setView(v,16);setTimeout(()=>{const sh=$("sheet");if(bMap&&bMap.panBy&&sh&&sh.open)bMap.panBy(0,Math.round(sh.getBoundingClientRect().height/2))},420)}
+  if(bMap&&S.route==="bars"&&S.barsView==="map"&&!bSearching){bMap.setView(v,16);setTimeout(()=>{if(bMap&&S.mapFocus===v.id)bMap.setView(v,16)},420)}   // again once the map has shrunk to sit above the card
   const bf=`<span>${I.clock} ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>${y?`<span>${I.pin} ${mOrKm(dist(y,v))}</span>`:""}`;
-  sheet(`${opt.back?`<div class="sslv"><button class="ssbk" type="button" id="bsBack" aria-label="Back">${I.back}</button></div>`:""}<div class="bswrap">${sheetCard(v,bf)}<div class="cardacts">${been_&&!S.want[v.id]?"":`<button class="favbtn bm" type="button" id="bsWant" aria-pressed="${!!S.want[v.id]}" aria-label="Hit list">${HEART}</button>`}<button class="favbtn" type="button" id="bsFav" aria-pressed="${!!S.fav[v.id]}" aria-label="Favourite">${HRT}${HRTF}</button></div>${night?"":`<button class="favbtn bsmore" type="button" id="bsMore" aria-label="More">${DOTS}</button>`}</div>
+  const dock=mapDock()&&!night;if(dock&&S.mapFocus!==v.id){S.mapFocus=v.id;save();renderBars()}
+  sheetDockReq=dock;
+  sheet(`${dock?`<button class="bpeek" type="button" id="bsPeek"><b>${esc(v.name)}</b><small>${esc(v.area)} · ${stTxt(o)}</small></button>`:""}${opt.back?`<div class="sslv"><button class="ssbk" type="button" id="bsBack" aria-label="Back">${I.back}</button></div>`:""}<div class="bswrap">${sheetCard(v,bf)}<div class="cardacts">${been_&&!S.want[v.id]?"":`<button class="favbtn bm" type="button" id="bsWant" aria-pressed="${!!S.want[v.id]}" aria-label="Hit list">${HEART}</button>`}<button class="favbtn" type="button" id="bsFav" aria-pressed="${!!S.fav[v.id]}" aria-label="Favourite">${HRT}${HRTF}</button></div>${night?"":`<button class="favbtn bsmore" type="button" id="bsMore" aria-label="More">${DOTS}</button>`}</div>
     ${S.route==="bars"&&!night&&(S.barsView!=="map"||bSearching||$("lsPage"))?`<button class="btn sm line bsmap" type="button" id="bsMap">${I.pin} View on map</button>`:""}
     ${opt.visit?`<p class="note bsvisit">${opt.visit}</p>`:""}
     ${opt.lite&&visitsOf(v.id).length<=1?"":visitsHTML(v)}
     ${night&&!night.followed&&night.barOfDay!==v.id&&night.visits.some(x=>x.id===v.id&&x.counted===true)&&night.visits.filter(x=>x.counted===true).length>=2?`<div class="acts"><button class="btn" type="button" id="mkBod">${I.trophy} Make this bar of the day</button></div>`:""}
     <button class="txtbtn reportbtn" type="button" id="rpBar">Wrong hours or info? <span>Let us know</span></button>`,()=>{
     if($("bsMap"))$("bsMap").onclick=()=>showOnMap(v);
+    if($("bsPeek"))$("bsPeek").onclick=sheetUnpeek;
     $("rpBar").onclick=()=>{track("report_change");const sub=encodeURIComponent(`${v.name}: info update`),body=encodeURIComponent(`Bar: ${v.name} (${v.id})\nWhat’s changed:\n\n`);location.href=`mailto:hello@rooftoproulette.com?subject=${sub}&body=${body}`};bindSheetCard(v,bf);bindVisits();
     if($("mkBod"))$("mkBod").onclick=()=>{night.barOfDay=v.id;night.bodDone=true;saveH();if(typeof liveMeta==="function")liveMeta(night);buzz(15);closeSheet();if(S.route==="end")renderEnd()};
     if($("tgBeen"))$("tgBeen").onclick=()=>{if(S.been[v.id])delete S.been[v.id];else{S.been[v.id]=Date.now();delete S.want[v.id]}save();barSheet(v);if(S.route==="bars")renderBars()};
@@ -5320,7 +5336,7 @@ function appBack(){
   if($("lsPage")){if($("sheet").open){closeSheet();return true}closeLs();return true}
   if($("wcPage")){if($("sheet").open){closeSheet();return true}wcBack();return true}
   if(document.querySelector(".jpx")||spinning)return true;   // a spin or the jackpot plays out
-  const d=$("sheet");if(d&&d.open){if(d._back){d._back();return true}closeSheet();return true}
+  const d=$("sheet");if(d&&d.open){if(d._back){d._back();return true}if(d._dock){if(d.classList.contains("peek"))clearMapFocus();else sheetPeek();return true}closeSheet();return true}
   // a full-screen map (crawl map, Move zone, practice zone, big map): back steps out of the zone panel first, then closes the map
   {const mf=[...document.querySelectorAll(".mapfull")].pop();if(mf){const b=mf.querySelector("#mvX")||mf.querySelector(".mf-x")||mf.querySelector('[aria-label="Back"],[aria-label="Close"]');if(b)b.click();else mf.remove();return true}}
   if(document.body.classList.contains("camon")&&CAM.once&&!CAM.rec){CAM.once=false;camSync();renderPlay();return true}

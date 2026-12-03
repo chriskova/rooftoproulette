@@ -3325,11 +3325,25 @@ dialog.wcpop.jp .cp-deck,dialog.wcpop.jp .cp-n,dialog.wcpop.jp .cp-rule,dialog.w
 #v-bars.bfs #barsSeg{position:absolute;z-index:701;top:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 70px);left:0;right:0;margin:0;padding:0 14px 6px}
 #v-bars.bfs #barsSeg .chip,#v-bars.bfs #barsSeg .citybtn{flex:none;box-shadow:0 2px 10px rgba(0,0,0,.16);border-color:transparent}
 #v-bars.bfs #barsSeg .chip[aria-pressed="false"],#v-bars.bfs #barsSeg .citybtn{background:var(--s1)}
-#v-bars.bfs #barsMapWrap{position:absolute;top:0;left:0;right:0;bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));margin:0;border:0;border-radius:0}   /* ends at the tabs, so Google's logo stays visible */
+#v-bars.bfs #barsMapWrap{position:absolute;top:0;left:0;right:0;bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + var(--dockh,0px));transition:bottom .2s ease-out;margin:0;border:0;border-radius:0}   /* ends at the tabs, so Google's logo stays visible */
 #v-bars.bfs #barsMap{height:100%!important;min-height:0!important;border-radius:0}
 
 /* the status bar fades into the Rooftops map exactly like it does on the setup map */
 #v-bars.bfs #barsMapWrap::before{content:"";position:absolute;top:0;left:0;right:0;height:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 64px);background:linear-gradient(var(--bg),color-mix(in srgb,var(--bg) 55%,transparent) 45%,transparent);z-index:550;pointer-events:none}
+
+/* Rooftops map: the rooftop card docked over the map (no dimming), sitting on the tab bar; tucked, it's just the name */
+dialog.sheet.dock{z-index:900;bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));padding-bottom:14px;max-height:62dvh;box-shadow:0 -6px 28px rgba(0,0,0,.18);border-radius:24px 24px 0 0}
+dialog.sheet.dock[open]{animation:up .25s ease-out}
+.bpeek{display:none}
+dialog.sheet.dock.peek{overflow:hidden;padding-bottom:12px}
+dialog.sheet.dock.peek #sheetBody>*:not(.bpeek){display:none}
+dialog.sheet.dock.peek .bpeek{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;appearance:none;border:0;background:none;color:var(--text);font:inherit;text-align:left;padding:2px 2px 2px;cursor:pointer}
+.bpeek b{font-size:17px;font-weight:750}
+.bpeek small{font-size:13px;color:var(--muted)}
+body.dockon:not(.dockpeek) #bView{display:none}
+body.dockpeek #bView{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + var(--dockh,0px) + 14px)}
+/* the picked rooftop sits in the search bar, with an X to clear it */
+.app.bpick:not(.searching) #bQclr{display:grid}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
