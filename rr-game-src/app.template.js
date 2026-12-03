@@ -3040,7 +3040,7 @@ function endGame(at,quiet){
   const prevCol={};H.forEach(r=>r.visits.forEach(v=>{if(v.counted===true)prevCol[v.id]=1}));
   rec.newIds=rec.visits.filter(v=>v.counted===true&&!prevCol[v.id]).map(v=>v.id);
   if(g.demo){DEMO_REC=rec;track("demo_end",{bars:rec.visits.filter(v=>v.counted===true).length});S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();closeSheet();ding();go("end");confetti();return}
-  rec.test=!!(g.test||S.test);pushH(rec);syncH();afterNote(rec);if(rec.live)liveEnded(rec);
+  rec.test=!!(g.test||S.test);pushH(rec);syncH();afterNote(rec);doneNote(rec);if(rec.live)liveEnded(rec);
   if(quiet){S.lastEnd=g.id;S.game=null;save();stopWatch();closeSheet();go("home");return}   // a crawl left open for hours: straight onto My Tab, no fanfare
   S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();stopWatch();closeSheet();ding();buzz([100,60,100,60,200]);go("end");confetti();
 }
@@ -5467,7 +5467,7 @@ function noteSetup(){if(NOTE.ready||!NATIVE)return;NOTE.ready=true;
   natCall("LocalNotifications","createChannel",{id:"crawl_after",name:"After a crawl",description:"A look back the day after",importance:3,visibility:1}).catch(()=>{});
   try{const LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;
     if(LN&&LN.addListener)LN.addListener("localNotificationActionPerformed",e=>{const id=e&&e.notification&&e.notification.extra&&e.notification.extra.crawl;
-      if(id&&!S.game&&(H.some(r=>r.id===id)||readH(TKEY).some(r=>r.id===id))){S.lastEnd=id;S.recapOpen=id;save();closeSheet();go("end")}})}catch(e){}}
+      if(id&&!S.game&&(H.some(r=>r.id===id)||readH(TKEY).some(r=>r.id===id))){S.lastEnd=id;if(e.notification.id===104)S.recapOpen=id;save();closeSheet();go("end")}})}catch(e){}}   // only the next-day recap counts as "opened from the recap"
 // "End crawl" on the notification opens the app on the end-the-crawl question (so a stray tap can’t end it)
 {const CN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CrawlNotify;
   if(NATIVE&&CN&&CN.addListener)CN.addListener("crawlAction",e=>{if(!S.game&&S.follow&&e){closeSheet();openFollow();return}if(!S.game||!e)return;closeSheet();go("play");
@@ -5521,6 +5521,13 @@ function alertSync(){
   natCall("LocalNotifications","cancel",{notifications:[{id:101},{id:102},{id:103}]}).catch(()=>{}).then(()=>{
     const L=want.filter(w=>w.at>Date.now()+5000).map(w=>({id:w.id,title:w.title,body:w.body,channelId:"crawl_alerts",smallIcon:"ic_stat_rr",iconColor:"#F5B83D",schedule:{at:new Date(w.at),allowWhileIdle:true}}));
     if(L.length)lnSchedule(L).catch(()=>{})})}
+// When a crawl ends with the app in the background (usually the clock running out), the live notification goes and this
+// one stays in its place: how many rooftops, and a tap straight onto the crawl card to pick the Bar of the day
+// back in the app on the crawl card: the "Crawl complete" notification has done its job
+document.addEventListener("visibilitychange",()=>{if(NATIVE&&document.visibilityState==="visible"&&S.route==="end")natCall("LocalNotifications","cancel",{notifications:[{id:106}]}).catch(()=>{})});
+function doneNote(rec){
+  if(!NATIVE||!rec||rec.demo||!document.hidden)return;const n=rec.visits.filter(v=>v.counted===true).length;
+  noteSetup();lnSchedule([{id:106,title:n?`Crawl complete · ${plural(n,"rooftop")}`:"Crawl complete",body:n&&!rec.barOfDay?"Pick your Bar of the day":"See your crawl card",channelId:"crawl_alerts",smallIcon:"ic_stat_rr",iconColor:"#F5B83D",extra:{crawl:rec.id},schedule:{at:new Date(Date.now()+1200),allowWhileIdle:true}}]).catch(()=>{})}
 // The day after: which day, how many, which bars. Reads the same whether or not they’ve looked at the card since.
 function afterNote(rec){
   if(!NATIVE||!rec)return;const names=rec.visits.filter(v=>v.counted===true).map(v=>byId(v.id)).filter(Boolean).map(v=>v.name);if(!names.length)return;
