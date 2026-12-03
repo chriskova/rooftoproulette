@@ -102,7 +102,10 @@ const areaCity=a=>a.city||"Sydney",REG=()=>REGIONS.filter(r=>(r.city||"Sydney")=
 const areaOf=v=>{const c=v.city||"Sydney",L=AREAS.filter(a=>areaCity(a)===c);return L.find(a=>a.src.includes(v.area))||L.slice().sort((a,b)=>dist(v,a)-dist(v,b))[0]};
 const RADII=[0.5,1,1.5,2],LENS=[60,120],SKIPS=3;
 const LAST_ORDERS=10,CHECKIN_M=75,LEAVE_M=150,DWELL_MIN=3,SOON=30,FINAL=20;
-const DWELL=()=>{const g_=S.game;return g_&&g_.demo?0:DWELL_MIN*60000};   // the demo counts a bar the moment you arrive
+const DWELL=()=>{const g_=S.game;return g_&&g_.demo?0:DWELL_MIN*60000};
+// Spinning within 10 minutes of arriving asks "Did you have a drink?" first: nobody finishes a drink and moves on that fast,
+// and it catches a group that waited outside and just spun again (it would otherwise count as a short stay)
+const ASK_MIN=10,ASKW=()=>{const g_=S.game;return g_&&g_.demo?0:ASK_MIN*60000};   // the demo counts a bar the moment you arrive
 const KEY="rr-app-v3",HKEY="rr-history-v2";
 const AN=window.RR_CONFIG,APPV="__VERSION__";
 const SITE="https://rooftoproulette.com/",SUPPORT="hello@rooftoproulette.com",IG="https://www.instagram.com/rooftoproulette/",TT="https://www.tiktok.com/@rooftoproulette",PLAY="https://play.google.com/store/apps/details?id=com.rooftoproulette.app";
@@ -1852,7 +1855,7 @@ function closeVisit(v,t,reason){if(!v||v.leftAt!=null)return;v.leftAt=Math.max(v
   // Walked away without spinning: usually a line, a door policy or a change of plans, however long the wait took.
   // Ask rather than count it (the demo just counts it).
   const walkedOff=reason==="walk"&&!v.dep&&!(G()&&G().demo);
-  if(reason==="end"&&!v.dep)v.counted=v.arrivedAt<G().endsAt;else if(walkedOff)v.counted=v._ans!==undefined?v._ans:null;else v.counted=ok?true:v._ans!==undefined?v._ans:null;
+  if(reason==="end"&&!v.dep)v.counted=v.arrivedAt<G().endsAt;else if(walkedOff)v.counted=v._ans!==undefined?v._ans:null;else v.counted=v._ans!==undefined?v._ans:ok?true:null;
   if(v.counted===true&&S.want[v.id]&&!S.test&&!(G()&&(G().demo||G().follow||G().test))){delete S.want[v.id];save();setTimeout(()=>toast("Ticked off your Hit list",2200),600)}
   if(walkedOff&&v.counted===null){v.walkedOff=1;try{if(NATIVE&&document.hidden){noteSetup();lnSchedule([{id:105,title:`Did you have a drink at ${byId(v.id).name}?`,body:"You left without spinning. Tap to say if it counts.",channelId:"crawl_alerts",smallIcon:"ic_stat_rr",iconColor:"#F5B83D",schedule:{at:new Date(Date.now()+1500),allowWhileIdle:true}}]).catch(()=>{})}}catch(e){}}
   delete v._ans}
@@ -2074,8 +2077,9 @@ function farBarSheet(g,rushing){const v=byId(g.target),y=you();
     $("fbKeep").onclick=closeSheet;
     $("fbDemo").onclick=()=>{closeSheet();if(G()!==g||g.visits.length)return;track("far_bar_demo",{});stopWatch();S.game=null;save();startDemo()}})}
 function askDrink(a0,then){const v=byId(a0.id);
-  sheet(`<h3>Did you have a drink at ${esc(v.name)}?</h3><p class="note">Rooftops you don’t count stay off your crawl card.</p><div class="acts"><button class="btn" type="button" id="dY">Count it</button><button class="btn dark" type="button" id="dN">Don’t count it</button><button class="btn line" type="button" id="dS">Stay a bit longer</button></div>`,()=>{
-    $("dS").onclick=closeSheet;
+  // Count it / Don't count it side by side, "Couldn't get in?" as the quieter exception; closing the pop-up just doesn't spin
+  sheet(`<h3>Did you have a drink at ${esc(v.name)}?</h3><p class="note">Rooftops you don’t count stay off your crawl card.</p><div class="row dkrow"><button class="btn" type="button" id="dY">Count it</button><button class="btn dark" type="button" id="dN">Don’t count it</button></div><div class="cantrow"><button class="txtbtn" type="button" id="dC">Couldn’t get in?</button></div>`,()=>{
+    $("dC").onclick=()=>{closeSheet();const g=G();a0.leftAt=now();a0.counted=false;a0.cant=true;S.reports.push({id:a0.id,at:now()});if(g)(g.skipped=g.skipped||[]).push(a0.id);save();renderPlay();then()};
     $("dY").onclick=()=>{closeSheet();a0._ans=true;save();then()};
     $("dN").onclick=()=>{closeSheet();a0._ans=false;save();then()};
   })}
@@ -2087,7 +2091,7 @@ function jpPlan(g){const lo=jpOwed()?2:3,hi=g.len===60?4:5;return lo+Math.floor(
 function doSpin(force,vel){
   const g=G();if(spinning||!g||g.ended)return;ac();
   const a0=atVisit();
-  if(a0&&force!==true&&a0._ans===undefined&&now()-a0.arrivedAt<DWELL()){askDrink(a0,()=>doSpin(true,vel));return false}
+  if(a0&&force!==true&&a0._ans===undefined&&now()-a0.arrivedAt<ASKW()){askDrink(a0,()=>doSpin(true,vel));return false}
   const firstSpin=!g.started;
   if(!g.started){track("crawl_start",{demo:!!g.demo,mode:CR(g)?"rr":"rush",length_min:CR(g)?null:g.len,radius_km:g.radius||null,city:g.city||S.city||null,camera:!!(typeof CAM!=="undefined"&&CAM.once)});prewarmAudio();const t=now();g.started=true;g.startedAt=t;g.ff0=S.test?(S.ff||0):0;g.endsAt=t+g.len*60000;if(CR(g))g.autoAt=t+RR_AUTO;const y=you();if(y)g.startPos={lat:y.lat,lng:y.lng}}
   const a=atVisit();if(a){a.dep=now();if(a._ans!==undefined)a._inCount=a._ans}
@@ -3253,7 +3257,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
     cardPop(txt,{shown,res:g.wild&&g.wild.res,demo:g.demo,link:!g.demo,from:w.querySelector(".wmini")})});
   st.querySelectorAll(".bar.tapmaps,.camtgt").forEach(c=>c.onclick=e=>{if(e.target.closest("a,button,.wild"))return;window.open(c.dataset.gm,"_blank","noopener")});
   const sb=$("spinBtn");if(sb)sb.onclick=()=>{if(!CR(g)&&g.started&&!basePool().length){openMove(true);return}const open_=()=>{g.reelOpen=true;save();renderPlay()};
-    if(a&&a._ans===undefined&&now()-a.arrivedAt<DWELL())askDrink(a,open_);else open_()};
+    if(a&&a._ans===undefined&&now()-a.arrivedAt<ASKW())askDrink(a,open_);else open_()};
   if($("leaveBtn"))$("leaveBtn").onclick=()=>{const d=leaving();if(d){closeVisit(d,now(),"walk");save();buzz(10)}renderPlay()};
   camTip();setTimeout(mapTip,900);
   {const fb=$("camFlash");if(fb)fb.onclick=flashTap}
@@ -3277,7 +3281,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
     sheet(`<h3>Spin again?</h3><p class="note">${free?"This one’s free.":`This re-spin costs <b style="color:var(--amber-text)">${SKIP_COST} minutes</b> off the clock${g.skipCost?` (you’ve used ${g.skipCost} so far)`:""}.`}${home?"<br>Trying it from home? A practice crawl plays anywhere.":""}</p><div class="acts"><button class="btn" type="button" id="sY">${free?"Spin again, free":"Spin again (−"+SKIP_COST+" min)"}</button><button class="btn dark" type="button" id="sN">Keep ${esc(byId(g.target).name)}</button>${home?'<button class="btn line" type="button" id="sD">Switch to a practice crawl</button>':""}</div>`,()=>{$("sN").onclick=closeSheet;
       if($("sD"))$("sD").onclick=()=>{closeSheet();if(G()!==g||g.visits.length)return;track("respin_demo",{});stopWatch();S.game=null;save();startDemo()};$("sY").onclick=()=>{closeSheet();if(free)g.freeSkips--;else{g.endsAt-=SKIP_COST*60000;g.skipCost=(g.skipCost||0)+SKIP_COST}(g.respins=g.respins||[]).push(now());(g.skipped=g.skipped||[]).push(g.target);g.target=null;save();if(remaining()<=0){loop();return}renderPlay()}})};
   {const dw=$("dWalk");if(dw)dw.onclick=()=>{const v=byId(g.target);if(!v)return;g.dpos={lat:v.lat+.0002,lng:v.lng,acc:5};save();animateId="at:"+v.id;onLocation()}}   // demo: arrive without walking
-  const cg=$("cantBtn");if(cg)cg.onclick=()=>{const v=byId(a.id);sheet(`<h3>Can’t get in to ${esc(v.name)}?</h3><p class="note">${CR(g)?"Won’t count on your crawl card. We’ll check the rooftop.":"Closed, full or not letting groups in gets you a free re-spin, no time lost. We’ll check the rooftop."}</p><div class="acts"><button class="btn" type="button" id="cY">${CR(g)?"Spin again":"Free re-spin"}</button><button class="btn dark" type="button" id="cN">We’re in</button></div>`,()=>{$("cN").onclick=closeSheet;$("cY").onclick=()=>{closeSheet();a.leftAt=now();a.counted=false;a.cant=true;S.reports.push({id:a.id,at:now()});(g.skipped=g.skipped||[]).push(a.id);save();renderPlay()}})};
+  const cg=$("cantBtn");if(cg)cg.onclick=()=>{const v=byId(a.id);sheet(`<h3>Can’t get in to ${esc(v.name)}?</h3><p class="note">${CR(g)?"Won’t count on your crawl card. We’ll check the rooftop.":"Won’t count on your crawl card. Free re-spin, no time lost. We’ll check the rooftop."}</p><div class="acts"><button class="btn" type="button" id="cY">${CR(g)?"Spin again":"Free re-spin"}</button><button class="btn dark" type="button" id="cN">We’re in</button></div>`,()=>{$("cN").onclick=closeSheet;$("cY").onclick=()=>{closeSheet();a.leftAt=now();a.counted=false;a.cant=true;S.reports.push({id:a.id,at:now()});(g.skipped=g.skipped||[]).push(a.id);save();renderPlay()}})};
   const hb=$("hereBtn");if(hb)hb.onclick=()=>{const v=byId(g.target),far=here?dist(here,v):null;
     if(g.noLoc){if(now()<hereAt(g)){toast("I’m here unlocks closer to your arrival time",2600);return}buzz(30);logArrival(true);return}   // playing without location: the tap is the check-in
     sheet(`<h3>At ${esc(v.name)}?</h3><p class="note">${far!=null&&far>800?`Your phone last placed you ${mOrKm(far)} away, but GPS can be off.`:"Your location isn’t coming through properly, so you can log the visit yourself."} Only tap this if you’re actually there.</p><div class="acts"><button class="btn" type="button" id="hY">I’m here</button><button class="btn dark" type="button" id="hN">Not yet</button></div>`,()=>{$("hN").onclick=closeSheet;$("hY").onclick=()=>{closeSheet();logArrival(true)}})};
