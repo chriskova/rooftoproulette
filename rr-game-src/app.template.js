@@ -1081,10 +1081,10 @@ function rrZoneBind(z,me,newOnly,onPaint,o){const Z=zRange(o),pool=o&&o.pool||rr
   // tap a pin: a little card on the map; tap the card for the full bar page (not from inside a panel)
   const card=$("rrCard"),inSheet=!!card.closest("dialog");
   const pinCard0=v=>{const o=openState(v,now()),y=me||you();
-    card.innerHTML=`<span class="t"><b>${esc(v.name)}</b><small>${esc(v.area)} · ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):"Closed today"}${y?" · "+mOrKm(dist(y,v)):""}</small></span><span class="mcmore" role="button" tabindex="0" aria-label="More">${DOTS}</span>${inSheet?"":`<span class="chev">›</span>`}`;
+    card.innerHTML=`<span class="t"><b>${esc(v.name)}</b><small>${esc(v.area)} · ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):"Closed today"}${y?" · "+mOrKm(dist(y,v)):""}</small></span>${S.route==="wiz"&&collectedMap()[v.id]?"":`<span class="mcmore" role="button" tabindex="0" aria-label="More">${DOTS}</span>`}${inSheet?"":`<span class="chev">›</span>`}`;
     card.hidden=false;cardAt=Date.now();card.onclick=e=>{const m=e.target.closest(".mcmore");
       // ⋯: Pass list and Visited straight from the map (Hit list and Favourites are on the rooftop card itself)
-      if(m){e.stopPropagation();cardMenu(v,m,()=>{pinKey=null;paint(true);if(!card.hidden)pinCard0(v)},{noDir:true});return}
+      if(m){e.stopPropagation();cardMenu(v,m,()=>{pinKey=null;paint(true);if(!card.hidden)pinCard0(v)},{noDir:true,noPass:S.route==="wiz"});return}
       if(!inSheet)barSheet(v)}};
   const pinCard=v=>{if(S.route==="wiz"&&S.wiz&&!S.wiz.spoiled)wizSpoiler(()=>pinCard0(v));else pinCard0(v)};   // setup: names are a surprise until you say otherwise
   let lastP=null,cardAt=0;
@@ -5091,7 +5091,7 @@ function cardMenu(v,anchor,after,mo){mo=mo||{};popClose();const c=collectedMap()
     P='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>';
   const items=[];
   if(!c[id])items.push(S.been[id]?{icon:MI.vF,label:"Remove from Visited",a:"unbeen"}:{icon:MI.vO,label:"Mark as visited",a:"been"});
-  if(S.route!=="hist")items.push(S.nfu[id]?{icon:P,label:"Remove from Pass list",a:"unnfu"}:{icon:P,label:(S.want[id]||S.fav[id]?"Move":"Add")+" to Pass list",a:"nfu"});
+  if(S.route!=="hist"&&!mo.noPass)items.push(S.nfu[id]?{icon:P,label:"Remove from Pass list",a:"unnfu"}:{icon:P,label:(S.want[id]||S.fav[id]?"Move":"Add")+" to Pass list",a:"nfu"});
   if(!mo.noDir)items.push({icon:I.nav||"",label:"Directions",a:"dir"});
   const host=$("sheet").open?$("sheet"):document.body;   // from a rooftop card (in the sheet), or straight off a map
   const r=anchor.getBoundingClientRect(),bk=document.createElement("div");bk.className="fmback";bk.onclick=popClose;host.appendChild(bk);
