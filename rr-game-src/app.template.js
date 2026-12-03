@@ -2890,9 +2890,16 @@ let sheetDockReq=false;
 const mapDock=()=>S.route==="bars"&&S.barsView==="map"&&!bSearching&&!$("lsPage");
 // the map ends where the docked card starts, so the rooftop stays centred in what's visible and Google's logo isn't covered
 function dockState(){const d=$("sheet"),on=d.open&&d._dock;document.body.classList.toggle("dockon",!!on);document.body.classList.toggle("dockpeek",!!(on&&d.classList.contains("peek")));
-  const set=()=>{document.documentElement.style.setProperty("--dockh",(on&&d.open?Math.round(d.getBoundingClientRect().height):0)+"px");if(bMap&&S.route==="bars")bMap.resize()};set();requestAnimationFrame(set);setTimeout(set,300)}
-function sheetPeek(){const d=$("sheet");if(!d.open||!d._dock){closeSheet();return}d.classList.add("peek");d.style.transform="";d.style.transition="";sheetFree();dockState()}
-function sheetUnpeek(){const d=$("sheet");d.classList.remove("peek");dockState()}
+  clearTimeout(d._dh);d._dh=setTimeout(()=>{const h=d.open&&d._dock?Math.round(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty("--dockh",h+"px");if(bMap&&S.route==="bars")bMap.resize()},on?260:0)}   // once, after the card has settled: resizing the map mid-animation made it jump
+// Tucking: the card slides down out of view, then the peek strip slides up in its place (one clean motion each way,
+// rather than the card's contents vanishing mid-drag). Bringing it back: the full card rises from the strip.
+function sheetPeek(){const d=$("sheet");if(!d.open||!d._dock){closeSheet();return}if(d.classList.contains("peek"))return;
+  const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const done=()=>{d.classList.add("peek");sheetFree();d.style.transition="none";d.style.transform=rm?"":"translateY(100%)";void d.offsetHeight;d.style.transition="transform .22s cubic-bezier(.2,.8,.2,1)";d.style.transform="";setTimeout(()=>{d.style.transition=""},240);dockState()};
+  if(rm){done();return}d.style.transition="transform .18s ease-in";d.style.transform="translateY(100%)";setTimeout(done,170)}
+function sheetUnpeek(){const d=$("sheet");if(!d.classList.contains("peek"))return;d.classList.remove("peek");d.style.transform="";d.style.transition="";
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches)try{d.animate([{transform:"translateY(60px)",opacity:.6},{transform:"none",opacity:1}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"})}catch(e){}
+  dockState()}
 function clearMapFocus(){S.mapFocus=null;save();const d=$("sheet");if(d.open&&d._dock)closeSheet();if(S.route==="bars"&&!bSearching)renderBars()}
 function sheet(html,bind){backArm();$("sheet")._back=null;{const dock=sheetDockReq,d_=$("sheet");sheetDockReq=false;if(d_.open&&!!d_._dock!==dock)d_.close();d_._dock=dock;d_.classList.toggle("dock",dock);d_.classList.remove("peek")}{const d_=$("sheet");if(!d_.open){d_.classList.add("fresh");clearTimeout(d_._fr);d_._fr=setTimeout(()=>d_.classList.remove("fresh"),380);sheetFree()}}
   const d=$("sheet"),h0=d.open?d.getBoundingClientRect().height:0;if(d.open)sheetFree();
@@ -2914,8 +2921,8 @@ function sheetFree(){const d=$("sheet");d._hmax=0;d.style.minHeight=""}
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
 (()=>{const d=$("sheet");let y0=null,dy=0;
   d.addEventListener("touchstart",e=>{const sl=e.target.closest&&e.target.closest(".ssx-l");if(d.scrollTop>0||(sl&&sl.scrollTop>0)||e.target.closest&&e.target.closest(".rrmap,.rrslide,.map,input")){y0=null;return}y0=e.touches[0].clientY;dy=0;d.style.transition="none"},{passive:true});
-  d.addEventListener("touchmove",e=>{if(y0===null)return;dy=Math.max(0,e.touches[0].clientY-y0);if(dy>0)d.style.transform=`translateY(${dy}px)`},{passive:true});
-  d.addEventListener("touchend",()=>{if(y0===null)return;d.style.transition="transform .2s ease";if(dy>90){if(d._dock&&!d.classList.contains("peek")){sheetPeek();y0=null;return}d.style.transform="translateY(100%)";setTimeout(()=>{closeSheet();d.style.transform="";d.style.transition=""},180)}else d.style.transform="";y0=null});
+  d.addEventListener("touchmove",e=>{if(y0===null)return;const raw=e.touches[0].clientY-y0;if(d._dock&&d.classList.contains("peek")){dy=raw;return}dy=Math.max(0,raw);if(dy>0)d.style.transform=`translateY(${dy}px)`},{passive:true});
+  d.addEventListener("touchend",()=>{if(y0===null)return;if(d._dock&&d.classList.contains("peek")){if(dy<-24)sheetUnpeek();y0=null;return}d.style.transition="transform .2s ease";if(dy>90){if(d._dock){d.style.transition="";sheetPeek();y0=null;return}d.style.transform="translateY(100%)";setTimeout(()=>{closeSheet();d.style.transform="";d.style.transition=""},180)}else d.style.transform="";y0=null});
 })();
 
 function moveOptions(){
