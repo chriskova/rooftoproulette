@@ -9,7 +9,7 @@ function refreshVenues(){
   const url=!BUNDLED&&/github\.io$|rooftoproulette\.com/.test(location.hostname)?(window.RR_ROOT||"")+"venues.json":"https://rooftoproulette.com/venues.json";
   fetch(url+"?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{
     if(!d||!(d.v>venuesV)||!Array.isArray(d.bars)||d.bars.length<20||!d.bars.every(v=>v&&v.id&&v.name&&isFinite(v.lat)&&isFinite(v.lng)))return;
-    VENUES.splice(0,VENUES.length,...d.bars);venuesV=d.v;try{localStorage.setItem("rr-venues",JSON.stringify(d))}catch(e){}
+    VENUES.splice(0,VENUES.length,...d.bars);venuesV=d.v;try{localStorage.setItem("rr-venues",JSON.stringify(d))}catch(e){}if(typeof warmOwnPhotos==="function"){ownWarm=null;warmOwnPhotos()}
     if(!spinning&&(S.route==="bars"||S.route==="home"))render()}).catch(()=>{})}
 /* Places, grouped into regions. Each bar belongs to one area (from its suburb).
    Areas with enough rooftops close together can be a game’s starting point; the rest are still on the map,
@@ -666,8 +666,22 @@ function loadPhotoImage(url){
 }
 // Venue-supplied photos live in bar-photos/ on the site: no Google lookup, no daily photo allowance.
 const ownPhotoURL=f=>(BUNDLED?SITE:(window.RR_ROOT||""))+f;
+// Venue photos are kept on the phone (a photo store app updates don't clear): after the first download a card is drawn
+// with its photo already in it, with no check against the site. A replaced photo gets a new ?v= stamp, so it reloads.
+const PHC="rr-photos",ownURL={};
+const ownSet=(v,url)=>phMem[v.id]={url,by:v.credit||"",byUri:"",gm:"",own:1};
+async function ownPhoto(v){const u=ownPhotoURL(v.photo);if(ownURL[u])return ownURL[u];
+  try{if(!window.caches)throw 0;const c=await caches.open(PHC);let r=await c.match(u);
+    if(!r){const res=await fetch(u,{mode:"cors"});if(!res.ok)throw 0;await c.put(u,res.clone());r=res;
+      const base=u.split("?")[0];c.keys().then(ks=>ks.forEach(k=>{if(k.url.split("?")[0]===base&&k.url!==u)c.delete(k)})).catch(()=>{})}   // the old version of a replaced photo
+    return ownURL[u]=URL.createObjectURL(await r.blob())}catch(e){return u}}
+// On start: every venue photo already on the phone is ready before the first card is drawn
+let ownWarm=null;
+function warmOwnPhotos(){return ownWarm=ownWarm||(async()=>{if(!window.caches)return;try{const c=await caches.open(PHC);
+  await Promise.all(VENUES.filter(v=>v.photo).map(async v=>{const u=ownPhotoURL(v.photo);if(ownURL[u])return;const r=await c.match(u);if(r){ownURL[u]=URL.createObjectURL(await r.blob());ownSet(v,ownURL[u])}}))}catch(e){}})()}
+warmOwnPhotos().then(()=>{try{if(S&&S.route&&!spinning&&!$("sheet").open)render()}catch(e){}});
 function barPhoto(v,kind="play"){
-  if(v.photo)return Promise.resolve(phMem[v.id]=phMem[v.id]&&phMem[v.id].own?phMem[v.id]:{url:ownPhotoURL(v.photo),by:v.credit||"",byUri:"",gm:"",own:1});
+  if(v.photo){const u=ownPhotoURL(v.photo);if(ownURL[u]&&phMem[v.id]&&phMem[v.id].url===ownURL[u])return Promise.resolve(phMem[v.id]);return ownPhoto(v).then(url=>ownSet(v,url))}
   if(phMem[v.id])return Promise.resolve(phMem[v.id]);
   if(!phAllowed(v.id,kind)||Date.now()<(photoRetryAfter.get(v.id)||0))return Promise.resolve(null);
   if(phWait[v.id])return phWait[v.id];

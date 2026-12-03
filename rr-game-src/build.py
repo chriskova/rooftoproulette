@@ -3,6 +3,12 @@ import json,os,shutil
 # The root index.html is the website (site/index.html). Bump CACHE below on every release.
 D=os.path.dirname(os.path.abspath(__file__));OUT=os.path.dirname(D)
 V=json.load(open(os.path.join(D,'data','venues.json')))
+# Venue photos get a content stamp (?v=…): phones keep each photo for good, and a replaced photo gets a new stamp so it reloads
+import hashlib
+for _v in V:
+  if _v.get('photo'):
+    _f=os.path.join(OUT,_v['photo'].split('?')[0])
+    if os.path.exists(_f):_v['photo']=_v['photo'].split('?')[0]+'?v='+hashlib.md5(open(_f,'rb').read()).hexdigest()[:8]
 t=open(os.path.join(D,'index.template.html')).read()
 import re
 VER=re.search(r'const CACHE="rr-app-(v[\d-]+)"',open(__file__).read()).group(1)
@@ -20,14 +26,14 @@ m=json.load(open(os.path.join(D,'data','manifest.webmanifest')))
 m['description']='A rooftop bar crawl against the clock.'
 m['start_url']='play/';m['scope']='./'
 json.dump(m,open(os.path.join(OUT,'manifest.webmanifest'),'w'),indent=1)
-open(os.path.join(OUT,'sw.js'),'w').write('''const CACHE="rr-app-v98-499";
+open(os.path.join(OUT,'sw.js'),'w').write('''const CACHE="rr-app-v98-500";
 const ASSETS=["play/","./","browser-config.js","rooftop-app.js","manifest.webmanifest",
 "icons/icon-192.png","icons/apple-touch-icon.png","icons/logo-pin.png",
 "fonts/big-shoulders-display-latin-500-normal.woff2","fonts/big-shoulders-display-latin-800-normal.woff2",
 "fonts/plus-jakarta-sans-latin-800-normal.woff2","fonts/plus-jakarta-sans-latin-700-normal.woff2","fonts/ibm-plex-mono-latin-400-normal.woff2","fonts/ibm-plex-mono-latin-500-normal.woff2","fonts/caveat-latin-600-normal.woff2",
 "fonts/big-shoulders-display-latin-ext-500-normal.woff2","fonts/big-shoulders-display-latin-ext-800-normal.woff2","fonts/plus-jakarta-sans-latin-ext-800-normal.woff2","fonts/plus-jakarta-sans-latin-ext-700-normal.woff2","fonts/caveat-latin-ext-600-normal.woff2"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting()});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))));self.clients.claim()});
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&!x.startsWith("rr-photos")).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener("fetch",e=>{
   const r=e.request;if(r.method!=="GET"||new URL(r.url).origin!==location.origin)return;
   // pages: always fresh, with the last copy kept for no signal. The game is play/; the website is the root.
