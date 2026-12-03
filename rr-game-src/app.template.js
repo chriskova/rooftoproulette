@@ -570,7 +570,7 @@ function gWrap(el,o){
     pin(v,cls,onClick){ov.push(mk(v,`<div class="pin ${cls||""}"></div>`,cls==="big"?500:cls==="seen"?1100:0,onClick,v.name))},   // ticked bars sit above your dot
     num(p,n,x,title,onClick){ov.push(mk(p,`<div class="num sm${x?" x":""}">${n}</div>`,300,onClick||null,title))},
     seen(p,n,onClick){ov.push(mk(p,`<div class="num pnum">${n}</div>`,1100,onClick,p.name))},
-    next(v,onClick){const n=document.createElement("div");n.innerHTML=nextPinHtml(v);n.style.transform="translateX(3px)";n.style.cursor="pointer";   // the logo’s tip sits on the bar (it’s left of centre)
+    next(v,onClick,tag){const n=document.createElement("div");n.innerHTML=nextPinHtml(v,tag);n.style.transform="translateX(3px)";n.style.cursor="pointer";   // the logo’s tip sits on the bar (it’s left of centre)
       const mm=new google.maps.marker.AdvancedMarkerElement({map,position:LL(v),content:n,zIndex:1200,title:v.name,gmpClickable:true});let last=0;
       const go=()=>{const t=Date.now();tapAt=t;if(t-last<400)return;last=t;onClick()};mm.addListener("click",go);n.addEventListener("click",e=>{e.stopPropagation();go()});ov.push(mm)},   // a rooftop you’ve been to, numbered, above your dot
     dot(p){ov.push(mk(p,'<div class="me"></div>',1000))},
@@ -599,7 +599,7 @@ function lWrap(el,o){
     pin(v,cls,onClick){const mm=L.marker([v.lat,v.lng],{icon:pinIcon(cls),zIndexOffset:cls==="big"?500:cls==="seen"?1100:0}).addTo(ov);if(onClick)mm.on("click",onClick);mm.bindTooltip(v.name,{direction:"top",offset:[0,-10]})},
     num(p,n,x,title,onClick){const mm=L.marker([p.lat,p.lng],{icon:numIcon(n,x)}).addTo(ov);if(title&&!onClick)mm.bindTooltip(title);if(onClick)mm.on("click",onClick)},
     seen(p,n,onClick){const mm=L.marker([p.lat,p.lng],{icon:L.divIcon({className:"",html:`<div class="num pnum">${n}</div>`,iconSize:[22,22]}),zIndexOffset:1100}).addTo(ov);if(onClick)mm.on("click",onClick)},
-    next(v,onClick){const mm=L.marker([v.lat,v.lng],{icon:L.divIcon({className:"",html:nextPinHtml(v),iconSize:[22,27],iconAnchor:[8,27]}),zIndexOffset:1200}).addTo(ov);mm.on("click",onClick)},
+    next(v,onClick,tag){const mm=L.marker([v.lat,v.lng],{icon:L.divIcon({className:"",html:nextPinHtml(v,tag),iconSize:[22,27],iconAnchor:[8,27]}),zIndexOffset:1200}).addTo(ov);mm.on("click",onClick)},
     dot(p){L.marker([p.lat,p.lng],{icon:meIcon}).addTo(ov)},
     route(pts,dashed){const ll=pts.map(p=>[p.lat,p.lng]);if(dashed){L.polyline(ll,{color:isDark()?"#F5B83D":"#C98A10",weight:2,opacity:isDark()?.35:.75,dashArray:"2 7",lineCap:"round"}).addTo(ov);return}
       const P=(c,o,w)=>L.polyline(ll,{color:c,weight:w,opacity:o,lineCap:"round",lineJoin:"round"}).addTo(ov);
@@ -618,7 +618,7 @@ function lWrap(el,o){
   };
 }
 // The next rooftop on the crawl map: the logo as the pin, labelled so it’s obvious it’s next
-const nextPinHtml=v=>`<div class="npin"><i class="npin-l"><small>Next</small><b>${esc(v.name)}</b></i></div>`;
+const nextPinHtml=(v,tag)=>`<div class="npin"><i class="npin-l">${tag===""?"":`<small>${tag||"Next"}</small>`}<b>${esc(v.name)}</b></i></div>`;
 // keep the label on screen: beside the pin on the right, or on the left near the right-hand edge
 function nxTuck(root){const l=root&&root.querySelector(".npin-l");if(!l)return;l.classList.remove("flip");const r=l.getBoundingClientRect(),W=root.getBoundingClientRect();
   if(r.right>W.right-8)l.classList.add("flip")}
@@ -4694,6 +4694,7 @@ function renderBars(){tickOff();
   if(bSearching){paintSearch();return}
   const mapV=S.barsView==="map";
   $("barsMapWrap").hidden=!mapV;$("barsList").hidden=mapV;$("barsLists").hidden=mapV;
+  $("v-bars").classList.toggle("bfs",mapV);   // the map fills the screen; search and the chips float on it
   $("barsMap").style.height="";$("barsMap").style.minHeight="";
   const fitB=()=>{const el=$("barsMap"),tb=$("tabs");if(!el||!el.offsetParent||S.barsView!=="map")return;const top=el.getBoundingClientRect().top,mi=$("mini"),bot=Math.min(tb&&tb.offsetParent?tb.getBoundingClientRect().top:innerHeight,mi&&!mi.hidden&&mi.offsetParent?mi.getBoundingClientRect().top:innerHeight);el.style.height=Math.max(260,Math.round(bot-top-12))+"px";if(bMap)bMap.resize()};
   if(mapV){requestAnimationFrame(fitB);setTimeout(fitB,350)}
@@ -4710,7 +4711,7 @@ function renderBars(){tickOff();
   const openOnly=false;
   const rgSel=f==="all"?(S.barsRegion||"all"):null;
   $("barsSeg").hidden=false;
-  $("barsSeg").innerHTML=""
+  $("barsSeg").innerHTML=(mapV?cityBtn():"")
     +`<button class="chip" type="button" data-w="all" aria-pressed="${rgSel==="all"}">All of ${esc(cityIn(S.city))}<span class="cn">${VENUES.filter(inCityNow).length}</span></button>`
     +REG().map(r=>`<button class="chip" type="button" data-w="${esc(r.name)}" aria-pressed="${rgSel===r.name}">${esc(r.name)}<span class="cn">${VENUES.filter(v=>inCityNow(v)&&areaOf(v).reg===r.name).length}</span></button>`).join("");
   const sortD=(a,b)=>y?dist(y,a)-dist(y,b):a.name.localeCompare(b.name);
@@ -4758,7 +4759,7 @@ function renderBars(){tickOff();
     intro="";
     const op=list.filter(v=>os(v).open),ok=v=>{const x=os(v);return x.opens!=null&&!x.temp?x.opens:1e9},cl=list.filter(v=>!os(v).open).sort((a,b)=>ok(a)-ok(b)||sortD(a,b));   // closed: opening soonest first
     rows=[...groupedRows(op,v=>rowHTML(v,os(v),barStatus(v,c),y)),...(cl.length?[`<div class="grouphd shuthd">Closed now</div>`,...cl.map(v=>rowHTML(v,os(v),barStatus(v,c),y))]:[])];
-    pins=list.map(v=>({v,cls:v.id===S.mapFocus?"big":barStatus(v,c)==="col"?"done":os(v).open?"":"off"}));fitTo=S.mapFocus?null:list;
+    pins=list.filter(v=>v.id!==S.mapFocus).map(v=>({v,cls:barStatus(v,c)==="col"?"done":os(v).open?"":"off"}));fitTo=S.mapFocus?null:list;
   }
   $("barsIntro").hidden=f==="all"&&!intro&&!extra;
   $("barsIntro").innerHTML=f==="all"?`${extra}${intro?`<p class="note" style="margin:10px 0 0">${intro}</p>`:""}`:`<p class="note" style="margin:0">${intro}</p>${extra}`;
@@ -4773,6 +4774,7 @@ function renderBars(){tickOff();
     const m=bMap=await bMapP;if(!m)return;m.resize();m.clear();
     if(g&&!CR(g)&&f==="zone"){m.circle(g.center,g.radius);if(bMapFit||m._zoneFor!==g.id+g.center.lat){m._zoneFor=g.id+g.center.lat;bMapFit=false;m.fitZone(g.center,g.radius)}}
     pins.forEach(({v,cls})=>m.pin(v,cls,()=>barSheet(v)));
+    {const fv=S.mapFocus&&byId(S.mapFocus);if(fv&&f==="all")m.next(fv,()=>barSheet(fv),"")}
     if(fitTo&&fitTo.length&&(bMapFit||m._fitRg!==(S.barsRegion||"all"))){m._fitRg=S.barsRegion||"all";bMapFit=false;m.fitPts(fitTo,15)}
     setMe(m);
   });

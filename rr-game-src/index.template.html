@@ -2651,6 +2651,20 @@ dialog.wcpop.jp .cp-deck,dialog.wcpop.jp .cp-n,dialog.wcpop.jp .cp-rule,dialog.w
 
 /* View on map, under a rooftop's card */
 .bsmap{width:auto;margin:var(--gap-label) 0 0;align-self:flex-start;display:inline-flex}
+
+/* Rooftops map, full screen like setup: the map runs edge to edge under the status bar, the search bar and the
+   city + area chips float over the top of it, and the List button sits above the tabs */
+#v-bars.bfs:not([hidden]){padding:0!important;overflow:hidden;position:relative}
+#v-bars.bfs .cityrow,#v-bars.bfs #barsIntro{display:none}
+#v-bars.bfs .bsearch{position:absolute;top:0;left:0;right:0;z-index:701;margin:0;background:none;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 12px) 14px 0;pointer-events:none}
+#v-bars.bfs .bsearch>*{pointer-events:auto}
+#v-bars.bfs .lsearch{background:var(--s1);border:0;box-shadow:0 2px 12px rgba(0,0,0,.16);flex:1;height:46px}
+#v-bars.bfs #barsMain{display:block;margin:0;padding:0;gap:0}
+#v-bars.bfs #barsSeg{position:absolute;z-index:701;top:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 70px);left:0;right:0;margin:0;padding:0 14px 6px}
+#v-bars.bfs #barsSeg .chip,#v-bars.bfs #barsSeg .citybtn{flex:none;box-shadow:0 2px 10px rgba(0,0,0,.16);border-color:transparent}
+#v-bars.bfs #barsSeg .chip[aria-pressed="false"],#v-bars.bfs #barsSeg .citybtn{background:var(--s1)}
+#v-bars.bfs #barsMapWrap{position:absolute;top:0;left:0;right:0;bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));margin:0;border:0;border-radius:0}   /* ends at the tabs, so Google's logo stays visible */
+#v-bars.bfs #barsMap{height:100%!important;min-height:0!important;border-radius:0}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
