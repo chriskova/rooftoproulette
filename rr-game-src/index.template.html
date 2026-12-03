@@ -1644,7 +1644,7 @@ html.ios.dark .toast{background:rgba(246,236,218,.93)}   /* mostly solid: a thin
 .lsbar{display:flex;align-items:center;gap:10px}.lsbar .lsearch{flex:1;min-width:0}
 .lscancel{background:none;border:0;color:var(--amber-text);font:inherit;font-weight:700;font-size:15px;padding:8px 2px;cursor:pointer}
 .lspick{width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:var(--text);text-align:left;font:inherit;cursor:pointer}
-.lspick:disabled{opacity:.55}
+.lspick:disabled,.lspick[aria-disabled="true"]{opacity:.55}
 .lspick .pl{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--amber);color:var(--amber-text);display:grid;place-items:center;flex:none}
 .lspick .pl.on{background:var(--amber);color:var(--amber-ink)}
 .lspick .pl svg{width:16px;height:16px}

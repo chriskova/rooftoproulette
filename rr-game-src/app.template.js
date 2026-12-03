@@ -1305,10 +1305,11 @@ function beenInline(box,onChange){
     const L=VENUES.filter(v=>inCityNow(v)&&(s_?fold(v.name).includes(s_)||fold(v.area).startsWith(s_):has(v.id))).sort((a,b)=>(has(a.id)?0:1)-(has(b.id)?0:1)||a.name.localeCompare(b.name)).slice(0,s_?8:999);
     $("bpClr").hidden=!q.value;
     $("bpItems").innerHTML=L.length?L.map(v=>{const on=has(v.id),fixed=!!c[v.id]&&!S.been[v.id];
-      return `<button class="lsrow lspick" type="button" data-t="${v.id}" ${fixed?"disabled":""}><span class="t"><b>${esc(v.name)}</b><small>${esc(v.area)}${fixed?" · Visited on a crawl":""}</small></span><span class="pl${on?" on":""}">${on?TICK:I.plus}</span></button>`}).join("")
+      return `<button class="lsrow lspick" type="button" data-t="${v.id}" ${fixed?'aria-disabled="true"':""}><span class="t"><b>${esc(v.name)}</b><small>${esc(v.area)}${fixed?" · Visited on a crawl":""}</small></span><span class="pl${on?" on":""}">${on?TICK:I.plus}</span></button>`}).join("")
       :`<div class="lsempty">${s_?`No rooftops match "${esc(q.value.trim())}".`:"Nothing here yet. Search to add rooftops you’ve been to."}</div>`;
     $("bpItems").querySelectorAll("[data-t]").forEach(b=>{b.onpointerdown=e=>{if(document.activeElement===q)e.preventDefault()};
-      b.onclick=()=>{const id=b.dataset.t;if(S.been[id])delete S.been[id];else{S.been[id]=Date.now();buzz(10)}save();paint();onChange()}})};
+      b.onclick=()=>{const id=b.dataset.t;if(b.getAttribute("aria-disabled")){toast("Rooftops from your crawls stay on Visited",2400);return}   // say why it won't untick
+        if(S.been[id])delete S.been[id];else{S.been[id]=Date.now();buzz(10)}save();paint();onChange()}})};
   q.oninput=paint;$("bpClr").onclick=()=>{q.value="";paint();q.blur()};paint()}
 async function startCruise(noLoc){
   ac();const q=S.quick;noLoc=noLoc===true;
@@ -4977,9 +4978,10 @@ function listSheet(k,msg,after,o){o=o||{};
       $("lsAlso").innerHTML=also.length?`Also saved: ${also.map(o=>`<button type="button" data-cy="${o.x.name}">${o.x.name} ${o.n} ›</button>`).join(" ")}`:"";
       $("lsAlso").querySelectorAll("[data-cy]").forEach(b=>b.onclick=()=>{city=b.dataset.cy;q.value="";sortNow();paint();$("sheet").scrollTop=0});
       $("lsItems").innerHTML=order.length?order.map(v=>{const on=has(v.id),fixed=k==="been"&&c[v.id]&&!S.been[v.id];
-        return `<button class="lsrow lspick" type="button" data-t="${v.id}" ${fixed?"disabled":""}><span class="t"><b>${esc(v.name)}</b><small>${fixed?esc(v.area)+" · Visited on a crawl":sub(v)}</small></span><span class="pl${on?" on":""}">${on?TICK:I.plus}</span></button>`}).join("")
+        return `<button class="lsrow lspick" type="button" data-t="${v.id}" ${fixed?'aria-disabled="true"':""}><span class="t"><b>${esc(v.name)}</b><small>${fixed?esc(v.area)+" · Visited on a crawl":sub(v)}</small></span><span class="pl${on?" on":""}">${on?TICK:I.plus}</span></button>`}).join("")
         :`<div class="lsempty">No rooftops match "${esc(q.value.trim())}".</div>`;
-      $("lsItems").querySelectorAll("[data-t]").forEach(b=>{b.onpointerdown=e=>{if(document.activeElement===q)e.preventDefault()};b.onclick=()=>{const id=b.dataset.t;if(has(id))del(id);else add(id);paint();renderBars();if(o.changed)o.changed()}});
+      $("lsItems").querySelectorAll("[data-t]").forEach(b=>{b.onpointerdown=e=>{if(document.activeElement===q)e.preventDefault()};b.onclick=()=>{const id=b.dataset.t;if(b.getAttribute("aria-disabled")){toast("Rooftops from your crawls stay on Visited",2400);return}   // say why it won't untick
+        if(has(id))del(id);else add(id);paint();renderBars();if(o.changed)o.changed()}});
     };
     q.oninput=()=>{sortNow();paint();$("sheet").scrollTop=0};
     $("lsClr").onclick=()=>{q.value="";sortNow();paint();q.blur()};
