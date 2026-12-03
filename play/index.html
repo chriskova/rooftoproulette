@@ -3362,8 +3362,13 @@ body.dockpeek #bView{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(s
 .bphead .bpmeta{display:flex;gap:14px;font-size:13.5px;color:var(--muted)}
 .bphead .bpmeta span{display:inline-flex;align-items:center;gap:5px}
 .bphead .bpmeta svg{width:15px;height:15px}
-.bplace .sheetbar{min-height:150px}
-.bplace .sheetbar .eyebrow,.bplace .sheetbar h2,.bplace .sheetbar .facts{display:none}
+/* tucked: a strip with the name sits over the top of the full card and fades away as the card comes up, so the card
+   underneath is the normal rooftop card (photo, name, details) and nothing changes size mid-drag */
+.bplace .bpgrab{position:relative;z-index:11}
+.bplace .bphead{position:absolute;left:0;right:0;top:0;z-index:10;background:var(--s1);padding:21px 18px 14px;gap:2px;transition:opacity .2s}
+.bplace .bphead b{font-size:17px;font-weight:750}
+.bplace .bphead small{font-size:13px;color:var(--muted)}
+body:not(.bppeek) .bplace .bphead{opacity:0;pointer-events:none}
 body.bpon #v-bars.bfs #barsMapWrap{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + var(--bppeek,96px))}
 body.bpon #bView{transform:translateX(-50%) translateY(calc(-1 * var(--bpup,0px)));z-index:1201}
 body.bpon #bView{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + var(--bppeek,96px) + 14px)}
