@@ -1745,7 +1745,21 @@ const remaining=()=>{const g=G();return g.started?(frozen(g)?g.endsAt-g.frz.unti
 function startFreeze(g,ms,trip){g.endsAt+=ms;g.frz={from:now(),until:now()+ms,trip:!!trip}}
 function endTripFreeze(g,arrived){if(g&&g.frz&&g.frz.trip&&now()<g.frz.until&&(!g.frz.zone||arrived)){g.endsAt-=g.frz.until-now();g.frz.until=now()}}
 const CR=g=>!!(g&&g.mode==="cruise");
-const RR_AUTO=3*3600000; // R&R nights wrap up on their own after 3 hours
+const RR_AUTO=3*3600000;   // R&R: 3 hours with nothing happening (no spin, arrival or leaving) and the app asks "Still crawling?"
+const RR_STALE=12*3600000;   // ...and 12 hours of nothing (opened the next day) it ends quietly, at the last thing that happened
+// when the crawl last did something: started, a spin, an arrival, leaving a rooftop, or "Keep going"
+const lastAct=g=>Math.max(g.startedAt||0,g.actAt||0,...(g.visits||[]).map(v=>Math.max(v.arrivedAt||0,v.leftAt||0,v.dep||0)));
+// where an idle R&R crawl ends: at the last thing that happened, or if you were sitting at a rooftop, 3 hours on from that
+const idleEnd=g=>{const t=lastAct(g);return atVisit()?Math.min(now(),t+RR_AUTO):t};
+function stillAsk(){const g=G();if(!g||g.ended||!CR(g)||$("stillDlg"))return;
+  if(S.route!=="play")go("play");buzz([40,30,40]);track("still_asked",{idle_min:Math.round((now()-lastAct(g))/60000)});
+  const d=document.createElement("dialog");d.id="stillDlg";d.className="askdlg";document.body.appendChild(d);
+  d.innerHTML=`<h3>Still crawling?</h3><div class="acts"><button class="btn" type="button" id="stY">Keep going</button><button class="btn line" type="button" id="stN">End crawl</button></div>`;
+  const bye=()=>{d.close();d.remove()};
+  d.addEventListener("cancel",e=>e.preventDefault());   // it waits for an answer
+  $("stY").onclick=()=>{const g=G();bye();if(g){g.actAt=now();save()}track("still_keep");buzz(15)};
+  $("stN").onclick=()=>{const g=G();bye();track("still_end");if(g)endGame(idleEnd(g))};
+  d.showModal()}
 
 // R&R: where spins can land. Near me = within your distance of where you are now.
 // A region or anywhere = that part of town, kept to bars within 2 km of you once you’re out (if there are any).
@@ -2109,7 +2123,7 @@ function doSpin(force,vel){
   if(a0&&force!==true&&a0._ans===undefined&&now()-a0.arrivedAt<ASKW()){askDrink(a0,()=>doSpin(true,vel));return false}
   const firstSpin=!g.started;
   if(!g.started){track("crawl_start",{demo:!!g.demo,mode:CR(g)?"rr":"rush",length_min:CR(g)?null:g.len,radius_km:g.radius||null,city:g.city||S.city||null,camera:!!(typeof CAM!=="undefined"&&CAM.once)});prewarmAudio();const t=now();g.started=true;g.startedAt=t;g.ff0=S.test?(S.ff||0):0;g.endsAt=t+g.len*60000;if(CR(g))g.autoAt=t+RR_AUTO;const y=you();if(y)g.startPos={lat:y.lat,lng:y.lng}}
-  const a=atVisit();if(a){a.dep=now();if(a._ans!==undefined)a._inCount=a._ans}
+  g.actAt=now();const a=atVisit();if(a){a.dep=now();if(a._ans!==undefined)a._inCount=a._ans}
   endTripFreeze(g);
   // The clock starts when you reach your first bar, wherever you spin from (in the zone or across town). Capped at 45 min.
   if(firstSpin&&!g.demo&&!CR(g)&&!g.frz){startFreeze(g,45*60000,true);g.frz.until=g.endsAt-g.len*60000;g.frz.zone=true;g.frz.start=true}
@@ -5648,7 +5662,7 @@ function loop(){
     // last orders: heading to a bar when the clock runs out? It still counts if you get there in the next 10 minutes. Nothing to gain by running.
     if(!CR(g)&&!g.demo&&g.target&&!g.lastOrders){g.lastOrders=g.endsAt+LAST_ORDERS*60000;save();buzz([60,40,60]);closeSheet();toast(`Time’s up. ${esc(byId(g.target).name)} still counts if you get there in the next ${LAST_ORDERS} minutes. No need to run.`,7000);track("last_orders");if(S.route==="play")renderPlay()}
     if(!(g.lastOrders&&g.target&&now()<g.lastOrders)){endGame(g.endsAt);return}}
-  if(CR(g)&&g.started&&!g.ended&&g.autoAt&&now()>=g.autoAt){g.autoEnded=true;endGame(g.autoAt);return}
+  if(CR(g)&&g.started&&!g.ended&&!g.demo&&!document.hidden&&now()-lastAct(g)>=RR_AUTO&&!$("stillDlg"))stillAsk();   // R&R never ends on its own while you're around: it asks
   if(S.route==="play"&&g&&g.noLoc&&g.target){const hb=$("hereBtn");if(hb&&hb.classList.contains("locked")){if(now()>=hereAt(g)){hb.classList.remove("locked");hb.setAttribute("aria-disabled","false");hb.innerHTML=hereLbl(g);buzz(20)}else hb.innerHTML=hereLbl(g)}}
   if(S.route==="play"&&g){
     renderClock();const a=atVisit(),d=$("dwell");if(a&&d)d.textContent=CR(g)&&now()-a.arrivedAt>=3600000?hmm(now()-a.arrivedAt):mmss(now()-a.arrivedAt);
@@ -5682,12 +5696,12 @@ document.addEventListener("visibilitychange",()=>{
 /* Opening the app well after a crawl finished (its clock ran out, or R&R’s 3 hours were up, 3+ hours ago):
    it goes straight onto My Tab and you land home, no crawl card or confetti. Finished more recently: the usual crawl card. */
 const QUIET_END_MS=3*3600000;
-function endDue(g){if(!g.started)return null;const t=[];if(now()>=g.endsAt)t.push(g.endsAt);if(CR(g)&&g.autoAt&&now()>=g.autoAt)t.push(g.autoAt);return t.length?Math.min(...t):null}
+function endDue(g){if(!g.started)return null;if(CR(g))return now()-lastAct(g)>=RR_STALE?idleEnd(g):null;return now()>=g.endsAt?g.endsAt:null}
 function staleEnd(){const g=G();if(!g||g.demo)return false;
   // a crawl that ended but never cleared (older versions could trip as the app opened): put it on My Tab if it isn’t already, and land home
   if(g.ended){if(!H.some(r=>r.id===g.id)){const rec=JSON.parse(JSON.stringify(g));rec.test=!!(g.test||S.test);pushH(rec)}S.lastEnd=g.id;S.game=null;save();stopWatch();go("home");return true}
-  const due=endDue(g);if(due==null||now()-due<QUIET_END_MS)return false;
-  track("crawl_quiet_end",{mode:CR(g)?"rr":"rush",hours:Math.round((now()-due)/3600000)});if(CR(g)&&due===g.autoAt)g.autoEnded=true;endGame(due,true);return true}
+  const due=endDue(g);if(due==null||(!CR(g)&&now()-due<QUIET_END_MS))return false;
+  track("crawl_quiet_end",{mode:CR(g)?"rr":"rush",hours:Math.round((now()-due)/3600000)});if(CR(g))g.autoEnded=true;endGame(due,true);return true}
 /* ---------- boot ---------- */
 if(S.game&&!S.test&&!S.game.demo)startWatch();
 // no crawl on: nothing of ours should be sitting in the notification shade (left over from a crawl that ended while the page was elsewhere)
