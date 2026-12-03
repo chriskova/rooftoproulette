@@ -1081,8 +1081,11 @@ function rrZoneBind(z,me,newOnly,onPaint,o){const Z=zRange(o),pool=o&&o.pool||rr
   // tap a pin: a little card on the map; tap the card for the full bar page (not from inside a panel)
   const card=$("rrCard"),inSheet=!!card.closest("dialog");
   const pinCard0=v=>{const o=openState(v,now()),y=me||you();
-    card.innerHTML=`<span class="t"><b>${esc(v.name)}</b><small>${esc(v.area)} · ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):"Closed today"}${y?" · "+mOrKm(dist(y,v)):""}</small></span>${inSheet?"":`<span class="chev">›</span>`}`;
-    card.hidden=false;cardAt=Date.now();card.onclick=()=>{if(!inSheet)barSheet(v)}};
+    card.innerHTML=`<span class="t"><b>${esc(v.name)}</b><small>${esc(v.area)} · ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):"Closed today"}${y?" · "+mOrKm(dist(y,v)):""}</small></span><span class="mcmore" role="button" tabindex="0" aria-label="More">${DOTS}</span>${inSheet?"":`<span class="chev">›</span>`}`;
+    card.hidden=false;cardAt=Date.now();card.onclick=e=>{const m=e.target.closest(".mcmore");
+      // ⋯: Pass list and Visited straight from the map (Hit list and Favourites are on the rooftop card itself)
+      if(m){e.stopPropagation();cardMenu(v,m,()=>{pinKey=null;paint(true);if(!card.hidden)pinCard0(v)},{noDir:true});return}
+      if(!inSheet)barSheet(v)}};
   const pinCard=v=>{if(S.route==="wiz"&&S.wiz&&!S.wiz.spoiled)wizSpoiler(()=>pinCard0(v));else pinCard0(v)};   // setup: names are a surprise until you say otherwise
   let lastP=null,cardAt=0;
   ["pointerdown","touchstart","mousedown","wheel","dblclick"].forEach(ev=>card.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));swipeHide(card);
@@ -5083,17 +5086,18 @@ function listMenu(v,k,after,mo){mo=mo||{};if(!v)return;const t=now(),o=openState
       toast(`<span><b>${esc(v.name)}</b> ${msg.charAt(0).toLowerCase()+msg.slice(1)}</span><button type="button" class="tundo">Undo</button>`,4500,tt=>{tt.querySelector(".tundo").onclick=()=>{undo();save();hideToast();if(after)after();if(S.route==="bars")renderBars();const pg=$("lsPage");if(pg&&pg._paint)pg._paint()}})})})}
 // the card's ⋯: a popup next to the button over the card (it's already in a sheet, so no second sheet). The card's own things only:
 // the bookmark and heart on the photo look after the lists.
-function popClose(){document.querySelectorAll("#sheet .fmenu,#sheet .fmback").forEach(x=>x.remove())}
-function cardMenu(v,anchor,after){popClose();const c=collectedMap(),id=v.id,
+function popClose(){document.querySelectorAll(".fmenu,.fmback").forEach(x=>x.remove())}
+function cardMenu(v,anchor,after,mo){mo=mo||{};popClose();const c=collectedMap(),id=v.id,
     P='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 18.2L18.2 5.8"/></svg>';
   const items=[];
   if(!c[id])items.push(S.been[id]?{icon:MI.vF,label:"Remove from Visited",a:"unbeen"}:{icon:MI.vO,label:"Mark as visited",a:"been"});
   if(S.route!=="hist")items.push(S.nfu[id]?{icon:P,label:"Remove from Pass list",a:"unnfu"}:{icon:P,label:(S.want[id]||S.fav[id]?"Move":"Add")+" to Pass list",a:"nfu"});
-  items.push({icon:I.nav||"",label:"Directions",a:"dir"});
-  const r=anchor.getBoundingClientRect(),bk=document.createElement("div");bk.className="fmback";bk.onclick=popClose;$("sheet").appendChild(bk);
+  if(!mo.noDir)items.push({icon:I.nav||"",label:"Directions",a:"dir"});
+  const host=$("sheet").open?$("sheet"):document.body;   // from a rooftop card (in the sheet), or straight off a map
+  const r=anchor.getBoundingClientRect(),bk=document.createElement("div");bk.className="fmback";bk.onclick=popClose;host.appendChild(bk);
   const M=document.createElement("div");M.className="fmenu";M.setAttribute("role","menu");
   M.innerHTML=items.map((it,i)=>it.a==="dir"?`<a role="menuitem" data-i="${i}" href="${esc(dirURL(v))}" target="_blank" rel="noopener">${it.icon}<span>${it.label}</span></a>`:`<button type="button" role="menuitem" data-i="${i}">${it.icon}<span>${it.label}</span></button>`).join("");
-  $("sheet").appendChild(M);
+  host.appendChild(M);if(host===document.body){bk.style.zIndex=3090;M.style.zIndex=3091}
   const h=M.offsetHeight,w=M.offsetWidth,below=r.bottom+6+h<innerHeight-12;
   M.style.left=Math.max(12,Math.min(r.right-w,innerWidth-w-12))+"px";M.style.top=(below?r.bottom+4:r.top-h-4)+"px";M.style.transformOrigin=below?"top right":"bottom right";
   requestAnimationFrame(()=>M.classList.add("on"));const t0=Date.now();
