@@ -731,7 +731,7 @@ function sheetCard(v,facts){const cp=cardPhoto(v),wait=phMem[v.id]===undefined&&
   return `<div class="bar sheetbar${cp.cls||" photo blank"}${wait?" loading":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" data-sc="${v.id}" role="link" tabindex="0">${cp.cr}<span class="eyebrow">${esc(v.area)}</span><h2>${esc(v.name)}</h2><div class="facts">${facts}</div></div>`}
 function bindSheetCard(v,facts){const el=document.querySelector(`[data-sc="${v.id}"]`);if(!el)return;
   el.onclick=e=>{if(e.target.closest("a"))return;window.open(el.dataset.gm,"_blank","noopener")};
-  if(phMem[v.id]===undefined)barPhoto(v,"browse").then(ph=>{const cur=document.querySelector(`[data-sc="${v.id}"]`);if(!ph){if(cur)cur.classList.remove("loading");return}if(cur&&$("sheet").open){cur.outerHTML=sheetCard(v,facts);bindSheetCard(v,facts);const nw=document.querySelector(`[data-sc="${v.id}"]`);if(nw&&nw.animate&&phMem[v.id])nw.animate([{filter:"brightness(.4)"},{filter:"none"}],{duration:320,easing:"ease-out"})}})}
+  if(phMem[v.id]===undefined)barPhoto(v,"browse").then(ph=>{const cur=document.querySelector(`[data-sc="${v.id}"]`);if(!ph){if(cur)cur.classList.remove("loading");return}if(cur&&($("sheet").open||placeOpen())){cur.outerHTML=sheetCard(v,facts);bindSheetCard(v,facts);const nw=document.querySelector(`[data-sc="${v.id}"]`);if(nw&&nw.animate&&phMem[v.id])nw.animate([{filter:"brightness(.4)"},{filter:"none"}],{duration:320,easing:"ease-out"})}})}
 const phBox=(v,cls)=>{const ph=phMem[v.id];return ph?`<div class="bph on ${cls||""}" data-ph="${v.id}" data-done="1">${phInner(v,ph)}</div>`:ph===null?"":`<div class="bph ${cls||""}" data-ph="${v.id}"></div>`};
 
 
@@ -743,7 +743,7 @@ function pageView(route){if(!route||route===anLastPage)return;anLastPage=route;c
   track("$pageview",{$pathname:base+"/"+nm,$current_url:location.origin+base+"/"+nm,screen:nm})}
 let prevRoute=null;
 let minWhy="";
-function go(route){prevRoute=S.route;if(route!=="bars"){const d_=$("sheet");if(d_&&d_.open&&d_._dock)d_.close()}if(route!=="hist"&&typeof RET!=="undefined")RET=null;if(route!=="home")backArm();
+function go(route){prevRoute=S.route;if(route!=="bars"&&typeof placeClose==="function")placeClose();if(route!=="hist"&&typeof RET!=="undefined")RET=null;if(route!=="home")backArm();
   // test mode: say what dropped a crawl into the bar above the tabs (tracking down an unexpected minimise)
   if(S.test&&S.route==="play"&&route==="home"&&S.game&&!S.game.ended){const w=minWhy||(new Error().stack||"").split("\n").slice(2,4).map(x=>x.trim().replace(/^at /,"").split(" ")[0]).join(" < ");setTimeout(()=>toast(`Test: minimised by ${esc(w)}`,5000),300)}minWhy="";
   // leaving a setup screen: clear it, so its map can’t be mistaken for the next one’s (both use the same names)
@@ -2900,7 +2900,24 @@ function sheetPeek(){const d=$("sheet");if(!d.open||!d._dock){closeSheet();retur
 function sheetUnpeek(){const d=$("sheet");if(!d.classList.contains("peek"))return;d.classList.remove("peek");d.style.transform="";d.style.transition="";
   if(!matchMedia("(prefers-reduced-motion: reduce)").matches)try{d.animate([{transform:"translateY(60px)",opacity:.6},{transform:"none",opacity:1}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"})}catch(e){}
   dockState()}
-function clearMapFocus(){S.mapFocus=null;save();const d=$("sheet");if(d.open&&d._dock)closeSheet();if(S.route==="bars"&&!bSearching)renderBars()}
+function clearMapFocus(){S.mapFocus=null;save();placeClose();if(S.route==="bars"&&!bSearching)renderBars()}
+// The Rooftops map's place card (like Google Maps). Drag it between tucked and open, or tap the name to open it.
+let bpState="closed";
+const placeOpen=()=>bpState!=="closed";
+function placePeekH(){const h=$("bPlace").querySelector(".bphead");return h?h.offsetTop+h.offsetHeight:96}
+function placeY(st){const p=$("bPlace");return st==="peek"?Math.max(0,p.offsetHeight-placePeekH()):st==="closed"?p.offsetHeight+20:0}
+function placeSet(st,anim){const p=$("bPlace");bpState=st;p.style.transition=anim===false?"none":"transform .26s cubic-bezier(.2,.8,.2,1)";p.style.transform=`translateY(${placeY(st)}px)`;
+  document.body.classList.toggle("bppeek",st==="peek");document.documentElement.style.setProperty("--bppeek",placePeekH()+"px")}
+function placeShow(html,bind,st){const p=$("bPlace"),was=placeOpen();$("bPlaceBody").innerHTML=html;fillPhotos($("bPlaceBody"));if(bind)bind();p.hidden=false;document.body.classList.add("bpon");
+  if(!was){placeSet("closed",false);void p.offsetHeight}placeSet(st||"open")}
+function placeClose(){const p=$("bPlace");if(!p||bpState==="closed")return;placeSet("closed");document.body.classList.remove("bpon","bppeek");setTimeout(()=>{if(bpState==="closed"){p.hidden=true;$("bPlaceBody").innerHTML=""}},280)}
+(()=>{const p=$("bPlace");if(!p)return;let y0=null,b0=0,cur=0,t0=0,moved=false;
+  p.addEventListener("touchstart",e=>{if(e.target.closest("button,a,.cardacts,.bsmore,.vlist"))return;y0=e.touches[0].clientY;b0=placeY(bpState);cur=b0;t0=Date.now();moved=false;p.style.transition="none"},{passive:true});
+  p.addEventListener("touchmove",e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0;if(Math.abs(dy)>4)moved=true;cur=Math.min(placeY("peek"),Math.max(0,b0+dy));p.style.transform=`translateY(${cur}px)`},{passive:true});
+  p.addEventListener("touchend",()=>{if(y0===null)return;const dy=cur-b0,v=dy/Math.max(1,Date.now()-t0);y0=null;
+    if(!moved){if(bpState==="peek")placeSet("open");else placeSet(bpState);return}
+    placeSet(v>0.4||(dy>0&&cur>placeY("peek")/2)?"peek":v<-0.4||cur<placeY("peek")/2?"open":bpState)});
+  p.addEventListener("click",e=>{if(bpState==="peek"&&e.target.closest(".bphead,.bpgrab"))placeSet("open")})})();
 function sheet(html,bind){backArm();$("sheet")._back=null;{const dock=sheetDockReq,d_=$("sheet");sheetDockReq=false;if(d_.open&&!!d_._dock!==dock)d_.close();d_._dock=dock;d_.classList.toggle("dock",dock);d_.classList.remove("peek")}{const d_=$("sheet");if(!d_.open){d_.classList.add("fresh");clearTimeout(d_._fr);d_._fr=setTimeout(()=>d_.classList.remove("fresh"),380);sheetFree()}}
   const d=$("sheet"),h0=d.open?d.getBoundingClientRect().height:0;if(d.open)sheetFree();
   d.classList.remove("full","tq");$("sheetBody").innerHTML=html;fillPhotos($("sheetBody"));if(bind)bind();if(!d.open){if(d._dock)d.show();else d.showModal()}dockState();
@@ -4690,13 +4707,13 @@ function paintSearch(){
 }
 // A rooftop on the Rooftops map: search ends, the map shows the whole city with this rooftop's pin picked out and centred,
 // and its card opens over it. Closing the card leaves you on the map with every rooftop around it.
-function showOnMap(v){closeSheet();if($("lsPage"))closeLs(true);
+function showOnMap(v){closeSheet();placeClose();if($("lsPage"))closeLs(true);
   if(cityOf(v)!==S.city){S.city=cityOf(v);S.cityManual=true;S.cityManualRun=RUN}
   S.barsView="map";S.barsFilter="all";S.barsRegion="all";S.mapFocus=v.id;S.mapCentre=v.id;bMapFit=false;save();
   if(bSearching)setSearching(false);else renderBars();
   (async()=>{for(let i=0;i<20&&!bMapP;i++)await new Promise(f=>setTimeout(f,100));const m=bMapP&&await bMapP;if(!m||S.route!=="bars")return;m._fitRg="all";await new Promise(f=>setTimeout(f,250));barSheet(v)})()}
 function setSearching(on){
-  bSearching=on;$("app").classList.toggle("searching",on);$("v-bars").classList.toggle("bfs",!on&&S.barsView==="map");   // searching from the map shows a normal results page, not the floating map layout
+  if(on)placeClose();bSearching=on;$("app").classList.toggle("searching",on);$("v-bars").classList.toggle("bfs",!on&&S.barsView==="map");   // searching from the map shows a normal results page, not the floating map layout
   $("barsMain").hidden=on;$("barsResults").hidden=!on;$("bQx").hidden=!on;$("bView").hidden=on;
   if(on)paintSearch();else{$("bQ").value="";$("bQclr").hidden=true;$("bQ").blur();renderBars()}
 }
@@ -4707,7 +4724,7 @@ $("bQclr").onclick=e=>{if(!bSearching){e.stopPropagation();clearMapFocus();retur
 $("bQx").onclick=()=>setSearching(false);
 {let y0=null;const r=$("barsResults");r.addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});r.addEventListener("touchmove",e=>{if(y0!==null&&Math.abs(e.touches[0].clientY-y0)>8&&document.activeElement===$("bQ")){$("bQ").blur();y0=null}},{passive:true})}
 /* List or map: the map’s a tap away instead of taking half the screen */
-$("bView").onclick=()=>{S.barsView=S.barsView==="map"?"list":"map";if($("sheet").open&&$("sheet")._dock)closeSheet();if(bMap)bMap._fv=null;save();if(S.barsView==="map"&&S.mapFocus&&byId(S.mapFocus))setTimeout(()=>{const v=byId(S.mapFocus);if(v&&mapDock()){barSheet(v);sheetPeek()}},500);renderBars();$("v-bars").scrollTop=0};
+$("bView").onclick=()=>{S.barsView=S.barsView==="map"?"list":"map";placeClose();if(bMap)bMap._fv=null;save();if(S.barsView==="map"&&S.mapFocus&&byId(S.mapFocus))setTimeout(()=>{const v=byId(S.mapFocus);if(v&&mapDock())barSheet(v,null,{peek:true})},450);renderBars();$("v-bars").scrollTop=0};
 function renderBars(){tickOff();
   if(!$("barsLists"))return;
   if(bSearching){paintSearch();return}
@@ -4802,7 +4819,7 @@ function renderBars(){tickOff();
 }
 $("barsSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.hasAttribute("data-open")){S.barsOpen=b.getAttribute("aria-pressed")!=="true";S.barsOpenDay=new Date().toDateString();save();renderBars();return}
-  const w=b.dataset.w;if(w==="zone")S.barsFilter="zone";else{S.barsFilter="all";S.barsRegion=w}S.mapFocus=null;if($("sheet").open&&$("sheet")._dock)closeSheet();bMapFit=true;save();renderBars()};
+  const w=b.dataset.w;if(w==="zone")S.barsFilter="zone";else{S.barsFilter="all";S.barsRegion=w}S.mapFocus=null;placeClose();bMapFit=true;save();renderBars()};
 function visitsOf(id){const out=[];const add=r=>{const x=r.visits.find(w=>w.id===id&&w.counted===true);if(x)out.push({r,t:rt(r,x.arrivedAt),d:Math.max(0,(x.leftAt||r.endedAt||now())-x.arrivedAt)})};
   H.forEach(add);if(S.game&&!S.game.ended)add(S.game);return out.sort((a,b)=>b.t-a.t)}
 const stayTxt=ms=>{const m=Math.max(1,Math.round(ms/60000));if(m<60)return m+" min";const h=Math.floor(m/60),r=m%60;return h+"h "+String(r).padStart(2,"0")+"m"};   // same as everywhere else: 1h 01m
@@ -4819,15 +4836,14 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
   if(bMap&&S.route==="bars"&&S.barsView==="map"&&!bSearching)setTimeout(()=>{if(bMap&&S.mapFocus===v.id&&bMap.shows&&!bMap.shows(v))bMap.panTo(v)},420)   // the map stays put when you tap a pin; it only moves if the card would cover the rooftop
   const bf=`<span>${I.clock} ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>${y?`<span>${I.pin} ${mOrKm(dist(y,v))}</span>`:""}`;
   const dock=mapDock()&&!night;if(dock&&S.mapFocus!==v.id){S.mapFocus=v.id;save();renderBars()}
-  sheetDockReq=dock;
-  sheet(`${dock?`<button class="bpeek" type="button" id="bsPeek"><b>${esc(v.name)}</b><small>${esc(v.area)} · ${stTxt(o)}</small></button>`:""}${opt.back?`<div class="sslv"><button class="ssbk" type="button" id="bsBack" aria-label="Back">${I.back}</button></div>`:""}<div class="bswrap">${sheetCard(v,bf)}<div class="cardacts">${been_&&!S.want[v.id]?"":`<button class="favbtn bm" type="button" id="bsWant" aria-pressed="${!!S.want[v.id]}" aria-label="Hit list">${HEART}</button>`}<button class="favbtn" type="button" id="bsFav" aria-pressed="${!!S.fav[v.id]}" aria-label="Favourite">${HRT}${HRTF}</button></div>${night?"":`<button class="favbtn bsmore" type="button" id="bsMore" aria-label="More">${DOTS}</button>`}</div>
+  if(!dock)placeClose();
+  (dock?(h,b)=>placeShow(h,b,opt.peek?"peek":"open"):sheet)(`${dock?`<div class="bphead"><span class="eyebrow">${esc(v.area)}</span><b class="bpname">${esc(v.name)}</b><span class="bpmeta">${bf}</span></div>`:""}${opt.back?`<div class="sslv"><button class="ssbk" type="button" id="bsBack" aria-label="Back">${I.back}</button></div>`:""}<div class="bswrap">${sheetCard(v,bf)}<div class="cardacts">${been_&&!S.want[v.id]?"":`<button class="favbtn bm" type="button" id="bsWant" aria-pressed="${!!S.want[v.id]}" aria-label="Hit list">${HEART}</button>`}<button class="favbtn" type="button" id="bsFav" aria-pressed="${!!S.fav[v.id]}" aria-label="Favourite">${HRT}${HRTF}</button></div>${night?"":`<button class="favbtn bsmore" type="button" id="bsMore" aria-label="More">${DOTS}</button>`}</div>
     ${S.route==="bars"&&!night&&(S.barsView!=="map"||bSearching||$("lsPage"))?`<button class="btn sm line bsmap" type="button" id="bsMap">${I.pin} View on map</button>`:""}
     ${opt.visit?`<p class="note bsvisit">${opt.visit}</p>`:""}
     ${opt.lite&&visitsOf(v.id).length<=1?"":visitsHTML(v)}
     ${night&&!night.followed&&night.barOfDay!==v.id&&night.visits.some(x=>x.id===v.id&&x.counted===true)&&night.visits.filter(x=>x.counted===true).length>=2?`<div class="acts"><button class="btn" type="button" id="mkBod">${I.trophy} Make this bar of the day</button></div>`:""}
     <button class="txtbtn reportbtn" type="button" id="rpBar">Wrong hours or info? <span>Let us know</span></button>`,()=>{
     if($("bsMap"))$("bsMap").onclick=()=>showOnMap(v);
-    if($("bsPeek"))$("bsPeek").onclick=sheetUnpeek;
     $("rpBar").onclick=()=>{track("report_change");const sub=encodeURIComponent(`${v.name}: info update`),body=encodeURIComponent(`Bar: ${v.name} (${v.id})\nWhat’s changed:\n\n`);location.href=`mailto:hello@rooftoproulette.com?subject=${sub}&body=${body}`};bindSheetCard(v,bf);bindVisits();
     if($("mkBod"))$("mkBod").onclick=()=>{night.barOfDay=v.id;night.bodDone=true;saveH();if(typeof liveMeta==="function")liveMeta(night);buzz(15);closeSheet();if(S.route==="end")renderEnd()};
     if($("tgBeen"))$("tgBeen").onclick=()=>{if(S.been[v.id])delete S.been[v.id];else{S.been[v.id]=Date.now();delete S.want[v.id]}save();barSheet(v);if(S.route==="bars")renderBars()};
@@ -5343,7 +5359,8 @@ function appBack(){
   if($("lsPage")){if($("sheet").open){closeSheet();return true}closeLs();return true}
   if($("wcPage")){if($("sheet").open){closeSheet();return true}wcBack();return true}
   if(document.querySelector(".jpx")||spinning)return true;   // a spin or the jackpot plays out
-  const d=$("sheet");if(d&&d.open){if(d._back){d._back();return true}if(d._dock){if(d.classList.contains("peek"))clearMapFocus();else sheetPeek();return true}closeSheet();return true}
+  const d=$("sheet");if(d&&d.open){if(d._back){d._back();return true}closeSheet();return true}
+  if(placeOpen()&&S.route==="bars"){if(bpState==="peek")clearMapFocus();else placeSet("peek");return true}
   // a full-screen map (crawl map, Move zone, practice zone, big map): back steps out of the zone panel first, then closes the map
   {const mf=[...document.querySelectorAll(".mapfull")].pop();if(mf){const b=mf.querySelector("#mvX")||mf.querySelector(".mf-x")||mf.querySelector('[aria-label="Back"],[aria-label="Close"]');if(b)b.click();else mf.remove();return true}}
   if(document.body.classList.contains("camon")&&CAM.once&&!CAM.rec){CAM.once=false;camSync();renderPlay();return true}

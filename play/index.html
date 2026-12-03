@@ -3349,6 +3349,23 @@ body.dockpeek #bView{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(s
 .npin.drop{animation:npdrop .42s cubic-bezier(.3,1.6,.5,1) both;transform-origin:50% 100%}
 @keyframes npdrop{0%{transform:translateY(-14px) scale(.5);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion: reduce){.npin.drop{animation:none}}
+
+/* Rooftops map: the rooftop's place card lives inside the Rooftops screen (so it never covers the tabs). Tucked, just its
+   name, suburb and open status show; open, the photo and buttons show under them. The map stops at the tucked card. */
+.bplace{position:absolute;left:0;right:0;bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));z-index:1200;background:var(--s1);border-radius:24px 24px 0 0;box-shadow:0 -6px 28px rgba(0,0,0,.16);padding:8px 16px 16px;max-height:70%;overflow:hidden;touch-action:none;will-change:transform}
+.bpgrab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 8px}
+.bphead{display:flex;flex-direction:column;gap:3px;padding:0 2px 10px;cursor:pointer}
+.bphead .eyebrow{margin:0}
+.bphead .bpname{font-size:19px;font-weight:750;line-height:1.2}
+.bphead .bpmeta{display:flex;gap:14px;font-size:13.5px;color:var(--muted)}
+.bphead .bpmeta span{display:inline-flex;align-items:center;gap:5px}
+.bphead .bpmeta svg{width:15px;height:15px}
+.bplace .sheetbar{min-height:150px}
+.bplace .sheetbar .eyebrow,.bplace .sheetbar h2,.bplace .sheetbar .facts{display:none}
+body.bpon #v-bars.bfs #barsMapWrap{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + var(--bppeek,96px))}
+#bView{transition:opacity .2s}
+body.bpon #bView{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + var(--bppeek,96px) + 14px)}
+body.bpon:not(.bppeek) #bView{opacity:0;pointer-events:none}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
@@ -3445,6 +3462,7 @@ setTimeout(done,1200)})();</script>
     </div>
     <div id="barsResults" class="bmain" hidden></div>
     <button class="mapfab" type="button" id="bView"></button>
+    <div class="bplace" id="bPlace" hidden><div class="bpgrab"></div><div id="bPlaceBody"></div></div>
   </section>
 
   <!-- HISTORY TAB -->
