@@ -1081,7 +1081,7 @@ function rrZoneBind(z,me,newOnly,onPaint,o){const Z=zRange(o),pool=o&&o.pool||rr
   // tap a pin: a little card on the map; tap the card for the full bar page (not from inside a panel)
   const card=$("rrCard"),inSheet=!!card.closest("dialog");
   const pinCard0=v=>{const o=openState(v,now()),y=me||you();
-    card.innerHTML=`<span class="t"><b>${esc(v.name)}</b><small>${esc(v.area)} · ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):"Closed today"}${y?" · "+mOrKm(dist(y,v)):""}</small></span>${S.route==="wiz"?"":`<span class="mcmore" role="button" tabindex="0" aria-label="More">${DOTS}</span>`}${inSheet?"":`<span class="chev">›</span>`}`;
+    card.innerHTML=`<span class="t"><b>${esc(v.name)}</b><small>${esc(v.area)} · ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):"Closed today"}${y?" · "+mOrKm(dist(y,v)):""}</small></span>${S.route==="wiz"?"":`<span class="mcmore" role="button" tabindex="0" aria-label="More">${DOTS}</span>`}`;   // no › : the whole card opens the rooftop (like Google Maps' place card)
     card.hidden=false;cardAt=Date.now();card.onclick=e=>{const m=e.target.closest(".mcmore");
       // ⋯ (R&R setup only): Pass list and Visited straight from the map (Hit list and Favourites are on the rooftop card itself)
       if(m){e.stopPropagation();cardMenu(v,m,()=>{pinKey=null;paint(true);if(!card.hidden)pinCard0(v)},{noDir:true});return}
