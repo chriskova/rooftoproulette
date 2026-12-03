@@ -493,7 +493,7 @@
   ],
   "pid": "ChIJT_GmSEKuEmsRyjWPfU3NleQ",
   "vibe": "Big sports pub",
-  "photo": "bar-photos/jacksons-on-george.jpg"
+  "photo": "bar-photos/jacksons-on-george.webp"
  },
  {
   "id": "taylor-s-rooftop",
@@ -804,7 +804,7 @@
   ],
   "pid": "ChIJuasXSJivEmsR8XembUrbNVc",
   "vibe": "Secret menu",
-  "photo": "bar-photos/old-mate-s-place.jpg"
+  "photo": "bar-photos/old-mate-s-place.webp"
  },
  {
   "id": "zephyr",
@@ -1680,7 +1680,7 @@
   ],
   "pid": "ChIJb8UmMBGuEmsR0lfFBnciMAM",
   "vibe": "Sunday roast",
-  "photo": "bar-photos/east-village-hotel.jpg"
+  "photo": "bar-photos/east-village-hotel.webp"
  },
  {
   "id": "darlo-bar",
@@ -2531,7 +2531,7 @@
   ],
   "pid": "ChIJqZNV7DWvEmsRWMshJxavX24",
   "vibe": "Corner pub rooftop",
-  "photo": "bar-photos/the-rooftop-pyrmont.jpg"
+  "photo": "bar-photos/the-rooftop-pyrmont.webp"
  },
  {
   "id": "the-old-clare-rooftop",
@@ -2572,7 +2572,7 @@
   ],
   "pid": "ChIJoeLDLyavEmsRksXCvNmiOcQ",
   "vibe": "Rooftop pool",
-  "photo": "bar-photos/the-old-clare-rooftop.jpg"
+  "photo": "bar-photos/the-old-clare-rooftop.webp"
  },
  {
   "id": "the-library-bar",
@@ -3019,7 +3019,7 @@
   ],
   "pid": "ChIJ405xzymuEmsRG73wo6BzHw0",
   "vibe": "Live music",
-  "photo": "bar-photos/the-lansdowne.jpg"
+  "photo": "bar-photos/the-lansdowne.webp"
  },
  {
   "id": "bar-ombre",
@@ -3871,7 +3871,7 @@
   ],
   "pid": "ChIJlYsqLIxZkWsRk0_5cMfcS6g",
   "city": "Brisbane",
-  "photo": "bar-photos/bne-fiume.jpg"
+  "photo": "bar-photos/bne-fiume.webp"
  },
  {
   "id": "bne-stock-exchange",
@@ -5479,7 +5479,7 @@
   ],
   "pid": "ChIJh1-3NCRo1moR-z74M9dBDP4",
   "city": "Melbourne",
-  "photo": "bar-photos/mel-transit.jpg",
+  "photo": "bar-photos/mel-transit.webp",
   "credit": "Casey Horsfield"
  },
  {
@@ -5626,7 +5626,7 @@
   ],
   "pid": "ChIJLzCh9TBD1moRSUAqm95HPlA",
   "city": "Melbourne",
-  "photo": "bar-photos/mel-doms-social-club.jpg"
+  "photo": "bar-photos/mel-doms-social-club.webp"
  },
  {
   "id": "mel-heroes",
@@ -8675,7 +8675,7 @@
   ],
   "pid": "ChIJ72Mb8q67MioRog8tSi0lfrM",
   "city": "Perth",
-  "photo": "bar-photos/per-songbird.jpg",
+  "photo": "bar-photos/per-songbird.webp",
   "photoPos": "center 60%"
  },
  {
@@ -8977,7 +8977,7 @@
   ],
   "pid": "ChIJlweC4NO6MioRNUd3FfUnH0I",
   "city": "Perth",
-  "photo": "bar-photos/per-the-standard.jpg"
+  "photo": "bar-photos/per-the-standard.webp"
  },
  {
   "id": "per-tiki-as-fk",
@@ -10447,7 +10447,7 @@
   ],
   "pid": "ChIJ_fGgzjICkWsRSPIuitWqiEw",
   "city": "Gold Coast",
-  "photo": "bar-photos/gc-the-collective.jpg"
+  "photo": "bar-photos/gc-the-collective.webp"
  },
  {
   "id": "gc-frida-sol",
