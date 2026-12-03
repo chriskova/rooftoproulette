@@ -3939,7 +3939,7 @@ function renderClock(){
   const g=G();if(!g)return;{const lt=$("lvT"),d=leaving();if(lt&&d)lt.textContent=mmss(now()-d.arrivedAt)}const r=remaining(),tot=g.len*60000;
   if(CR(g)){$("clock").className="clock cruise";$("tbar").hidden=true;
     // laid out like timed: R&R big where the clock goes, one short line under it. The zone and the pool are pills under that.
-    {const ct=$("clockT"),h='R<i>&amp;</i>R';if(ct._h!==h){ct._h=h;ct.innerHTML=h}const el=$("clockL");if(el._h!=="pace"){el._h="pace";el.textContent="Your own pace"}}return}
+    {const ct=$("clockT"),h='R<i>&amp;</i>R';if(ct._h!==h){ct._h=h;ct.innerHTML=h}const el=$("clockL");if(el._h!=="pace"){el._h="pace";el.textContent=""}}return}   // R&R: no timer and nothing tracking you, just the mode
   $("tbar").hidden=false;
   if(g.lastOrders&&now()>=g.endsAt){$("clockT").textContent=mmss(Math.max(0,g.lastOrders-now()));$("clock").className="clock red";$("tbar").className="tbar red";$("tbarI").style.width=Math.max(0,(g.lastOrders-now())/(LAST_ORDERS*60000)*100)+"%";$("clockL")._h=null;$("clockL").textContent="Last orders";return}
   $("clockT").textContent=mmss(r);
