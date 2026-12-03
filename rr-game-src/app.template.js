@@ -3430,7 +3430,7 @@ const wSent=(m,res,mine)=>m.multi||mine?`<p class="wsent">${mine?"Your drink: ":
 const wLogRes=g=>{const w=g&&g.wild;if(!w)return;const e=(g.wlog||[]).filter(x=>x&&typeof x==="object"&&x.t===w.text).pop();if(e)e.res=(w.res||[]).slice()};
 const andList=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
 const yourSpinPending=w=>{try{const d=liveDoc;if(!d||d.ended)return[];return Object.entries(d.members||{}).filter(([u])=>u!==d.host&&!(w.fu||{})[u]).map(([,x])=>nFirst(x&&x.n)||"Friend")}catch(e){return[]}};   // cloud code loads after this
-const lastLine=w=>w&&w.last?`<small class="wres">Last new Rooftop Originals card</small>`:"";
+const lastLine=w=>"";   // no "last new card" line on the card itself: once a deck is played through, it just starts again
 function wildBox(g,w,cls,o){return `<div class="wild${cls||""}" data-t="${esc(w.text)}" style="--dkc:${deckCol(deckOf(w.text))}">${wildInner(g,w,o)}</div>`}   // its deck colour edges the strip
 // Test mode keeps its own wildcard record (played cards, deck order, recent cards, jackpot) so test crawls never touch the real ones
 const WK=k=>S.test?"t"+k:k;
