@@ -2973,26 +2973,26 @@ function bindDemo(afterHTML,landed,boxEl){
   mk();
 }
 const HOW={rush:()=>[
-    ["Spin","You get a random rooftop in your zone. Remove up to 3 from the list before you start. The clock starts when you reach your first rooftop."],
-    ["Get to the rooftop","One drink at each rooftop."],
-    ["Not feeling it?",`Spin again. The first re-spin is free, then it’s ${SKIP_COST} minutes off the clock. Can’t get in? That re-spin’s free.`],
-    ["Stuck somewhere quiet?","Move your zone once a crawl: drag it somewhere new or make it bigger. If it’s far, the clock waits."],
-    ["Wildcards, and a bonus spin","Some spins come with a little challenge for the next rooftop. And once a crawl, you get a bonus spin."],
-    ["Beat the clock","Get to your last rooftop before zero and it counts. How many can you fit in?"]],rr:()=>[
+    ["Spin","For a random rooftop in your zone."],
+    ["Not feeling it?",`Spin again. The first re-spin’s free, then it’s ${SKIP_COST} min off the clock.`],
+    ["Race the clock","The timer starts at your first rooftop. Enjoy a drink and spin again."],
+    ["Watch for wildcards","Some spins bring a little challenge. Once a crawl, you get a bonus spin."],
+    ["How many can you fit in?","Make your last rooftop before zero and it counts."]],rr:()=>[
   ["Spin","For a rooftop near you, or one from your Hit list."],
   ["Not feeling it?","Spin again. Re&#8209;spins are free, as many as you like."],
   ["Stay as long as you like","No clock, no wildcards, no bonus spins. When you’re ready for the next one, spin again."],
   ["Wrap it up","End it from the menu, or it ends itself at 3 hours."],
   ["Get your crawl card","Every rooftop, how long you stayed and the stats from your crawl."]]};
 // R&R’s Pass list isn’t a step: a tip under the steps, set apart like a help page’s "Tip" box
+const RUSH_NOTE=`<div class="hownote tipbox">${I.bulb}<span><b>Tip</b>Somewhere quiet? Move your zone once a crawl. Can’t get in? That re-spin’s always free.</span></div>`;
 const RR_NOTE=`<div class="hownote tipbox">${I.bulb}<span><b>Tip</b>Don’t want a rooftop coming up? Add it to your Pass list when you skip it, or from the Rooftops tab.</span></div>`;
 // How to play from settings: both modes in one sheet, three-quarters high
 function howToPlay(k){k=k||"rush";
-  sheet(`<h3>How to play</h3><div class="seg" style="margin-top:12px"><button type="button" data-hw="rush" aria-pressed="${k==="rush"}">Timed</button><button type="button" data-hw="rr" aria-pressed="${k==="rr"}">R&amp;R</button></div><div class="steps" style="margin-top:14px">${stepsHTML(HOW[k]())}</div>${k==="rr"?RR_NOTE:""}`,()=>{
+  sheet(`<h3>How to play</h3><div class="seg" style="margin-top:12px"><button type="button" data-hw="rush" aria-pressed="${k==="rush"}">Timed</button><button type="button" data-hw="rr" aria-pressed="${k==="rr"}">R&amp;R</button></div><div class="steps" style="margin-top:14px">${stepsHTML(HOW[k]())}</div>${k==="rr"?RR_NOTE:RUSH_NOTE}`,()=>{
     $("sheet").classList.add("tq");$("sheetBody").querySelectorAll("[data-hw]").forEach(b=>b.onclick=()=>howToPlay(b.dataset.hw))})}
 const sawHow=k=>{S.seenHow=S.seenHow||{};if(!S.seenHow[k]){S.seenHow[k]=1;save()}};
 function howSheet(next){next=typeof next==="function"?next:null;sawHow("rush");
-  sheet(`<h3>How it works</h3><div class="steps" style="margin-top:12px">${stepsHTML(HOW.rush())}</div>
+  sheet(`<h3>How it works</h3><div class="steps" style="margin-top:12px">${stepsHTML(HOW.rush())}</div>${RUSH_NOTE}
     ${demoBtns(next)}`,()=>bindDemoBtns(()=>howSheet(next),next));
 }
 function openMenu(){
