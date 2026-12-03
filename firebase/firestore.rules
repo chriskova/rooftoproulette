@@ -25,6 +25,14 @@ service cloud.firestore {
         && request.resource.data.phone in ['iphone','android']
         && request.resource.data.get('src','') is string && request.resource.data.get('src','').size() < 40;
     }
+    // shared crawl links (rooftoproulette.com/crawl/?c=<id>): anyone with the link reads it; anyone signed in (guests too) can
+    // add one; nobody can change, delete or list them
+    match /shares/{id} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null && id.size() <= 16
+        && request.resource.data.keys().hasOnly(['c','at'])
+        && request.resource.data.c is string && request.resource.data.c.size() < 20000;
+    }
     // live crawls: anyone with the link (a random id) reads; the spinner writes the crawl;
     // followers can only add themselves (and ping the spinner from their own entry), take over when the spinner's
     // gone quiet for 2.5 minutes or hasn't answered their ping for 2.5 seconds, or be handed the spin

@@ -2491,7 +2491,8 @@ function mp4Flat(buf){
 // Every link the app hands out lives on rooftoproulette.com. Crawl links sit under /crawl/ and live-crawl invites under /live/,
 // so Android App Links and iOS Universal Links can open them straight in the app (see .well-known/ at the repo root).
 const APP_SITE=SITE,SHARE_BASE=SITE+"crawl/",LIVE_BASE=SITE+"live/";
-const crawlCode=u=>{const m=String(u||"").match(/[#?&]crawl=([A-Za-z0-9_-]+)/);return m?m[1]:null};
+// a short link (?c=Ab3xK9pQ) points at the crawl saved in the cloud; "~" marks it (packed codes never contain one)
+const crawlCode=u=>{const t=String(u||""),m=t.match(/[#?&]crawl=([A-Za-z0-9_-]+)/);if(m)return m[1];const k=t.match(/[#?&]c=([A-Za-z0-9]{6,16})(?![A-Za-z0-9])/);return k?"~"+k[1]:null};
 const b64u=bytes=>{let s="";bytes.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
 const unb64u=str=>{const s=atob(str.replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(s,c=>c.charCodeAt(0))};
 async function packCrawl(r){const t0=r.startedAt,sec=t=>t==null?-1:Math.round((t-t0)/1000);
@@ -2510,15 +2511,24 @@ async function unpackCrawl(str){let raw=unb64u(str.slice(1));
     startPos:o.p?{lat:o.p[0],lng:o.p[1]}:null,center:o.ce?{lat:o.ce[0],lng:o.ce[1]}:null,
     visits:o.v.filter(v=>byId(v[0])).map(v=>({id:v[0],arrivedAt:at(v[1]),leftAt:at(v[2]),counted:v[3]===1?true:v[3]===0?false:null,cant:v[4]?true:undefined})),
     barOfDay:o.b||null,jp:o.j?{k:o.j,claimed:true}:null,title:o.n||undefined,cz:o.cz||undefined,autoEnded:!!o.ae,trail:[],moves:[],bodDone:true,stillAsked:true,shared:true}}
-async function crawlLink(r){try{return SHARE_BASE+"#crawl="+(await packCrawl(r))}catch(e){return SITE}}
+// share a short link: the packed crawl goes to the cloud under a random id. If that can't happen (offline, no cloud),
+// the long self-contained link still works.
+const within=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
+async function crawlLink(r){let code;try{code=await packCrawl(r)}catch(e){return SITE}
+  const long=SHARE_BASE+"#crawl="+code;
+  if(typeof cloudOn!=="function"||!cloudOn())return long;
+  try{const A="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789",id=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>A[b%A.length]).join("");
+    const B=await within(cloud(),5000);await within(B.set("shares/"+id,{c:code,at:B.ts?B.ts():Date.now()}),5000);return SHARE_BASE+"?c="+id}
+  catch(e){console.warn("short link",e);return long}}
 const crawlLine=r=>{const st=stats(r),n=st.counted.length;return `${r.title?r.title+": ":""}${n} rooftop${n===1?"":"s"} on Rooftop Roulette.`};
 let SHARED=null;
 let SHARED_CODE=null;
 async function openCrawlCode(code){if(!code)return;
-  try{const r=await unpackCrawl(code);SHARED=r;SHARED_CODE=code;S.lastEnd=r.id;S.route="end";track("crawl_link_open",{in_tab:readH(HKEY).some(x=>x.id===r.id),native:NATIVE});render()}
+  try{if(code[0]==="~"){const B=await within(cloud(),10000),doc=await within(B.get("shares/"+code.slice(1)),10000);if(!doc||!doc.c)throw new Error("no crawl");code=doc.c}
+    const r=await unpackCrawl(code);SHARED=r;SHARED_CODE=code;S.lastEnd=r.id;S.route="end";track("crawl_link_open",{in_tab:readH(HKEY).some(x=>x.id===r.id),native:NATIVE});render()}
   catch(e){toast("That crawl link didn’t work",3500)}}
 async function openSharedFromHash(){const code=crawlCode(location.hash)||crawlCode(location.search);if(!code)return;
-  await openCrawlCode(code);history.replaceState(null,"",location.pathname+location.search.replace(/[?&]crawl=[A-Za-z0-9_-]+/,"").replace(/^&/,"?"))}
+  await openCrawlCode(code);history.replaceState(null,"",location.pathname+location.search.replace(/[?&](crawl|c)=[A-Za-z0-9_-]+/,"").replace(/^&/,"?"))}
 function addSharedToTab(){const r=SHARED;if(!r)return;const L=readH(HKEY);if(!L.some(x=>x.id===r.id)){L.push(r);L.sort((x,y)=>y.startedAt-x.startedAt);writeH(HKEY,L)}
   if(!hTest)H=readH(HKEY);track("crawl_link_add");SHARED=null;toast("Added to your tab",2500);
   if(cloudOn()&&!signedIn()&&canGoogle())setTimeout(()=>signInSheet("Keep your crawls, photos and saved lists across devices.","link_add","Save your tab"),1500);
