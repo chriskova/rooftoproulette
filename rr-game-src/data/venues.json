@@ -8096,41 +8096,6 @@
   "city": "Melbourne"
  },
  {
-  "id": "mel-nineteenforty",
-  "name": "Nineteenforty Rooftop",
-  "area": "Hawthorn East",
-  "lat": -37.830655,
-  "lng": 145.055772,
-  "rating": 4,
-  "address": "200 Camberwell Rd",
-  "hours": [
-   [],
-   [],
-   [],
-   [],
-   [
-    [
-     1020,
-     1320
-    ]
-   ],
-   [
-    [
-     900,
-     1320
-    ]
-   ],
-   [
-    [
-     900,
-     1200
-    ]
-   ]
-  ],
-  "pid": "ChIJ4-ezGoRB1moRIFnFIj2ixwo",
-  "city": "Melbourne"
- },
- {
   "id": "mel-olympia",
   "name": "Olympia",
   "area": "Oakleigh",
