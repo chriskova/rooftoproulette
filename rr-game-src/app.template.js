@@ -1220,7 +1220,7 @@ function renderQuick(){
   const tick=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
   const caret=`<svg class="cr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
   const allN=rrPool(q.z,t,!!q.newOnly).all.length;   // tab counts are what’s in each pool, open or not; the button at the bottom says how many are open
-  const chips=lists.length?`<div class="fstabs" role="tablist">${[["","Zone",allN]].concat(lists.map(k=>[k,listName(k),listOf(k).length])).map(([k,l,n])=>`<button type="button" role="tab" data-k="${k}" aria-selected="${(q.list||"")===k}">${k==="want"?`<i class="tbi">${HEART}</i>`:k==="fav"?`<i class="tbi">${HRTF}</i>`:""}${l}${k?` <span>${n}</span>`:""}</button>`).join("")}</div>`:"";
+  const chips=lists.length?`<div class="fstabs" role="tablist">${[["","Zone",allN]].concat(lists.map(k=>[k,listName(k),listOf(k).length])).map(([k,l,n])=>`<button type="button" role="tab" data-k="${k}" aria-selected="${(q.list||"")===k}">${k==="want"?`<i class="tbi">${HEART}</i>`:k==="fav"?`<i class="tbi">${HRT}</i>`:""}${l}${k?` <span>${n}</span>`:""}</button>`).join("")}</div>`:"";
   b.innerHTML=top+head+rrZoneHTML({searchHint:"Search a suburb or rooftop"}).replace('<button class="mcard"',chips+'<button class="mcard"');
   bindTop();
   const visN=z=>q.list?0:rrPool(z,now(),false).all.filter(v=>!isNew(v.id)).length;
