@@ -3155,6 +3155,9 @@ function logArrival(manual){
   else if(late){const est=(g.targetAt||at)+walkMin(g.targetFrom||v,v)*60000;at=Math.min(now()-DWELL_MIN*60000,Math.max(now()-awayGap,est))}
   g.visits.push({id:v.id,arrivedAt:at,loggedAt:now(),leftAt:null,counted:undefined,manual:!!manual,assumed:late||undefined});
   if((S.test||g.demo)&&g.visits.length===1){g.startPos={lat:v.lat,lng:v.lng};g.trail=[]}   // testing from home: no long line out to the first bar
+  // test crawls (timed and R&R): once you've "arrived", you're standing at that rooftop. The next spin, distances and the
+  // walk are worked out from there, not from where the phone really is (only the first rooftop uses your real spot)
+  if(S.test&&!g.demo)S.fake={lat:v.lat+.0002,lng:v.lng};
   g.target=null;save();if($("sN")&&$("sheet").open)closeSheet();   // the re-spin question is moot once you’re there
 
   if(g.lastOrders&&now()>=g.endsAt){g.loHit=true;g.endsAt=at;save();track("last_orders_made");endGame(at);return}

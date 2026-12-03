@@ -396,7 +396,7 @@ async function invParts(id,onAct){const link=liveLink(id),text=`Follow our crawl
     invBindRow(root,id,onAct)}}}
 // The faces row: people following now (green tick, their name, "Following") first, then crawl friends to tap and invite.
 // It redraws as people join, so the host watches each one tick over.
-function invRowHTML(id,fresh){const mates=(invParts.mates||[]).filter(m=>m.uid!==(ME&&ME.uid)&&m.uid!==(liveDoc&&liveDoc.host)),sent=invParts.sent[id]||{},mem=(liveDoc&&liveDoc.members)||{},me=ME&&ME.uid;
+function invRowHTML(id,fresh){const mates=(invParts.mates||[]).filter(m=>m.uid!==(ME&&ME.uid)&&m.uid!==(liveDoc&&liveDoc.host)),sent=invParts.sent[id]||{},mem=(liveDoc&&liveDoc._id===id&&liveDoc.members)||{},me=ME&&ME.uid;   // only this crawl's followers: never the last crawl's
   const inn=Object.entries(mem).filter(([u])=>u!==me&&u!==(liveDoc&&liveDoc.host)).sort((a,b)=>(a[1].j||0)-(b[1].j||0)),inU=new Set(inn.map(([u])=>u));
   const names=inn.map(([,m])=>m.n).concat(mates.map(m=>m.n));
   // crawl friends keep their place: when one accepts, their face ticks over where it is. Anyone who joined another way
@@ -466,7 +466,7 @@ function hostArm(g){if(!NATIVE||!g||!g.live)return;if(g.ended){if(armLive){armLi
 
 // everyone in a live crawl watches its doc
 async function liveAttach(){const id=(S.game&&S.game.live)||S.follow;if(!id)return;const B=await cloud();if(liveUnsub&&liveUnsub._id===id)return;if(liveUnsub)liveUnsub();
-  liveUnsub=B.watch(`live/${id}`,d=>{liveDoc=d;onLive(id,d)});liveUnsub._id=id}
+  const un=B.watch(`live/${id}`,d=>{if(liveUnsub!==un)return;liveDoc=d?Object.assign(d,{_id:id}):d;onLive(id,d)});liveUnsub=un;liveUnsub._id=id}   // a late update from a crawl you've left never lands (each doc knows its crawl)
 function liveDetach(){if(liveUnsub)liveUnsub();liveUnsub=null;liveDoc=null}
 function onLive(id,d){
   if(!d){if(S.follow===id){S.follow=null;save();closeFollow();if(fvNote){fvNote="";natCall("CrawlNotify","clear").catch(()=>{})}toast("That crawl’s not live any more",3000)}return}
@@ -921,7 +921,7 @@ async function giveSpinTo(u){const d=liveDoc,m=d&&d.members&&d.members[u],g=G();
 // the end: the host’s final crawl goes to the doc; followers copy it to their tab from the bar they joined
 // called off before the clock started: followers go home, nothing’s saved
 async function liveCancel(id){try{const B=await cloud();await B.set(`live/${id}`,{ended:true,cancelled:true,beat:Date.now()},true)}catch(e){console.warn(e)}}
-async function liveEnded(rec){if(!rec.live||!CLP)return;rec.liveId=rec.live;delete rec.live;
+async function liveEnded(rec){if(!rec.live||!CLP){liveDetach();return}rec.liveId=rec.live;delete rec.live;
   try{const B=await cloud();const j=JSON.stringify(Object.assign(JSON.parse(recForCloud(rec)),{trail:[],startPos:null}));await B.set(`live/${rec.liveId}`,{ended:true,rec:j,beat:Date.now(),g:gameForCloud(Object.assign({},rec,{ended:true}))},true);saveH();
     matesFrom(liveDoc)}catch(e){console.warn("live end",e)}
   liveDetach()}
