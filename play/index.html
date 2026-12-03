@@ -3344,6 +3344,11 @@ body.dockon:not(.dockpeek) #bView{display:none}
 body.dockpeek #bView{bottom:calc(var(--tab) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + var(--dockh,0px) + 14px)}
 /* the picked rooftop sits in the search bar, with an X to clear it */
 .app.bpick:not(.searching) #bQclr{display:grid}
+
+/* the rooftop you tapped on the Rooftops map: its logo pin drops in with a small bounce */
+.npin.drop{animation:npdrop .42s cubic-bezier(.3,1.6,.5,1) both;transform-origin:50% 100%}
+@keyframes npdrop{0%{transform:translateY(-14px) scale(.5);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.npin.drop{animation:none}}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
