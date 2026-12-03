@@ -10447,7 +10447,8 @@
   ],
   "pid": "ChIJ_fGgzjICkWsRSPIuitWqiEw",
   "city": "Gold Coast",
-  "photo": "bar-photos/gc-the-collective.webp"
+  "photo": "bar-photos/gc-the-collective.webp",
+  "photoPos": "center 62%"
  },
  {
   "id": "gc-frida-sol",
