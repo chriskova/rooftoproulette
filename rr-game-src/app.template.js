@@ -4678,7 +4678,8 @@ function showOnMap(v){closeSheet();if($("lsPage"))closeLs(true);
   if(bSearching)setSearching(false);else renderBars();
   (async()=>{for(let i=0;i<20&&!bMapP;i++)await new Promise(f=>setTimeout(f,100));const m=bMapP&&await bMapP;if(!m||S.route!=="bars")return;m._fitRg="all";await new Promise(f=>setTimeout(f,250));barSheet(v)})()}
 function setSearching(on){
-  bSearching=on;$("app").classList.toggle("searching",on);$("barsMain").hidden=on;$("barsResults").hidden=!on;$("bQx").hidden=!on;$("bView").hidden=on;
+  bSearching=on;$("app").classList.toggle("searching",on);$("v-bars").classList.toggle("bfs",!on&&S.barsView==="map");   // searching from the map shows a normal results page, not the floating map layout
+  $("barsMain").hidden=on;$("barsResults").hidden=!on;$("bQx").hidden=!on;$("bView").hidden=on;
   if(on)paintSearch();else{$("bQ").value="";$("bQclr").hidden=true;$("bQ").blur();renderBars()}
 }
 sfield($("bQ"));
@@ -4694,7 +4695,7 @@ function renderBars(){tickOff();
   if(bSearching){paintSearch();return}
   const mapV=S.barsView==="map";
   $("barsMapWrap").hidden=!mapV;$("barsList").hidden=mapV;$("barsLists").hidden=mapV;
-  $("v-bars").classList.toggle("bfs",mapV);   // the map fills the screen; search and the chips float on it
+  $("v-bars").classList.toggle("bfs",mapV&&!bSearching);   // the map fills the screen; search and the chips float on it
   $("barsMap").style.height="";$("barsMap").style.minHeight="";
   const fitB=()=>{const el=$("barsMap"),tb=$("tabs");if(!el||!el.offsetParent||S.barsView!=="map")return;const top=el.getBoundingClientRect().top,mi=$("mini"),bot=Math.min(tb&&tb.offsetParent?tb.getBoundingClientRect().top:innerHeight,mi&&!mi.hidden&&mi.offsetParent?mi.getBoundingClientRect().top:innerHeight);el.style.height=Math.max(260,Math.round(bot-top-12))+"px";if(bMap)bMap.resize()};
   if(mapV){requestAnimationFrame(fitB);setTimeout(fitB,350)}
