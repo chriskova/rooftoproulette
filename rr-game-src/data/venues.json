@@ -2571,7 +2571,8 @@
    []
   ],
   "pid": "ChIJoeLDLyavEmsRksXCvNmiOcQ",
-  "vibe": "Rooftop pool"
+  "vibe": "Rooftop pool",
+  "photo": "bar-photos/the-old-clare-rooftop.jpg"
  },
  {
   "id": "the-library-bar",
@@ -8973,7 +8974,8 @@
    ]
   ],
   "pid": "ChIJlweC4NO6MioRNUd3FfUnH0I",
-  "city": "Perth"
+  "city": "Perth",
+  "photo": "bar-photos/per-the-standard.jpg"
  },
  {
   "id": "per-tiki-as-fk",
@@ -10442,7 +10444,8 @@
    ]
   ],
   "pid": "ChIJ_fGgzjICkWsRSPIuitWqiEw",
-  "city": "Gold Coast"
+  "city": "Gold Coast",
+  "photo": "bar-photos/gc-the-collective.jpg"
  },
  {
   "id": "gc-frida-sol",
