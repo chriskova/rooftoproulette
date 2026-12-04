@@ -6458,7 +6458,8 @@
    ]
   ],
   "pid": "ChIJS3c_WtBD1moRSdoTjZt7llI",
-  "city": "Melbourne"
+  "city": "Melbourne",
+  "photo": "bar-photos/mel-johnnys-green-room.webp"
  },
  {
   "id": "mel-prince-alfred",
@@ -6933,7 +6934,9 @@
    ]
   ],
   "pid": "ChIJj5-OpwRD1moRTc2_PgcPgWg",
-  "city": "Melbourne"
+  "city": "Melbourne",
+  "photo": "bar-photos/mel-full-moon-fever.webp",
+  "credit": "Jake Roden"
  },
  {
   "id": "mel-cornish-arms",
