@@ -2676,6 +2676,13 @@ const clipList=gid=>clipDB().then(db=>new Promise(res=>{const st=db.transaction(
 const clipDel=id=>clipDB().then(db=>new Promise(res=>{const t=db.transaction("clips","readwrite");t.objectStore("clips").delete(id);t.oncomplete=res;t.onerror=res}));
 /* in the native app the browser’s share and download don’t exist: use the phone’s own share sheet and gallery */
 const CAPX=window.Capacitor,NATIVE=!!(CAPX&&CAPX.isNativePlatform&&CAPX.isNativePlatform());
+// iPhone safety net: if the phone doesn't report its notch / home bar to the page, fill in the known sizes for its
+// screen so nothing sits under the clock or the home bar (the CSS takes the largest of the reported and these)
+(()=>{try{if(!(NATIVE&&CAPX.getPlatform&&CAPX.getPlatform()==="ios"))return;
+  const pr=document.createElement("div");pr.style.cssText="position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)";document.documentElement.appendChild(pr);
+  const cs=getComputedStyle(pr),t=parseFloat(cs.paddingTop)||0,b=parseFloat(cs.paddingBottom)||0;pr.remove();
+  const h=Math.max(screen.height,screen.width),TOP={812:50,844:47,926:47,896:48,852:59,932:59,874:62,956:62};
+  if(TOP[h]){const r=document.documentElement.style;if(t<20)r.setProperty("--rr-top",TOP[h]+"px");if(b<10)r.setProperty("--rr-bot","34px")}}catch(e){}})();
 // in the app: a crawl link tapped in a chat opens here (App Links / Universal Links, or the "Open in the app" button)
 if(NATIVE&&CAPX.Plugins&&CAPX.Plugins.App){const A=CAPX.Plugins.App;
   try{A.addListener("appUrlOpen",e=>openCrawlCode(crawlCode(e&&e.url)))}catch(e){}
