@@ -1,0 +1,24 @@
+# iPhone check: runs every main screen in WebKit (Safari's engine) on an iPhone-sized screen with a notch and home bar,
+# and saves screenshots plus a list of anything under the notch, under the home bar or off screen. Runs only by hand.
+name: iPhone screen check
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install WebKit
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i --silent playwright@1 && npx playwright install webkit
+      - name: Tour every screen
+        run: |
+          cd rr-game-src/tests
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node ios-tour.js "$GITHUB_WORKSPACE/play/index.html" "$RUNNER_TEMP/ios-tour" webkit | tee "$RUNNER_TEMP/ios-tour/summary.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-tour
+          path: ${{ runner.temp }}/ios-tour

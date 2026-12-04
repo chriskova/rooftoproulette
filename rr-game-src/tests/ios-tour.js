@@ -1,0 +1,71 @@
+// iPhone check: every main screen on an iPhone-sized screen with a notch (47pt) and a home bar (34pt), in WebKit
+// (Safari's engine) when it's installed. Each screen starts from a fresh load, gets a screenshot, and any control that
+// sits under the notch, under the home bar or off the side of the screen is listed in issues.txt.
+// node ios-tour.js $(realpath ../../play/index.html) [outdir] [webkit|chromium]
+const pw=require('playwright');const {devices}=pw;const fs=require('fs');
+const FILE=process.argv[2],D=process.argv[3]||'out/ios-tour',ENG=process.argv[4]||'webkit';
+const TOP=47,BOT=34,W=390,H=844;const issues=[],errs=[];
+(async()=>{fs.mkdirSync(D,{recursive:true});
+const b=ENG==='webkit'?await pw.webkit.launch():await pw.chromium.launch();
+const ctx=await b.newContext({...devices['iPhone 13'],viewport:{width:W,height:H},geolocation:{latitude:-33.8662,longitude:151.2059},permissions:['geolocation']});
+await ctx.route('**/i/v0/e/**',r=>r.fulfill({status:200,body:'{}'}));
+await ctx.addInitScript(([t,bt])=>{const f=()=>{document.documentElement.style.setProperty('--rr-top',t+'px');document.documentElement.style.setProperty('--rr-bot',bt+'px')};
+  if(document.documentElement)f();document.addEventListener('DOMContentLoaded',f)},[TOP,BOT]);
+const p=await ctx.newPage();p.on('pageerror',x=>errs.push(x.message));
+const ph='data:image/jpeg;base64,'+fs.readFileSync(__dirname+'/fixtures/crew.jpg').toString('base64');
+const ev=(f,a)=>p.evaluate(f,a);
+const audit=t=>ev(([t,TOP,BOT,W,H])=>{const out=[];
+  const sc=(el,ax)=>{for(let a=el.parentElement;a;a=a.parentElement){const o=getComputedStyle(a)[ax];if((o==='auto'||o==='scroll')&&(ax==='overflowX'?a.scrollWidth>a.clientWidth+2:a.scrollHeight>a.clientHeight+2))return true}return false};
+  document.querySelectorAll('button,a[href],input,select,textarea,[role=button],[contenteditable=true]').forEach(el=>{
+    const r=el.getBoundingClientRect();if(r.width<4||r.height<4)return;const cs=getComputedStyle(el);if(cs.visibility==='hidden'||+cs.opacity<.05)return;
+    if(r.bottom<=0||r.top>=H||r.right<=0||r.left>=W)return;
+    const cx=Math.min(W-1,Math.max(0,r.left+r.width/2)),cy=Math.min(H-1,Math.max(0,r.top+r.height/2)),hit=document.elementFromPoint(cx,cy);
+    if(!hit||!(el===hit||el.contains(hit)||hit.contains(el)))return;
+    const lab=(el.getAttribute('aria-label')||el.textContent||el.id||el.className||'').trim().replace(/\s+/g,' ').slice(0,40);
+    if(r.top<TOP-1&&!sc(el,'overflowY'))out.push(t+': under the notch: "'+lab+'" top='+Math.round(r.top));
+    if(r.bottom>H-BOT+1&&!sc(el,'overflowY'))out.push(t+': under the home bar: "'+lab+'" bottom='+Math.round(r.bottom));
+    if((r.right>W+1||r.left<-1)&&!sc(el,'overflowX'))out.push(t+': off the side: "'+lab+'" '+Math.round(r.left)+'-'+Math.round(r.right))});
+  return out},[t,TOP,BOT,W,H]).then(a=>issues.push(...a)).catch(e=>issues.push(t+': audit failed '+e.message));
+let n=0;
+const base=async(extra)=>{await p.goto('file://'+FILE+'?test');await p.waitForTimeout(700);
+  await ev(()=>{S.onboarded=true;S.sound=false;S.city='Sydney';S.fake={lat:-33.8662,lng:151.2059};S.seenHow={rush:1,rr:1};S.tips={swipe:1,enroute:1,night:1,cam:1};S.cam=false;save()});
+  await ev(ph=>VENUES.forEach(v=>phMem[v.id]={url:ph}),ph)};
+const screen=async(t,fn,wait=1200)=>{try{await base();await fn();await p.waitForTimeout(wait);await p.screenshot({path:`${D}/${String(n++).padStart(2,'0')}-${t}.png`});await audit(t)}catch(e){issues.push(t+': step failed '+e.message.split('\n')[0])}};
+const crawl=()=>ev(()=>{S.game=null;const t0=now()-3600000;const ids=['the-glenmore','harbour-view-hotel','the-mercantile','henry-deane','smoke-bar','untied'];
+  const visits=ids.map((id,i)=>({id,arrivedAt:t0+i*9*60000+4*60000,leftAt:t0+i*9*60000+11*60000,counted:i!==3}));const st={lat:-33.8590,lng:151.2070};
+  const r={id:'gx',city:'Sydney',mode:'rush',len:60,radius:.8,startedAt:t0,endsAt:t0+3600000,endedAt:t0+3600000,started:true,ended:true,startPos:st,center:st,areas:['The Rocks'],visits,trail:[],moves:[],name:"Sophie's 30th",bodDone:true};
+  H.unshift(r);saveH();S.lastEnd='gx';save()});
+const playing=()=>ev(()=>{S.wiz={step:3,len:60,radius:1,start:{type:'area',name:'Wynyard',lat:-33.8662,lng:151.2059}};tryStart();const g=G();g.started=true;g.startedAt=now();g.endsAt=now()+3600000;renderPlay()});
+
+await screen('intro',()=>ev(()=>{S.onboarded=false;save();location.reload()}),1500);
+await screen('home',()=>ev(()=>go('home')));
+await screen('how',()=>ev(()=>howSheet()));
+await screen('setup-pick',()=>ev(()=>{S.wiz=null;go('wiz')}),1500);
+await screen('setup-zone',()=>ev(()=>{S.wiz={step:1,len:60};save();go('wiz')}),2000);
+await screen('rr-setup',()=>ev(()=>go('quick')),2500);
+await screen('play-ready',async()=>{await playing()},1500);
+await screen('bar-card',async()=>{await playing();await ev(()=>doSpin(false))},11000);
+await screen('play-menu',async()=>{await playing();await ev(()=>openMenu())});
+await screen('wildcard',async()=>{await playing();await ev(()=>{const g=G();g.dealt={leg:0,text:'Order the drink with the strangest name on the menu.'};renderPlay()})});
+await screen('rooftops-list',()=>ev(()=>{S.barsView='list';save();go('bars')}));
+await screen('rooftops-map',()=>ev(()=>{S.barsView='map';save();go('bars')}),2000);
+await screen('place-open',async()=>{await ev(()=>{S.barsView='map';save();go('bars')});await p.waitForTimeout(1200);await ev(()=>showOnMap(byId('untied')))},2200);
+await screen('place-tucked',async()=>{await ev(()=>{S.barsView='map';save();go('bars')});await p.waitForTimeout(1200);await ev(()=>showOnMap(byId('untied')));await p.waitForTimeout(1500);await ev(()=>appBack())});
+await screen('search',async()=>{await ev(()=>{S.barsView='map';save();go('bars')});await p.waitForTimeout(800);await ev(()=>{setSearching(true);$('bQ').focus()})});
+await screen('rooftop-sheet',async()=>{await ev(()=>{S.barsView='list';save();go('bars')});await p.waitForTimeout(600);await ev(()=>barSheet(byId('untied')))});
+await screen('visited-page',async()=>{await crawl();await ev(()=>{go('bars');lsPage('been')})});
+await screen('hitlist-picker',async()=>{await ev(()=>{go('bars');listSheet('want')})});
+await screen('mytab',async()=>{await crawl();await ev(()=>go('hist'))});
+await screen('stat-sheet',async()=>{await crawl();await ev(()=>{go('hist');visitsSheet()})});
+await screen('settings',async()=>{await ev(()=>{go('hist');settingsSheet()})});
+await screen('crawl-card',async()=>{await crawl();await ev(()=>go('end'))},1800);
+await screen('crawl-card-bottom',async()=>{await crawl();await ev(()=>go('end'));await p.waitForTimeout(1200);await ev(()=>{$('v-end').scrollTop=9999})});
+await screen('share',async()=>{await crawl();await ev(()=>go('end'));await p.waitForTimeout(1000);await ev(()=>shareStory(H.find(x=>x.id==='gx')))},4500);
+await screen('permissions',()=>ev(()=>go('perm')),1200);
+await screen('wildcards-page',()=>ev(()=>{go('hist');wcPage()}),1500);
+await screen('sign-in',()=>ev(()=>{go('hist');signInSheet()}),1200);
+await screen('invite',async()=>{await playing();await ev(async()=>{await cloud();liveInvite&&liveInvite()})},2500);
+await screen('jackpot',async()=>{await playing();await ev(()=>{const g=G();g.jpAt=0;g.jp=null;S.forceJP='call';g.target=null;renderPlay();doSpin(false)})},12000);
+await screen('practice',()=>ev(()=>{S.game=null;save();startDemo()}),2500);
+const u=[...new Set(issues)].filter(x=>!/leaflet-marker/.test(x));fs.writeFileSync(D+'/issues.txt',u.join('\n')+'\nerrors: '+JSON.stringify([...new Set(errs)]));
+console.log(ENG,'screens',n,'issues',u.length,'errors',JSON.stringify([...new Set(errs)]));console.log(u.join('\n'));await b.close()})();
