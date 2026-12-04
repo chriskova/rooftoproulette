@@ -4893,7 +4893,15 @@ function bindVisits(){const b=$("vHist");if(!b)return;b.onclick=()=>{const on=b.
   $("vList").querySelectorAll("[data-g]").forEach(x=>x.onclick=()=>{const id=x.dataset.g;if(!id||!H.some(r=>r.id===id))return;openCrawl(id,S.route==="hist"?()=>barSheet(v,night,opt):null)})}
 function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
   const t=now(),o=openState(v,t),y=you(),c=collectedMap(),s=barStatus(v,c);
-  if(bMap&&S.route==="bars"&&S.barsView==="map"&&!bSearching)setTimeout(()=>{if(bMap&&S.mapFocus===v.id&&bMap.shows&&!bMap.shows(v))bMap.panTo(v)},420)   // the map stays put when you tap a pin; it only moves if the card would cover the rooftop
+  // like Google Maps: the map stays put when you tap a pin, unless the pin ends up under the card, the search bar or the
+  // screen edge; then it slides just enough to bring the rooftop into the clear space above the card
+  if(bMap&&S.route==="bars"&&S.barsView==="map"&&!bSearching)setTimeout(()=>{if(!bMap||S.mapFocus!==v.id)return;
+    const pin=document.querySelector("#barsMap .npin");if(!pin){if(bMap.shows&&!bMap.shows(v))bMap.panTo(v);return}
+    const r=pin.getBoundingClientRect(),seg=$("barsSeg"),pl=$("bPlace"),W=innerWidth,M=24;
+    const top=(seg&&!seg.hidden?seg.getBoundingClientRect().bottom:120)+M,bot=(pl&&!pl.hidden?pl.getBoundingClientRect().top:innerHeight)-M;
+    const cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=0,dy=0;
+    if(cy<top||cy>bot)dy=cy-(top+bot)/2;if(cx<M||cx>W-M)dx=cx-W/2;
+    if(dx||dy)bMap.panBy(Math.round(dx),Math.round(dy))},420)   // the map stays put when you tap a pin; it only moves if the card would cover the rooftop
   const bf=`<span>${I.clock} ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>${y?`<span>${I.pin} ${mOrKm(dist(y,v))}</span>`:""}`;
   const dock=mapDock()&&!night;if(dock&&S.mapFocus!==v.id){S.mapFocus=v.id;save();renderBars()}
   if(!dock)placeClose();
