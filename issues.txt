@@ -1,0 +1,2 @@
+
+errors: ["//Users/runner/work/rooftoproulette/rooftoproulette/bar-photos/old-mate-s-place.webp?v=22cdd579 due to access control checks."]
