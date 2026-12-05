@@ -986,9 +986,8 @@ async function quickNearMe(){
   const q=S.quick;q.note=null;
   try{const p=await quickFix();q.from={type:"me",name:"Near you",lat:p.lat,lng:p.lng};if(!q.z||dist(q.z,p)>5000){q.z={lat:p.lat,lng:p.lng,r:q.z?q.z.r:2};
       // nothing open within 2 km of you: start on the closest city’s CBD, same as timed
-      const t=now();if(rrPool({lat:p.lat,lng:p.lng,r:2},t,false).open.length<1){const city=nearLive(p)||S.city,O=VENUES.filter(v=>cityOf(v)===city&&!S.nfu[v.id]&&!v.tempClosed&&openOK(v,t)),best=O.length;
-        const c=GAME_AREAS(city).find(a=>a.name==="The City")||GAME_AREAS(city)[0]||CITIES.find(x=>x.name===city);
-        q.z={lat:c.lat,lng:c.lng,r:2};q.from={type:"pick",name:null,lat:c.lat,lng:c.lng};if(!best)q.far="Nothing’s open right now. Showing the city centre."}}q.step=1}
+      const t=now();if(rrPool({lat:p.lat,lng:p.lng,r:2},t,false).open.length<2){const {city,a:c}=cbdOf(p);
+        q.z={lat:c.lat,lng:c.lng,r:2};q.from={type:"pick",name:null,lat:c.lat,lng:c.lng};q.far=CBD_NOTE(anyOpenIn(city))}}q.step=1}
   catch(e){q.note="Couldn’t find your location. Try again, or spin from your Hit list."}
   save();renderQuick();
 }
@@ -1010,6 +1009,11 @@ if(window.visualViewport)visualViewport.addEventListener("resize",()=>{if(S.rout
 window.addEventListener("resize",()=>{if(S.route==="wiz"||S.route==="quick")fitMap($("v-"+S.route))});
 let SUBS=null;const subs=()=>SUBS||(SUBS=Object.values(VENUES.reduce((m,v)=>{const k=cityOf(v)+"|"+v.area,o=m[k]||(m[k]={name:v.area,city:cityOf(v),lat:0,lng:0,n:0});o.lat+=v.lat;o.lng+=v.lng;o.n++;return m},{})).map(o=>({...o,lat:o.lat/o.n,lng:o.lng/o.n})));
 // a crawl belongs to the city its zone is in, whatever city the app was last showing
+// where setup starts (timed and R&R): on you when the zone around you has at least 2 rooftops open, otherwise the nearest
+// city's CBD (the biggest cluster), with a note saying why
+const CBD_NOTE=open=>open?"Nothing open near you. Showing the CBD instead.":"Nothing’s open right now. Showing the CBD instead.";
+function cbdOf(p){const city=(p&&(nearLive(p)||cityAt(p)))||S.city,A=GAME_AREAS(city);return {city,a:A.find(a=>a.name==="The City")||A[0]||CITIES.find(c=>c.name===city)}}
+const anyOpenIn=city=>VENUES.some(v=>cityOf(v)===city&&!S.nfu[v.id]&&!v.tempClosed&&openOK(v,now()));
 function zoneCity(p){const c=p&&cityAt(p);if(c&&c!==S.city){S.city=c;S.cityManual=false;save()}}
 // whichever city the circle sits in becomes the app’s city (like changing your address in Uber Eats)
 function cityAt(p){let b=null,bd=1e12;VENUES.forEach(v=>{const d=dist(p,v);if(d<bd){bd=d;b=v}});return b&&bd<40000?cityOf(b):null}
@@ -1199,9 +1203,8 @@ function renderQuick(){
   const lastKnown=()=>{const L=here&&here.t?here:S.lastPos;return L&&Date.now()-L.t<12*3600000?L:null};
   if(!q.from&&!away&&!q.far&&(fixFresh()||(S.test&&S.fake)||lastKnown())){const p=S.test&&S.fake?S.fake:fixFresh()?here:lastKnown();
     if(!fixFresh()&&!(S.test&&S.fake))rrRefresh(q);q.from={type:"me",name:"Near you",lat:p.lat,lng:p.lng};
-    if(!q.z||dist(q.z,p)>5000){q.z={lat:p.lat,lng:p.lng,r:q.z?q.z.r:2};const t=now();if(rrPool({lat:p.lat,lng:p.lng,r:2},t,false).open.length<1){   // nothing open near you: straight to the closest city’s CBD, no waiting on the GPS
-      const city=nearLive(p)||S.city,best=VENUES.filter(v=>cityOf(v)===city&&!S.nfu[v.id]&&!v.tempClosed&&openOK(v,t)).length,c=GAME_AREAS(city).find(a=>a.name==="The City")||GAME_AREAS(city)[0]||CITIES.find(x=>x.name===city);
-      q.z={lat:c.lat,lng:c.lng,r:2};q.from={type:"pick",name:null,lat:c.lat,lng:c.lng};if(!best)q.far="Nothing’s open right now. Showing the city centre."}}if(q.from){q.step=1;save()}}
+    if(!q.z||dist(q.z,p)>5000){q.z={lat:p.lat,lng:p.lng,r:q.z?q.z.r:2};const t=now();if(rrPool({lat:p.lat,lng:p.lng,r:2},t,false).open.length<2){   // under 2 open near you: straight to the nearest CBD, no waiting on the GPS
+      const {city,a:c}=cbdOf(p);q.z={lat:c.lat,lng:c.lng,r:2};q.from={type:"pick",name:null,lat:c.lat,lng:c.lng};q.far=CBD_NOTE(anyOpenIn(city))}}if(q.from){q.step=1;save()}}
   if(!q.from){b.classList.remove("fsv");
     b.innerHTML=top+head+`<p class="note" style="margin:10px 2px">Finding you…</p>`;bindTop();
     cta(`<button class="btn" type="button" disabled>Start the crawl</button>`,()=>{});
@@ -1375,10 +1378,12 @@ function renderWiz(){
     R1.searchHint="Search a suburb or rooftop";   // search floats on the map; the open count sits beside the distance, like R&R
     const me=w.me||null;
     if(!me&&!w._loc){w._loc=1;permState().then(st=>{if(st==="granted"&&S.route==="wiz"&&S.wiz===w&&w.step===1)useMe()})}
-    if(!w.z){const c0=me&&GAME_AREAS(cityAt(me)||S.city).some(a=>dist(a,me)<6000)?me:(GAME_AREAS().find(a=>a.name==="The City")||GAME_AREAS()[0]);w.z={lat:c0.lat,lng:c0.lng,r:null}}
+    if(!w.z){const rr0=Math.min(R1.hi,Math.max(R1.lo,recRadius(w.len))),near=me&&openIn(me,rr0).length>=2,cb=cbdOf(me);
+      const c0=near?me:cb.a;w.z={lat:c0.lat,lng:c0.lng,r:null};if(me&&!near)w.far=CBD_NOTE(anyOpenIn(cb.city))}
     if(w.z.r==null||w.z.r<R1.lo||w.z.r>R1.hi){let r=recRadius(w.len);if(r<R1.lo)r=R1.lo;if(r>R1.hi)r=R1.hi;if(r===.5&&playable(inCircle(w.z,.5),false).length<4)r=1;w.z.r=r}
     w.z.r=Math.round(w.z.r*10)/10;
     const excl=w.excl||(w.excl=[]);
+    if(w.far){const m=w.far;w.far=null;save();setTimeout(()=>toast(esc(m),4500),350)}
     body.innerHTML=`<div><h1 class="q qmap">Set your zone</h1><p class="sub zmove">You can move it once mid-crawl.</p></div>${rrZoneHTML(R1).replace('<button class="mcard"',`<button class="mchip" type="button" id="zSkipC" aria-pressed="${!!w.newOnly}" hidden><i class="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l9 7-9 7z"/><path d="M18 5v14"/></svg></i><i class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Skip visited <span id="zSkipN"></span></button><button class="mcard"`)}
       <div class="zwarn off" id="zWarn" aria-hidden="true"><b id="zWarnT">No rooftops open here at the moment</b><small id="zWarnS">Move your zone, or try a practice crawl.</small><button class="btn line sm off" type="button" id="zoneSuggest">${I.move}<span>&nbsp;</span><small>0 open</small></button></div>
 `;
@@ -1656,7 +1661,9 @@ async function useMe(){
   const w=S.wiz;
   try{
     const p=await getOnce();const n=openIn(p,1.5).length,tot=playable(inCircle(p,1.5),false).length;
-    w.me={lat:p.lat,lng:p.lng};if(tot>=3){const r_=w.z?w.z.r:null;zoneCity(p);w.z={lat:p.lat,lng:p.lng,r:r_}}w.meNote=null;
+    // same rule as R&R: 2+ open in the zone around you starts on you, otherwise the nearest CBD (with a note)
+    w.me={lat:p.lat,lng:p.lng};const r_=w.z?w.z.r:null,rz=r_||Math.min(2,Math.max(.5,recRadius(w.len)));
+    if(openIn(p,rz).length>=2){zoneCity(p);w.z={lat:p.lat,lng:p.lng,r:r_}}else{const cb=cbdOf(p);zoneCity(p);w.z={lat:cb.a.lat,lng:cb.a.lng,r:r_};w.far=CBD_NOTE(anyOpenIn(cb.city))}w.meNote=null;
   }catch(e){w.meNote="Couldn’t find your location."}
   save();go("wiz");
 }
