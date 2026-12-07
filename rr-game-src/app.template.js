@@ -1783,7 +1783,7 @@ function stillAsk(){const g=G();if(!g||g.ended||!CR(g)||$("stillDlg"))return;
   d.innerHTML=`<h3>Still crawling?</h3><div class="acts"><button class="btn" type="button" id="stY">Keep going</button><button class="btn line" type="button" id="stN">End crawl</button></div>`;
   const bye=()=>{d.close();d.remove()};
   d.addEventListener("cancel",e=>e.preventDefault());   // it waits for an answer
-  $("stY").onclick=()=>{const g=G();bye();stillNoteOff();if(g){g.actAt=now();save()}track("still_keep");buzz(15)};
+  $("stY").onclick=()=>{const g=G();bye();stillNoteOff();if(g){g.actAt=now();save();if(S.route==="play")renderPlay()}track("still_keep");buzz(15)};
   $("stN").onclick=()=>{const g=G();bye();track("still_end");if(g)endGame(idleEnd(g))};
   d.showModal()}
 
@@ -2941,6 +2941,13 @@ $("pCount").onclick=()=>nightSheet();
 function boardHTML(names,live){
   return `<div class="board${live?" live":""}" id="board">${names.map((n,i)=>{const o=i-2;return `<div class="flap${o===0?" mid":Math.abs(o)===1?" f1":" f2"}"${live?` id="q${i}"`:""}><span>${esc(n)}</span></div>`}).join("")}</div>`;
 }
+// the last rooftop you walked out of, with no spin since (its card stays up until you spin)
+function leftCard(g){if(!g||g.demo||g.target||g.reelOpen||atVisit()||!g.visits.length)return false;const lv=g.visits[g.visits.length-1];
+  return lv.leftAt!=null&&!lv.cant&&(g.actAt||0)<lv.leftAt}
+function leftAsk(lv,then){const g=G(),v=byId(lv.id),i=g?g.visits.indexOf(lv):-1;if(i<0)return;
+  sheet(`<h3>Did you have a drink at ${esc(v.name)}?</h3><p class="note">You left without spinning.</p><div class="row dkrow"><button class="btn" type="button" id="lwY">Count it</button><button class="btn dark" type="button" id="lwN">Don’t count it</button></div><div class="cantrow"><button class="txtbtn" type="button" id="lwC">Couldn’t get in?</button></div>`,()=>{
+    $("lwY").onclick=()=>{closeSheet();answer(i,true);if(then)then()};$("lwN").onclick=()=>{closeSheet();answer(i,false);if(then)then()};
+    $("lwC").onclick=()=>{closeSheet();lv.counted=false;lv.cant=true;S.reports.push({id:lv.id,at:now()});(g.skipped=g.skipped||[]).push(lv.id);save();renderPlay();toast("Noted. Spin for another one.",2500)}})}
 function answer(idx,yes){const v=G()&&G().visits[idx];if(v){v.counted=!!yes;save();renderPlay()}}
 
 /* ---------- tips (first game only) ---------- */
@@ -3349,6 +3356,14 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
       ${CR(g)&&!g.noLoc?tip("enroute","Your visit logs when you arrive. Nothing to tap.",false):""}
 `;}
     if(animateId===v.id)animateId=null;
+  }else if(leftCard(g)){
+    // Walked out of the last rooftop and haven't spun since: that rooftop stays on screen (no spinner, no time) and any
+    // question (did you have a drink, still crawling?) comes up over it. The spinner comes back when you spin or keep going
+    const lv=g.visits[g.visits.length-1],v=byId(lv.id),cp=cardPhoto(v);
+    st.innerHTML=banner+`<div class="bar at${cp.cls||" photo blank"}"${cp.style}>${cp.cr}<span class="eyebrow">You left</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="wi">${esc(v.fact)}</div>`:""}</div>
+      ${lv.counted===true?`<div class="tip nob soft ok">${I.check}<span><b>This rooftop’s on the board.</b> Spin whenever you’re ready.</span></div>`:""}
+      <div class="spinrow"><button class="btn" type="button" id="spinBtn">Spin for the next one</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div>`;
+    if(lv.counted===null&&!lv._asked)setTimeout(()=>{if(S.route!=="play"||G()!==g||lv.counted!==null||lv._asked||$("sheet").open||$("stillDlg")||!leftCard(g))return;lv._asked=1;save();leftAsk(lv)},250);
   }else{
     const bp=basePool(),pool=bp.length,nm=k=>bp.length?bp[(k+bp.length*3)%bp.length].name:"";
     st.innerHTML=banner+ask+`<div class="ready">
@@ -3381,7 +3396,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
     cardPop(txt,{shown,res:g.wild&&g.wild.res,demo:g.demo,link:!g.demo,from:w.querySelector(".wmini")})});
   st.querySelectorAll(".bar.tapmaps,.camtgt").forEach(c=>c.onclick=e=>{if(e.target.closest("a,button,.wild"))return;window.open(c.dataset.gm,"_blank","noopener")});
   const sb=$("spinBtn");if(sb)sb.onclick=()=>{if(!CR(g)&&g.started&&!basePool().length){openMove(true);return}const open_=()=>{g.reelOpen=true;save();renderPlay()};
-    if(a&&a._ans===undefined&&now()-a.arrivedAt<ASKW())askDrink(a,open_);else open_()};
+    if(a&&a._ans===undefined&&now()-a.arrivedAt<ASKW())askDrink(a,open_);else if(!a&&leftCard(g)&&g.visits[g.visits.length-1].counted===null)leftAsk(g.visits[g.visits.length-1],open_);else open_()};
   if($("leaveBtn"))$("leaveBtn").onclick=()=>{const d=leaving();if(d){closeVisit(d,now(),"walk");save();buzz(10)}renderPlay()};
   camTip();setTimeout(mapTip,900);
   {const fb=$("camFlash");if(fb)fb.onclick=flashTap}
@@ -3394,7 +3409,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
   if($("snapIn")){$("snapIn").onclick=()=>pickPhoto(snapGot,true);$("snapGal").onclick=()=>pickPhoto(snapGot,false)}
   if($("reelBack"))$("reelBack").onclick=()=>{if(a)delete a._ans;g.reelOpen=false;save();renderPlay()};
   if($("reelBox")){reel=makeReel($("reelBox"),gameReelNames(),{hint:true,onRelease:v=>doSpin(false,v)});fitPlay();requestAnimationFrame(()=>{if(!spinning)fitPlay()});setTimeout(()=>{if(!spinning)fitPlay()},400)}
-  if(qi>=0){$("aY").onclick=()=>answer(qi,true);$("aN").onclick=()=>answer(qi,false);
+  if(qi>=0&&$("aY")){$("aY").onclick=()=>answer(qi,true);$("aN").onclick=()=>answer(qi,false);
     $("aC").onclick=()=>{const v=g.visits[qi];v.counted=false;v.cant=true;S.reports.push({id:v.id,at:now()});(g.skipped=g.skipped||[]).push(v.id);save();renderPlay();toast("Noted. Spin for another one.",2500)}}
   const sk=$("skipBtn");if(sk&&CR(g))sk.onclick=()=>{const id=g.target;(g.skipped=g.skipped||[]).push(id);g.target=null;save();renderPlay();skipToast(id)};
   else if(sk)sk.onclick=()=>{if(!basePool().length){openMove(true);return}
@@ -5722,7 +5737,7 @@ function loop(){
     if(!(g.lastOrders&&g.target&&now()<g.lastOrders)){endGame(g.endsAt);return}}
   if(CR(g)&&g.started&&!g.ended&&!g.demo){const lf=leftNoSpin(g);
     if(lf&&now()-lf>=RR_LEFT_END){const d=$("stillDlg");if(d){d.close();d.remove()}g.autoEnded=true;endGame(lf,document.hidden);return}   // no answer: ends where you left the last rooftop
-    if(!document.hidden&&!$("stillDlg")&&!fixPending()&&(lf?now()-lf>=RR_LEFT_ASK:now()-lastAct(g)>=RR_AUTO))stillAsk()}   // R&R never ends on its own while you're around: it asks
+    if(!document.hidden&&!$("stillDlg")&&!fixPending()&&!(S.route==="play"&&$("sheet").open)&&(lf?now()-lf>=RR_LEFT_ASK:now()-lastAct(g)>=RR_AUTO))stillAsk()}   // R&R never ends on its own while you're around: it asks
   if(S.route==="play"&&g&&g.noLoc&&g.target){const hb=$("hereBtn");if(hb&&hb.classList.contains("locked")){if(now()>=hereAt(g)){hb.classList.remove("locked");hb.setAttribute("aria-disabled","false");hb.innerHTML=hereLbl(g);buzz(20)}else hb.innerHTML=hereLbl(g)}}
   if(S.route==="play"&&g){
     renderClock();const a=atVisit(),d=$("dwell");if(a&&d)d.textContent=CR(g)&&now()-a.arrivedAt>=3600000?hmm(now()-a.arrivedAt):mmss(now()-a.arrivedAt);
