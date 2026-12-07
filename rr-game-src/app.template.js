@@ -1910,9 +1910,9 @@ function closeVisit(v,t,reason){if(!v||v.leftAt!=null)return;v.leftAt=Math.max(v
   // Walked away without spinning: usually a line, a door policy or a change of plans, however long the wait took.
   // Ask rather than count it (the demo just counts it).
   const walkedOff=reason==="walk"&&!v.dep&&!(G()&&G().demo);
-  if(reason==="end"&&!v.dep)v.counted=v.arrivedAt<G().endsAt;else if(walkedOff)v.counted=v._ans!==undefined?v._ans:(v.leftAt-v.arrivedAt)>=ASK_MIN*60000?true:null;else v.counted=v._ans!==undefined?v._ans:ok?true:null;
+  if(reason==="end"&&!v.dep)v.counted=v.arrivedAt<G().endsAt;else if(walkedOff)v.counted=v._ans!==undefined?v._ans:null;else v.counted=v._ans!==undefined?v._ans:ok?true:null;
   if(v.counted===true&&S.want[v.id]&&!S.test&&!(G()&&(G().demo||G().follow||G().test))){delete S.want[v.id];save();setTimeout(()=>toast("Ticked off your Hit list",2200),600)}
-  if(walkedOff){v.walkedOff=1;const nm=byId(v.id).name,short=v.counted===null,g_=G();   // 10+ min there: it counts, you most likely forgot to spin
+  if(walkedOff){v.walkedOff=1;const nm=byId(v.id).name,short=v.counted===null,g_=G();   // always asks (unless you already answered while there): a long stay can still be a queue you gave up on
     try{if(NATIVE&&document.hidden&&(short||!CR(g_))){noteSetup();lnSchedule([{id:105,title:"You left without spinning",body:short?`Did you have a drink at ${nm}?`:`${nm} is on your crawl. Spin for the next one.`,channelId:"crawl_alerts",smallIcon:"ic_stat_rr",iconColor:"#F5B83D",schedule:{at:new Date(Date.now()+1500),allowWhileIdle:true}}]).catch(()=>{})}}catch(e){}}
   delete v._ans}
 function onLocation(){liveNote();alertSync();if(S.game&&S.game.live)liveSync(false);
