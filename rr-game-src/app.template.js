@@ -101,7 +101,7 @@ const AREAS=[
 const areaCity=a=>a.city||"Sydney",REG=()=>REGIONS.filter(r=>(r.city||"Sydney")===S.city);
 const areaOf=v=>{const c=v.city||"Sydney",L=AREAS.filter(a=>areaCity(a)===c);return L.find(a=>a.src.includes(v.area))||L.slice().sort((a,b)=>dist(v,a)-dist(v,b))[0]};
 const RADII=[0.5,1,1.5,2],LENS=[60,120],SKIPS=3;
-const LAST_ORDERS=10,CHECKIN_M=75,LEAVE_M=150,DWELL_MIN=3,SOON=30,FINAL=20;
+const LAST_ORDERS=10,CHECKIN_M=75,LEAVE_M=100,DWELL_MIN=3,SOON=30,FINAL=20;
 const DWELL=()=>{const g_=S.game;return g_&&g_.demo?0:DWELL_MIN*60000};
 // Spinning within 10 minutes of arriving asks "Did you have a drink?" first: nobody finishes a drink and moves on that fast,
 // and it catches a group that waited outside and just spun again (it would otherwise count as a short stay)
@@ -382,6 +382,10 @@ let here=null,watchId=null,locErr=null,lastFix=Date.now();
 // when the latest location was actually taken. An iPhone keeps collecting locations while the app sits in the background
 // but can hand them over in one go when it's opened again, so arrivals and departures go by this, not the time we read it
 const fixT=()=>S.test||!here||!here.ft?now():Math.min(now(),here.ft);
+const BOOT=Date.now();
+// just opened (or back from the background) and the phone hasn't handed over its locations yet: hold off ending or asking
+// about an R&R crawl for a moment, so the leave time comes from where the phone actually was, not a guess
+const fixPending=()=>NATIVE&&!S.test&&Date.now()-Math.max(BOOT,typeof resumedAt==="number"?resumedAt:0)<30000&&lastFix<Math.max(BOOT,typeof resumedAt==="number"?resumedAt:0);
 const you=()=>DEMO()?S.game.dpos:S.test?(S.fake||here):here;   // test mode: a fake spot only if you’ve set one, otherwise where you really are
 // In the phone app, a crawl’s location runs in the background too (an "Active crawl" notification on Android,
 // the blue pill on iPhone), so arrivals and departures are logged on time with the phone in a pocket.
@@ -1920,7 +1924,11 @@ function onLocation(){liveNote();alertSync();if(S.game&&S.game.live)liveSync(fal
   // left without spinning: the time you left is when we last saw you there, not when the app next got a look. A phone
   // that went quiet in a pocket (or an iPhone that paused the app) mustn't stretch the visit to whenever it's opened again
   if(a){const ft=fixT();
-    if(dist(y,byId(a.id))-slack>LEAVE_M){const seen=a.near||a.arrivedAt;closeVisit(a,ft-seen<=10*60000?Math.min(now(),ft):a.near?seen:Math.min(ft,a.arrivedAt+RR_AUTO),"walk");save()}   // never seen after arriving: up to 3 hours, like a quiet stay
+    if(dist(y,byId(a.id))-slack>LEAVE_M){const seen=a.near||a.arrivedAt;
+      // a location from earlier, handed over late (the app was in the background): it's exactly when they walked off.
+      // a fresh one with the app running all along: that's now. Only a fresh one after the app was restarted is a guess:
+      // the last time they were seen there (or up to 3 hours, if they weren't seen after arriving)
+      const t=ft<now()-60000||BOOT<=seen||ft-seen<=10*60000?ft:a.near?seen:Math.min(ft,a.arrivedAt+RR_AUTO);closeVisit(a,t,"walk");save()}
     else a.near=Math.max(a.near||0,ft)}
   else if(g.target&&g.started&&now()<g.endsAt){
     const v=byId(g.target);
@@ -5714,7 +5722,7 @@ function loop(){
     if(!(g.lastOrders&&g.target&&now()<g.lastOrders)){endGame(g.endsAt);return}}
   if(CR(g)&&g.started&&!g.ended&&!g.demo){const lf=leftNoSpin(g);
     if(lf&&now()-lf>=RR_LEFT_END){const d=$("stillDlg");if(d){d.close();d.remove()}g.autoEnded=true;endGame(lf,document.hidden);return}   // no answer: ends where you left the last rooftop
-    if(!document.hidden&&!$("stillDlg")&&(lf?now()-lf>=RR_LEFT_ASK:now()-lastAct(g)>=RR_AUTO))stillAsk()}   // R&R never ends on its own while you're around: it asks
+    if(!document.hidden&&!$("stillDlg")&&!fixPending()&&(lf?now()-lf>=RR_LEFT_ASK:now()-lastAct(g)>=RR_AUTO))stillAsk()}   // R&R never ends on its own while you're around: it asks
   if(S.route==="play"&&g&&g.noLoc&&g.target){const hb=$("hereBtn");if(hb&&hb.classList.contains("locked")){if(now()>=hereAt(g)){hb.classList.remove("locked");hb.setAttribute("aria-disabled","false");hb.innerHTML=hereLbl(g);buzz(20)}else hb.innerHTML=hereLbl(g)}}
   if(S.route==="play"&&g){
     renderClock();const a=atVisit(),d=$("dwell");if(a&&d)d.textContent=CR(g)&&now()-a.arrivedAt>=3600000?hmm(now()-a.arrivedAt):mmss(now()-a.arrivedAt);
@@ -5752,6 +5760,7 @@ function endDue(g){if(!g.started)return null;if(CR(g)){const lf=leftNoSpin(g);if
 function staleEnd(){const g=G();if(!g||g.demo)return false;
   // a crawl that ended but never cleared (older versions could trip as the app opened): put it on My Tab if it isn’t already, and land home
   if(g.ended){if(!H.some(r=>r.id===g.id)){const rec=JSON.parse(JSON.stringify(g));rec.test=!!(g.test||S.test);pushH(rec)}S.lastEnd=g.id;S.game=null;save();stopWatch();go("home");return true}
+  if(CR(g)&&atVisit()&&fixPending())return false;   // the phone's about to say when they left
   const due=endDue(g);if(due==null||(!CR(g)&&now()-due<QUIET_END_MS))return false;
   track("crawl_quiet_end",{mode:CR(g)?"rr":"rush",hours:Math.round((now()-due)/3600000)});if(CR(g))g.autoEnded=true;endGame(due,true);return true}
 /* ---------- boot ---------- */
