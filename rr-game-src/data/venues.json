@@ -6100,7 +6100,8 @@
    ]
   ],
   "pid": "ChIJU9snJLVC1moRT946l1nLJF8",
-  "city": "Melbourne"
+  "city": "Melbourne",
+  "photo": "bar-photos/mel-stolen-gem.webp"
  },
  {
   "id": "mel-q-rooftop",
@@ -6516,7 +6517,10 @@
    ]
   ],
   "pid": "ChIJN5RQIdNC1moRs1htswJSRJY",
-  "city": "Melbourne"
+  "city": "Melbourne",
+  "photo": "bar-photos/mel-prince-alfred.webp",
+  "credit": "Arianna Leggiero",
+  "photoPos": "85% 50%"
  },
  {
   "id": "mel-wolfs-lair",
