@@ -1774,6 +1774,7 @@ const idleEnd=g=>{const t=lastAct(g);return atVisit()?Math.min(now(),t+RR_AUTO):
 // R&R: walked out of the last rooftop and haven't spun since. 10 minutes on, "Still crawling?" (a notification if the app's
 // closed); 40 minutes on with no answer, the crawl ends at the moment you left. The crawl never counts time after that.
 const RR_LEFT_ASK=10*60000,RR_LEFT_END=40*60000;
+const LEAVE_ACC=65,LEAVE_SURE=250,LEAVE_HOLD=45000;   // leaving: ignore readings rougher than 65 m; 250 m+ away is gone at once; 100–250 m needs a second reading 45 s on
 const leftNoSpin=g=>{if(!g||!CR(g)||!g.visits.length||g.visits.some(v=>v.leftAt==null))return 0;const t=Math.max(...g.visits.map(v=>v.leftAt||0));return (g.actAt||0)<t?t:0};
 const stillNoteOff=()=>{if(NATIVE)natCall("LocalNotifications","cancel",{notifications:[{id:107}]}).catch(()=>{})};
 function stillNote(at){if(!NATIVE)return;noteSetup();lnSchedule([{id:107,title:"Still crawling?",body:"Spin for the next rooftop, or the crawl ends where you left off",channelId:"crawl_alerts",smallIcon:"ic_stat_rr",iconColor:"#F5B83D",schedule:{at:new Date(realAt(at)),allowWhileIdle:true}}]).catch(()=>{})}
@@ -1921,16 +1922,28 @@ function onLocation(){liveNote();alertSync();if(S.game&&S.game.live)liveSync(fal
   const y=you();if(!y)return;
   if(g.started&&(!here||!here.acc||here.acc<60)){const T=g.trail||(g.trail=[]),l=T[T.length-1];if(!l||dist({lat:l[0],lng:l[1]},y)>=25){T.push([+y.lat.toFixed(5),+y.lng.toFixed(5)]);if(T.length>3000)T.splice(0,T.length-3000)}}
   const slack=Math.min(y.acc||0,40),a=atVisit();
-  const d=leaving();if(d&&dist(y,byId(d.id))-slack>LEAVE_M){const ft=fixT();closeVisit(d,ft<now()-60000?Math.max(d.dep,ft-90000):awayNow()?leftGuess(d):Math.max(d.dep,now()-90000),"walk");save()}
+  const rough=(y.acc||0)>LEAVE_ACC;   // a rough reading (indoors, high up) never counts as leaving
+  const d=leaving();if(d&&!rough&&dist(y,byId(d.id))-slack>LEAVE_M){const ft=fixT();closeVisit(d,ft<now()-60000?Math.max(d.dep,ft-90000):awayNow()?leftGuess(d):Math.max(d.dep,now()-90000),"walk");save()}
   // left without spinning: the time you left is when we last saw you there, not when the app next got a look. A phone
   // that went quiet in a pocket (or an iPhone that paused the app) mustn't stretch the visit to whenever it's opened again
   if(a){const ft=fixT();
-    if(dist(y,byId(a.id))-slack>LEAVE_M){const seen=a.near||a.arrivedAt;
+    const far=dist(y,byId(a.id))-slack;
+    // a glitchy reading can throw you 100–200 m off for a moment: you've only left once you're seen out there for a
+    // minute (two readings), or well clear of it in one. Back near the rooftop in between, and it never happened
+    if(far>LEAVE_M&&!rough&&far<=LEAVE_SURE&&!(a.out&&ft-a.out>=LEAVE_HOLD)){if(!a.out){a.out=ft;save()}}
+    else if(far>LEAVE_M&&!rough){const seen=a.near||a.arrivedAt,f0=a.out?Math.min(a.out,ft):ft;delete a.out;
       // a location from earlier, handed over late (the app was in the background): it's exactly when they walked off.
       // a fresh one with the app running all along: that's now. Only a fresh one after the app was restarted is a guess:
       // the last time they were seen there (or up to 3 hours, if they weren't seen after arriving)
-      const t=ft<now()-60000||BOOT<=seen||ft-seen<=10*60000?ft:a.near?seen:Math.min(ft,a.arrivedAt+RR_AUTO);closeVisit(a,t,"walk");save()}
-    else a.near=Math.max(a.near||0,ft)}
+      const t=ft<now()-60000||BOOT<=seen||f0-seen<=10*60000?f0:a.near?seen:Math.min(f0,a.arrivedAt+RR_AUTO);closeVisit(a,t,"walk");save()}
+    else if(far<=LEAVE_M){a.near=Math.max(a.near||0,ft);if(a.out){delete a.out;save()}}}
+  else if(leftCard(g)&&!rough){const lv=g.visits[g.visits.length-1];
+    // "left" but here you are again at the same rooftop before spinning: a glitch (or you popped out). Carry on as if
+    // you never left: the popup goes, the time here keeps running
+    if(!lv.dep&&dist(y,byId(lv.id))-slack<=CHECKIN_M){if(lv.counted!=null&&lv._ans===undefined)lv._ans=lv.counted;
+      lv.leftAt=null;delete lv.counted;delete lv.walkedOff;delete lv._asked;lv.near=fixT();
+      {const dl=$("leftDlg");if(dl){dl.close();dl.remove()}}{const sd=$("stillDlg");if(sd){sd.close();sd.remove()}}
+      stillNoteOff();if(NATIVE)natCall("LocalNotifications","cancel",{notifications:[{id:105}]}).catch(()=>{});save();track("leave_undone")}}
   else if(g.target&&g.started&&now()<g.endsAt){
     const v=byId(g.target);
     if(dist(y,v)-slack<=CHECKIN_M){logArrival(false);return}
@@ -5569,7 +5582,7 @@ $("testFab").onclick=()=>{
    <div class="eyebrow" style="margin:14px 0 8px">Time travel</div><div class="trow">${G()&&G().started?`<span class="note">Finish or end your crawl first.</span>`:`<button class="btn sm dark" type="button" data-to="4,1080">Friday 6pm</button><button class="btn sm dark" type="button" data-to="5,900">Saturday 3pm</button>`}</div>
    <div class="eyebrow" style="margin:14px 0 8px">Fast-forward${F?` ${esc(F.fh.n)}'s clock`:""}</div><div class="trow">${[1,5,15,60].map(m=>`<button class="btn sm dark" type="button" data-ff="${m}">+${m<60?m+" min":"1 hr"}</button>`).join("")}</div>
    ${F?followSimHTML(F):""}
-   ${G()?`<div class="eyebrow" style="margin:14px 0 8px">Move me</div><div class="trow"><button class="btn sm dark" type="button" id="tA">Arrive at target</button><button class="btn sm dark" type="button" id="tL">Leave (200 m)</button></div><div class="trow" style="margin-top:8px"><button class="btn sm dark" type="button" id="tCT">Play the "it counts" animation</button></div>${!CR(G())?`<div class="trow" style="margin-top:8px"><button class="btn sm dark" type="button" id="tJP">${G().jp?"Bonus spin used · reset it":"Bonus spin next"}</button><button class="btn sm dark" type="button" id="tWC">Wildcard on next spin</button></div>`:""}`:""}
+   ${G()?`<div class="eyebrow" style="margin:14px 0 8px">Move me</div><div class="trow"><button class="btn sm dark" type="button" id="tA">Arrive at target</button><button class="btn sm dark" type="button" id="tL">Leave (300 m)</button></div><div class="trow" style="margin-top:8px"><button class="btn sm dark" type="button" id="tCT">Play the "it counts" animation</button></div>${!CR(G())?`<div class="trow" style="margin-top:8px"><button class="btn sm dark" type="button" id="tJP">${G().jp?"Bonus spin used · reset it":"Bonus spin next"}</button><button class="btn sm dark" type="button" id="tWC">Wildcard on next spin</button></div>`:""}`:""}
    ${liveModeHTML()}${simHTML()}
    <div class="eyebrow" style="margin:14px 0 8px">${F?`Put ${esc(F.fh.n)} at a rooftop`:"Put me at a rooftop"}</div><select id="tJ"><option value="">Choose…</option>${VENUES.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(v=>`<option value="${v.id}">${esc(v.name)}</option>`).join("")}</select>
    <div class="trow" style="margin-top:14px"><button class="btn sm line" type="button" id="tSB">Wheel sandbox</button><button class="btn sm line" type="button" id="tJD">Play the bonus spin</button><button class="btn sm line" type="button" id="tR">Real time</button><button class="btn sm line" type="button" id="tF">Replay intro</button><button class="btn sm line" type="button" id="tP">Reset photo limit</button><button class="btn sm line" type="button" id="tX">Reset all</button><button class="btn sm line" type="button" id="tO">Test off</button></div>`,()=>{
@@ -5583,7 +5596,7 @@ $("testFab").onclick=()=>{
     if($("tCT"))$("tCT").onclick=()=>{const g=G(),a=g&&g.visits.find(v=>v.leftAt==null);if(!a)return;closeSheet();setTimeout(()=>flyToCounter(true),300)};
     if($("tWC"))$("tWC").onclick=()=>{const g=G();g.wplan=(g.wplan||[]).concat([g.visits.length]);g.wild=null;delete g.dealt;save();closeSheet();render()};
     if($("tJP"))$("tJP").onclick=()=>{const g=G();delete g.jp;g.jpAt=0;save();closeSheet();render()};   // jpAt 0: the very next spin is the jackpot
-    if($("tL"))$("tL").onclick=()=>{const y=you();if(!y)return;S.fake={lat:y.lat+.0018,lng:y.lng};save();closeSheet();onLocation()};
+    if($("tL"))$("tL").onclick=()=>{const y=you();if(!y)return;S.fake={lat:y.lat+.0027,lng:y.lng};save();closeSheet();onLocation()};
     if(!F)$("tJ").onchange=e=>{const v=byId(e.target.value);if(v){S.fake={lat:v.lat,lng:v.lng};save();closeSheet();onLocation();render()}};
     $("tR").onclick=()=>{S.ff=0;save();closeSheet();render()};
     $("sheetBody").querySelectorAll("[data-to]").forEach(b=>b.onclick=()=>{const [dd,mm]=b.dataset.to.split(",").map(Number),s0=sydAt(now());let d=((dd-s0.day+7)%7)*1440+(mm-s0.min);if(d<=0)d+=7*1440;S.ff=(S.ff||0)+d*60000;save();closeSheet();render()});
