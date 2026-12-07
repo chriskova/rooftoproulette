@@ -1774,6 +1774,7 @@ const idleEnd=g=>{const t=lastAct(g);return atVisit()?Math.min(now(),t+RR_AUTO):
 // R&R: walked out of the last rooftop and haven't spun since. 10 minutes on, "Still crawling?" (a notification if the app's
 // closed); 40 minutes on with no answer, the crawl ends at the moment you left. The crawl never counts time after that.
 const RR_LEFT_ASK=10*60000,RR_LEFT_END=40*60000;
+const RR_COUNT=20*60000;
 const LEAVE_ACC=65,LEAVE_SURE=250,LEAVE_HOLD=45000;   // leaving: ignore readings rougher than 65 m; 250 m+ away is gone at once; 100–250 m needs a second reading 45 s on
 const awayOK=g=>{const lv=g&&g.visits[g.visits.length-1];return !!(lv&&lv.leftAt!=null&&lv.away>lv.leftAt&&!lv._done)};   // a reading after you left still has you away (a glitch never gets one), and you haven't answered the You left popup (answering = still around)   // a reading after you left still has you away (a glitch never gets one)
 const leftNoSpin=g=>{if(!g||!CR(g)||!g.visits.length||g.visits.some(v=>v.leftAt==null))return 0;const t=Math.max(...g.visits.map(v=>v.leftAt||0));return (g.actAt||0)<t?t:0};
@@ -1912,7 +1913,8 @@ function closeVisit(v,t,reason){if(!v||v.leftAt!=null)return;v.leftAt=Math.max(v
   // Walked away without spinning: usually a line, a door policy or a change of plans, however long the wait took.
   // Ask rather than count it (the demo just counts it).
   const walkedOff=reason==="walk"&&!v.dep&&!(G()&&G().demo);
-  if(reason==="end"&&!v.dep)v.counted=v.arrivedAt<G().endsAt;else if(walkedOff)v.counted=v._ans!==undefined?v._ans:null;else v.counted=v._ans!==undefined?v._ans:ok?true:null;
+  const rrOK=CR(G())&&(v.leftAt-v.arrivedAt)>=RR_COUNT;   // R&R: 20+ min at a rooftop counts on its own (walked off or crawl ended there)
+  if(reason==="end"&&!v.dep)v.counted=CR(G())?(v._ans!==undefined?v._ans:rrOK?true:null):v.arrivedAt<G().endsAt;else if(walkedOff)v.counted=v._ans!==undefined?v._ans:rrOK?true:null;else v.counted=v._ans!==undefined?v._ans:ok?true:null;
   if(v.counted===true&&S.want[v.id]&&!S.test&&!(G()&&(G().demo||G().follow||G().test))){delete S.want[v.id];save();setTimeout(()=>toast("Ticked off your Hit list",2200),600)}
   if(walkedOff){v.walkedOff=1;const nm=byId(v.id).name,short=v.counted===null,g_=G();   // always asks (unless you already answered while there): a long stay can still be a queue you gave up on
     try{if(NATIVE&&document.hidden&&!CR(g_)){   // R&R: the one notification is 10 min on (stillNote)
@@ -3189,7 +3191,7 @@ function endGame(at,quiet){
   rec.newIds=rec.visits.filter(v=>v.counted===true&&!prevCol[v.id]).map(v=>v.id);
   if(g.demo){DEMO_REC=rec;track("demo_end",{bars:rec.visits.filter(v=>v.counted===true).length});S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();closeSheet();ding();go("end");confetti();return}
   rec.test=!!(g.test||S.test);pushH(rec);syncH();afterNote(rec);doneNote(rec);if(rec.live)liveEnded(rec);
-  if(quiet){S.lastEnd=g.id;S.game=null;save();stopWatch();closeSheet();go("home");return}   // a crawl left open for hours: straight onto My Tab, no fanfare
+  if(quiet){S.lastEnd=g.id;S.game=null;save();stopWatch();closeSheet();if(CR(g)&&!g.demo){S.endBack="home";go("end")}else go("home");return}   // a crawl left open for hours: no fanfare. R&R opens on its crawl card, wrapped up where you left   // a crawl left open for hours: straight onto My Tab, no fanfare
   S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();stopWatch();closeSheet();ding();buzz([100,60,100,60,200]);go("end");confetti();
 }
 
