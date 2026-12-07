@@ -3863,11 +3863,12 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
     body=`${anyOwned()?`<div class="sgrp wp-sw"><button class="strow tgl" type="button" role="switch" id="wpOn" aria-checked="${on}"><span class="t"><b>Play in crawls</b></span><span class="sw"></span></button></div>`:""}
       <div class="dk-head"><span class="sgh">Cards</span><span class="dk-n">${deckProg(k)}</span></div>${n>=ts.length?"":`<div class="dk-bar wide"><i style="width:${Math.round(n/ts.length*100)}%"></i></div>`}
       <div class="dk-grid" style="--cols:${deckCols(ts.length)}">${ts.map(t=>pl[t]?`<button class="dk-card up" type="button" data-dt="${esc(t)}">${wFace(t)}<span>${esc(wNm(t))}</span></button>`:`<span class="dk-card down">${deckLogo(k)}</span>`).join("")}</div>`}
-  else if(v.store){title="Get more decks";body=toAdd.length?`<div class="sgrp wp-top">${toAdd.map(addRow).join("")}</div>`:`<p class="note">You’ve got every deck.</p>`}
+  else if(v.store){title="Get more decks";body=toAdd.length?`<div class="sgrp wp-top">${toAdd.map(addRow).join("")}</div>`:`<p class="note">All decks owned</p>`}
   else{const top=own>=3&&toAdd.length;
     body=`${top?`<div class="sgrp wp-top"><button class="strow" type="button" id="wpStore"><span class="dk-ic">${CARDSI}</span><span class="t"><b>Get more decks</b><small>${toAdd.map(p=>esc(p.name)).join(", ")}</small></span><i class="chev">›</i></button></div>`:""}
       <div class="sgh${top?"":" first"}">${own?"Your decks":"Your deck"}</div>${deckSwHTML()}
-      ${toAdd.length&&!top?`<div class="sgh">Get more decks</div><div class="sgrp">${toAdd.map(addRow).join("")}</div>`:""}
+      ${toAdd.length&&!top?`<div class="sgh">More decks</div><div class="sgrp">${toAdd.map(addRow).join("")}</div>`:""}
+      ${!toAdd.length?`<div class="sgh">More decks</div><div class="wp-done"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><b>All decks owned</b></div>`:""}
       ${canBuy()?`<div class="sgh">Purchases</div><div class="sgrp"><button class="strow" type="button" id="dkRestore"><span class="t"><b>Restore purchases</b></span><i class="chev">›</i></button></div>`:""}`}
   const dk=v.deck,hero=dk?`<div class="dkhero"><span class="dkstack"><i></i><i></i><span class="dk-card up dkh-card"><span class="dkseal">${deckLogo(dk)}</span></span></span><div class="dkh-t"><h1 class="sptitle">${title}</h1><small>${deckCardsOf(dk).length} cards</small></div></div><p class="dkh-line">${esc(deckLine(dk))}</p>`:`<h1 class="sptitle">${title}</h1>`;
   pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="wpBack" aria-label="Back">${I.back}</button><b>${title}</b></div><div class="spbody">${hero}${body}</div>`;pg.style.setProperty("--dkc",dk?deckCol(dk):"");pg.classList.toggle("dkpage",!!dk);   // a deck page takes on its deck’s colour at the top

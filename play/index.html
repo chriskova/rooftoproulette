@@ -3388,6 +3388,12 @@ body.bpon #bView{bottom:calc(var(--tab) + max(var(--safe-area-inset-bottom,0px),
 .shv-inv .ch{font-size:22px;color:#A9AFBD;line-height:1}
 .sharev:has(.shv-inv){gap:8px}
 .sharev:has(.shv-inv) .shv-top{min-height:36px}
+
+/* Wildcards: every deck owned. A soft tick under More decks, so the store section never disappears */
+.wp-done{display:flex;flex-direction:column;align-items:center;gap:10px;margin:var(--gap-section) 0 6px;text-align:center}
+.wp-done .ic{width:52px;height:52px;border-radius:50%;background:color-mix(in srgb,var(--amber) 16%,transparent);color:var(--amber-text);display:grid;place-items:center}
+.wp-done .ic svg{width:26px;height:26px}
+.wp-done b{font-size:16px}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
