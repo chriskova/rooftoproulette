@@ -3191,7 +3191,7 @@ function endGame(at,quiet){
   rec.newIds=rec.visits.filter(v=>v.counted===true&&!prevCol[v.id]).map(v=>v.id);
   if(g.demo){DEMO_REC=rec;track("demo_end",{bars:rec.visits.filter(v=>v.counted===true).length});S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();closeSheet();ding();go("end");confetti();return}
   rec.test=!!(g.test||S.test);pushH(rec);syncH();afterNote(rec);doneNote(rec);if(rec.live)liveEnded(rec);
-  if(quiet){S.lastEnd=g.id;S.game=null;save();stopWatch();closeSheet();if(CR(g)&&!g.demo){S.endBack="home";go("end")}else go("home");return}   // a crawl left open for hours: no fanfare. R&R opens on its crawl card, wrapped up where you left   // a crawl left open for hours: straight onto My Tab, no fanfare
+  if(quiet){S.lastEnd=g.id;S.game=null;save();stopWatch();closeSheet();if(!g.demo){S.endBack="home";go("end")}else go("home");return}   // a crawl that wrapped while you were away: no fanfare, it opens on its crawl card (like a ride app asking for the rating next time)   // a crawl left open for hours: straight onto My Tab, no fanfare
   S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();stopWatch();closeSheet();ding();buzz([100,60,100,60,200]);go("end");confetti();
 }
 
@@ -5805,7 +5805,7 @@ const QUIET_END_MS=3*3600000;
 function endDue(g){if(!g.started)return null;if(CR(g)){const lf=leftNoSpin(g);if(lf&&awayOK(g))return now()-lf>=RR_LEFT_END?lf:null;return now()-lastAct(g)>=RR_STALE?idleEnd(g):null}return now()>=g.endsAt?g.endsAt:null}
 function staleEnd(){const g=G();if(!g||g.demo)return false;
   // a crawl that ended but never cleared (older versions could trip as the app opened): put it on My Tab if it isn’t already, and land home
-  if(g.ended){if(!H.some(r=>r.id===g.id)){const rec=JSON.parse(JSON.stringify(g));rec.test=!!(g.test||S.test);pushH(rec)}S.lastEnd=g.id;S.game=null;save();stopWatch();go("home");return true}
+  if(g.ended){if(!H.some(r=>r.id===g.id)){const rec=JSON.parse(JSON.stringify(g));rec.test=!!(g.test||S.test);pushH(rec)}S.lastEnd=g.id;S.game=null;save();stopWatch();S.endBack="home";go("end");return true}
   if(CR(g)&&atVisit()&&fixPending())return false;   // the phone's about to say when they left
   const due=endDue(g);if(due==null||(!CR(g)&&now()-due<QUIET_END_MS))return false;
   track("crawl_quiet_end",{mode:CR(g)?"rr":"rush",hours:Math.round((now()-due)/3600000)});if(CR(g))g.autoEnded=true;endGame(due,true);return true}
