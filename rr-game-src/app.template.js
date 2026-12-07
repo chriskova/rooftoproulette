@@ -1762,13 +1762,19 @@ const RR_STALE=12*3600000;   // ...and 12 hours of nothing (opened the next day)
 const lastAct=g=>Math.max(g.startedAt||0,g.actAt||0,...(g.visits||[]).map(v=>Math.max(v.arrivedAt||0,v.leftAt||0,v.dep||0)));
 // where an idle R&R crawl ends: at the last thing that happened, or if you were sitting at a rooftop, 3 hours on from that
 const idleEnd=g=>{const t=lastAct(g);return atVisit()?Math.min(now(),t+RR_AUTO):t};
+// R&R: walked out of the last rooftop and haven't spun since. 10 minutes on, "Still crawling?" (a notification if the app's
+// closed); 40 minutes on with no answer, the crawl ends at the moment you left. The crawl never counts time after that.
+const RR_LEFT_ASK=10*60000,RR_LEFT_END=40*60000;
+const leftNoSpin=g=>{if(!g||!CR(g)||!g.visits.length||g.visits.some(v=>v.leftAt==null))return 0;const t=Math.max(...g.visits.map(v=>v.leftAt||0));return (g.actAt||0)<t?t:0};
+const stillNoteOff=()=>{if(NATIVE)natCall("LocalNotifications","cancel",{notifications:[{id:107}]}).catch(()=>{})};
+function stillNote(at){if(!NATIVE)return;noteSetup();lnSchedule([{id:107,title:"Still crawling?",body:"Spin for the next rooftop, or the crawl ends where you left off",channelId:"crawl_alerts",smallIcon:"ic_stat_rr",iconColor:"#F5B83D",schedule:{at:new Date(realAt(at)),allowWhileIdle:true}}]).catch(()=>{})}
 function stillAsk(){const g=G();if(!g||g.ended||!CR(g)||$("stillDlg"))return;
   if(S.route!=="play")go("play");buzz([40,30,40]);track("still_asked",{idle_min:Math.round((now()-lastAct(g))/60000)});
   const d=document.createElement("dialog");d.id="stillDlg";d.className="askdlg";document.body.appendChild(d);
   d.innerHTML=`<h3>Still crawling?</h3><div class="acts"><button class="btn" type="button" id="stY">Keep going</button><button class="btn line" type="button" id="stN">End crawl</button></div>`;
   const bye=()=>{d.close();d.remove()};
   d.addEventListener("cancel",e=>e.preventDefault());   // it waits for an answer
-  $("stY").onclick=()=>{const g=G();bye();if(g){g.actAt=now();save()}track("still_keep");buzz(15)};
+  $("stY").onclick=()=>{const g=G();bye();stillNoteOff();if(g){g.actAt=now();save()}track("still_keep");buzz(15)};
   $("stN").onclick=()=>{const g=G();bye();track("still_end");if(g)endGame(idleEnd(g))};
   d.showModal()}
 
@@ -1891,7 +1897,7 @@ function spinPool(){
   }
   return {pool:P,final:false};
 }
-function closeVisit(v,t,reason){if(!v||v.leftAt!=null)return;v.leftAt=Math.max(v.arrivedAt,t);const ok=(v.leftAt-v.arrivedAt)>=DWELL();
+function closeVisit(v,t,reason){if(!v||v.leftAt!=null)return;v.leftAt=Math.max(v.arrivedAt,t);{const g=G();if(g&&CR(g)&&!g.demo&&!v.dep&&reason==="walk")stillNote(v.leftAt+RR_LEFT_ASK)}const ok=(v.leftAt-v.arrivedAt)>=DWELL();
   // Walked away without spinning: usually a line, a door policy or a change of plans, however long the wait took.
   // Ask rather than count it (the demo just counts it).
   const walkedOff=reason==="walk"&&!v.dep&&!(G()&&G().demo);
@@ -2134,7 +2140,7 @@ function doSpin(force,vel){
   if(a0&&force!==true&&a0._ans===undefined&&now()-a0.arrivedAt<ASKW()){askDrink(a0,()=>doSpin(true,vel));return false}
   const firstSpin=!g.started;
   if(!g.started){track("crawl_start",{demo:!!g.demo,mode:CR(g)?"rr":"rush",length_min:CR(g)?null:g.len,radius_km:g.radius||null,city:g.city||S.city||null,camera:!!(typeof CAM!=="undefined"&&CAM.once)});prewarmAudio();const t=now();g.started=true;g.startedAt=t;g.ff0=S.test?(S.ff||0):0;g.endsAt=t+g.len*60000;if(CR(g))g.autoAt=t+RR_AUTO;const y=you();if(y)g.startPos={lat:y.lat,lng:y.lng}}
-  g.actAt=now();const a=atVisit();if(a){a.dep=now();if(a._ans!==undefined)a._inCount=a._ans}
+  g.actAt=now();stillNoteOff();const a=atVisit();if(a){a.dep=now();if(a._ans!==undefined)a._inCount=a._ans}
   endTripFreeze(g);
   // The clock starts when you reach your first bar, wherever you spin from (in the zone or across town). Capped at 45 min.
   if(firstSpin&&!g.demo&&!CR(g)&&!g.frz){startFreeze(g,45*60000,true);g.frz.until=g.endsAt-g.len*60000;g.frz.zone=true;g.frz.start=true}
@@ -3119,6 +3125,7 @@ function cruiseHow(next){next=typeof next==="function"?next:null;sawHow("rr");sh
     ${demoBtns(next)}`,()=>bindDemoBtns(()=>cruiseHow(next),next))}
 function endGame(at,quiet){
   const g=G();if(!g||g.ended)return;
+  if(CR(g)&&!g.demo&&g.started){stillNoteOff();const lf=leftNoSpin(g);if(lf)at=Math.min(at,lf);else if(now()-lastAct(g)>=RR_AUTO)at=Math.min(at,idleEnd(g))}   // R&R: the crawl stops where you left the last rooftop (or 3 quiet hours at one)
   document.querySelectorAll(".jpx").forEach(o=>o.remove());spinning=false;   // a jackpot card still up when the clock runs out (or the crawl’s ended from the notification) mustn’t sit over the crawl card
   if(S.test&&!g.demo&&!g.started)S.fake=null;   // test mode: the fake spot from this crawl doesn’t carry into the next one
   if(!g.started||(CR(g)&&!g.demo&&!g.visits.some(v=>v.arrivedAt!=null))){if(g.live&&typeof liveCancel==="function")liveCancel(g.live);S.game=null;save();stopWatch();go("home");return}
@@ -3171,7 +3178,7 @@ function logArrival(manual){
   let at=now();const d=leaving();
   if(d){const W=walkMin(byId(d.id),v)*60000;let L=late?leftGuess(d):Math.max(d.dep,now()-W);if(late)at=Math.min(now()-DWELL_MIN*60000,Math.max(L+W,d.dep));L=Math.min(L,at);closeVisit(d,L,"walk")}
   else if(late){const est=(g.targetAt||at)+walkMin(g.targetFrom||v,v)*60000;at=Math.min(now()-DWELL_MIN*60000,Math.max(now()-awayGap,est))}
-  g.visits.push({id:v.id,arrivedAt:at,loggedAt:now(),leftAt:null,counted:undefined,manual:!!manual,assumed:late||undefined});
+  stillNoteOff();g.visits.push({id:v.id,arrivedAt:at,loggedAt:now(),leftAt:null,counted:undefined,manual:!!manual,assumed:late||undefined});
   if((S.test||g.demo)&&g.visits.length===1){g.startPos={lat:v.lat,lng:v.lng};g.trail=[]}   // testing from home: no long line out to the first bar
   // test crawls (timed and R&R): once you've "arrived", you're standing at that rooftop. The next spin, distances and the
   // walk are worked out from there, not from where the phone really is (only the first rooftop uses your real spot)
@@ -5694,7 +5701,9 @@ function loop(){
     // last orders: heading to a bar when the clock runs out? It still counts if you get there in the next 10 minutes. Nothing to gain by running.
     if(!CR(g)&&!g.demo&&g.target&&!g.lastOrders){g.lastOrders=g.endsAt+LAST_ORDERS*60000;save();buzz([60,40,60]);closeSheet();toast(`Time’s up. ${esc(byId(g.target).name)} still counts if you get there in the next ${LAST_ORDERS} minutes. No need to run.`,7000);track("last_orders");if(S.route==="play")renderPlay()}
     if(!(g.lastOrders&&g.target&&now()<g.lastOrders)){endGame(g.endsAt);return}}
-  if(CR(g)&&g.started&&!g.ended&&!g.demo&&!document.hidden&&now()-lastAct(g)>=RR_AUTO&&!$("stillDlg"))stillAsk();   // R&R never ends on its own while you're around: it asks
+  if(CR(g)&&g.started&&!g.ended&&!g.demo){const lf=leftNoSpin(g);
+    if(lf&&now()-lf>=RR_LEFT_END){const d=$("stillDlg");if(d){d.close();d.remove()}g.autoEnded=true;endGame(lf,document.hidden);return}   // no answer: ends where you left the last rooftop
+    if(!document.hidden&&!$("stillDlg")&&(lf?now()-lf>=RR_LEFT_ASK:now()-lastAct(g)>=RR_AUTO))stillAsk()}   // R&R never ends on its own while you're around: it asks
   if(S.route==="play"&&g&&g.noLoc&&g.target){const hb=$("hereBtn");if(hb&&hb.classList.contains("locked")){if(now()>=hereAt(g)){hb.classList.remove("locked");hb.setAttribute("aria-disabled","false");hb.innerHTML=hereLbl(g);buzz(20)}else hb.innerHTML=hereLbl(g)}}
   if(S.route==="play"&&g){
     renderClock();const a=atVisit(),d=$("dwell");if(a&&d)d.textContent=CR(g)&&now()-a.arrivedAt>=3600000?hmm(now()-a.arrivedAt):mmss(now()-a.arrivedAt);
@@ -5728,7 +5737,7 @@ document.addEventListener("visibilitychange",()=>{
 /* Opening the app well after a crawl finished (its clock ran out, or R&R’s 3 hours were up, 3+ hours ago):
    it goes straight onto My Tab and you land home, no crawl card or confetti. Finished more recently: the usual crawl card. */
 const QUIET_END_MS=3*3600000;
-function endDue(g){if(!g.started)return null;if(CR(g))return now()-lastAct(g)>=RR_STALE?idleEnd(g):null;return now()>=g.endsAt?g.endsAt:null}
+function endDue(g){if(!g.started)return null;if(CR(g)){const lf=leftNoSpin(g);if(lf)return now()-lf>=RR_LEFT_END?lf:null;return now()-lastAct(g)>=RR_STALE?idleEnd(g):null}return now()>=g.endsAt?g.endsAt:null}
 function staleEnd(){const g=G();if(!g||g.demo)return false;
   // a crawl that ended but never cleared (older versions could trip as the app opened): put it on My Tab if it isn’t already, and land home
   if(g.ended){if(!H.some(r=>r.id===g.id)){const rec=JSON.parse(JSON.stringify(g));rec.test=!!(g.test||S.test);pushH(rec)}S.lastEnd=g.id;S.game=null;save();stopWatch();go("home");return true}
