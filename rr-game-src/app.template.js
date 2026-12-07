@@ -4254,7 +4254,6 @@ function renderEnd(){
     return}
   box.innerHTML=`
     ${still?`<div class="still"><b>Still going?</b><span>Your crawl wrapped at 3 hours and it’s saved. Still out? Pick up where you left off.</span><div class="row2"><button class="btn sm" type="button" id="stY">Keep going</button><button class="btn sm dark" type="button" id="stN">That’s a wrap</button></div></div>`:""}
-    ${pending.map(o=>`<div class="ask"><b>Should ${esc(byId(o.v.id).name)} count?</b><span class="small">${o.v.leftAt&&o.v.leftAt-o.v.arrivedAt<ASK_MIN*60000?"You weren’t there long. ":""}Did you have a drink?</span><div class="row"><button class="btn sm" type="button" data-q="${o.i}" data-a="1">Count it</button><button class="btn sm dark" type="button" data-q="${o.i}" data-a="0">Don’t count it</button></div></div>`).join("")}
     <div class="sc">
       <div class="sc-top">${S.endBack==="play"&&!isShared?`<button class="scback" type="button" id="doneBtn" aria-label="Close">${I.x}</button>`:`<button class="scback" type="button" id="doneBtn" aria-label="Back">${I.back}</button>`}<span class="eyebrow scttl">${cr?"R&amp;R":LEN(r.len)} · ${dateTxt(rt(r,r.startedAt))}</span><span class="sctr">${crewHTML(r)}<button class="scmore" type="button" id="scMore" aria-label="Crawl options">${I.more}</button></span></div>
       ${(()=>{const stays=st.arrived.filter(v=>v.leftAt&&!v.lastOrders).map(v=>v.leftAt-v.arrivedAt),lng=stays.length?Math.max(...stays):0;
@@ -4280,9 +4279,15 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
     ${isShared?`<div class="row2"><button class="btn" type="button" id="addTab">${IC.tab||I.check} Add to your tab</button><button class="btn dark" type="button" id="shareBtn">${I.share} Save card</button></div>${ANDROID_WEB&&SHARED_CODE?`<button class="txtbtn amber openapp" type="button" id="openApp">Open in the app</button>`:""}`
       :`<div class="row2"><button class="btn" type="button" id="shareBtn">${I.share} Share crawl</button><button class="btn dark" type="button" id="runBack">${I.redo} Play again</button></div>${S.recapOpen===r.id?recapDeck(r)+recapSignIn(r):""}`}
     `;
-  box.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{const v=r.visits[+b.dataset.q];v.counted=b.dataset.a==="1";
+  // a rooftop nobody answered for: one centred popup at a time over the crawl card (like the rest), not a box on the card
+  const ansQ=(qi,yes)=>{const v=r.visits[qi];v.counted=yes;
     const prev={};H.forEach(x=>{if(x.id!==r.id)x.visits.forEach(y=>{if(y.counted===true&&x.startedAt<r.startedAt)prev[y.id]=1})});
-    r.newIds=r.visits.filter(y=>y.counted===true&&!prev[y.id]).map(y=>y.id);saveH();renderEnd()});
+    r.newIds=r.visits.filter(y=>y.counted===true&&!prev[y.id]).map(y=>y.id);saveH();renderEnd()};
+  if(pending.length&&!isShared&&!$("endQ")&&S.route==="end"){const o=pending[0],d=document.createElement("dialog");d.id="endQ";d.className="askdlg";document.body.appendChild(d);
+    d.innerHTML=`<h3>Should ${esc(byId(o.v.id).name)} count?</h3>${o.v.leftAt&&o.v.leftAt-o.v.arrivedAt<ASK_MIN*60000?`<p>You weren’t there long.</p>`:""}<div class="acts"><div class="pair"><button class="btn" type="button" id="eqY">Count it</button><button class="btn line" type="button" id="eqN">Don’t count it</button></div></div>`;
+    d.addEventListener("cancel",e=>e.preventDefault());   // waits for an answer
+    const bye=()=>{d.close();d.remove()};$("eqY").onclick=()=>{bye();ansQ(o.i,true)};$("eqN").onclick=()=>{bye();ansQ(o.i,false)};
+    setTimeout(()=>{if(d.isConnected&&S.route==="end")d.showModal();else d.remove()},350)}
   box.querySelectorAll("[data-bodopen]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(r.followed){const t=b.querySelector("[data-ph]"),v=t&&byId(t.dataset.ph);if(v)barSheet(v,r);return}S.bodOpen=r.id;renderEnd()});
   box.querySelectorAll("[data-bar]").forEach(c=>c.onclick=()=>{const v=byId(c.dataset.bar);if(v)barSheet(v,r)});
   if(!isShared&&!r.demo)box.querySelectorAll(".bcard,.brow").forEach((c,i)=>{const vis=st.arrived[i];if(vis)longPress(c,()=>removeAsk(r,vis,false))});
