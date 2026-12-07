@@ -402,7 +402,7 @@ function startWatch(){
   if(BG&&S.game){if(bgWatch!==null)return;bgOrphan(BG);bgWatch="pending";
     Promise.resolve().then(()=>BG.addWatcher({backgroundTitle:"Active crawl",backgroundMessage:"Logging each rooftop when you arrive.",requestPermissions:!IOSNAT,stale:false,distanceFilter:10},(p,err)=>{
       if(err){locErr=err.code==="NOT_AUTHORIZED"?1:2;if(S.route==="play")renderPlay();if(locErr!==1)setTimeout(()=>locKick(true),1500);return}
-      if(!p)return;here={lat:p.latitude,lng:p.longitude,acc:p.accuracy,t:Date.now()};locErr=null;lastFix=Date.now();onLocation()
+      if(!p)return;here={lat:p.latitude,lng:p.longitude,acc:p.accuracy,t:Date.now(),ft:p.time&&p.time<=Date.now()?p.time:Date.now()};locErr=null;lastFix=Date.now();onLocation()
     })).then(id=>{if(bgWatch==="pending"){bgWatch=id;try{localStorage.setItem("rr_bgw",id)}catch(e){}}else BG.removeWatcher({id}).catch(()=>{})}).catch(()=>{bgWatch=null;webWatch()});
     return}
   webWatch()}
@@ -1912,7 +1912,11 @@ function onLocation(){liveNote();alertSync();if(S.game&&S.game.live)liveSync(fal
   if(g.started&&(!here||!here.acc||here.acc<60)){const T=g.trail||(g.trail=[]),l=T[T.length-1];if(!l||dist({lat:l[0],lng:l[1]},y)>=25){T.push([+y.lat.toFixed(5),+y.lng.toFixed(5)]);if(T.length>3000)T.splice(0,T.length-3000)}}
   const slack=Math.min(y.acc||0,40),a=atVisit();
   const d=leaving();if(d&&dist(y,byId(d.id))-slack>LEAVE_M){closeVisit(d,awayNow()?leftGuess(d):Math.max(d.dep,now()-90000),"walk");save()}
-  if(a){if(dist(y,byId(a.id))-slack>LEAVE_M){closeVisit(a,now(),"walk");save()}}
+  // left without spinning: the time you left is when we last saw you there, not when the app next got a look. A phone
+  // that went quiet in a pocket (or an iPhone that paused the app) mustn't stretch the visit to whenever it's opened again
+  if(a){const ft=S.test||!here||!here.ft?now():here.ft;
+    if(dist(y,byId(a.id))-slack>LEAVE_M){const seen=a.near||a.arrivedAt;closeVisit(a,ft-seen<=10*60000?Math.min(now(),ft):seen,"walk");save()}
+    else a.near=Math.max(a.near||0,ft)}
   else if(g.target&&g.started&&now()<g.endsAt){
     const v=byId(g.target);
     if(dist(y,v)-slack<=CHECKIN_M){logArrival(false);return}
