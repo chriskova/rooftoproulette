@@ -379,6 +379,9 @@ if(IOSNAT){try{
   Object.defineProperty(navigator,"geolocation",{value:geo,configurable:true});
 }catch(e){}}
 let here=null,watchId=null,locErr=null,lastFix=Date.now();
+// when the latest location was actually taken. An iPhone keeps collecting locations while the app sits in the background
+// but can hand them over in one go when it's opened again, so arrivals and departures go by this, not the time we read it
+const fixT=()=>S.test||!here||!here.ft?now():Math.min(now(),here.ft);
 const you=()=>DEMO()?S.game.dpos:S.test?(S.fake||here):here;   // test mode: a fake spot only if you’ve set one, otherwise where you really are
 // In the phone app, a crawl’s location runs in the background too (an "Active crawl" notification on Android,
 // the blue pill on iPhone), so arrivals and departures are logged on time with the phone in a pocket.
@@ -1913,10 +1916,10 @@ function onLocation(){liveNote();alertSync();if(S.game&&S.game.live)liveSync(fal
   const y=you();if(!y)return;
   if(g.started&&(!here||!here.acc||here.acc<60)){const T=g.trail||(g.trail=[]),l=T[T.length-1];if(!l||dist({lat:l[0],lng:l[1]},y)>=25){T.push([+y.lat.toFixed(5),+y.lng.toFixed(5)]);if(T.length>3000)T.splice(0,T.length-3000)}}
   const slack=Math.min(y.acc||0,40),a=atVisit();
-  const d=leaving();if(d&&dist(y,byId(d.id))-slack>LEAVE_M){closeVisit(d,awayNow()?leftGuess(d):Math.max(d.dep,now()-90000),"walk");save()}
+  const d=leaving();if(d&&dist(y,byId(d.id))-slack>LEAVE_M){const ft=fixT();closeVisit(d,ft<now()-60000?Math.max(d.dep,ft-90000):awayNow()?leftGuess(d):Math.max(d.dep,now()-90000),"walk");save()}
   // left without spinning: the time you left is when we last saw you there, not when the app next got a look. A phone
   // that went quiet in a pocket (or an iPhone that paused the app) mustn't stretch the visit to whenever it's opened again
-  if(a){const ft=S.test||!here||!here.ft?now():here.ft;
+  if(a){const ft=fixT();
     if(dist(y,byId(a.id))-slack>LEAVE_M){const seen=a.near||a.arrivedAt;closeVisit(a,ft-seen<=10*60000?Math.min(now(),ft):a.near?seen:Math.min(ft,a.arrivedAt+RR_AUTO),"walk");save()}   // never seen after arriving: up to 3 hours, like a quiet stay
     else a.near=Math.max(a.near||0,ft)}
   else if(g.target&&g.started&&now()<g.endsAt){
@@ -3182,8 +3185,10 @@ function logArrival(manual){
   // the phone was away for a while and we only just found out they’re here: assume they’ve done their 3 minutes
   const late=!g.demo&&!manual&&!document.hidden&&Date.now()-resumedAt<45000&&awayGap>=DWELL_MIN*60000;   // not in a demo or a tapped check-in: they’re telling us they’re here now
   let at=now();const d=leaving();
+  const ft=fixT();if(!manual&&!g.demo&&ft<now()-60000){at=ft;if(d)closeVisit(d,Math.min(at,Math.max(d.dep,at-walkMin(byId(d.id),v)*60000)),"walk")}   // a location handed over late: it says exactly when they got here
+  else{
   if(d){const W=walkMin(byId(d.id),v)*60000;let L=late?leftGuess(d):Math.max(d.dep,now()-W);if(late)at=Math.min(now()-DWELL_MIN*60000,Math.max(L+W,d.dep));L=Math.min(L,at);closeVisit(d,L,"walk")}
-  else if(late){const est=(g.targetAt||at)+walkMin(g.targetFrom||v,v)*60000;at=Math.min(now()-DWELL_MIN*60000,Math.max(now()-awayGap,est))}
+  else if(late){const est=(g.targetAt||at)+walkMin(g.targetFrom||v,v)*60000;at=Math.min(now()-DWELL_MIN*60000,Math.max(now()-awayGap,est))}}
   stillNoteOff();g.visits.push({id:v.id,arrivedAt:at,loggedAt:now(),leftAt:null,counted:undefined,manual:!!manual,assumed:late||undefined});
   if((S.test||g.demo)&&g.visits.length===1){g.startPos={lat:v.lat,lng:v.lng};g.trail=[]}   // testing from home: no long line out to the first bar
   // test crawls (timed and R&R): once you've "arrived", you're standing at that rooftop. The next spin, distances and the
