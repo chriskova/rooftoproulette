@@ -581,7 +581,8 @@ function gWrap(el,o){
       if(isDark()){P(themeBg(),.85,9);P("#F5B83D",1,5)}else{P("#7A5300",.22,12);P("#FFFFFF",1,9);P("#E99A12",1,5)}},
     fitZone(c,r,extra,pad,k){const b=new google.maps.Circle({center:LL(c),radius:r*1000*(k||1.03)}).getBounds();(extra||[]).forEach(p=>b.extend(LL(p)));const f=()=>map.fitBounds(b,pad?{top:pad.t!=null?pad.t:pad,bottom:pad.b!=null?pad.b:pad,left:4,right:4}:4);
       if(el.offsetHeight)f();else google.maps.event.addListenerOnce(map,"idle",f)},   // fit once: repeat fits used to fight a pinch that had already started
-    fitPts(pts,maxZoom,pad){const b=new google.maps.LatLngBounds();pts.forEach(p=>b.extend(LL(p)));const f=()=>{map.fitBounds(b,pad||50);google.maps.event.addListenerOnce(map,"idle",()=>{if(map.getZoom()>(maxZoom||16))map.setZoom(maxZoom||16)})};f();setTimeout(f,400)},
+    fitPts(pts,maxZoom,pad){if(pts.length&&pts.every(p=>dist(p,pts[0])<60)){const z=maxZoom||16,f1=()=>{map.setCenter(LL(pts[0]));map.setZoom(z);if(pad)map.panBy(Math.round(((pad.right||0)-(pad.left||0))/2),Math.round(((pad.bottom||0)-(pad.top||0))/2))};f1();setTimeout(f1,400);return}
+      const b=new google.maps.LatLngBounds();pts.forEach(p=>b.extend(LL(p)));const f=()=>{map.fitBounds(b,pad||50);google.maps.event.addListenerOnce(map,"idle",()=>{if(map.getZoom()>(maxZoom||16))map.setZoom(maxZoom||16)})};f();setTimeout(f,400)},
     setView(p,z){map.panTo(LL(p));map.setZoom(z)},panBy(x,y){map.panBy(x,y)},panTo(p){map.panTo(LL(p))},shows(p){const b=map.getBounds();return !b||b.contains(LL(p))},
     me(p){if(!p){if(meM){meM.map=null;meM=null}return}if(!meM)meM=mk(p,'<div class="me"></div>',5000);else meM.position=LL(p)},
     onTap(fn){map.addListener("click",e=>{if(Date.now()-tapAt<500)return;fn(e.latLng.lat(),e.latLng.lng())})},
@@ -607,7 +608,8 @@ function lWrap(el,o){
     line(pts){const ll=pts.map(p=>[p.lat,p.lng]),P=(c,o,w)=>L.polyline(ll,{color:c,weight:w,opacity:o,lineCap:"round",lineJoin:"round"}).addTo(ov);
       if(isDark()){P(themeBg(),.85,9);P("#F5B83D",1,5)}else{P("#7A5300",.22,12);P("#FFFFFF",1,9);P("#E99A12",1,5)}},
     fitZone(c,r,extra,pad,k,anim){fitZone(m,c,r,(extra||[]).map(p=>L.latLng(p.lat,p.lng)),pad,k,anim)},
-    fitPts(pts,maxZoom,pad){const bb=L.latLngBounds(pts.map(p=>[p.lat,p.lng]));pad?m.fitBounds(bb,{animate:false,maxZoom:maxZoom||16,paddingTopLeft:[pad.left,pad.top],paddingBottomRight:[pad.right,pad.bottom]}):m.fitBounds(bb.pad(.3),{animate:false,maxZoom:maxZoom||16})},
+    fitPts(pts,maxZoom,pad){if(pts.length&&pts.every(p=>dist(p,pts[0])<60)){m.setView([pts[0].lat,pts[0].lng],maxZoom||16,{animate:false});if(pad)m.panBy([((pad.right||0)-(pad.left||0))/2,((pad.bottom||0)-(pad.top||0))/2],{animate:false});return}
+      const bb=L.latLngBounds(pts.map(p=>[p.lat,p.lng]));pad?m.fitBounds(bb,{animate:false,maxZoom:maxZoom||16,paddingTopLeft:[pad.left,pad.top],paddingBottomRight:[pad.right,pad.bottom]}):m.fitBounds(bb.pad(.3),{animate:false,maxZoom:maxZoom||16})},
     setView(p,z){m.setView([p.lat,p.lng],z,{animate:true})},panBy(x,y){m.panBy([x,y],{animate:true})},panTo(p){m.panTo([p.lat,p.lng])},shows(p){return m.getBounds().contains([p.lat,p.lng])},
     me(p){if(!p){if(meM){m.removeLayer(meM);meM=null}return}if(!meM)meM=L.marker([p.lat,p.lng],{icon:meIcon,zIndexOffset:5000,interactive:false}).addTo(m);else meM.setLatLng([p.lat,p.lng])},
     onTap(fn){m.on("click",e=>fn(e.latlng.lat,e.latlng.lng))},
@@ -1915,7 +1917,7 @@ function onLocation(){liveNote();alertSync();if(S.game&&S.game.live)liveSync(fal
   // left without spinning: the time you left is when we last saw you there, not when the app next got a look. A phone
   // that went quiet in a pocket (or an iPhone that paused the app) mustn't stretch the visit to whenever it's opened again
   if(a){const ft=S.test||!here||!here.ft?now():here.ft;
-    if(dist(y,byId(a.id))-slack>LEAVE_M){const seen=a.near||a.arrivedAt;closeVisit(a,ft-seen<=10*60000?Math.min(now(),ft):seen,"walk");save()}
+    if(dist(y,byId(a.id))-slack>LEAVE_M){const seen=a.near||a.arrivedAt;closeVisit(a,ft-seen<=10*60000?Math.min(now(),ft):a.near?seen:Math.min(ft,a.arrivedAt+RR_AUTO),"walk");save()}   // never seen after arriving: up to 3 hours, like a quiet stay
     else a.near=Math.max(a.near||0,ft)}
   else if(g.target&&g.started&&now()<g.endsAt){
     const v=byId(g.target);
@@ -4202,7 +4204,7 @@ function renderEnd(){
     return}
   box.innerHTML=`
     ${still?`<div class="still"><b>Still going?</b><span>Your crawl wrapped at 3 hours and it’s saved. Still out? Pick up where you left off.</span><div class="row2"><button class="btn sm" type="button" id="stY">Keep going</button><button class="btn sm dark" type="button" id="stN">That’s a wrap</button></div></div>`:""}
-    ${pending.map(o=>`<div class="ask"><b>Should ${esc(byId(o.v.id).name)} count?</b><span class="small">You weren’t there long. Did you have a drink?</span><div class="row"><button class="btn sm" type="button" data-q="${o.i}" data-a="1">Count it</button><button class="btn sm dark" type="button" data-q="${o.i}" data-a="0">Don’t count it</button></div></div>`).join("")}
+    ${pending.map(o=>`<div class="ask"><b>Should ${esc(byId(o.v.id).name)} count?</b><span class="small">${o.v.leftAt&&o.v.leftAt-o.v.arrivedAt<ASK_MIN*60000?"You weren’t there long. ":""}Did you have a drink?</span><div class="row"><button class="btn sm" type="button" data-q="${o.i}" data-a="1">Count it</button><button class="btn sm dark" type="button" data-q="${o.i}" data-a="0">Don’t count it</button></div></div>`).join("")}
     <div class="sc">
       <div class="sc-top">${S.endBack==="play"&&!isShared?`<button class="scback" type="button" id="doneBtn" aria-label="Close">${I.x}</button>`:`<button class="scback" type="button" id="doneBtn" aria-label="Back">${I.back}</button>`}<span class="eyebrow scttl">${cr?"R&amp;R":LEN(r.len)} · ${dateTxt(rt(r,r.startedAt))}</span><span class="sctr">${crewHTML(r)}<button class="scmore" type="button" id="scMore" aria-label="Crawl options">${I.more}</button></span></div>
       ${(()=>{const stays=st.arrived.filter(v=>v.leftAt&&!v.lastOrders).map(v=>v.leftAt-v.arrivedAt),lng=stays.length?Math.max(...stays):0;
