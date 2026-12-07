@@ -1913,7 +1913,7 @@ function closeVisit(v,t,reason){if(!v||v.leftAt!=null)return;v.leftAt=Math.max(v
   if(reason==="end"&&!v.dep)v.counted=v.arrivedAt<G().endsAt;else if(walkedOff)v.counted=v._ans!==undefined?v._ans:null;else v.counted=v._ans!==undefined?v._ans:ok?true:null;
   if(v.counted===true&&S.want[v.id]&&!S.test&&!(G()&&(G().demo||G().follow||G().test))){delete S.want[v.id];save();setTimeout(()=>toast("Ticked off your Hit list",2200),600)}
   if(walkedOff){v.walkedOff=1;const nm=byId(v.id).name,short=v.counted===null,g_=G();   // always asks (unless you already answered while there): a long stay can still be a queue you gave up on
-    try{if(NATIVE&&document.hidden&&(short||!CR(g_))){noteSetup();lnSchedule([{id:105,title:"You left without spinning",body:short?`Did you have a drink at ${nm}?`:`${nm} is on your crawl. Spin for the next one.`,channelId:"crawl_alerts",smallIcon:"ic_stat_rr",iconColor:"#F5B83D",schedule:{at:new Date(Date.now()+1500),allowWhileIdle:true}}]).catch(()=>{})}}catch(e){}}
+    try{if(NATIVE&&document.hidden&&(short||!CR(g_))){noteSetup();lnSchedule([{id:105,title:"You left without spinning",body:short?(v.leftAt-v.arrivedAt<ASK_MIN*60000?`Did you have a drink at ${nm}?`:`Should ${nm} count?`):`${nm} is on your crawl. Spin for the next one.`,channelId:"crawl_alerts",smallIcon:"ic_stat_rr",iconColor:"#F5B83D",schedule:{at:new Date(Date.now()+1500),allowWhileIdle:true}}]).catch(()=>{})}}catch(e){}}
   delete v._ans}
 function onLocation(){liveNote();alertSync();if(S.game&&S.game.live)liveSync(false);
   const g=G();[bMap,zMap].forEach(setMe);meAll();
@@ -2947,7 +2947,7 @@ function leftCard(g){if(!g||g.demo||g.target||g.reelOpen||atVisit()||!g.visits.l
   return lv.leftAt!=null&&!lv.cant&&(g.actAt||0)<lv.leftAt}
 function leftAsk(lv,then){const g=G(),v=byId(lv.id),i=g?g.visits.indexOf(lv):-1;if(i<0||$("leftDlg"))return;const short=lv.counted===null;
   const d=document.createElement("dialog");d.id="leftDlg";d.className="askdlg";document.body.appendChild(d);
-  d.innerHTML=short?`<h3>You left without spinning</h3><p>Did you have a drink at ${esc(v.name)}?</p><div class="acts"><button class="btn" type="button" id="lwY">Count it</button><button class="btn line" type="button" id="lwN">Don’t count it</button><button class="txtbtn" type="button" id="lwC">Couldn’t get in?</button></div>`
+  d.innerHTML=short?`<h3>You left without spinning</h3><p>${lv.leftAt-lv.arrivedAt<ASK_MIN*60000?`Did you have a drink at ${esc(v.name)}?`:`Should ${esc(v.name)} count?`}</p><div class="acts"><button class="btn" type="button" id="lwY">Count it</button><button class="btn line" type="button" id="lwN">Don’t count it</button><button class="txtbtn" type="button" id="lwC">Couldn’t get in?</button></div>`
     :`<h3>You left without spinning</h3><p>${esc(v.name)} is on your crawl.</p><div class="acts"><button class="btn" type="button" id="lwS">Spin for the next one</button><button class="btn line" type="button" id="lwL">Not now</button></div>`;
   const bye=()=>{d.close();d.remove()};d.addEventListener("close",()=>d.remove());d.addEventListener("click",e=>{if(e.target===d)bye()});
   if(short){$("lwY").onclick=()=>{bye();answer(i,true);if(then)then()};$("lwN").onclick=()=>{bye();answer(i,false);if(then)then()};
