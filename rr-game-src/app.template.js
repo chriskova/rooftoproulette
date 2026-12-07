@@ -2947,7 +2947,7 @@ function leftCard(g){if(!g||g.demo||g.target||g.reelOpen||atVisit()||!g.visits.l
   return lv.leftAt!=null&&!lv.cant&&(g.actAt||0)<lv.leftAt}
 function leftAsk(lv,then){const g=G(),v=byId(lv.id),i=g?g.visits.indexOf(lv):-1;if(i<0||$("leftDlg"))return;const short=lv.counted===null;
   const d=document.createElement("dialog");d.id="leftDlg";d.className="askdlg";document.body.appendChild(d);
-  d.innerHTML=short?`<h3>You left without spinning</h3><p>Should ${esc(v.name)} count?</p><div class="acts"><button class="btn" type="button" id="lwY">Count it</button><button class="btn line" type="button" id="lwN">Don’t count it</button><button class="txtbtn" type="button" id="lwC">Couldn’t get in?</button></div>`
+  d.innerHTML=short?`<h3>You left without spinning</h3><p>Should ${esc(v.name)} count?</p><div class="acts"><div class="pair"><button class="btn" type="button" id="lwY">Count it</button><button class="btn line" type="button" id="lwN">Don’t count it</button></div><button class="txtbtn" type="button" id="lwC">Couldn’t get in?</button></div>`
     :`<h3>You left without spinning</h3><p>${esc(v.name)} is on your crawl.</p><div class="acts"><button class="btn" type="button" id="lwS">Spin for the next one</button><button class="btn line" type="button" id="lwL">Not now</button></div>`;
   const bye=()=>{d.close();d.remove()};d.addEventListener("close",()=>d.remove());d.addEventListener("click",e=>{if(e.target===d)bye()});
   if(short){$("lwY").onclick=()=>{bye();answer(i,true);if(then)then()};$("lwN").onclick=()=>{bye();answer(i,false);if(then)then()};
