@@ -5507,7 +5507,11 @@ function settingsSheet(){
   $("stSound").onclick=()=>{S.sound=!S.sound;save();settingsSheet()};
   if($("stMaps"))$("stMaps").querySelectorAll("[data-mp]").forEach(b=>b.onclick=()=>{S.maps=b.dataset.mp;save();settingsSheet();if(S.route==="play")renderPlay()});
   $("stVib").onclick=()=>{S.vib=S.vib===false;save();if(S.vib)buzz(30);settingsSheet()};
-  if($("stGal"))$("stGal").onclick=()=>{S.clipAuto=S.clipAuto===false;save();settingsSheet()};
+  // Turning it off asks first: without the gallery copy, clips have no backup at all
+  if($("stGal"))$("stGal").onclick=()=>{if(S.clipAuto===false){S.clipAuto=true;save();settingsSheet();return}
+    const acct=typeof signedIn==="function"&&signedIn();
+    sheet(`<h3>Turn off Save to gallery?</h3><p class="note">${acct?"Clips aren’t backed up to your account.":"Clips aren’t backed up."}</p><div class="acts tb"><button class="tbb" type="button" id="sgN">Cancel</button><button class="tbb red" type="button" id="sgY">Turn off</button></div>`,()=>{
+      $("sgN").onclick=closeSheet;$("sgY").onclick=()=>{S.clipAuto=false;save();track("gallery_off");closeSheet();settingsSheet()}})};
   $("stFilm").onclick=()=>{S.film=S.film===false;save();track("film_toggle",{on:S.film!==false,where:"settings"});settingsSheet();if(S.route==="play")renderPlay()};
   accountBind();
   clipAll().then(L=>{const el=$("stClipsS");if(!el)return;const bytes=L.reduce((t,c)=>t+(c.blob&&c.blob.size||0),0);
