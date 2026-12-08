@@ -4237,12 +4237,16 @@ function crewSheet(r){let c=Object.entries(r.crew||{});const me=typeof ME!=="und
   if(me){c=c.filter(([u])=>u!==me[0]);if(r.followed){const i=c.findIndex(([,m])=>m.host);c.splice(i+1,0,me)}else c.unshift(me)}
   sheet(`<h3>On this crawl</h3><div class="plist">${c.map(([u,m])=>`<div class="prow">${avHTML(u,m,m.host?"host":"")}<span class="pn">${esc(m.me?nFirst(m.n)||"You":m.n||"Friend")}${m.me?` <small>(you)</small>`:""}</span>${m.host?`<span class="ptag">Host</span>`:""}</div>`).join("")}</div><button class="btn line" type="button" id="crX" style="margin-top:var(--gap-section)">Close</button>`,()=>{$("crX").onclick=closeSheet})}
 /* rating: the phone's own review prompt (Google Play in-app review / Apple's), never our own "enjoying the app?" screen first,
-   which both stores warn against. Only after a crawl that went well (2+ rooftops), from the second one on, at most every
-   4 months from us (the stores cap it further and may show nothing at all) */
-function reviewAsk(r,n){if(!NATIVE||r.test||r.demo||r.followed||n<2||S.lastEnd!==r.id||r.rvSeen)return;r.rvSeen=1;saveH();
-  const good=H.filter(x=>!x.test&&!x.demo&&x.visits.filter(v=>v.counted===true).length>=2).length;
-  if(good<2||now()-(S.rvAt||0)<120*86400000)return;
-  setTimeout(()=>{if(S.route!=="end"||document.querySelector("dialog[open]")||$("sheet").open)return;S.rvAt=now();save();track("review_prompt");PLG.InAppReview.requestReview().catch(()=>{})},2500)}
+   which both stores warn against. Not at the end of the crawl (still out, with friends): the next time the app opens at
+   least 3 hours after a crawl that went well (2+ rooftops), from the second such crawl on, at most every 4 months from us
+   (the stores cap it further and may show nothing at all) */
+function reviewAsk(){if(!NATIVE||G()||now()-(S.rvAt||0)<120*86400000)return;
+  const good=H.filter(x=>!x.test&&!x.demo&&!x.followed&&x.endedAt&&x.visits.filter(v=>v.counted===true).length>=2);
+  if(good.length<2)return;const r=good.reduce((a,b)=>b.endedAt>a.endedAt?b:a);
+  if(r.rvSeen||now()-r.endedAt<3*3600000||now()-r.endedAt>7*86400000)return;
+  setTimeout(()=>{if(document.hidden||G()||!["home","hist","bars","end"].includes(S.route)||document.querySelector("dialog[open]")||$("sheet").open||now()-(S.rvAt||0)<120*86400000)return;
+    r.rvSeen=1;saveH();S.rvAt=now();save();track("review_prompt");PLG.InAppReview.requestReview().catch(()=>{})},4000)}
+if(NATIVE){setTimeout(reviewAsk,3000);addEventListener("visibilitychange",()=>{if(!document.hidden)reviewAsk()})}
 function rateApp(){const u=ISIOS?`https://apps.apple.com/app/id${ASID}?action=write-review`:PLAY;try{window.open(u,"_blank","noopener")}catch(e){location.href=u}}
 function renderEnd(){
   const r=(DEMO_REC&&DEMO_REC.id===S.lastEnd)?DEMO_REC:(SHARED&&SHARED.id===S.lastEnd&&!H.some(x=>x.id===SHARED.id))?SHARED:H.find(x=>x.id===S.lastEnd),box=$("v-end");if(!r){SHARED=null;go("home");return}
@@ -4293,7 +4297,6 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
   const ansQ=(qi,yes)=>{const v=r.visits[qi];v.counted=yes;
     const prev={};H.forEach(x=>{if(x.id!==r.id)x.visits.forEach(y=>{if(y.counted===true&&x.startedAt<r.startedAt)prev[y.id]=1})});
     r.newIds=r.visits.filter(y=>y.counted===true&&!prev[y.id]).map(y=>y.id);saveH();renderEnd()};
-  if(!pending.length&&!isShared)reviewAsk(r,n);
   if(pending.length&&!isShared&&!$("endQ")&&S.route==="end"){const o=pending[0],d=document.createElement("dialog");d.id="endQ";d.className="askdlg";document.body.appendChild(d);
     d.innerHTML=`<h3>Should ${esc(byId(o.v.id).name)} count?</h3>${o.v.leftAt&&o.v.leftAt-o.v.arrivedAt<ASK_MIN*60000?`<p>You weren’t there long.</p>`:""}<div class="acts"><div class="pair"><button class="btn" type="button" id="eqY">Count it</button><button class="btn line" type="button" id="eqN">Don’t count it</button></div></div>`;
     d.addEventListener("cancel",e=>e.preventDefault());   // waits for an answer
