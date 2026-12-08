@@ -190,7 +190,9 @@ const tabIcons={play:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 let S={route:null,onboarded:false,intro:0,wiz:null,test:false,ff:0,fake:null,sound:true,game:null,lastEnd:null,tips:{},barsFilter:"all",last:{radius:1.5,len:60,newOnly:false},been:{},nfu:{},reports:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)S=Object.assign(S,s)}catch(e){}
 S.been=S.been||{};S.nfu=S.nfu||{};S.want=S.want||{};S.fav=S.fav||{};S.city=S.city||"Sydney";S.reports=S.reports||[];
-if(/[?&]test\b/.test(location.search))S.test=true;
+// Test mode is for RR Dev and the website only. Store apps never turn it on, and drop it if it was left on.
+if(BUNDLED){if(S.test||S.ff||S.fake){S.test=false;S.ff=0;S.fake=null;if(S.game&&S.game.test)S.game=null}}
+else if(/[?&]test\b/.test(location.search))S.test=true;
 // Real games and test games keep separate histories. H is whichever one matches the current mode.
 const TKEY="rr-history-test";
 // every saved crawl gets the fields the tab and crawl card rely on, whichever version (or friend’s phone) saved it
@@ -951,7 +953,7 @@ function firstPlaySheet(){sheet(`<h3>Heading out now?</h3><p class="note">Trying
   $("fpDemo").onclick=()=>{S.firstPlay=1;save();closeSheet();track("first_play",{pick:"demo"});startDemo()}})}
 if($("quickGo"))$("quickGo").onclick=()=>{if(S.game){playingSheet(()=>firstRules("rr",cruiseHow,()=>{S.quick={step:0,from:null};go("quick")}));return}if(farAway()){farSheet();return}firstRules("rr",cruiseHow,()=>{if(!S.safeOK&&!S.test){safetySheet(()=>{S.quick={step:0,from:null};go("quick")});return}S.quick={step:0,from:null};go("quick")})};
 // Test mode is hidden: tap the logo 10 times fast to switch it on or off. Settings only shows Testing while it’s on.
-(()=>{let n=0,t0=0;[$("logo"),$("heroBrand")].forEach(el=>el.addEventListener("click",()=>{const t=Date.now();n=t-t0<700?n+1:1;t0=t;if(n>=10){n=0;S.test=!S.test;if(!S.test){S.ff=0;S.fake=null}save();if(CLP)location.reload();else render()}}))})();
+if(!BUNDLED)(()=>{let n=0,t0=0;[$("logo"),$("heroBrand")].forEach(el=>el.addEventListener("click",()=>{const t=Date.now();n=t-t0<700?n+1:1;t0=t;if(n>=10){n=0;S.test=!S.test;if(!S.test){S.ff=0;S.fake=null}save();if(CLP)location.reload();else render()}}))})();
 if($("rrIcon"))$("rrIcon").innerHTML=CHEERS_ART().replace('class="ia-cheers"','class="ia-cheers mcheers"').replace('viewBox="0 0 48 48"','viewBox="4 0 40 40"');
 {const ct=document.querySelector(".city");if(ct)ct.innerHTML=ct.innerHTML.replace("${PIN}",I.pin.replace('<svg','<svg width="16" height="16"'))}
 
