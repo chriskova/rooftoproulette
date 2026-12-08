@@ -299,14 +299,13 @@ function accountPage(){if(!signedIn()){signInSheet(null,"settings");return}
   const row=(id,t,val,o)=>`<${id?"button":"div"} class="strow${id?"":" static"}${o&&o.cls?" "+o.cls:""}"${id?` type="button" id="${id}"`:""}><span class="t"><b>${t}</b></span>${val!=null?`<span class="sval">${val}</span>`:""}${id&&!(o&&o.noChev)?`<i class="chev">›</i>`:""}</${id?"button":"div"}>`;
   pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="apBack" aria-label="Back">${I.back}</button><b>Account</b></div><div class="spbody">
     <div class="aphero">${avatarHTML("xl")}<h2>${esc(nm||"Your account")}</h2></div>
-    <div class="sgrp">${nm?row(null,"Name",esc(nm)):""}${ME.email?(unv?`<button class="strow" type="button" id="apVfy"><span class="t"><b>Email</b><small>Not confirmed</small></span><span class="sval">${esc(ME.email)}</span><i class="chev">›</i></button>`:row(null,"Email",esc(ME.email))):""}${via?row(null,"Signed in with",via):""}${ME.via==="password"?row("apPw","Change password"):""}</div>
-    <div class="sgh">Privacy</div><div class="sgrp">${row("apPriv","Privacy policy")}${row("apDel","Delete account",null,{cls:"danger"})}</div>
-    <div class="sgrp apout">${row("apOut","Sign out",null,{cls:"danger ctr",noChev:1})}</div></div>`;
+    <div class="sgrp">${ME.email?(unv?`<button class="strow" type="button" id="apVfy"><span class="t"><b>Email</b><small>Not confirmed</small></span><span class="sval">${esc(ME.email)}</span><i class="chev">›</i></button>`:row(null,"Email",esc(ME.email))):""}${via?row(null,"Signed in with",via):""}${ME.via==="password"?row("apPw","Change password"):""}</div>
+    <div class="sgrp apout">${row("apOut","Sign out",null,{cls:"danger ctr",noChev:1})}</div>
+    <div class="sgrp apdel">${row("apDel","Delete account",null,{cls:"danger ctr",noChev:1})}</div></div>`;
   pageAbove(pg);
   $("apBack").onclick=()=>{try{if(history.state&&history.state.acctPage)history.back();else closeAcct()}catch(e){closeAcct()}};
   if(typeof rcSync==="function"&&canBuy())rcInit().then(()=>rcSync());
   $("apOut").onclick=signOutSheet;$("apDel").onclick=deleteAccountSheet;
-  $("apPriv").onclick=()=>docPage("privacy.html","Privacy policy");
   if($("apVfy"))$("apVfy").onclick=()=>sheet(`<h3>Confirm your email</h3><p class="note">The link went to ${esc(ME.email)}.</p><div class="acts"><button class="btn" type="button" id="vfY">Resend link</button><button class="btn line" type="button" id="vfN">Cancel</button></div>`,()=>{
     $("vfN").onclick=closeSheet;$("vfY").onclick=async()=>{$("vfY").disabled=true;try{const B=await cloud();await B.verifyAgain();closeSheet();toast("Confirmation email sent",2600)}catch(e){$("vfY").disabled=false;toast(/too-many/.test(e&&e.code||"")?"Too many tries. Wait a minute and try again.":"Couldn’t send. Try again.",3000)}}});
   if($("apPw"))$("apPw").onclick=()=>sheet(`<h3>Change password?</h3><p class="note">A reset link goes to ${esc(ME.email)}.</p><div class="acts"><button class="btn" type="button" id="pwY">Send link</button><button class="btn line" type="button" id="pwN">Cancel</button></div>`,()=>{
@@ -324,7 +323,7 @@ const GIC='<svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align
 const forgetPulled=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith("rr-pulled:")).forEach(k=>localStorage.removeItem(k))}catch(e){}};
 // Signing out: the last changes go up to the account, then its tab, lists and clips are put away on this phone
 // (clips never leave the phone and come back with the tab). Signing back in brings them straight out.
-function signOutSheet(){sheet(`<h3>Sign out?</h3><p class="note">Your tab comes back when you sign in.</p><div class="acts"><button class="btn red" type="button" id="soY">Sign out</button><button class="btn line" type="button" id="soN">Cancel</button></div>`,()=>{
+function signOutSheet(){sheet(`<h3>Sign out?</h3><div class="acts tb"><button class="tbb" type="button" id="soN">Cancel</button><button class="tbb red" type="button" id="soY">Sign out</button></div>`,()=>{
   $("soN").onclick=closeSheet;$("soY").onclick=signOutNow})}
 // Never holds the screen: the last changes get 1.5 s to go up (anything that misses out goes up next time this account
 // signs in, since what's been backed up is put away with the tab), then everything closes at once.
@@ -357,7 +356,7 @@ function tabTakeOver(uid){if(S.test&&!testReal())return;const own=tabOwner();if(
   else{localStorage.removeItem("rr-synced");try{localStorage.removeItem("rr-pulled:"+uid)}catch(e){}}
   try{localStorage.setItem(OWN_KEY,uid)}catch(e){}save();if(!hTest)H=readH(HKEY);if(S.route==="hist")renderHist()}
 function deleteAccountSheet(){
-  sheet(`<h3>Delete your account?</h3><p class="note">Your tab’s backup can’t be recovered. Crawls on this phone are kept.</p><div class="acts"><button class="btn" type="button" id="daY" style="background:var(--red);color:#fff">Delete account</button><button class="btn dark" type="button" id="daN">Cancel</button></div>`,()=>{
+  sheet(`<h3>Delete account?</h3><p class="note">Your tab’s backup can’t be recovered. Crawls on this phone are kept.</p><div class="acts tb"><button class="tbb" type="button" id="daN">Cancel</button><button class="tbb red" type="button" id="daY">Delete</button></div>`,()=>{
     $("daN").onclick=closeSheet;$("daY").onclick=async()=>{const B=await cloud(),uid=ME.uid;
       try{const L=await B.list(`users/${uid}/crawls`);for(const x of L)await B.del(`users/${uid}/crawls/${x._id}`);
         try{for(const x of await B.list(`users/${uid}/invites`))await B.del(`users/${uid}/invites/${x._id}`)}catch(e){}
@@ -1121,9 +1120,13 @@ function liveMenuRows(){return ""}   // invite and give-the-spin live on the fac
 function liveMenuBind(){if($("mInvite"))$("mInvite").onclick=()=>liveInvite();if($("mGive"))$("mGive").onclick=giveSpinSheet}
 
 // Settings: your account sits at the top, like the phone’s own settings. Signed out, it’s the way in.
+// Top of the page your picture opens: signed in, it's you (picture, name, email) with your account a tap away;
+// signed out, the "Settings" title with the Sign in card under it.
 function accountCard(){if(!(FB_CFG||FAKE_CLOUD))return "";
-  if(signedIn())return `<div class="sgrp acard"><button class="strow stacct" type="button" id="stAcct">${avatarHTML()}<span class="t"><b>${esc(ME.name||"Your account")}</b><small>${esc(ME.email||"Account")}</small></span><i class="chev">›</i></button></div>`;
-  return `<div class="sgrp acard"><button class="strow stacct" type="button" id="stIn"><span class="aic">${PERSONI}</span><span class="t"><b>Sign in</b><small>Save your tab and share crawls live</small></span><i class="chev">›</i></button></div>`}
+  if(signedIn())return `<button class="mehero" type="button" id="stAcct">${avatarHTML("xl")}<h1 class="sptitle">${esc(ME.name||myName()||"Your account")}</h1>${ME.email?`<p>${esc(ME.email)}</p>`:""}<span class="mepill">Manage account</span></button>`;
+  return `<h1 class="sptitle">Settings</h1><div class="sgrp acard"><button class="strow stacct" type="button" id="stIn"><span class="aic">${PERSONI}</span><span class="t"><b>Sign in</b><small>Save your tab and share crawls live</small></span><i class="chev">›</i></button></div>`}
+// the small bar at the top once you scroll: your name when signed in, otherwise Settings
+function meHeadTitle(){return (FB_CFG||FAKE_CLOUD)&&signedIn()?esc(ME.name||myName()||"Settings"):"Settings"}
 function accountBind(){if($("stIn"))$("stIn").onclick=()=>signInSheet(null,"settings");if($("stAcct"))$("stAcct").onclick=accountPage}
 
 // scorecard nudge, once, after your first real crawl

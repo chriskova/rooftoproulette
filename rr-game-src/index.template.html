@@ -2240,7 +2240,12 @@ body.fvon .followv{bottom:calc(var(--tab) + max(var(--safe-area-inset-bottom,0px
 .aphero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;margin:10px 0 var(--gap-section)}.aphero h2{margin:10px 0 0;font-size:24px;font-weight:750;line-height:1.15;text-wrap:balance;color:var(--text)}.aphero p{margin:0;font-size:14.5px;color:var(--muted);overflow-wrap:anywhere}
 #acctPage .sval{max-width:62%}
 .strow.static{cursor:default}.strow.static:active{background:none}
-.strow.ctr .t{text-align:center}.apout{margin-top:var(--gap-section)}
+.strow.ctr .t{text-align:center}.apout{margin-top:var(--gap-section)}.apdel{margin-top:var(--gap-section)}
+.mehero{appearance:none;width:100%;background:none;border:0;padding:0;font:inherit;color:var(--text);display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;margin:10px 0 var(--gap-section);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mehero .sptitle{margin:10px 2px 0;font-size:28px;text-wrap:balance}.mehero p{margin:0;font-size:14.5px;color:var(--muted);overflow-wrap:anywhere}
+.mepill{margin-top:12px;padding:9px 16px;border-radius:999px;background:var(--s1);border:1px solid var(--line);font-size:14.5px;font-weight:700;transition:transform .08s,filter .08s}.mehero:active .mepill{transform:scale(.97);filter:brightness(.95)}
+.sheet .acts.tb{flex-direction:row;gap:0;margin-top:20px;margin-left:-8px;margin-right:-8px}.sheet h3+.acts.tb{margin-top:24px}
+.tbb{appearance:none;flex:1;min-width:0;height:52px;border:0;border-radius:14px;background:none;font:inherit;font-size:17px;font-weight:700;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .12s}.tbb:active{background:var(--s2)}.tbb.red{color:var(--red)}.tbb+.tbb{position:relative}.tbb+.tbb::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:1px;background:var(--line)}.tbb:disabled{opacity:1}
 .btn.red{background:var(--red);color:#fff}.btn.busy:disabled{opacity:1}
 .bspin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:bspin .7s linear infinite;vertical-align:-3px;margin-right:9px}@keyframes bspin{to{transform:rotate(360deg)}}.aav{overflow:hidden}.aav img{width:100%;height:100%;object-fit:cover;display:block}
 .acct{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding-top:6px}.acct h3{margin:8px 0 0}.acct .note{margin:0}
