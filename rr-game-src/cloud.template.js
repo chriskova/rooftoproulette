@@ -65,7 +65,7 @@ function fbBackend(){return new Promise((res,rej)=>{
       // Apple asks apps to cut their access when an account is deleted: a fresh Apple sign-in gives the code to revoke with
       revokeApple:async()=>{const raw=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,"0")).join("");
         const o=await PLG.RRSignIn.apple({nonce:raw});if(o.authorizationCode)await F.revokeAccessToken(auth,o.authorizationCode)},
-      signOut:async()=>{try{if(NATIVE)await PLG.GoogleAuth.signOut()}catch(e){}await F.signOut(auth)},
+      signOut:async()=>{await F.signOut(auth);if(NATIVE)try{PLG.GoogleAuth.signOut().catch(()=>{})}catch(e){}},
       deleteMe:async()=>{await F.deleteUser(auth.currentUser)},
       get:async p=>{const s=await F.getDoc(d(p));return s.exists()?s.data():null},
       set:(p,v,merge)=>F.setDoc(d(p),v,merge?{merge:true}:{}),
@@ -208,7 +208,7 @@ const canApple=()=>!!(FB_CFG&&IOSNAT);
 function onUserChange(was,u){meKeep(u);
   if(u&&!u.anon&&(!was||was.anon||was.uid!==u.uid)){tabTakeOver(u.uid);tabSyncAll();watchInvites()}
   if(u&&u.anon&&was&&!was.anon){if(inviteUnsub){inviteUnsub();inviteUnsub=null}}
-  if($("setPage"))settingsSheet();if($("apOut")){if(u&&!u.anon)accountPage();else closeAcct()}if(S.route==="hist")renderHist();if(u&&!u.anon){if($("siNudge"))$("siNudge").remove();if($("rcIn"))$("rcIn").remove()}
+  if($("setPage"))settingsSheet();if($("acctPage")){if(u&&!u.anon)accountPage();else closeAcct()}if(S.route==="hist")renderHist();if(u&&!u.anon){if($("siNudge"))$("siNudge").remove();if($("rcIn"))$("rcIn").remove()}
   if(S.follow||(S.game&&S.game.live))liveAttach();
 }
 
@@ -272,7 +272,7 @@ function emailSheet(mode,from,em){const up=mode==="up";
     $("aeGo").onclick=go;$("aePw").onkeydown=e=>{if(e.key==="Enter")go()};setTimeout(()=>(up?$("aeName"):$("aeMail")).focus(),60)})}
 // your Google photo when there is one, otherwise your initial (also if the photo fails to load)
 const meInitial=()=>esc(((ME&&(ME.name||ME.email))||"?")[0].toUpperCase());
-const avatarHTML=big=>`<span class="aav${big?" big":""}">${ME&&ME.photo?`<img src="${esc(ME.photo)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(this.parentNode.dataset.i))">`:meInitial()}</span>`.replace('<span class="aav','<span data-i="'+meInitial()+'" class="aav');
+const avatarHTML=big=>`<span class="aav${big?(big==="xl"?" xl":" big"):""}">${ME&&ME.photo?`<img src="${esc(ME.photo)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(this.parentNode.dataset.i))">`:meInitial()}</span>`.replace('<span class="aav','<span data-i="'+meInitial()+'" class="aav');
 // once you’re in: the account page if you came from the account button or Settings, otherwise just a toast
 function afterSignIn(from,note){let k=0;const go=()=>{const first=((ME&&ME.name)||"").split(" ")[0],msg=note||(first?`Signed in as ${esc(first)}`:"Signed in"),ms=note?4000:2600;
     if(signedIn()&&from==="settings"){settingsSheet();toast(msg,ms)}
@@ -283,29 +283,64 @@ function afterSignIn(from,note){let k=0;const go=()=>{const first=((ME&&ME.name)
 // Account: a full page like Settings, for when you’re signed in. Who you are, who you crawl with, your tab’s backup.
 // App preferences (look, sound, creator mode) stay in Settings: they’re for this phone and work signed out too.
 const fmtD=t=>new Date(t).toLocaleDateString("en-AU",{day:"numeric",month:"short",year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:"numeric"});
-// Account is a slide-up: who you’re signed in as, Sign out, Delete account. Nothing else lives here.
-function accountPage(){if(!signedIn()){signInSheet(null,"acct");return}
-  sheet(`<div class="acct aphead">${avatarHTML(true)}<h3>${esc(ME.name||myName()||"Signed in")}</h3>${ME.email?`<p class="note">${esc(ME.email)}</p>`:""}${ME.via==="password"&&ME.verified===false?`<p class="note avfy">Email not confirmed · <button class="txtbtn" type="button" id="apVfy">Resend</button></p>`:""}</div>
-    <div class="acts"><button class="btn dark" type="button" id="apOut">Sign out</button><button class="txtbtn" type="button" id="apDel" style="color:var(--red)">Delete account</button></div>`,()=>{
-    if(typeof rcSync==="function"&&canBuy())rcInit().then(()=>rcSync());$("apOut").onclick=signOutSheet;if($("apVfy"))$("apVfy").onclick=async()=>{try{const B=await cloud();await B.verifyAgain();toast("Confirmation email sent",2600)}catch(e){toast(/too-many/.test(e&&e.code||"")?"Too many tries. Wait a minute and try again.":"Couldn’t send. Try again.",3000)}};$("apDel").onclick=deleteAccountSheet})}
-function closeAcct(){if($("apOut")&&$("sheet").open)closeSheet()}
-function accountSheet(){if(signedIn())accountPage();else signInSheet(null,"acct")}
-// the account button on My Tab: your initial when signed in, an outline when not
+// Account: a full page inside Settings (One UI / Google account style). Who you are, how you sign in, privacy, sign out.
+// App preferences (look, sound, creator mode) stay in Settings: they’re for this phone and work signed out too.
+const VIA={google:"Google",apple:"Apple",password:"Email"};
+function accountPage(){if(!signedIn()){signInSheet(null,"settings");return}
+  let pg=$("acctPage");const fresh=!pg;
+  if(fresh){pg=document.createElement("div");pg.id="acctPage";pg.className="setpage";document.body.appendChild(pg);
+    try{history.pushState({acctPage:1},"")}catch(e){}requestAnimationFrame(()=>requestAnimationFrame(()=>pg.classList.add("on")))}
+  if($("sheet").open)closeSheet();
+  const nm=ME.name||myName()||"",via=VIA[ME.via]||"",unv=ME.via==="password"&&ME.verified===false;
+  const row=(id,t,val,o)=>`<${id?"button":"div"} class="strow${id?"":" static"}${o&&o.cls?" "+o.cls:""}"${id?` type="button" id="${id}"`:""}><span class="t"><b>${t}</b></span>${val!=null?`<span class="sval">${val}</span>`:""}${id&&!(o&&o.noChev)?`<i class="chev">›</i>`:""}</${id?"button":"div"}>`;
+  pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="apBack" aria-label="Back">${I.back}</button><b>Account</b></div><div class="spbody">
+    <div class="aphero">${avatarHTML("xl")}<h2>${esc(nm||"Your account")}</h2>${ME.email?`<p>${esc(ME.email)}</p>`:""}</div>
+    <div class="sgh">Profile</div><div class="sgrp">${row("apName","Name",esc(nm)||"Add")}${ME.email?row(null,"Email",esc(ME.email)):""}${via?row(null,"Signed in with",via):""}
+      ${unv?row("apVfy","Confirm email","Not confirmed"):""}${ME.via==="password"?row("apPw","Change password"):""}</div>
+    <div class="sgh">Privacy</div><div class="sgrp">${row("apPriv","Privacy policy")}${row("apDel","Delete account",null,{cls:"danger"})}</div>
+    <div class="sgrp apout">${row("apOut","Sign out",null,{cls:"danger ctr",noChev:1})}</div></div>`;
+  pageAbove(pg);
+  $("apBack").onclick=()=>{try{if(history.state&&history.state.acctPage)history.back();else closeAcct()}catch(e){closeAcct()}};
+  if(typeof rcSync==="function"&&canBuy())rcInit().then(()=>rcSync());
+  $("apName").onclick=renameSheet;$("apOut").onclick=signOutSheet;$("apDel").onclick=deleteAccountSheet;
+  $("apPriv").onclick=()=>docPage("privacy.html","Privacy policy");
+  if($("apVfy"))$("apVfy").onclick=async()=>{try{const B=await cloud();await B.verifyAgain();toast("Confirmation email sent",2600)}catch(e){toast(/too-many/.test(e&&e.code||"")?"Too many tries. Wait a minute and try again.":"Couldn’t send. Try again.",3000)}};
+  if($("apPw"))$("apPw").onclick=()=>sheet(`<h3>Change password?</h3><p class="note">A reset link goes to ${esc(ME.email)}.</p><div class="acts"><button class="btn" type="button" id="pwY">Send link</button><button class="btn line" type="button" id="pwN">Cancel</button></div>`,()=>{
+    $("pwN").onclick=closeSheet;$("pwY").onclick=async()=>{$("pwY").disabled=true;try{const B=await cloud();await B.resetPw(ME.email);closeSheet();toast("Check your email for a reset link",3500)}catch(e){$("pwY").disabled=false;toast(esc(authErr(e)),3000)}}})}
+// Name: what friends see when they follow your crawl (first name and last initial)
+function renameSheet(){sheet(`<h3>Name</h3><p class="note">Friends see your first name and last initial.</p><div class="aform"><input class="cnin" id="rnIn" maxlength="40" autocomplete="name" placeholder="Name" value="${esc(ME.name||myName()||"")}"><p class="aerr" id="rnErr"></p></div>
+  <div class="acts"><button class="btn" type="button" id="rnY">Save</button><button class="btn line" type="button" id="rnN">Cancel</button></div>`,()=>{
+  const go=async()=>{const n=$("rnIn").value.trim().replace(/\s+/g," ");if(!n){$("rnErr").textContent="Add your name.";return}
+    if(n===ME.name){closeSheet();return}$("rnY").disabled=true;
+    try{const B=await cloud();await B.rename(n);ME=Object.assign({},ME,{name:n});meKeep(ME);S.myName=n.split(" ")[0];save();closeSheet();accountPage();if($("setPage"))settingsSheet();toast("Name saved",2000)}
+    catch(e){console.warn("rename",e);$("rnY").disabled=false;$("rnErr").textContent="Couldn’t save. Try again."}};
+  $("rnY").onclick=go;$("rnN").onclick=closeSheet;$("rnIn").onkeydown=e=>{if(e.key==="Enter")go()};setTimeout(()=>{const f=$("rnIn");f.focus();f.setSelectionRange(f.value.length,f.value.length)},60)})}
+function closeAcct(now_){const pg=$("acctPage");if(!pg)return;pg.id="";pg.classList.remove("on");setTimeout(()=>pg.remove(),now_?0:260)}
+function accountSheet(){settingsSheet()}
+// My Tab’s top-right button: your picture (or initial) when signed in, a person outline when not. Either way it opens Settings.
+const PERSONI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg>';
 function acctChip(){if(!(FB_CFG||FAKE_CLOUD))return "";
-  return signedIn()?`<button class="acbtn on" type="button" id="acctChip" aria-label="Your account">${avatarHTML()}</button>`
-    :`<button class="acbtn" type="button" id="acctChip" aria-label="Sign in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg></button>`}
-function acctChipBind(){const b=$("acctChip");if(b)b.onclick=accountSheet}
+  return signedIn()?`<button class="acbtn on" type="button" id="acctChip" aria-label="Settings and account">${avatarHTML()}</button>`
+    :`<button class="acbtn" type="button" id="acctChip" aria-label="Settings">${PERSONI}</button>`}
+function acctChipBind(){const b=$("acctChip");if(b)b.onclick=settingsSheet}
 const AIC='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="vertical-align:-2px"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.77-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.97.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.38-3.69zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.68-1.1 1.77-.96 2.81 1.02.08 2.06-.52 2.69-1.29z"/></svg>';
 const GIC='<svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:-3px"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>';
 const forgetPulled=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith("rr-pulled:")).forEach(k=>localStorage.removeItem(k))}catch(e){}};
 // Signing out: the last changes go up to the account, then its tab, lists and clips are put away on this phone
 // (clips never leave the phone and come back with the tab). Signing back in brings them straight out.
-function signOutSheet(){sheet(`<h3>Sign out?</h3><div class="acts"><button class="btn dark" type="button" id="soY">Sign out</button><button class="btn line" type="button" id="soN">Cancel</button></div>`,()=>{
-  $("soN").onclick=()=>accountPage();$("soY").onclick=async()=>{$("soY").disabled=true;await signOutNow()}})}
-async function signOutNow(){const B=await cloud(),uid=ME&&ME.uid;
-  try{await tabPush()}catch(e){console.warn("tab push before sign out",e)}
-  if(!(S.test&&!testReal())&&uid&&!tabPutAway(uid)){closeSheet();toast("Couldn’t sign out. Try again.",3000);return}
-  await B.signOut();closeSheet();closeAcct();toast("Signed out",2400)}
+function signOutSheet(){sheet(`<h3>Sign out?</h3><p class="note">Your tab comes back when you sign in.</p><div class="acts"><button class="btn red" type="button" id="soY">Sign out</button><button class="btn line" type="button" id="soN">Cancel</button></div>`,()=>{
+  $("soN").onclick=closeSheet;$("soY").onclick=signOutNow})}
+// Never holds the screen: the last changes get 1.5 s to go up (anything that misses out goes up next time this account
+// signs in, since what's been backed up is put away with the tab), then everything closes at once.
+let signingOut=false;const capMs=(p,ms)=>Promise.race([Promise.resolve(p).catch(e=>console.warn("sign out step",e)),new Promise(r=>setTimeout(r,ms))]);
+async function signOutNow(){if(signingOut)return;signingOut=true;const y=$("soY"),n=$("soN");
+  if(y){y.disabled=true;y.classList.add("busy");y.innerHTML=`<span class="bspin" aria-hidden="true"></span>Signing out…`}if(n)n.disabled=true;
+  try{const B=await cloud(),uid=ME&&ME.uid;
+    await capMs(tabPush(),1500);
+    if(!(S.test&&!testReal())&&uid&&!tabPutAway(uid)){closeSheet();toast("Couldn’t sign out. Try again.",3000);return}
+    await capMs(B.signOut(),1500);
+    closeSheet();closeAcct();if($("setPage"))settingsSheet();toast("Signed out",2400)}
+  finally{signingOut=false}}
 // Put an account's tab away: its crawls, lists and what's been backed up, kept on the phone under its uid.
 // Returns false if the phone's storage can't hold it (nothing is changed then).
 function tabPutAway(uid){if(!uid)return true;let h="[]";try{h=localStorage.getItem(HKEY)||"[]"}catch(e){}
@@ -358,7 +393,7 @@ async function tabPush(){if(!signedIn())return;const B=await cloud(),uid=ME.uid,
     for(let i=0;i<P.length;i++){const k=`${r.id}~p${i}`,ph=recHash(P[i]);seen[k]=1;if(m[k]===ph)continue;
       try{const d=await fitPic(P[i]);if(d)await B.set(`users/${uid}/crawls/${k}`,{j:d,at:r.startedAt||0,u:B.ts?B.ts():Date.now()});m[k]=ph}catch(e){console.warn("photo push",e);break}}}
   for(const id of Object.keys(m))if(!seen[id]){try{await B.del(`users/${uid}/crawls/${id}`);delete m[id]}catch(e){}}
-  localStorage.setItem("rr-synced",JSON.stringify(m));await prefsPush()}
+  if(!signedIn()||ME.uid!==uid||signingOut)return;localStorage.setItem("rr-synced",JSON.stringify(m));await prefsPush()}
 async function prefsPush(){if(!signedIn())return;const j=prefsNow();if(j===prefsSent)return;
   try{const B=await cloud();await B.set(`users/${ME.uid}`,{prefs:j},true);prefsSent=j}catch(e){console.warn("prefs push",e)}}
 // save the whole tab, falling back to cover photos only if the phone’s storage is full
@@ -1096,10 +1131,10 @@ function batteryWatch(){if(!navigator.getBattery)return;navigator.getBattery().t
 function liveMenuRows(){return ""}   // invite and give-the-spin live on the faces now, not in the menu
 function liveMenuBind(){if($("mInvite"))$("mInvite").onclick=()=>liveInvite();if($("mGive"))$("mGive").onclick=giveSpinSheet}
 
-// Settings rows
-function accountRows(){if(!(FB_CFG||FAKE_CLOUD))return [];
-  if(signedIn())return [`<button class="strow stacct" type="button" id="stAcct">${avatarHTML()}<span class="t"><b>${esc(ME.name||"Your account")}</b><small>${esc(ME.email||"Signed in")}</small></span><i class="chev">›</i></button>`];
-  return [`<button class="strow" type="button" id="stIn"><span class="t"><b>Sign in</b><small>Save your tab and share crawls live</small></span><i class="chev">›</i></button>`]}
+// Settings: your account sits at the top, like the phone’s own settings. Signed out, it’s the way in.
+function accountCard(){if(!(FB_CFG||FAKE_CLOUD))return "";
+  if(signedIn())return `<div class="sgrp acard"><button class="strow stacct" type="button" id="stAcct">${avatarHTML()}<span class="t"><b>${esc(ME.name||"Your account")}</b><small>${esc(ME.email||"Account")}</small></span><i class="chev">›</i></button></div>`;
+  return `<div class="sgrp acard"><button class="strow stacct" type="button" id="stIn"><span class="aic">${PERSONI}</span><span class="t"><b>Sign in</b><small>Save your tab and share crawls live</small></span><i class="chev">›</i></button></div>`}
 function accountBind(){if($("stIn"))$("stIn").onclick=()=>signInSheet(null,"settings");if($("stAcct"))$("stAcct").onclick=accountPage}
 
 // scorecard nudge, once, after your first real crawl
@@ -1125,5 +1160,5 @@ function cloudBoot(){if(!(FB_CFG||FAKE_CLOUD))return;
 if(NATIVE&&CAPX.Plugins&&CAPX.Plugins.App)try{CAPX.Plugins.App.addListener("appUrlOpen",e=>{const c=liveCode(e&&e.url);if(c)cloud().then(()=>followLive(c))})}catch(e){}
 addEventListener("hashchange",()=>{const c=liveCode(location.hash);if(c){history.replaceState(null,"",location.pathname+location.search);cloud().then(()=>followLive(c))}});
 cloudBoot();
-document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#acctChip"))accountSheet()});
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#acctChip"))settingsSheet()});
 try{homeLinks()}catch(e){}   // the home link was drawn before this part loaded
