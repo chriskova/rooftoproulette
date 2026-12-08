@@ -886,7 +886,7 @@ function colCardHTML(){
     <span class="small" style="text-align:right">${st.col?"rooftops collected":"Every rooftop you hit<br>gets stamped here"}</span></div>
     <div class="pbar"><i style="width:${pct}%"></i></div>`;
 }
-// the one small link under Play: join a friend’s crawl (How to play lives in Settings)
+// the one small link under Play: join a friend’s crawl (How it works lives in Settings)
 function homeLinks(){}
 function renderHome(){
   homeLinks();
@@ -3123,9 +3123,9 @@ const HOW={rush:()=>[
 // R&R’s Pass list isn’t a step: a tip under the steps, set apart like a help page’s "Tip" box
 const RUSH_NOTE=`<div class="hownote tipbox">${I.bulb}<span><b>Tip</b>Somewhere quiet? Move your zone once a crawl. Can’t get in? That re-spin’s always free.</span></div>`;
 const RR_NOTE=`<div class="hownote tipbox">${I.bulb}<span><b>Tip</b>Don’t want a rooftop coming up? Add it to your Pass list when you skip it, or from the Rooftops tab.</span></div>`;
-// How to play from settings: both modes in one sheet, three-quarters high
+// How it works from settings: both modes in one sheet, three-quarters high
 function howToPlay(k){k=k||"rush";
-  sheet(`<h3>How to play</h3><div class="seg" style="margin-top:12px"><button type="button" data-hw="rush" aria-pressed="${k==="rush"}">Timed</button><button type="button" data-hw="rr" aria-pressed="${k==="rr"}">R&amp;R</button></div><div class="steps" style="margin-top:14px">${stepsHTML(HOW[k]())}</div>${k==="rr"?RR_NOTE:RUSH_NOTE}`,()=>{
+  sheet(`<h3>How it works</h3><div class="seg" style="margin-top:12px"><button type="button" data-hw="rush" aria-pressed="${k==="rush"}">Timed</button><button type="button" data-hw="rr" aria-pressed="${k==="rr"}">R&amp;R</button></div><div class="steps" style="margin-top:14px">${stepsHTML(HOW[k]())}</div>${k==="rr"?RR_NOTE:RUSH_NOTE}`,()=>{
     $("sheet").classList.add("tq");$("sheetBody").querySelectorAll("[data-hw]").forEach(b=>b.onclick=()=>howToPlay(b.dataset.hw))})}
 const sawHow=k=>{S.seenHow=S.seenHow||{};if(!S.seenHow[k]){S.seenHow[k]=1;save()}};
 function howSheet(next){next=typeof next==="function"?next:null;sawHow("rush");
@@ -5494,9 +5494,10 @@ function settingsSheet(){
     ${grp("Appearance",[`<div class="strow stseg"><div class="seg" id="stTheme">${[["auto","Auto"],["light","Light"],["dark","Dark"]].map(([k,l])=>`<button type="button" data-th="${k}" aria-pressed="${(S.theme||"auto")===k}">${l}</button>`).join("")}</div></div>`])}
     ${ISIOS?grp("Directions",[`<div class="strow stseg"><div class="seg" id="stMaps">${[["apple","Apple Maps"],["google","Google Maps"]].map(([k,l])=>`<button type="button" data-mp="${k}" aria-pressed="${(S.maps==="google"?"google":"apple")===k}">${l}</button>`).join("")}</div></div>`]):""}
     ${grp("Sound and vibration",[tg("stSound",S.sound,"Sound"),tg("stVib",S.vib!==false,"Vibration")])}
-    ${grp("Photos and clips",[tg("stFilm",S.film!==false,"Creator mode","Record your spins during a crawl"),NATIVE?tg("stGal",S.clipAuto!==false,"Save to gallery"):"",lk("stClips","Storage","")])}
-    ${grp("Privacy",[lk("stPerm","Permissions"),lk("stPriv","Privacy policy")])}
-    ${grp("Help",[live?"":lk("stHow","How to play"),lk("stSup","Contact us"),NATIVE&&(!ISIOS||ASID)?lk("stRate","Rate Rooftop Roulette"):"",lk("stTerms","Terms of use")])}
+    ${grp("Photos and clips",[tg("stFilm",S.film!==false,"Creator mode","Camera button on the spin screen"),NATIVE?tg("stGal",S.clipAuto!==false,"Save to gallery"):"",lk("stClips","Storage","")])}
+    <div class="sgrp sgsolo">${lk("stPerm","Permissions")}</div>
+    ${grp("Help",[live?"":lk("stHow","How it works"),lk("stSup","Contact us")])}
+    ${grp("About",[NATIVE&&(!ISIOS||ASID)?lk("stRate","Rate Rooftop Roulette"):"",lk("stTerms","Terms of use"),lk("stPriv","Privacy policy")])}
     ${S.test?grp("Testing",[tg("stTest",S.test,"Test mode","Tap the map to move. Test crawls won’t go on your tab"),S.test?lk("stTips","Reset tips"):"",nT?lk("stClr","Clear test crawls",String(nT),"danger"):""]):""}
     <div class="spfoot"><div class="spsoc"><button type="button" id="stIG" aria-label="Instagram">${IGI}</button><button type="button" id="stTT" aria-label="TikTok">${TTI}</button></div>
       <p class="setv">Rooftop Roulette · __VERSION__</p></div></div>`;
