@@ -108,7 +108,7 @@ const DWELL=()=>{const g_=S.game;return g_&&g_.demo?0:DWELL_MIN*60000};
 const ASK_MIN=10,ASKW=()=>{const g_=S.game;return g_&&g_.demo?0:ASK_MIN*60000};   // the demo counts a bar the moment you arrive
 const KEY="rr-app-v3",HKEY="rr-history-v2";
 const AN=window.RR_CONFIG,APPV="__VERSION__";
-const SITE="https://rooftoproulette.com/",SUPPORT="hello@rooftoproulette.com",IG="https://www.instagram.com/rooftoproulette/",TT="https://www.tiktok.com/@rooftoproulette",PLAY="https://play.google.com/store/apps/details?id=com.rooftoproulette.app";
+const SITE="https://rooftoproulette.com/",SUPPORT="hello@rooftoproulette.com",IG="https://www.instagram.com/rooftoproulette/",TT="https://www.tiktok.com/@rooftoproulette",PLAY="https://play.google.com/store/apps/details?id=com.rooftoproulette.app",ASID="";   // ASID: the App Store Apple ID (App Store Connect → App Information), for the iPhone Rate row
 /* Usage and crash reports, anonymous: a random install ID, the app version and what happened (e.g. "crawl ended, 4 bars").
    Never names, coordinates, photos or clips. Off in test mode, and off entirely until a PostHog key is set in data/config.json. */
 const anId=(()=>{try{let i=localStorage.getItem("rr-anon");if(!i){i=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("rr-anon",i)}return i}catch(e){return "na"}})();
@@ -4236,6 +4236,14 @@ function crewHTML(r){const c=Object.entries(r.crew||{});if(!c.length||typeof avH
 function crewSheet(r){let c=Object.entries(r.crew||{});const me=typeof ME!=="undefined"&&ME&&ME.uid?[ME.uid,{n:ME.name||"You",p:ME.photo||"",host:!r.followed,me:1}]:null;
   if(me){c=c.filter(([u])=>u!==me[0]);if(r.followed){const i=c.findIndex(([,m])=>m.host);c.splice(i+1,0,me)}else c.unshift(me)}
   sheet(`<h3>On this crawl</h3><div class="plist">${c.map(([u,m])=>`<div class="prow">${avHTML(u,m,m.host?"host":"")}<span class="pn">${esc(m.me?nFirst(m.n)||"You":m.n||"Friend")}${m.me?` <small>(you)</small>`:""}</span>${m.host?`<span class="ptag">Host</span>`:""}</div>`).join("")}</div><button class="btn line" type="button" id="crX" style="margin-top:var(--gap-section)">Close</button>`,()=>{$("crX").onclick=closeSheet})}
+/* rating: the phone's own review prompt (Google Play in-app review / Apple's), never our own "enjoying the app?" screen first,
+   which both stores warn against. Only after a crawl that went well (2+ rooftops), from the second one on, at most every
+   4 months from us (the stores cap it further and may show nothing at all) */
+function reviewAsk(r,n){if(!NATIVE||r.test||r.demo||r.followed||n<2||S.lastEnd!==r.id||r.rvSeen)return;r.rvSeen=1;saveH();
+  const good=H.filter(x=>!x.test&&!x.demo&&x.visits.filter(v=>v.counted===true).length>=2).length;
+  if(good<2||now()-(S.rvAt||0)<120*86400000)return;
+  setTimeout(()=>{if(S.route!=="end"||document.querySelector("dialog[open]")||$("sheet").open)return;S.rvAt=now();save();track("review_prompt");PLG.InAppReview.requestReview().catch(()=>{})},2500)}
+function rateApp(){const u=ISIOS?`https://apps.apple.com/app/id${ASID}?action=write-review`:PLAY;try{window.open(u,"_blank","noopener")}catch(e){location.href=u}}
 function renderEnd(){
   const r=(DEMO_REC&&DEMO_REC.id===S.lastEnd)?DEMO_REC:(SHARED&&SHARED.id===S.lastEnd&&!H.some(x=>x.id===SHARED.id))?SHARED:H.find(x=>x.id===S.lastEnd),box=$("v-end");if(!r){SHARED=null;go("home");return}
   const isShared=r===SHARED;
@@ -4285,6 +4293,7 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
   const ansQ=(qi,yes)=>{const v=r.visits[qi];v.counted=yes;
     const prev={};H.forEach(x=>{if(x.id!==r.id)x.visits.forEach(y=>{if(y.counted===true&&x.startedAt<r.startedAt)prev[y.id]=1})});
     r.newIds=r.visits.filter(y=>y.counted===true&&!prev[y.id]).map(y=>y.id);saveH();renderEnd()};
+  if(!pending.length&&!isShared)reviewAsk(r,n);
   if(pending.length&&!isShared&&!$("endQ")&&S.route==="end"){const o=pending[0],d=document.createElement("dialog");d.id="endQ";d.className="askdlg";document.body.appendChild(d);
     d.innerHTML=`<h3>Should ${esc(byId(o.v.id).name)} count?</h3>${o.v.leftAt&&o.v.leftAt-o.v.arrivedAt<ASK_MIN*60000?`<p>You weren’t there long.</p>`:""}<div class="acts"><div class="pair"><button class="btn" type="button" id="eqY">Count it</button><button class="btn line" type="button" id="eqN">Don’t count it</button></div></div>`;
     d.addEventListener("cancel",e=>e.preventDefault());   // waits for an answer
@@ -5464,10 +5473,9 @@ function settingsSheet(){
     ${grp("Photos and clips",[tg("stFilm",S.film!==false,"Creator mode","Record your spins during a crawl"),NATIVE?tg("stGal",S.clipAuto!==false,"Save to gallery","Auto-save every photo and clip"):"",lk("stClips","Storage","")])}
     ${grp("Account",accountRows(lk))}
     ${grp("Privacy",[lk("stPerm","Permissions"),lk("stPriv","Privacy policy")])}
-    ${grp("Help",[live?"":lk("stHow","How to play"),lk("stSup","Contact us"),lk("stTerms","Terms of use")])}
+    ${grp("Help",[live?"":lk("stHow","How to play"),lk("stSup","Contact us"),NATIVE&&(!ISIOS||ASID)?lk("stRate","Rate Rooftop Roulette"):"",lk("stTerms","Terms of use")])}
     ${S.test?grp("Testing",[tg("stTest",S.test,"Test mode","Tap the map to move. Test crawls won’t go on your tab"),S.test?lk("stTips","Reset tips"):"",nT?lk("stClr","Clear test crawls",String(nT),"danger"):""]):""}
     <div class="spfoot"><div class="spsoc"><button type="button" id="stIG" aria-label="Instagram">${IGI}</button><button type="button" id="stTT" aria-label="TikTok">${TTI}</button></div>
-      ${plat==="android"?`<button class="txtbtn sprate" type="button" id="stRate">Rate Rooftop Roulette</button>`:""}
       <p class="setv">Rooftop Roulette · __VERSION__</p></div></div>`;
   pg.querySelector(".spbody").scrollTop=top;
   const ext=u=>{try{window.open(u,"_blank","noopener")}catch(e){location.href=u}};
@@ -5491,7 +5499,7 @@ function settingsSheet(){
       <div class="acts"><button class="btn" type="button" id="suMail">Send email</button><button class="btn dark" type="button" id="suCopy">Copy address</button></div>`,()=>{
       $("suMail").onclick=()=>{track("support_email");location.href=`mailto:${SUPPORT}?subject=${encodeURIComponent("Rooftop Roulette")}&body=${encodeURIComponent(body)}`};
       $("suCopy").onclick=()=>{try{navigator.clipboard.writeText(SUPPORT)}catch(e){}toast("Address copied",1800)}})};
-  $("stIG").onclick=()=>ext(IG);$("stTT").onclick=()=>ext(TT);if($("stRate"))$("stRate").onclick=()=>ext(PLAY);
+  $("stIG").onclick=()=>ext(IG);$("stTT").onclick=()=>ext(TT);if($("stRate"))$("stRate").onclick=rateApp;
   if($("stTest"))$("stTest").onclick=()=>{S.test=!S.test;if(!S.test){S.ff=0;S.fake=null;history.replaceState(history.state,"",location.pathname)}save();if(S.game&&!S.test)startWatch();render();settingsSheet()};
   if($("stTips"))$("stTips").onclick=()=>{S.tips={};S.seenHow={};save();document.querySelectorAll(".camtip").forEach(t=>t.remove());toast("Tips reset",2000)};   // test mode: see every first-time hint again
   if($("stClr"))$("stClr").onclick=()=>sheet(`<h3>Clear test crawls?</h3><p class="note">${nT} test crawl${nT===1?"":"s"} will be cleared. Your tab isn’t affected.</p><div class="acts"><button class="btn" type="button" id="stClrY" style="background:var(--red);color:#fff">Clear</button><button class="btn line" type="button" id="stClrN">Cancel</button></div>`,()=>{
