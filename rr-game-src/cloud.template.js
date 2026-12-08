@@ -725,15 +725,8 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden||!fv)return
   if(id)cloud().then(B=>B.get(`live/${id}`)).then(d=>{if(d&&S.follow===id&&(!liveDoc||(d.upd||0)>=(liveDoc.upd||0))){liveDoc=d;onLive(id,d)}}).catch(()=>{});
   if(!fvPrev)setTimeout(()=>pingHost(true),800)});
 let fvScrollAt=0;
-function fvStretch(el){if(!el)return;let y0=null,edge=0,pull=0;
-  const set=p=>{pull=p;el.style.transformOrigin=edge>0?"50% 0":"50% 100%";el.style.transform=p?`scaleY(${1+Math.min(.08,p/2400)})`:""};
-  el.addEventListener("scroll",()=>{fvScrollAt=Date.now()},{passive:true});
-  el.addEventListener("touchstart",e=>{fvScrollAt=Date.now();y0=e.touches[0].clientY;edge=0;el.style.transition="none"},{passive:true});
-  el.addEventListener("touchmove",e=>{if(y0==null)return;fvScrollAt=Date.now();const dy=e.touches[0].clientY-y0,top=el.scrollTop<=0,bot=el.scrollTop+el.clientHeight>=el.scrollHeight-1;
-    if(!edge){if(top&&dy>0)edge=1;else if(bot&&dy<0)edge=-1;else{y0=e.touches[0].clientY;return}}
-    const p=edge*dy;if(p<=0){edge=0;set(0);y0=e.touches[0].clientY;return}set(p*.5)},{passive:true});
-  const end=()=>{y0=null;if(pull){el.style.transition="transform .45s cubic-bezier(.2,1.4,.4,1)";set(0)}edge=0};
-  el.addEventListener("touchend",end,{passive:true});el.addEventListener("touchcancel",end,{passive:true})}
+// the stretch at the ends is the app-wide one (overscroll, in app.template.js); this just notes when someone's scrolling
+function fvStretch(el){if(!el)return;const t=()=>{fvScrollAt=Date.now()};["scroll","touchstart","touchmove"].forEach(ev=>el.addEventListener(ev,t,{passive:true}))}
 const fvGame=d=>{try{return JSON.parse(d.g)}catch(e){return {}}};
 const fvHost=d=>((d&&d.hostName)||"Friend").split(" ")[0];
 // the crawl’s map, full screen, the same as the person spinning has it: zone, every bar in it, the bars so far, the next bar, you
