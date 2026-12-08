@@ -5868,3 +5868,47 @@ if(!BUNDLED&&"serviceWorker" in navigator&&location.protocol==="https:"){const h
 {let hidAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){hidAt=Date.now();return}
   if(BUNDLED||!hidAt||Date.now()-hidAt<5000||location.protocol!=="https:"||(S.game&&S.game.started&&!S.game.ended)||$("sheet").open)return;
   fetch((window.RR_ROOT||"")+"sw.js",{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/rr-app-(v[\d-]+)/);if(m&&m[1]!==APPV)location.reload()}).catch(()=>{})})}
+
+/* ---------- Overscroll: lists stretch at their ends, like the phone's own apps ----------
+   Android (Samsung One UI 4+ and Android 12+) stretches a list when you pull past its end and gives a small
+   stretch-and-settle when a fling hits the end. A web view only does that for the page itself, and every list
+   here scrolls inside its own panel, so they stopped dead. This puts the same feel on every vertical list.
+   iPhone already rubber-bands inside lists on its own, so it's left alone there. */
+(()=>{if(/iPhone|iPad|iPod/.test(navigator.userAgent)||!("ontouchstart" in window))return;
+  const SKIP=".leaflet-container,.rrmap,.map,canvas,input,textarea,select,[data-noos],.reel,.wheel";
+  const MAX=.07,K=260;   // up to 7% stretch, easing in like Android's
+  const scroller=el=>{for(;el&&el!==document.body&&el.nodeType===1;el=el.parentElement){
+      const cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1)return el}return null};
+  // The list's contents stretch, not the list itself, so the stretch stays inside the list's own edges (never over
+  // the header above it). Every child scales about the same line: the edge being pulled.
+  const set=(el,edge,s,tr)=>{if(!el._os||el._os.edge!==edge){if(el._os)el._os.kids.forEach(k=>{k.n.style.transform=k.b;k.n.style.transformOrigin=k.o});
+      const r=el.getBoundingClientRect(),ey=edge==="top"?r.top:r.top+el.clientHeight;
+      el._os={edge,kids:[...el.children].filter(n=>getComputedStyle(n).position!=="fixed").map(n=>{const cr=n.getBoundingClientRect();return {n,b:n.style.transform||"",o:n.style.transformOrigin||"",oy:ey-cr.top}})}}
+    el._os.kids.forEach(k=>{k.n.style.transition=tr||"";k.n.style.transformOrigin=`50% ${k.oy}px`;k.n.style.transform=(k.b+" scaleY("+(1+s)+")").trim()})};
+  const reset=(el,ms)=>{if(!el||!el._os)return;const os=el._os;os.kids.forEach(k=>{k.n.style.transition=`transform ${ms}ms cubic-bezier(.2,.9,.25,1)`;k.n.style.transform=k.b});
+    clearTimeout(el._osT);el._osT=setTimeout(()=>{os.kids.forEach(k=>{k.n.style.transition="";k.n.style.transformOrigin=k.o});if(el._os===os)el._os=null},ms+20)};
+  let el=null,y0=0,x0=0,anchor=null,edge=null,dir=null,lastEnd=0;
+  document.addEventListener("touchstart",e=>{if(e.touches.length!==1){el=null;return}const t=e.target;
+    if(t.closest&&t.closest(SKIP)){el=null;return}el=scroller(t);if(!el)return;
+    y0=e.touches[0].clientY;x0=e.touches[0].clientX;anchor=null;edge=null;dir=null},{passive:true,capture:true});
+  document.addEventListener("touchmove",e=>{if(!el||e.touches.length!==1)return;const y=e.touches[0].clientY,x=e.touches[0].clientX;
+    if(!dir){if(Math.abs(y-y0)<4&&Math.abs(x-x0)<4)return;dir=Math.abs(y-y0)>Math.abs(x-x0)?"v":"h"}if(dir!=="v")return;
+    const top=el.scrollTop<=0,bot=el.scrollTop>=el.scrollHeight-el.clientHeight-1;
+    if(anchor===null){
+      // pulling down at the top of a sheet drags the sheet shut instead
+      const sheetTop=top&&y>y0&&el.closest&&el.closest("#sheet")&&$("sheet").scrollTop<=0;
+      if(top&&y>y0&&!sheetTop){anchor=y0;edge="top"}else if(bot&&y<y0){anchor=y0;edge="bot"}else{y0=y;return}}
+    const pull=edge==="top"?y-anchor:anchor-y;
+    if(pull<=0){if(el._os)set(el,edge,0);anchor=null;y0=y;return}
+    set(el,edge,MAX*(1-Math.exp(-pull/K)))},{passive:true,capture:true});
+  const end=()=>{lastEnd=Date.now();if(el&&el._os)reset(el,380);el=null};
+  document.addEventListener("touchend",end,{passive:true,capture:true});document.addEventListener("touchcancel",end,{passive:true,capture:true});
+  // a fling that runs into the end: a small stretch that settles back
+  const V=new WeakMap();
+  document.addEventListener("scroll",e=>{const s=e.target;if(!s||s.nodeType!==1||el===s)return;const t=performance.now(),p=s.scrollTop,o=V.get(s);V.set(s,{p,t});
+    if(!o||Date.now()-lastEnd>1500||s._os)return;const v=(p-o.p)/Math.max(1,t-o.t),max=s.scrollHeight-s.clientHeight;
+    const hitTop=p<=0&&o.p>0,hitBot=p>=max-1&&o.p<max-1;if(!(hitTop||hitBot)||Math.abs(v)<.4)return;
+    if(s.closest&&s.closest(SKIP))return;
+    const amt=Math.min(.035,Math.abs(v)*.012),edge_=hitTop?"top":"bot";
+    set(s,edge_,amt,"transform 110ms cubic-bezier(.3,.7,.4,1)");setTimeout(()=>reset(s,420),110)},{passive:true,capture:true});
+})();

@@ -298,9 +298,8 @@ function accountPage(){if(!signedIn()){signInSheet(null,"settings");return}
   const nm=ME.name||myName()||"",via=VIA[ME.via]||"",unv=ME.via==="password"&&ME.verified===false;
   const row=(id,t,val,o)=>`<${id?"button":"div"} class="strow${id?"":" static"}${o&&o.cls?" "+o.cls:""}"${id?` type="button" id="${id}"`:""}><span class="t"><b>${t}</b></span>${val!=null?`<span class="sval">${val}</span>`:""}${id&&!(o&&o.noChev)?`<i class="chev">›</i>`:""}</${id?"button":"div"}>`;
   pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="apBack" aria-label="Back">${I.back}</button><b>Account</b></div><div class="spbody">
-    <div class="aphero">${avatarHTML("xl")}<h2>${esc(nm||"Your account")}</h2>${ME.email?`<p>${esc(ME.email)}</p>`:""}</div>
-    <div class="sgh">Profile</div><div class="sgrp">${nm?row(null,"Name",esc(nm)):""}${ME.email?row(null,"Email",esc(ME.email)):""}${via?row(null,"Signed in with",via):""}
-      ${unv?row("apVfy","Confirm email","Not confirmed"):""}${ME.via==="password"?row("apPw","Change password"):""}</div>
+    <div class="aphero">${avatarHTML("xl")}<h2>${esc(nm||"Your account")}</h2></div>
+    <div class="sgrp">${nm?row(null,"Name",esc(nm)):""}${ME.email?(unv?`<button class="strow" type="button" id="apVfy"><span class="t"><b>Email</b><small>Not confirmed</small></span><span class="sval">${esc(ME.email)}</span><i class="chev">›</i></button>`:row(null,"Email",esc(ME.email))):""}${via?row(null,"Signed in with",via):""}${ME.via==="password"?row("apPw","Change password"):""}</div>
     <div class="sgh">Privacy</div><div class="sgrp">${row("apPriv","Privacy policy")}${row("apDel","Delete account",null,{cls:"danger"})}</div>
     <div class="sgrp apout">${row("apOut","Sign out",null,{cls:"danger ctr",noChev:1})}</div></div>`;
   pageAbove(pg);
@@ -308,7 +307,8 @@ function accountPage(){if(!signedIn()){signInSheet(null,"settings");return}
   if(typeof rcSync==="function"&&canBuy())rcInit().then(()=>rcSync());
   $("apOut").onclick=signOutSheet;$("apDel").onclick=deleteAccountSheet;
   $("apPriv").onclick=()=>docPage("privacy.html","Privacy policy");
-  if($("apVfy"))$("apVfy").onclick=async()=>{try{const B=await cloud();await B.verifyAgain();toast("Confirmation email sent",2600)}catch(e){toast(/too-many/.test(e&&e.code||"")?"Too many tries. Wait a minute and try again.":"Couldn’t send. Try again.",3000)}};
+  if($("apVfy"))$("apVfy").onclick=()=>sheet(`<h3>Confirm your email</h3><p class="note">The link went to ${esc(ME.email)}.</p><div class="acts"><button class="btn" type="button" id="vfY">Resend link</button><button class="btn line" type="button" id="vfN">Cancel</button></div>`,()=>{
+    $("vfN").onclick=closeSheet;$("vfY").onclick=async()=>{$("vfY").disabled=true;try{const B=await cloud();await B.verifyAgain();closeSheet();toast("Confirmation email sent",2600)}catch(e){$("vfY").disabled=false;toast(/too-many/.test(e&&e.code||"")?"Too many tries. Wait a minute and try again.":"Couldn’t send. Try again.",3000)}}});
   if($("apPw"))$("apPw").onclick=()=>sheet(`<h3>Change password?</h3><p class="note">A reset link goes to ${esc(ME.email)}.</p><div class="acts"><button class="btn" type="button" id="pwY">Send link</button><button class="btn line" type="button" id="pwN">Cancel</button></div>`,()=>{
     $("pwN").onclick=closeSheet;$("pwY").onclick=async()=>{$("pwY").disabled=true;try{const B=await cloud();await B.resetPw(ME.email);closeSheet();toast("Check your email for a reset link",3500)}catch(e){$("pwY").disabled=false;toast(esc(authErr(e)),3000)}}})}
 function closeAcct(now_){const pg=$("acctPage");if(!pg)return;pg.id="";pg.classList.remove("on");setTimeout(()=>pg.remove(),now_?0:260)}
