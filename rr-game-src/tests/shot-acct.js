@@ -19,7 +19,7 @@ await p.goto(url);await p.waitForTimeout(600);await p.evaluate(()=>{S.onboarded=
 await p.screenshot({path:`out/${P}-1tab-out.png`});
 await p.evaluate(()=>document.querySelector('#acctChip,[data-gear]').click());await p.waitForTimeout(600);await p.screenshot({path:`out/${P}-2set-out.png`});
 await p.evaluate(()=>{if(typeof closeSettings==='function')closeSettings(true);if($('sheet').open)closeSheet()});
-await p.evaluate(()=>{cloud();emailSheet('up','sheet')});await p.waitForTimeout(400);await p.screenshot({path:`out/${P}-2b-signup.png`});await p.fill('#aeName','Chris Kovacic');await p.fill('#aeMail','chris@rooftoproulette.com');await p.fill('#aePw','longenough');await p.click('#aeGo');await p.waitForTimeout(2500);
+await p.evaluate(()=>{cloud();emailSheet('up','sheet')});await p.waitForTimeout(400);await p.screenshot({path:`out/${P}-2b-signup.png`});await p.fill('#aeName','Chris');await p.click('#aeGo');await p.waitForTimeout(300);await p.screenshot({path:`out/${P}-2c-noLast.png`});await p.fill('#aeLast','Kovacic');await p.fill('#aeMail','chris@rooftoproulette.com');await p.fill('#aePw','longenough');await p.click('#aeGo');await p.waitForTimeout(2500);
 await p.evaluate(()=>{if($('sheet').open)closeSheet();if(typeof closeSettings==='function')closeSettings(true);go('hist')});await p.waitForTimeout(500);
 await p.screenshot({path:`out/${P}-3tab-in.png`});
 await p.evaluate(()=>document.querySelector('#acctChip').click());await p.waitForTimeout(600);await p.screenshot({path:`out/${P}-5set-in.png`});

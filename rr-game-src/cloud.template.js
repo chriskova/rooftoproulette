@@ -252,7 +252,7 @@ const EYE_OFF='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" strok
 const MAILI='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5 12 13l8.5-6.5"/></svg>';
 function emailSheet(mode,from,em){const up=mode==="up";
   sheet(`<h3>${up?"Create an account":"Sign in with email"}</h3>
-    <div class="aform">${up?`<input class="cnin" id="aeName" maxlength="40" autocomplete="name" autocapitalize="words" placeholder="Full name" value="${esc(S.myName||"")}">`:""}
+    <div class="aform">${up?`<div class="nrow"><input class="cnin" id="aeName" maxlength="24" autocomplete="given-name" autocapitalize="words" placeholder="First name" value="${esc(S.myName||"")}"><input class="cnin" id="aeLast" maxlength="24" autocomplete="family-name" autocapitalize="words" placeholder="Last name"></div>`:""}
     <input class="cnin" id="aeMail" type="email" autocomplete="email" inputmode="email" placeholder="Email" value="${esc(em||"")}">
     <div class="pwbox"><input class="cnin" id="aePw" type="password" autocomplete="${up?"new-password":"current-password"}" placeholder="Password"><button class="pweye" type="button" id="aeEye" aria-label="Show password">${EYE_ON}</button></div>
     ${up?`<p class="pwhint">At least 8 characters</p>`:""}
@@ -266,10 +266,10 @@ function emailSheet(mode,from,em){const up=mode==="up";
     $("aeSwap").onclick=()=>emailSheet(up?"in":"up",from,$("aeMail").value.trim());
     if($("aeForgot"))$("aeForgot").onclick=async()=>{const m=$("aeMail").value.trim();if(!m){err("Type your email first.");return}
       try{const B=await cloud();await B.resetPw(m);err("");toast("Check your email for a reset link",3500)}catch(e){err(authErr(e))}};
-    const go=async()=>{const m=$("aeMail").value.trim(),pw=$("aePw").value,nm=up?$("aeName").value.trim().replace(/\s+/g," "):"";
-      if(!m||!pw){err("Fill in your email and password.");return}if(up&&!nm){err("Add your name.");return}if(up&&pw.length<8){err("Use at least 8 characters.");return}
+    const go=async()=>{const m=$("aeMail").value.trim(),pw=$("aePw").value,fn=up?$("aeName").value.trim().replace(/\s+/g," "):"",ln=up?$("aeLast").value.trim().replace(/\s+/g," "):"",nm=[fn,ln].filter(Boolean).join(" ");
+      if(up&&!fn){err("Add your first name.");return}if(up&&!ln){err("Add your last name.");return}if(!m||!pw){err("Fill in your email and password.");return}if(up&&pw.length<8){err("Use at least 8 characters.");return}
       const b=$("aeGo");b.disabled=true;err("");
-      try{const B=await cloud();if(up){await B.emailUp(m,pw,nm);S.myName=nm.split(" ")[0];save();const u=B.refresh&&B.refresh();if(u&&!FAKE_CLOUD){const was=ME;ME=Object.assign({},ME,{anon:false,name:nm,email:m,via:"password"});onUserChange(was,ME)}}else await B.emailIn(m,pw);await syncMe(B);
+      try{const B=await cloud();if(up){await B.emailUp(m,pw,nm);S.myName=fn;save();const u=B.refresh&&B.refresh();if(u&&!FAKE_CLOUD){const was=ME;ME=Object.assign({},ME,{anon:false,name:nm,email:m,via:"password"});onUserChange(was,ME)}}else await B.emailIn(m,pw);await syncMe(B);
         track("signed_in",{from,via:"email",created:up});afterSignIn(from,up?"Account created · Confirmation email sent":null)}
       catch(e){console.warn(e);err(authErr(e));b.disabled=false}};
     $("aeGo").onclick=go;$("aePw").onkeydown=e=>{if(e.key==="Enter")go()};setTimeout(()=>(up?$("aeName"):$("aeMail")).focus(),60)})}
