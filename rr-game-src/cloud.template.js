@@ -47,6 +47,8 @@ function fbBackend(){return new Promise((res,rej)=>{
       verifyAgain:()=>F.sendEmailVerification(auth.currentUser),
       emailIn:(email,pass)=>F.signInWithEmailAndPassword(auth,email,pass),
       resetPw:email=>F.sendPasswordResetEmail(auth,email),
+      // a new email only takes over once its link is tapped; the password proves it's you first
+      changeEmail:async(to,pass)=>{const u=auth.currentUser;await F.reauthenticateWithCredential(u,F.EmailAuthProvider.credential(u.email,pass));await F.verifyBeforeUpdateEmail(u,to)},
       rename:n=>F.updateProfile(auth.currentUser,{displayName:n}),
       refresh:()=>auth.currentUser,
       tokens:async()=>{const u=auth.currentUser;if(!u)return null;return {id:await u.getIdToken(),refresh:u.refreshToken,uid:u.uid,key:FB_CFG.apiKey,project:FB_CFG.projectId}},
@@ -96,6 +98,7 @@ function fakeBackend(){
     emailUp:async(email,pass,name)=>{if(pass.length<8)throw {code:"auth/weak-password"};user=Object.assign({},user,{anon:false,name:name||"",email,via:"password"});ucbs.forEach(f=>f(user))},
     emailIn:async(email,pass)=>{if(pass!=="secret1")throw {code:"auth/invalid-credential"};user=Object.assign({},user,{anon:false,name:"Email Person",email,via:"password"});ucbs.forEach(f=>f(user))},
     resetPw:async()=>true,
+    changeEmail:async(to,pass)=>{if(pass!=="longenough"&&pass!=="secret1")throw {code:"auth/invalid-credential"};return true},
     rename:async n=>{user=Object.assign({},user,{name:n})},
     deleteMe:async()=>{user={uid,anon:true,name:"",photo:"",email:""};ucbs.forEach(f=>f(user))},
     get:p=>req("get",p),set:(p,v,merge)=>req(merge?"merge":"set",p,v),del:p=>req("del",p,null),list:p=>req("list",p),
@@ -273,9 +276,12 @@ function emailSheet(mode,from,em){const up=mode==="up";
         track("signed_in",{from,via:"email",created:up});afterSignIn(from,up?"Account created · Confirmation email sent":null)}
       catch(e){console.warn(e);err(authErr(e));b.disabled=false}};
     $("aeGo").onclick=go;$("aePw").onkeydown=e=>{if(e.key==="Enter")go()};setTimeout(()=>(up?$("aeName"):$("aeMail")).focus(),60)})}
+// Your picture: one you added in the app (kept on your account), otherwise your Google/Apple photo, otherwise your initial
+const PIC_KEY="rr-pic:";
+const myPic=()=>{try{const p=ME&&ME.uid&&localStorage.getItem(PIC_KEY+ME.uid);if(p)return p}catch(e){}return (ME&&ME.photo)||""};
 // your Google photo when there is one, otherwise your initial (also if the photo fails to load)
 const meInitial=()=>esc(((ME&&(ME.name||ME.email))||"?")[0].toUpperCase());
-const avatarHTML=big=>`<span class="aav${big?(big==="xl"?" xl":" big"):""}">${ME&&ME.photo?`<img src="${esc(ME.photo)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(this.parentNode.dataset.i))">`:meInitial()}</span>`.replace('<span class="aav','<span data-i="'+meInitial()+'" class="aav');
+const avatarHTML=big=>`<span class="aav${big?(big==="xl"?" xl":" big"):""}">${myPic()?`<img src="${esc(myPic())}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(this.parentNode.dataset.i))">`:meInitial()}</span>`.replace('<span class="aav','<span data-i="'+meInitial()+'" class="aav');
 // once you’re in: the account page if you came from the account button or Settings, otherwise just a toast
 function afterSignIn(from,note){let k=0;const go=()=>{const first=((ME&&ME.name)||"").split(" ")[0],msg=note||(first?`Signed in as ${esc(first)}`:"Signed in"),ms=note?4000:2600;
     if(signedIn()&&from==="settings"){settingsSheet();toast(msg,ms)}
@@ -298,14 +304,15 @@ function accountPage(){if(!signedIn()){signInSheet(null,"settings");return}
   const nm=ME.name||myName()||"",via=VIA[ME.via]||"",unv=ME.via==="password"&&ME.verified===false;
   const row=(id,t,val,o)=>`<${id?"button":"div"} class="strow${id?"":" static"}${o&&o.cls?" "+o.cls:""}"${id?` type="button" id="${id}"`:""}><span class="t"><b>${t}</b></span>${val!=null?`<span class="sval">${val}</span>`:""}${id&&!(o&&o.noChev)?`<i class="chev">›</i>`:""}</${id?"button":"div"}>`;
   pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="apBack" aria-label="Back">${I.back}</button><b>Account</b></div><div class="spbody">
-    <div class="aphero">${avatarHTML("xl")}<h2>${esc(nm||"Your account")}</h2></div>
-    <div class="sgrp">${ME.email?(unv?`<button class="strow" type="button" id="apVfy"><span class="t"><b>Email</b><small>Not confirmed</small></span><span class="sval">${esc(ME.email)}</span><i class="chev">›</i></button>`:row(null,"Email",esc(ME.email))):""}${via?row(null,"Signed in with",via):""}${row(null,"Backup","Crawls, photos and lists")}${ME.via==="password"?row("apPw","Change password"):""}</div>
-    <div class="sgrp apout">${row("apOut","Sign out",null,{cls:"danger ctr",noChev:1})}</div>
+    <div class="aphero"><button class="appic" type="button" id="apPic" aria-label="Change profile picture">${avatarHTML("xl")}<span class="apcam">${I.camera}</span></button><h2>${esc(nm||"Your account")}</h2></div>
+    <div class="sgrp">${ME.email?(unv?`<button class="strow" type="button" id="apVfy"><span class="t"><b>Email</b><small>Not confirmed</small></span><span class="sval">${esc(ME.email)}</span><i class="chev">›</i></button>`:ME.via==="password"?row("apMail","Email",esc(ME.email)):row(null,"Email",esc(ME.email))):""}${via?row(null,"Signed in with",via):""}${row("apBk","Backup",`<span id="apBkS">${bkLabel()}</span>`)}${ME.via==="password"?row("apPw","Change password"):""}</div>
+    <div class="sgrp apout">${row("apOut","Sign out",null,{cls:"ctr",noChev:1})}</div>
     <div class="sgrp apdel">${row("apDel","Delete account",null,{cls:"danger ctr",noChev:1})}</div></div>`;
   pageAbove(pg);
   $("apBack").onclick=()=>{try{if(history.state&&history.state.acctPage)history.back();else closeAcct()}catch(e){closeAcct()}};
   if(typeof rcSync==="function"&&canBuy())rcInit().then(()=>rcSync());
-  $("apOut").onclick=signOutSheet;$("apDel").onclick=deleteAccountSheet;
+  $("apOut").onclick=signOutSheet;$("apDel").onclick=deleteAccountSheet;$("apPic").onclick=picSheet;$("apBk").onclick=backupSheet;
+  if($("apMail"))$("apMail").onclick=emailChangeSheet;
   if($("apVfy"))$("apVfy").onclick=()=>sheet(`<h3>Confirm your email</h3><p class="note">The link went to ${esc(ME.email)}.</p><div class="acts"><button class="btn" type="button" id="vfY">Resend link</button><button class="btn line" type="button" id="vfN">Cancel</button></div>`,()=>{
     $("vfN").onclick=closeSheet;$("vfY").onclick=async()=>{$("vfY").disabled=true;try{const B=await cloud();await B.verifyAgain();closeSheet();toast("Confirmation email sent",2600)}catch(e){$("vfY").disabled=false;toast(/too-many/.test(e&&e.code||"")?"Too many tries. Wait a minute and try again.":"Couldn’t send. Try again.",3000)}}});
   if($("apPw"))$("apPw").onclick=()=>sheet(`<h3>Change password?</h3><p class="note">A reset link goes to ${esc(ME.email)}.</p><div class="acts"><button class="btn" type="button" id="pwY">Send link</button><button class="btn line" type="button" id="pwN">Cancel</button></div>`,()=>{
@@ -356,12 +363,51 @@ function tabTakeOver(uid){if(S.test&&!testReal())return;const own=tabOwner();if(
   else{localStorage.removeItem("rr-synced");try{localStorage.removeItem("rr-pulled:"+uid)}catch(e){}}
   try{localStorage.setItem(OWN_KEY,uid)}catch(e){}save();if(!hTest)H=readH(HKEY);if(S.route==="hist")renderHist()}
 function deleteAccountSheet(){
-  sheet(`<h3>Delete account?</h3><p class="note">Your tab’s backup can’t be recovered. Crawls on this phone are kept.</p><div class="acts tb"><button class="tbb" type="button" id="daN">Cancel</button><button class="tbb red" type="button" id="daY">Delete</button></div>`,()=>{
+  sheet(`<h3>Delete account?</h3><p class="note">Your tab and lists will be deleted. This can’t be undone.</p><div class="acts tb"><button class="tbb" type="button" id="daN">Cancel</button><button class="tbb red" type="button" id="daY">Delete</button></div>`,()=>{
     $("daN").onclick=closeSheet;$("daY").onclick=async()=>{const B=await cloud(),uid=ME.uid;
       try{const L=await B.list(`users/${uid}/crawls`);for(const x of L)await B.del(`users/${uid}/crawls/${x._id}`);
         try{for(const x of await B.list(`users/${uid}/invites`))await B.del(`users/${uid}/invites/${x._id}`)}catch(e){}
-        await B.del(`users/${uid}`);if(ME.via==="apple"&&B.revokeApple&&RR_CONFIG.appleRevoke)try{await B.revokeApple()}catch(e){console.warn("apple revoke",e)}await B.deleteMe();localStorage.removeItem("rr-synced");forgetPulled();try{localStorage.setItem(OWN_KEY,"")}catch(e){}closeSheet();closeAcct();toast("Account deleted",3000);track("account_deleted")}
+        await B.del(`users/${uid}`);if(ME.via==="apple"&&B.revokeApple&&RR_CONFIG.appleRevoke)try{await B.revokeApple()}catch(e){console.warn("apple revoke",e)}await B.deleteMe();tabWipe(uid);localStorage.removeItem("rr-synced");forgetPulled();try{localStorage.setItem(OWN_KEY,"")}catch(e){}closeSheet();closeAcct();toast("Account deleted",3000);track("account_deleted")}
       catch(e){console.warn(e);if(/recent-login/.test(e.code||"")){closeSheet();toast("Sign in again, then delete",3500);await signIn("delete",ME.via==="apple"?"apple":"google")}else toast("Couldn’t delete account. Try again.",3000)}}})}
+
+// A deleted account takes everything of its own off the phone (crawls, their clips and photos, lists, picture),
+// so the next account signed in here never picks any of it up
+function tabWipe(uid){if(S.test&&!testReal())return;let L=[];try{L=readH(HKEY)}catch(e){}
+  L.forEach(r=>{try{clipList(r.id).then(C=>C.forEach(c=>clipDel(c.id))).catch(()=>{})}catch(e){}});
+  try{localStorage.removeItem(HKEY);localStorage.removeItem(STASH_KEY+uid);localStorage.removeItem(PIC_KEY+uid)}catch(e){}
+  PREF_KEYS.forEach(k=>{S[k]={}});save();if(!hTest)H=readH(HKEY);if(S.route==="hist")renderHist()}
+
+// ----- profile picture -----
+// one you add here replaces your Google/Apple photo (or your initial): a small square, kept on your account so it follows you
+function picFromAccount(uid,pic){try{const k=PIC_KEY+uid,had=localStorage.getItem(k)||"";if((pic||"")===had)return;if(pic)localStorage.setItem(k,pic);else localStorage.removeItem(k)}catch(e){return}picPaint()}
+function picPaint(){if($("acctPage")&&signedIn())accountPage();if($("setPage"))settingsSheet();if(S.route==="hist"&&typeof renderHist==="function")renderHist()}
+function picSquare(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const z=Math.min(img.width,img.height),c=document.createElement("canvas");c.width=c.height=256;
+  c.getContext("2d").drawImage(img,(img.width-z)/2,(img.height-z)/2,z,z,0,0,256,256);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.8))};img.onerror=rej;img.src=u})}
+function picSheet(){if(!signedIn())return;let own=false;try{own=!!localStorage.getItem(PIC_KEY+ME.uid)}catch(e){}
+  sheet(`<h3>Profile picture</h3><div class="acts"><button class="btn" type="button" id="pcCam">${I.camera} Take a photo</button><button class="btn dark" type="button" id="pcGal">Choose from gallery</button>
+    ${own?`<button class="txtbtn" type="button" id="pcNo" style="color:var(--red)">Remove photo</button>`:""}</div>`,()=>{
+    const put=async v=>{const uid=ME.uid;picFromAccount(uid,v);closeSheet();try{const B=await cloud();await B.set(`users/${uid}`,{pic:v||""},true);toast(v?"Profile picture updated":"Profile picture removed",2200)}catch(e){console.warn("pic",e);toast("Couldn’t save to your account. Try again.",3000)}};
+    const got=f=>picSquare(f).then(put).catch(()=>toast("Couldn’t use that photo. Try another.",3000));
+    $("pcCam").onclick=()=>pickPhoto(got,true);$("pcGal").onclick=()=>pickPhoto(got,false);if($("pcNo"))$("pcNo").onclick=()=>put("")})}
+
+// ----- backup: what an account keeps -----
+function backupSheet(){const r=(t,ok)=>`<div class="prow"><b>${t}</b><span class="pst ${ok?"ok":"no"}">${ok?"Backed up":"Not backed up"}</span></div>`;
+  sheet(`<h3>Backup</h3><p class="note pnote" id="bkSt">${bkLabel()}</p><div class="plist bklist">${r("Crawls",1)}${r("Photos",1)}${r("Saved lists",1)}${r("Clips",0)}</div>
+    <div class="acts"><button class="btn line" type="button" id="bkOk">Done</button></div>`,()=>{$("bkOk").onclick=closeSheet})}
+
+// ----- change email (email accounts) -----
+function emailChangeSheet(){if(!signedIn()||ME.via!=="password")return;
+  sheet(`<h3>Change email</h3><div class="aform"><input class="cnin" id="ceMail" type="email" autocomplete="email" inputmode="email" placeholder="New email">
+    <div class="pwbox"><input class="cnin" id="cePw" type="password" autocomplete="current-password" placeholder="Password"><button class="pweye" type="button" id="ceEye" aria-label="Show password">${EYE_ON}</button></div>
+    <p class="aerr" id="ceErr"></p></div><div class="acts"><button class="btn" type="button" id="ceGo">Send link</button><button class="btn line" type="button" id="ceN">Cancel</button></div>`,()=>{
+    const err=t=>{$("ceErr").textContent=t||""};$("ceN").onclick=closeSheet;
+    $("ceEye").onclick=()=>{const f=$("cePw"),show=f.type==="password";f.type=show?"text":"password";$("ceEye").innerHTML=show?EYE_OFF:EYE_ON;$("ceEye").setAttribute("aria-label",show?"Hide password":"Show password")};
+    const go=async()=>{const m=$("ceMail").value.trim(),pw=$("cePw").value;
+      if(!m){err("Add your new email.");return}if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){err("That email doesn’t look right.");return}if(m.toLowerCase()===String(ME.email||"").toLowerCase()){err("That’s already your email.");return}if(!pw){err("Add your password.");return}
+      const b=$("ceGo");b.disabled=true;b.textContent="Sending…";err("");
+      try{const B=await cloud();await B.changeEmail(m,pw);closeSheet();track("email_change");toast(`Link sent to ${esc(m)}. Tap it to switch.`,4500)}
+      catch(e){console.warn(e);err(e&&e.code==="auth/email-already-in-use"?"That email already has an account.":/invalid-credential|wrong-password/.test(e&&e.code||"")?"Wrong password.":authErr(e));b.disabled=false;b.textContent="Send link"}};
+    $("ceGo").onclick=go;$("cePw").onkeydown=e=>{if(e.key==="Enter")go()};setTimeout(()=>$("ceMail").focus(),60)})}
 
 // ----- My Tab backup (signed in) -----
 const syncedMap=()=>{try{return JSON.parse(localStorage.getItem("rr-synced")||"{}")}catch(e){return {}}};
@@ -381,12 +427,17 @@ const PREF_KEYS=["been","nfu","want","fav","names","gone"];
 const prefsNow=()=>{const o={};PREF_KEYS.forEach(k=>{if(S[k]&&typeof S[k]==="object")o[k]=S[k]});return JSON.stringify(o)};
 let tabT=null,prefsSent=null;
 function tabSyncSoon(){if(!signedIn())return;clearTimeout(tabT);tabT=setTimeout(tabPush,2500)}
-async function tabPush(){if(!signedIn())return;const B=await cloud(),uid=ME.uid,m=syncedMap(),L=readH(HKEY),seen={};
+// Backup status for the Account page: up to date, backing up, or waiting (a push that couldn't finish)
+const BK={busy:0,fail:false};
+function bkPaint(){const el=$("apBkS");if(el)el.textContent=bkLabel()}
+const bkLabel=()=>BK.busy||tabSyncing?"Backing up…":BK.fail?"Waiting for connection":"Up to date";
+async function tabPush(){if(!signedIn())return;BK.busy++;bkPaint();try{BK.fail=false;await tabPushRun()}catch(e){BK.fail=true}finally{BK.busy--;bkPaint()}}
+async function tabPushRun(){const B=await cloud(),uid=ME.uid,m=syncedMap(),L=readH(HKEY),seen={};
   for(const r of L){if(r.demo)continue;seen[r.id]=1;const j=recForCloud(r),h=recHash(j);
-    if(m[r.id]!==h){try{await B.set(`users/${uid}/crawls/${r.id}`,{j,at:r.startedAt||0,u:B.ts?B.ts():Date.now()});m[r.id]=h}catch(e){console.warn("tab push",e);break}}
+    if(m[r.id]!==h){try{await B.set(`users/${uid}/crawls/${r.id}`,{j,at:r.startedAt||0,u:B.ts?B.ts():Date.now()});m[r.id]=h}catch(e){console.warn("tab push",e);BK.fail=true;break}}
     const P=crawlPics(r);
     for(let i=0;i<P.length;i++){const k=`${r.id}~p${i}`,ph=recHash(P[i]);seen[k]=1;if(m[k]===ph)continue;
-      try{const d=await fitPic(P[i]);if(d)await B.set(`users/${uid}/crawls/${k}`,{j:d,at:r.startedAt||0,u:B.ts?B.ts():Date.now()});m[k]=ph}catch(e){console.warn("photo push",e);break}}}
+      try{const d=await fitPic(P[i]);if(d)await B.set(`users/${uid}/crawls/${k}`,{j:d,at:r.startedAt||0,u:B.ts?B.ts():Date.now()});m[k]=ph}catch(e){console.warn("photo push",e);BK.fail=true;break}}}
   for(const id of Object.keys(m))if(!seen[id]){try{await B.del(`users/${uid}/crawls/${id}`);delete m[id]}catch(e){}}
   if(!signedIn()||ME.uid!==uid||signingOut)return;localStorage.setItem("rr-synced",JSON.stringify(m));await prefsPush()}
 async function prefsPush(){if(!signedIn())return;const j=prefsNow();if(j===prefsSent)return;
@@ -395,9 +446,10 @@ async function prefsPush(){if(!signedIn())return;const j=prefsNow();if(j===prefs
 function writeTab(L){try{localStorage.setItem(HKEY,JSON.stringify(L));return}catch(e){}
   L.forEach(r=>{if(r.photos&&r.photos.length>1)r.photos=r.photo?[r.photo]:r.photos.slice(-1)});writeH(HKEY,L)}
 // one sync at a time: a second call while one’s running waits for it instead of downloading everything again
-let tabSyncing=null;function tabSyncAll(){if(!tabSyncing)tabSyncing=tabSyncRun().finally(()=>{tabSyncing=null});return tabSyncing}
+let tabSyncing=null;function tabSyncAll(){if(!tabSyncing){tabSyncing=tabSyncRun().finally(()=>{tabSyncing=null;bkPaint()});bkPaint()}return tabSyncing}
 async function tabSyncRun(){if(!signedIn())return;const B=await cloud(),uid=ME.uid;
   try{const u=(await B.get(`users/${uid}`))||{};B.set(`users/${uid}`,{name:ME.name||"",photo:ME.photo||"",seen:Date.now()},true);
+    picFromAccount(uid,u.pic);
     // lists: merge what’s on the account with what’s on this phone
     if(u.prefs){try{const p=JSON.parse(u.prefs);PREF_KEYS.forEach(k=>{if(p[k]&&typeof p[k]==="object")S[k]=Object.assign({},p[k],S[k]||{})});save();if(typeof render==="function"&&S.route!=="play")render()}catch(e){}}
     // crawls deleted here or on another of your phones: off this phone too, and never restored
@@ -437,13 +489,13 @@ const isHost=()=>!!(liveDoc&&ME&&liveDoc.host===ME.uid);
 
 async function startLive(){const g=G();if(!g)return startLivePre();if(g.live)return g.live;const B=await cloud();
   const id=liveId(),me=ME.uid;g.live=id;save();
-  await B.set(`live/${id}`,{host:me,hostName:crawlName(),hostPic:(ME&&ME.photo)||"",g:gameForCloud(g),beat:Date.now(),upd:Date.now(),members:{},ended:false,v:1});
+  await B.set(`live/${id}`,{host:me,hostName:crawlName(),hostPic:myPic(),g:gameForCloud(g),beat:Date.now(),upd:Date.now(),members:{},ended:false,v:1});
   liveLastSig=liveSig(g);liveLastPut=Date.now();track("live_start");liveAttach();if(S.test)startWatch();return id}
 // invited before the crawl starts: the follow link works straight away and shows "Not started" until the first spin
 async function startLivePre(){const w=S.wiz||S.quick,rr=!S.wiz;if(!w||!w.z)return null;if(w.live)return w.live;const B=await cloud();
   const id=liveId();w.live=id;save();
   const pre={mode:rr?"cruise":"rush",len:rr?null:w.len,started:false,visits:[],center:{lat:w.z.lat,lng:w.z.lng},radius:rr?(w.z.r||null):(w.radius||w.z.r),city:S.city};
-  await B.set(`live/${id}`,{host:ME.uid,hostName:crawlName(),hostPic:(ME&&ME.photo)||"",g:JSON.stringify(pre),beat:Date.now(),upd:Date.now(),members:{},ended:false,v:1});
+  await B.set(`live/${id}`,{host:ME.uid,hostName:crawlName(),hostPic:myPic(),g:JSON.stringify(pre),beat:Date.now(),upd:Date.now(),members:{},ended:false,v:1});
   track("live_start",{pre:true});return id}
 async function liveInvite(){
   if(!signedIn()){track("live_invite_gate");signInSheet("Friends don’t need an account to follow.","live","Sign in to share live");return}
@@ -694,7 +746,7 @@ async function followLive(id){if(!cloudOn()){toast("Live crawls need the latest 
   if(!myName()){nameSheet(()=>followLive(id),"follow");return}   // so the host sees who’s following, not "Friend"
   S.follow=id;S.liveInv=null;save();track("live_follow");openFollow();
   const B=await cloud();
-  try{await B.tx(`live/${id}`,d=>{if(!d||d.ended||d.host===ME.uid||(d.kicked&&d.kicked[ME.uid]))return undefined;const m=d.members||{};if(m[ME.uid]){if(m[ME.uid].n===crawlName())return undefined}else{let gg={};try{gg=JSON.parse(d.g)}catch(e){}m[ME.uid]={n:crawlName()||"",j:Date.now(),b:(gg.visits||[]).length,p:(ME&&ME.photo)||""}}
+  try{await B.tx(`live/${id}`,d=>{if(!d||d.ended||d.host===ME.uid||(d.kicked&&d.kicked[ME.uid]))return undefined;const m=d.members||{};if(m[ME.uid]){if(m[ME.uid].n===crawlName())return undefined}else{let gg={};try{gg=JSON.parse(d.g)}catch(e){}m[ME.uid]={n:crawlName()||"",j:Date.now(),b:(gg.visits||[]).length,p:myPic()}}
     m[ME.uid].n=crawlName()||m[ME.uid].n||"";return Object.assign({},d,{members:m})})}catch(e){console.warn("join",e)}
   liveAttach()}
 let fv=null,fvMap=null,fvLayer=null,fvT=null,fvPrev=false;
@@ -945,7 +997,7 @@ async function takeOver(){const id=S.follow,B=await cloud();let ok=false;
   if(liveDoc&&liveDoc.away){toast("Taking over…",3000);await pingHost();await new Promise(r=>setTimeout(r,2800))}
   try{ok=await B.tx(`live/${id}`,d=>{if(!d||d.ended||!["gone","away"].includes(hostReach(d)))return undefined;const m=Object.assign({},d.members||{}),me=m[ME.uid];delete m[ME.uid];let gg={};try{gg=JSON.parse(d.g)}catch(e){}
     m[d.host]={n:d.hostName||"",j:(me&&me.j)||Date.now(),b:0,was:1,p:d.hostPic||""};
-    return Object.assign({},d,{host:ME.uid,hostName:crawlName(),hostPic:(ME&&ME.photo)||"",beat:Date.now(),prevHost:d.host,members:m})})}catch(e){console.warn(e)}
+    return Object.assign({},d,{host:ME.uid,hostName:crawlName(),hostPic:myPic(),beat:Date.now(),prevHost:d.host,members:m})})}catch(e){console.warn(e)}
   if(!ok){toast("Someone else got there first",2500);return}track("live_takeover")}
 function takeSpin(d){let g;try{g=JSON.parse(d.g)}catch(e){return}
   const id=S.follow;closeFollow();S.follow=null;g.live=id;g.id=g.id||("g"+Date.now());g.test=!!S.test;if(S.test)S.ff=d.off||0;
@@ -979,7 +1031,7 @@ function offerAsk(d){const o=d.offer,me=ME&&ME.uid;if(!o||o.to!==me||o.at===offe
     $("ofY").onclick=()=>{ans("acc");closeSheet();toast("Taking the spin…",2500)};$("ofN").onclick=()=>{ans("dec");closeSheet()}})}
 async function giveSpinTo(u){const d=liveDoc,m=d&&d.members&&d.members[u],g=G();if(!g||!m)return;await liveSync(true);const B=await cloud();
   // the whole crawl written in one go (a merge would leave the new host listed as following too)
-  try{const ok=await B.tx(`live/${g.live}`,dd=>{if(!dd||dd.host!==ME.uid)return undefined;const members=Object.assign({},dd.members);delete members[u];members[ME.uid]={n:crawlName(),j:g.startedAt||Date.now(),b:0,was:1,p:(ME&&ME.photo)||""};
+  try{const ok=await B.tx(`live/${g.live}`,dd=>{if(!dd||dd.host!==ME.uid)return undefined;const members=Object.assign({},dd.members);delete members[u];members[ME.uid]={n:crawlName(),j:g.startedAt||Date.now(),b:0,was:1,p:myPic()};
       const o=Object.assign({},dd,{host:u,hostName:m.n||"",hostPic:m.p||"",members,beat:Date.now(),away:0});delete o.offer;return o});
     if(ok){closeSheet();track("live_handover")}}catch(e){toast("Couldn’t hand it over. Check your signal.",3000)}}
 // the end: the host’s final crawl goes to the doc; followers copy it to their tab from the bar they joined

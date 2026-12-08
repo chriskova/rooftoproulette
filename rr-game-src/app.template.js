@@ -4249,7 +4249,7 @@ function crewHTML(r){const c=Object.entries(r.crew||{});if(!c.length||typeof avH
 // everyone, you included: the host first with a Host tag (you, on your own crawl), then the followers
 // a crawl's names, worked out across everyone on it (you included)
 function crewNames(r){const L=Object.entries(r.crew||{}).map(([u,m])=>[u,m.n]);if(typeof ME!=="undefined"&&ME&&ME.uid)L.push([ME.uid,ME.name||""]);return nameMap(L)}
-function crewSheet(r){let c=Object.entries(r.crew||{});const me=typeof ME!=="undefined"&&ME&&ME.uid?[ME.uid,{n:ME.name||"You",p:ME.photo||"",host:!r.followed,me:1}]:null;
+function crewSheet(r){let c=Object.entries(r.crew||{});const me=typeof ME!=="undefined"&&ME&&ME.uid?[ME.uid,{n:ME.name||"You",p:(typeof myPic==="function"?myPic():ME.photo)||"",host:!r.followed,me:1}]:null;
   if(me){c=c.filter(([u])=>u!==me[0]);if(r.followed){const i=c.findIndex(([,m])=>m.host);c.splice(i+1,0,me)}else c.unshift(me)}
   const NM=crewNames(r);
   sheet(`<h3>On this crawl</h3><div class="plist">${c.map(([u,m])=>`<div class="prow">${avHTML(u,m,m.host?"host":"")}<span class="pn">${esc(NM[u]||(m.me?"You":"Friend"))}${m.me?` <small>(you)</small>`:""}</span>${m.host?`<span class="ptag">Host</span>`:""}</div>`).join("")}</div><button class="btn line" type="button" id="crX" style="margin-top:var(--gap-section)">Close</button>`,()=>{$("crX").onclick=closeSheet})}
