@@ -330,8 +330,8 @@ const GIC='<svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align
 const forgetPulled=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith("rr-pulled:")).forEach(k=>localStorage.removeItem(k))}catch(e){}};
 // Signing out: the last changes go up to the account, then its tab, lists and clips are put away on this phone
 // (clips never leave the phone and come back with the tab). Signing back in brings them straight out.
-function signOutSheet(){sheet(`<h3>Sign out?</h3><div class="acts tb"><button class="tbb" type="button" id="soN">Cancel</button><button class="tbb red" type="button" id="soY">Sign out</button></div>`,()=>{
-  $("soN").onclick=closeSheet;$("soY").onclick=signOutNow})}
+function signOutSheet(){confirmDlg(`<h3>Sign out?</h3><div class="acts tb"><button class="tbb" type="button" id="soN">Cancel</button><button class="tbb act" type="button" id="soY">Sign out</button></div>`,()=>{
+  $("soN").onclick=closeConfirm;$("soY").onclick=signOutNow})}
 // Never holds the screen: the last changes get 1.5 s to go up (anything that misses out goes up next time this account
 // signs in, since what's been backed up is put away with the tab), then everything closes at once.
 let signingOut=false;const capMs=(p,ms)=>Promise.race([Promise.resolve(p).catch(e=>console.warn("sign out step",e)),new Promise(r=>setTimeout(r,ms))]);
@@ -339,9 +339,9 @@ async function signOutNow(){if(signingOut)return;signingOut=true;const y=$("soY"
   if(y){y.disabled=true;y.classList.add("busy");y.innerHTML=`<span class="bspin" aria-hidden="true"></span>Signing out…`}if(n)n.disabled=true;
   try{const B=await cloud(),uid=ME&&ME.uid;
     await capMs(tabPush(),1500);
-    if(!(S.test&&!testReal())&&uid&&!tabPutAway(uid)){closeSheet();toast("Couldn’t sign out. Try again.",3000);return}
+    if(!(S.test&&!testReal())&&uid&&!tabPutAway(uid)){closeConfirm();toast("Couldn’t sign out. Try again.",3000);return}
     await capMs(B.signOut(),1500);
-    closeSheet();closeAcct();if($("setPage"))settingsSheet();toast("Signed out",2400)}
+    closeConfirm();closeAcct();if($("setPage"))settingsSheet();toast("Signed out",2400)}
   finally{signingOut=false}}
 // Put an account's tab away: its crawls, lists and what's been backed up, kept on the phone under its uid.
 // Returns false if the phone's storage can't hold it (nothing is changed then).
@@ -363,12 +363,12 @@ function tabTakeOver(uid){if(S.test&&!testReal())return;const own=tabOwner();if(
   else{localStorage.removeItem("rr-synced");try{localStorage.removeItem("rr-pulled:"+uid)}catch(e){}}
   try{localStorage.setItem(OWN_KEY,uid)}catch(e){}save();if(!hTest)H=readH(HKEY);if(S.route==="hist")renderHist()}
 function deleteAccountSheet(){
-  sheet(`<h3>Delete account?</h3><p class="note">Your tab and lists will be deleted. This can’t be undone.</p><div class="acts tb"><button class="tbb" type="button" id="daN">Cancel</button><button class="tbb red" type="button" id="daY">Delete</button></div>`,()=>{
-    $("daN").onclick=closeSheet;$("daY").onclick=async()=>{const B=await cloud(),uid=ME.uid;
+  confirmDlg(`<h3>Delete account?</h3><p class="note">Your tab and lists will be deleted. This can’t be undone.</p><div class="acts tb"><button class="tbb" type="button" id="daN">Cancel</button><button class="tbb red" type="button" id="daY">Delete</button></div>`,()=>{
+    $("daN").onclick=closeConfirm;$("daY").onclick=async()=>{const y=$("daY"),n=$("daN");if(y.disabled)return;y.disabled=true;n.disabled=true;y.innerHTML=`<span class="bspin" aria-hidden="true"></span>Deleting…`;const B=await cloud(),uid=ME.uid;
       try{const L=await B.list(`users/${uid}/crawls`);for(const x of L)await B.del(`users/${uid}/crawls/${x._id}`);
         try{for(const x of await B.list(`users/${uid}/invites`))await B.del(`users/${uid}/invites/${x._id}`)}catch(e){}
-        await B.del(`users/${uid}`);if(ME.via==="apple"&&B.revokeApple&&RR_CONFIG.appleRevoke)try{await B.revokeApple()}catch(e){console.warn("apple revoke",e)}await B.deleteMe();tabWipe(uid);localStorage.removeItem("rr-synced");forgetPulled();try{localStorage.setItem(OWN_KEY,"")}catch(e){}closeSheet();closeAcct();toast("Account deleted",3000);track("account_deleted")}
-      catch(e){console.warn(e);if(/recent-login/.test(e.code||"")){closeSheet();toast("Sign in again, then delete",3500);await signIn("delete",ME.via==="apple"?"apple":"google")}else toast("Couldn’t delete account. Try again.",3000)}}})}
+        await B.del(`users/${uid}`);if(ME.via==="apple"&&B.revokeApple&&RR_CONFIG.appleRevoke)try{await B.revokeApple()}catch(e){console.warn("apple revoke",e)}await B.deleteMe();tabWipe(uid);localStorage.removeItem("rr-synced");forgetPulled();try{localStorage.setItem(OWN_KEY,"")}catch(e){}closeConfirm();closeAcct();toast("Account deleted",3000);track("account_deleted")}
+      catch(e){console.warn(e);if(/recent-login/.test(e.code||"")){closeConfirm();toast("Sign in again, then delete",3500);await signIn("delete",ME.via==="apple"?"apple":"google")}else{toast("Couldn’t delete account. Try again.",3000);y.disabled=false;n.disabled=false;y.textContent="Delete"}}}})}
 
 // A deleted account takes everything of its own off the phone (crawls, their clips and photos, lists, picture),
 // so the next account signed in here never picks any of it up

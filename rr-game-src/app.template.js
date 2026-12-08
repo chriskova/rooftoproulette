@@ -5158,6 +5158,12 @@ function lsPage(k){const c=collectedMap(),T={want:"Hit list",fav:"Favourites",be
         toast(`<span><b>${esc(v.name)}</b> removed</span><button type="button" class="tundo">Undo</button>`,4500,t=>{t.querySelector(".tundo").onclick=()=>{S[k][v.id]=was||Date.now();save();hideToast();if($("lsPage"))paint();renderBars()}})})})};
   pg._paint=paint;paint()}
 $("sheet").addEventListener("close",()=>{const pg=$("lsPage");if(pg&&pg._paint)pg._paint()});   // a change made in a rooftop’s card shows on the list straight away
+// A confirmation in the middle of the screen, the standard Android/iPhone dialog: title, one line, then Cancel and the action
+// as text buttons on the right (Sign out, Delete account, Turn off Save to gallery). Tapping outside or Back cancels.
+function confirmDlg(html,bind){let d=$("cfDlg");if(!d){d=document.createElement("dialog");d.id="cfDlg";d.className="askdlg cfdlg";document.body.appendChild(d);
+    d.addEventListener("click",e=>{if(e.target===d&&!d.querySelector("button:disabled"))d.close()});d.addEventListener("cancel",e=>{if(d.querySelector("button:disabled"))e.preventDefault()})}
+  if($("sheet").open)closeSheet();d.innerHTML=html.replace(/<p class="note">/g,"<p>");if(!d.open)d.showModal();if(bind)bind(d)}
+function closeConfirm(){const d=$("cfDlg");if(d&&d.open)d.close()}
 // a small yes-or-no dialog in the middle of the screen (ending a crawl): the red button does it, the other keeps you where you were
 function askDlg(title,text,yes,no,onYes,o){o=o||{};let d=$("askDlg");if(!d){d=document.createElement("dialog");d.id="askDlg";d.className="askdlg";document.body.appendChild(d);
     d.addEventListener("click",e=>{if(e.target===d)d.close()})}
@@ -5511,8 +5517,8 @@ function settingsSheet(){
   // Turning it off asks first: without the gallery copy, clips have no backup at all
   if($("stGal"))$("stGal").onclick=()=>{if(S.clipAuto===false){S.clipAuto=true;save();settingsSheet();return}
     const acct=typeof signedIn==="function"&&signedIn();
-    sheet(`<h3>Turn off Save to gallery?</h3><p class="note">${acct?"Clips aren’t backed up to your account.":"Clips aren’t backed up."}</p><div class="acts tb"><button class="tbb" type="button" id="sgN">Cancel</button><button class="tbb red" type="button" id="sgY">Turn off</button></div>`,()=>{
-      $("sgN").onclick=closeSheet;$("sgY").onclick=()=>{S.clipAuto=false;save();track("gallery_off");closeSheet();settingsSheet()}})};
+    confirmDlg(`<h3>Turn off Save to gallery?</h3><p class="note">${acct?"Clips aren’t backed up to your account.":"Clips aren’t backed up."}</p><div class="acts tb"><button class="tbb" type="button" id="sgN">Cancel</button><button class="tbb red" type="button" id="sgY">Turn off</button></div>`,()=>{
+      $("sgN").onclick=closeConfirm;$("sgY").onclick=()=>{S.clipAuto=false;save();track("gallery_off");closeConfirm();settingsSheet()}})};
   $("stFilm").onclick=()=>{S.film=S.film===false;save();track("film_toggle",{on:S.film!==false,where:"settings"});settingsSheet();if(S.route==="play")renderPlay()};
   accountBind();
   clipAll().then(L=>{const el=$("stClipsS");if(!el)return;const bytes=L.reduce((t,c)=>t+(c.blob&&c.blob.size||0),0);
