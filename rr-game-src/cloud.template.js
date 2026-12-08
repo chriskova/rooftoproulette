@@ -299,7 +299,7 @@ function accountPage(){if(!signedIn()){signInSheet(null,"settings");return}
   const row=(id,t,val,o)=>`<${id?"button":"div"} class="strow${id?"":" static"}${o&&o.cls?" "+o.cls:""}"${id?` type="button" id="${id}"`:""}><span class="t"><b>${t}</b></span>${val!=null?`<span class="sval">${val}</span>`:""}${id&&!(o&&o.noChev)?`<i class="chev">›</i>`:""}</${id?"button":"div"}>`;
   pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="apBack" aria-label="Back">${I.back}</button><b>Account</b></div><div class="spbody">
     <div class="aphero">${avatarHTML("xl")}<h2>${esc(nm||"Your account")}</h2></div>
-    <div class="sgrp">${ME.email?(unv?`<button class="strow" type="button" id="apVfy"><span class="t"><b>Email</b><small>Not confirmed</small></span><span class="sval">${esc(ME.email)}</span><i class="chev">›</i></button>`:row(null,"Email",esc(ME.email))):""}${via?row(null,"Signed in with",via):""}${ME.via==="password"?row("apPw","Change password"):""}</div>
+    <div class="sgrp">${ME.email?(unv?`<button class="strow" type="button" id="apVfy"><span class="t"><b>Email</b><small>Not confirmed</small></span><span class="sval">${esc(ME.email)}</span><i class="chev">›</i></button>`:row(null,"Email",esc(ME.email))):""}${via?row(null,"Signed in with",via):""}${row(null,"Backup","Crawls, photos and lists")}${ME.via==="password"?row("apPw","Change password"):""}</div>
     <div class="sgrp apout">${row("apOut","Sign out",null,{cls:"danger ctr",noChev:1})}</div>
     <div class="sgrp apdel">${row("apDel","Delete account",null,{cls:"danger ctr",noChev:1})}</div></div>`;
   pageAbove(pg);
