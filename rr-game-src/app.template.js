@@ -3472,8 +3472,8 @@ const WIC={glass:'<path d="M5 4h14l-7 8z"/><path d="M12 12v7M8 20h8"/>',two:'<pa
  coin:'<circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.9 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8M12 16v1.5"/>',
  person:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>',
  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',shirt:'<path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/>'};
-const WNAME={"Bartender’s choice for the whole group.":["Bartender’s call","glass"],"Order something from the bar you’ve never tried.":["First timers","star"],"Order something from the bar (or menu) you haven’t tried.":["First timers","star"],"Everyone orders the same thing.":["Matching","two"],
- "Pick the drink for the person on your left.":["Pass it left","left"],"Order the drink with the strangest name on the menu.":["Weirdest name","menu"],"Rock-paper-scissors. Loser picks the next round.":["Rock paper","hand"],
+const WNAME={"Bartender’s choice for the whole group.":["Bartender’s call","glass"],"Order something from the bar you’ve never tried.":["First timers","star"],"Order something from the bar (or menu) you haven’t tried.":["First timers","star"],"Ask the bartender what nobody orders. Everyone has it.":["Off menu","menu"],"Everyone orders the same thing.":["Matching","two"],
+ "Pick the drink for the person on your left.":["Pass it left","left"],"Order the drink with the strangest name on the menu.":["Weirdest name","menu"],"Knockout rock-paper-scissors. Last one standing picks everyone’s drink.":["Knockout","hand"],"Rock-paper-scissors. Loser picks the next round.":["Rock paper","hand"],
  "Whoever’s phone is on the lowest battery picks the drinks.":["Low battery","batt"],"Find out what a table nearby is celebrating, and toast them.":["Party crash","party"],"Shots all round.":["Shots","shot"],
  "Cheapest thing on the menu. No exceptions.":["Cheapskate","coin"],"Ask a stranger to pick your round.":["Stranger’s pick","person"],"Make a toast. Worst one buys the next round.":["Toastmaster","mic"],
  "Buffalo. Left hand only.":["Buffalo","hand"],"Order whatever the bartender just made for the last person. The whole group.":["Copycat","copy"],"Order whatever the bartender just made for the last person.":["Copycat","copy"],"Whoever’s wearing the most black picks the round.":["Most black","shirt"]};
@@ -3481,10 +3481,10 @@ const wildFace=w=>{const[n,ic]=WNAME[w]||["Wildcard","star"];return `<svg viewBo
 const WILDS=[
  "Bartender’s choice for the whole group.",
  "Order something from the bar you’ve never tried.",
- "Everyone orders the same thing.",
+ "Ask the bartender what nobody orders. Everyone has it.",
  "Pick the drink for the person on your left.",
  "Order the drink with the strangest name on the menu.",
- "Rock-paper-scissors. Loser picks the next round.",
+ "Knockout rock-paper-scissors. Last one standing picks everyone’s drink.",
  "Whoever’s phone is on the lowest battery picks the drinks.",
  "Find out what a table nearby is celebrating, and toast them.",
  "Shots all round.",
