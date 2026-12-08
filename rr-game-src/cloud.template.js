@@ -14,6 +14,12 @@ const BEAT_MS=40000,STALE_MS=150000;   // the host checks in every 40 s; nothing
 const ME_KEY="rr-me";const meCached=()=>{try{const m=JSON.parse(localStorage.getItem(ME_KEY)||"null");return m&&m.uid?Object.assign(m,{anon:false,cached:true}):null}catch(e){return null}};
 const meKeep=u=>{try{if(u&&!u.anon)localStorage.setItem(ME_KEY,JSON.stringify({uid:u.uid,name:u.name||"",photo:u.photo||"",email:u.email||"",via:u.via||""}));else if(u)localStorage.removeItem(ME_KEY)}catch(e){}};
 let ME=meCached(),CLP=null,liveUnsub=null,liveDoc=null,inviteUnsub=null;
+// Whose crawls the phone's tab holds: an account's uid, or "" for crawls played signed out (those are yours, and join the
+// first account you sign in to). Signing out puts that account's tab away on the phone; signing back in brings it out.
+// Another account never picks up someone else's crawls. Phones from before this: the tab belongs to whoever's signed in.
+const OWN_KEY="rr-tab-owner",STASH_KEY="rr-tab:";
+try{if(localStorage.getItem(OWN_KEY)===null)localStorage.setItem(OWN_KEY,(ME&&ME.uid)||"")}catch(e){}
+const tabOwner=()=>{try{return localStorage.getItem(OWN_KEY)||""}catch(e){return ""}};
 
 // ----- backend: Firebase -----
 function fbBackend(){return new Promise((res,rej)=>{
@@ -29,13 +35,16 @@ function fbBackend(){return new Promise((res,rej)=>{
         if(n)try{await F.updateProfile(r.user,o)}catch(e){console.warn("profile",e)}}
       return r};
     const meOf=u=>{const pd=(u.providerData||[]).find(x=>x&&(x.displayName||x.email))||{};
-      return {uid:u.uid,anon:u.isAnonymous,name:u.displayName||pd.displayName||"",photo:u.photoURL||pd.photoURL||"",email:u.email||pd.email||"",via:(pd.providerId||"").replace(".com","")}};
+      return {uid:u.uid,anon:u.isAnonymous,name:u.displayName||pd.displayName||"",photo:u.photoURL||pd.photoURL||"",email:u.email||pd.email||"",via:(pd.providerId||"").replace(".com",""),verified:!!u.emailVerified}};
     res({
       onUser:cb=>F.onAuthStateChanged(auth,u=>{if(!u){F.signInAnonymously(auth).catch(e=>console.warn("anon",e));return}cb(meOf(u))}),
       // linking Google, Apple or email onto this phone’s guest account keeps the same user, so Firebase sends no sign-in event: read it back
       now:()=>auth.currentUser?meOf(auth.currentUser):null,
       current:async()=>{const u=auth.currentUser;if(!u)return null;try{await u.reload()}catch(e){}return auth.currentUser?meOf(auth.currentUser):null},
-      emailUp:async(email,pass,name)=>{const cred=F.EmailAuthProvider.credential(email,pass);const r=await F.linkWithCredential(auth.currentUser,cred);if(name)await F.updateProfile(r.user,{displayName:name});await r.user.reload();return r},
+      emailUp:async(email,pass,name)=>{const cred=F.EmailAuthProvider.credential(email,pass);const r=await F.linkWithCredential(auth.currentUser,cred);if(name)await F.updateProfile(r.user,{displayName:name});
+        // a confirmation email, so a typo in the address shows up now rather than when a password reset never arrives
+        try{await F.sendEmailVerification(r.user)}catch(e){console.warn("verify email",e)}await r.user.reload();return r},
+      verifyAgain:()=>F.sendEmailVerification(auth.currentUser),
       emailIn:(email,pass)=>F.signInWithEmailAndPassword(auth,email,pass),
       resetPw:email=>F.sendPasswordResetEmail(auth,email),
       rename:n=>F.updateProfile(auth.currentUser,{displayName:n}),
@@ -83,7 +92,8 @@ function fakeBackend(){
     now:()=>user,
     google:async()=>{user=Object.assign({},user,{anon:false,name:sessionStorage.getItem("rrfake-name")||"Test Person",email:"test@example.com"});ucbs.forEach(f=>f(user))},
     signOut:async()=>{user={uid,anon:true,name:"",photo:"",email:""};ucbs.forEach(f=>f(user))},
-    emailUp:async(email,pass,name)=>{if(pass.length<6)throw {code:"auth/weak-password"};user=Object.assign({},user,{anon:false,name:name||"",email,via:"password"});ucbs.forEach(f=>f(user))},
+    verifyAgain:async()=>true,
+    emailUp:async(email,pass,name)=>{if(pass.length<8)throw {code:"auth/weak-password"};user=Object.assign({},user,{anon:false,name:name||"",email,via:"password"});ucbs.forEach(f=>f(user))},
     emailIn:async(email,pass)=>{if(pass!=="secret1")throw {code:"auth/invalid-credential"};user=Object.assign({},user,{anon:false,name:"Email Person",email,via:"password"});ucbs.forEach(f=>f(user))},
     resetPw:async()=>true,
     rename:async n=>{user=Object.assign({},user,{name:n})},
@@ -108,7 +118,7 @@ function simBackend(){
   const sub=(m,p,cb)=>{(m[p]=m[p]||[]).push(cb);return()=>{m[p]=(m[p]||[]).filter(x=>x!==cb)}};
   put(`users/${me.uid}`,Object.assign({},SIM.docs[`users/${me.uid}`]||{},{mates:Object.fromEntries(SIMF.map(f=>[f.uid,{n:f.n,t:Date.now()}]))}));
   const B={onUser:cb=>setTimeout(()=>cb(me),0),refresh:()=>me,
-    google:async()=>{},apple:async()=>{},emailUp:async()=>{},emailIn:async()=>{},resetPw:async()=>true,deleteMe:async()=>{},revokeApple:async()=>{},
+    google:async()=>{},apple:async()=>{},emailUp:async()=>{},emailIn:async()=>{},resetPw:async()=>true,verifyAgain:async()=>true,deleteMe:async()=>{},revokeApple:async()=>{},
     signOut:async()=>{toast("Test mode keeps you signed in",2200)},rename:async n=>{me.name=n},
     get:async p=>cp(SIM.docs[p]||null),set:async(p,v,merge)=>put(p,merge?simMerge(cp(SIM.docs[p]||{}),v):v),del:async p=>put(p,null),list:async p=>list(p),
     watch:(p,cb)=>{setTimeout(()=>cb(cp(SIM.docs[p]||null)),0);return sub(SIM.w,p,cb)},
@@ -196,14 +206,14 @@ const canGoogle=()=>!!(FAKE_CLOUD||(FB_CFG&&(!NATIVE||(CAPX.getPlatform()==="and
 const canApple=()=>!!(FB_CFG&&IOSNAT);
 
 function onUserChange(was,u){meKeep(u);
-  if(u&&!u.anon&&(!was||was.anon||was.uid!==u.uid)){tabSyncAll();watchInvites()}
+  if(u&&!u.anon&&(!was||was.anon||was.uid!==u.uid)){tabTakeOver(u.uid);tabSyncAll();watchInvites()}
   if(u&&u.anon&&was&&!was.anon){if(inviteUnsub){inviteUnsub();inviteUnsub=null}}
   if($("setPage"))settingsSheet();if($("apOut")){if(u&&!u.anon)accountPage();else closeAcct()}if(S.route==="hist")renderHist();if(u&&!u.anon){if($("siNudge"))$("siNudge").remove();if($("rcIn"))$("rcIn").remove()}
   if(S.follow||(S.game&&S.game.live))liveAttach();
 }
 
 // ----- sign in -----
-const AUTH_ERR={"auth/invalid-credential":"Wrong email or password.","auth/wrong-password":"Wrong email or password.","auth/user-not-found":"No account with that email. Create one instead.","auth/email-already-in-use":"That email already has an account. Sign in instead.","auth/credential-already-in-use":"That email already has an account. Sign in instead.","auth/weak-password":"Use at least 6 characters.","auth/invalid-email":"That email doesn’t look right.","auth/too-many-requests":"Too many tries. Wait a minute and try again.","auth/network-request-failed":"No connection. Check your signal."};
+const AUTH_ERR={"auth/invalid-credential":"Wrong email or password.","auth/wrong-password":"Wrong email or password.","auth/user-not-found":"No account with that email. Create one instead.","auth/email-already-in-use":"That email already has an account. Sign in instead.","auth/credential-already-in-use":"That email already has an account. Sign in instead.","auth/weak-password":"Use at least 8 characters.","auth/invalid-email":"That email doesn’t look right.","auth/too-many-requests":"Too many tries. Wait a minute and try again.","auth/network-request-failed":"No connection. Check your signal."};
 const authErr=e=>AUTH_ERR[e&&e.code]||"Couldn’t sign in. Try again.";
 const isCancel=e=>/cancel|popup-closed|user.?cancel/i.test(String(e&&(e.code||e.message)||e));
 let signingIn=false;
@@ -234,35 +244,40 @@ function signInSheet(why,from,title){from=from||"sheet";
     ${canGoogle()?`<button class="btn" type="button" id="siG">${GIC} Continue with Google</button>`:""}
     <button class="btn dark" type="button" id="siE">${I.mail||MAILI} Continue with email</button></div>`,()=>{
     if($("siA"))$("siA").onclick=()=>signIn(from,"apple");if($("siG"))$("siG").onclick=()=>signIn(from);$("siE").onclick=()=>emailSheet("in",from)})}
+const EYE_ON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.6A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.6 6.6C3.9 8.3 2.5 12 2.5 12S6 18.5 12 18.5c1.9 0 3.5-.6 4.9-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>';
 const MAILI='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5 12 13l8.5-6.5"/></svg>';
 function emailSheet(mode,from,em){const up=mode==="up";
   sheet(`<h3>${up?"Create an account":"Sign in with email"}</h3>
     <div class="aform">${up?`<input class="cnin" id="aeName" maxlength="24" autocomplete="given-name" placeholder="First name" value="${esc(S.myName||"")}">`:""}
     <input class="cnin" id="aeMail" type="email" autocomplete="email" inputmode="email" placeholder="Email" value="${esc(em||"")}">
-    <input class="cnin" id="aePw" type="password" autocomplete="${up?"new-password":"current-password"}" placeholder="${up?"Password (6+ characters)":"Password"}">
+    <div class="pwbox"><input class="cnin" id="aePw" type="password" autocomplete="${up?"new-password":"current-password"}" placeholder="Password"><button class="pweye" type="button" id="aeEye" aria-label="Show password">${EYE_ON}</button></div>
+    ${up?`<p class="pwhint">At least 8 characters</p>`:""}
     <p class="aerr" id="aeErr"></p></div>
     <div class="acts"><button class="btn" type="button" id="aeGo">${up?"Create account":"Sign in"}</button>
     <button class="txtbtn" type="button" id="aeSwap">${up?"Already have an account? Sign in":"New here? Create an account"}</button>
     ${up?"":`<button class="txtbtn" type="button" id="aeForgot">Forgot password</button>`}</div>`,()=>{
     const err=t=>{$("aeErr").textContent=t||""};
+    // show/hide what you've typed (instead of a second "confirm" box), the way Google and Apple sign-up work
+    $("aeEye").onclick=()=>{const f=$("aePw"),show=f.type==="password";f.type=show?"text":"password";$("aeEye").innerHTML=show?EYE_OFF:EYE_ON;$("aeEye").setAttribute("aria-label",show?"Hide password":"Show password")};
     $("aeSwap").onclick=()=>emailSheet(up?"in":"up",from,$("aeMail").value.trim());
     if($("aeForgot"))$("aeForgot").onclick=async()=>{const m=$("aeMail").value.trim();if(!m){err("Type your email first.");return}
       try{const B=await cloud();await B.resetPw(m);err("");toast("Check your email for a reset link",3500)}catch(e){err(authErr(e))}};
     const go=async()=>{const m=$("aeMail").value.trim(),pw=$("aePw").value,nm=up?$("aeName").value.trim():"";
-      if(!m||!pw){err("Fill in your email and password.");return}if(up&&!nm){err("Add your first name.");return}
+      if(!m||!pw){err("Fill in your email and password.");return}if(up&&!nm){err("Add your first name.");return}if(up&&pw.length<8){err("Use at least 8 characters.");return}
       const b=$("aeGo");b.disabled=true;err("");
       try{const B=await cloud();if(up){await B.emailUp(m,pw,nm);S.myName=nm;save();const u=B.refresh&&B.refresh();if(u&&!FAKE_CLOUD){const was=ME;ME=Object.assign({},ME,{anon:false,name:nm,email:m,via:"password"});onUserChange(was,ME)}}else await B.emailIn(m,pw);await syncMe(B);
-        track("signed_in",{from,via:"email",created:up});afterSignIn(from)}
+        track("signed_in",{from,via:"email",created:up});afterSignIn(from,up?"Account created · Confirmation email sent":null)}
       catch(e){console.warn(e);err(authErr(e));b.disabled=false}};
     $("aeGo").onclick=go;$("aePw").onkeydown=e=>{if(e.key==="Enter")go()};setTimeout(()=>(up?$("aeName"):$("aeMail")).focus(),60)})}
 // your Google photo when there is one, otherwise your initial (also if the photo fails to load)
 const meInitial=()=>esc(((ME&&(ME.name||ME.email))||"?")[0].toUpperCase());
 const avatarHTML=big=>`<span class="aav${big?" big":""}">${ME&&ME.photo?`<img src="${esc(ME.photo)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(this.parentNode.dataset.i))">`:meInitial()}</span>`.replace('<span class="aav','<span data-i="'+meInitial()+'" class="aav');
 // once you’re in: the account page if you came from the account button or Settings, otherwise just a toast
-function afterSignIn(from){let k=0;const go=()=>{const first=((ME&&ME.name)||"").split(" ")[0];
-    if(signedIn()&&from==="settings"){settingsSheet();toast(first?`Signed in as ${esc(first)}`:"Signed in",2600)}
-    else if(signedIn()&&from==="live"){closeSheet();toast(first?`Signed in as ${esc(first)}`:"Signed in",2000);setTimeout(liveInvite,350)}
-    else if(signedIn()){closeSheet();toast(first?`Signed in as ${esc(first)}`:"Signed in",2600)}
+function afterSignIn(from,note){let k=0;const go=()=>{const first=((ME&&ME.name)||"").split(" ")[0],msg=note||(first?`Signed in as ${esc(first)}`:"Signed in"),ms=note?4000:2600;
+    if(signedIn()&&from==="settings"){settingsSheet();toast(msg,ms)}
+    else if(signedIn()&&from==="live"){closeSheet();toast(msg,note?4000:2000);setTimeout(liveInvite,350)}
+    else if(signedIn()){closeSheet();toast(msg,ms)}
     else toast("Couldn’t finish signing in. Try again.",3500)};
   if(signedIn())go();else{const t=setInterval(()=>{if(signedIn()||++k>25){clearInterval(t);go()}},100)}}
 // Account: a full page like Settings, for when you’re signed in. Who you are, who you crawl with, your tab’s backup.
@@ -270,9 +285,9 @@ function afterSignIn(from){let k=0;const go=()=>{const first=((ME&&ME.name)||"")
 const fmtD=t=>new Date(t).toLocaleDateString("en-AU",{day:"numeric",month:"short",year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:"numeric"});
 // Account is a slide-up: who you’re signed in as, Sign out, Delete account. Nothing else lives here.
 function accountPage(){if(!signedIn()){signInSheet(null,"acct");return}
-  sheet(`<div class="acct aphead">${avatarHTML(true)}<h3>${esc(ME.name||myName()||"Signed in")}</h3>${ME.email?`<p class="note">${esc(ME.email)}</p>`:""}</div>
+  sheet(`<div class="acct aphead">${avatarHTML(true)}<h3>${esc(ME.name||myName()||"Signed in")}</h3>${ME.email?`<p class="note">${esc(ME.email)}</p>`:""}${ME.via==="password"&&ME.verified===false?`<p class="note avfy">Email not confirmed · <button class="txtbtn" type="button" id="apVfy">Resend</button></p>`:""}</div>
     <div class="acts"><button class="btn dark" type="button" id="apOut">Sign out</button><button class="txtbtn" type="button" id="apDel" style="color:var(--red)">Delete account</button></div>`,()=>{
-    if(typeof rcSync==="function"&&canBuy())rcInit().then(()=>rcSync());$("apOut").onclick=()=>signOutNow();$("apDel").onclick=deleteAccountSheet})}
+    if(typeof rcSync==="function"&&canBuy())rcInit().then(()=>rcSync());$("apOut").onclick=signOutSheet;if($("apVfy"))$("apVfy").onclick=async()=>{try{const B=await cloud();await B.verifyAgain();toast("Confirmation email sent",2600)}catch(e){toast(/too-many/.test(e&&e.code||"")?"Too many tries. Wait a minute and try again.":"Couldn’t send. Try again.",3000)}};$("apDel").onclick=deleteAccountSheet})}
 function closeAcct(){if($("apOut")&&$("sheet").open)closeSheet()}
 function accountSheet(){if(signedIn())accountPage();else signInSheet(null,"acct")}
 // the account button on My Tab: your initial when signed in, an outline when not
@@ -283,13 +298,39 @@ function acctChipBind(){const b=$("acctChip");if(b)b.onclick=accountSheet}
 const AIC='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="vertical-align:-2px"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.77-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.97.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.38-3.69zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.68-1.1 1.77-.96 2.81 1.02.08 2.06-.52 2.69-1.29z"/></svg>';
 const GIC='<svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:-3px"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>';
 const forgetPulled=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith("rr-pulled:")).forEach(k=>localStorage.removeItem(k))}catch(e){}};
-async function signOutNow(){const B=await cloud();await B.signOut();closeAcct();localStorage.removeItem("rr-synced");forgetPulled();toast("Signed out. Your tab stays on this phone.",3000)}
+// Signing out: the last changes go up to the account, then its tab, lists and clips are put away on this phone
+// (clips never leave the phone and come back with the tab). Signing back in brings them straight out.
+function signOutSheet(){sheet(`<h3>Sign out?</h3><p class="note">Your tab comes back when you sign in.<br>Clips stay on this phone.</p><div class="acts"><button class="btn dark" type="button" id="soY">Sign out</button><button class="btn line" type="button" id="soN">Cancel</button></div>`,()=>{
+  $("soN").onclick=()=>accountPage();$("soY").onclick=async()=>{$("soY").disabled=true;await signOutNow()}})}
+async function signOutNow(){const B=await cloud(),uid=ME&&ME.uid;
+  try{await tabPush()}catch(e){console.warn("tab push before sign out",e)}
+  if(!(S.test&&!testReal())&&uid&&!tabPutAway(uid)){closeSheet();toast("Couldn’t sign out. Try again.",3000);return}
+  await B.signOut();closeSheet();closeAcct();toast("Signed out",2400)}
+// Put an account's tab away: its crawls, lists and what's been backed up, kept on the phone under its uid.
+// Returns false if the phone's storage can't hold it (nothing is changed then).
+function tabPutAway(uid){if(!uid)return true;let h="[]";try{h=localStorage.getItem(HKEY)||"[]"}catch(e){}
+  const o={h,p:prefsNow(),m:localStorage.getItem("rr-synced")||"{}"};
+  try{localStorage.removeItem(HKEY);localStorage.setItem(STASH_KEY+uid,JSON.stringify(o))}
+  catch(e){console.warn("tab put away",e);try{localStorage.removeItem(STASH_KEY+uid);localStorage.setItem(HKEY,h)}catch(e2){}return false}
+  PREF_KEYS.forEach(k=>{S[k]={}});save();localStorage.removeItem("rr-synced");try{localStorage.setItem(OWN_KEY,"")}catch(e){}
+  if(!hTest)H=readH(HKEY);if(S.route==="hist")renderHist();return true}
+// Signed in: the phone's tab becomes this account's. Crawls played signed out join it; another account's are put away first.
+function tabTakeOver(uid){if(S.test&&!testReal())return;const own=tabOwner();if(own===uid)return;
+  if(own&&!tabPutAway(own))return;
+  let st=null;try{st=JSON.parse(localStorage.getItem(STASH_KEY+uid)||"null")}catch(e){}
+  if(st){let mine=[];try{mine=JSON.parse(st.h||"[]")}catch(e){}const ids=new Set(mine.map(r=>r.id));
+    const L=mine.concat(readH(HKEY).filter(r=>!ids.has(r.id))).sort((a,b)=>(b.startedAt||0)-(a.startedAt||0));
+    try{const p=JSON.parse(st.p||"{}");PREF_KEYS.forEach(k=>{if(p[k]&&typeof p[k]==="object")S[k]=Object.assign({},p[k],S[k]||{})})}catch(e){}
+    try{localStorage.removeItem(STASH_KEY+uid)}catch(e){}writeTab(L);localStorage.setItem("rr-synced",st.m||"{}")}
+  // nothing put away for this account on this phone: start its backup record afresh and bring the whole tab down
+  else{localStorage.removeItem("rr-synced");try{localStorage.removeItem("rr-pulled:"+uid)}catch(e){}}
+  try{localStorage.setItem(OWN_KEY,uid)}catch(e){}save();if(!hTest)H=readH(HKEY);if(S.route==="hist")renderHist()}
 function deleteAccountSheet(){
   sheet(`<h3>Delete your account?</h3><p class="note">Your tab’s backup can’t be recovered. Crawls on this phone are kept.</p><div class="acts"><button class="btn" type="button" id="daY" style="background:var(--red);color:#fff">Delete account</button><button class="btn dark" type="button" id="daN">Cancel</button></div>`,()=>{
     $("daN").onclick=closeSheet;$("daY").onclick=async()=>{const B=await cloud(),uid=ME.uid;
       try{const L=await B.list(`users/${uid}/crawls`);for(const x of L)await B.del(`users/${uid}/crawls/${x._id}`);
         try{for(const x of await B.list(`users/${uid}/invites`))await B.del(`users/${uid}/invites/${x._id}`)}catch(e){}
-        await B.del(`users/${uid}`);if(ME.via==="apple"&&B.revokeApple&&RR_CONFIG.appleRevoke)try{await B.revokeApple()}catch(e){console.warn("apple revoke",e)}await B.deleteMe();localStorage.removeItem("rr-synced");forgetPulled();closeSheet();closeAcct();toast("Account deleted",3000);track("account_deleted")}
+        await B.del(`users/${uid}`);if(ME.via==="apple"&&B.revokeApple&&RR_CONFIG.appleRevoke)try{await B.revokeApple()}catch(e){console.warn("apple revoke",e)}await B.deleteMe();localStorage.removeItem("rr-synced");forgetPulled();try{localStorage.setItem(OWN_KEY,"")}catch(e){}closeSheet();closeAcct();toast("Account deleted",3000);track("account_deleted")}
       catch(e){console.warn(e);if(/recent-login/.test(e.code||"")){closeSheet();toast("Sign in again, then delete",3500);await signIn("delete",ME.via==="apple"?"apple":"google")}else toast("Couldn’t delete account. Try again.",3000)}}})}
 
 // ----- My Tab backup (signed in) -----
