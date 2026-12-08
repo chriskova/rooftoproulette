@@ -392,8 +392,12 @@ function picSheet(){if(!signedIn())return;let own=false;try{own=!!localStorage.g
 
 // ----- backup: what an account keeps -----
 function backupSheet(){const r=(t,ok)=>`<div class="prow"><b>${t}</b><span class="pst ${ok?"ok":"no"}">${ok?"Backed up":"Not backed up"}</span></div>`;
-  sheet(`<h3>Backup</h3><p class="note pnote" id="bkSt">${bkLabel()}</p><div class="plist bklist">${r("Crawls",1)}${r("Photos",1)}${r("Saved lists",1)}${r("Clips",0)}</div>
-    <div class="acts"><button class="btn line" type="button" id="bkOk">Done</button></div>`,()=>{$("bkOk").onclick=closeSheet})}
+  // clips live on the phone; their backup is the gallery copy. Off: one tap turns Save to gallery back on
+  const gal=NATIVE&&S.clipAuto!==false,clipRow=gal?`<div class="prow"><b>Clips</b><span class="pst ok">Saved to gallery</span></div>`
+    :`<${NATIVE?`button class="prow ptap" type="button" id="bkGal"`:`div class="prow"`}><b>Clips</b><span class="pst">This phone only</span>${NATIVE?`<i class="chev">›</i>`:""}</${NATIVE?"button":"div"}>`;
+  sheet(`<h3>Backup</h3><p class="note pnote" id="bkSt">${bkLabel()}</p><div class="plist bklist">${r("Crawls",1)}${r("Photos",1)}${r("Saved lists",1)}${clipRow}</div>
+    <div class="acts"><button class="btn line" type="button" id="bkOk">Done</button></div>`,()=>{$("bkOk").onclick=closeSheet;
+    if($("bkGal"))$("bkGal").onclick=()=>{S.clipAuto=true;save();track("gallery_on",{where:"backup"});toast("Save to gallery turned on",2200);backupSheet();if($("setPage"))settingsSheet()}})}
 
 // ----- change email (email accounts) -----
 function emailChangeSheet(){if(!signedIn()||ME.via!=="password")return;
