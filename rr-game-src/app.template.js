@@ -3599,7 +3599,7 @@ const wSent=(m,res,mine)=>m.multi||mine?`<p class="wsent">${mine?"Your drink: ":
 // what a spin wildcard landed on is kept with that deal, so the Wildcards page can show it later
 const wLogRes=g=>{const w=g&&g.wild;if(!w)return;const e=(g.wlog||[]).filter(x=>x&&typeof x==="object"&&x.t===w.text).pop();if(e)e.res=(w.res||[]).slice()};
 const andList=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
-const yourSpinPending=w=>{try{const d=liveDoc;if(!d||d.ended)return[];return Object.entries(d.members||{}).filter(([u])=>u!==d.host&&!(w.fu||{})[u]).map(([,x])=>nFirst(x&&x.n)||"Friend")}catch(e){return[]}};   // cloud code loads after this
+const yourSpinPending=w=>{try{const d=liveDoc;if(!d||d.ended)return[];return Object.entries(d.members||{}).filter(([u])=>u!==d.host&&!(w.fu||{})[u]).map(([u,x])=>crawlWho(d,u,x&&x.n)||"Friend")}catch(e){return[]}};   // cloud code loads after this
 const lastLine=w=>"";   // no "last new card" line on the card itself: once a deck is played through, it just starts again
 function wildBox(g,w,cls,o){return `<div class="wild${cls||""}" data-t="${esc(w.text)}" style="--dkc:${deckCol(deckOf(w.text))}">${wildInner(g,w,o)}</div>`}   // its deck colour edges the strip
 // Test mode keeps its own wildcard record (played cards, deck order, recent cards, jackpot) so test crawls never touch the real ones
@@ -4227,15 +4227,27 @@ function fitEnd(){const box=$("v-end"),el=$("endMap");if(!box||!el||box.hidden)r
   // the title font can land after the first fit: fit again once it’s in, so the title never runs under the photo
   if(!fitEnd._f&&document.fonts&&document.fonts.status!=="loaded"){fitEnd._f=1;document.fonts.ready.then(()=>{fitEnd._f=0;if(S.route==="end")fitEnd()})}if(eMap){const m=eMap;m.resize&&m.resize();m._fit&&setTimeout(()=>{if(eMap===m&&document.contains(el)&&!box.hidden)try{m._fit()}catch(e){}},60)}}
 addEventListener("resize",()=>{if(S.route==="end")fitEnd()});
+// How people are named to each other: first name only. If someone else on the same crawl has that first name,
+// last initial too ("Sam K."). If the initials match as well, full names for both ("Sam Kova", "Sam King").
+// people: [[uid, name], …] → {uid: shown name}
+function nameMap(people){const P=[],seen=new Set();
+  (people||[]).forEach(([u,n])=>{if(!u||seen.has(u))return;seen.add(u);P.push({u,p:String(n||"").trim().split(/\s+/).filter(Boolean)})});
+  const f=x=>(x.p[0]||"").toLowerCase(),ini=x=>x.p.length>1?x.p[x.p.length-1][0].toUpperCase():"",out={};
+  P.forEach(x=>{const same=P.filter(y=>y!==x&&f(x)&&f(y)===f(x));
+    out[x.u]=!same.length||x.p.length<2?(x.p[0]||""):same.some(y=>ini(y)===ini(x))?x.p.join(" "):x.p[0]+" "+ini(x)+"."});
+  return out}
 // who was on the crawl: their faces and first names under the summary's title; tap for the list
-function crewHTML(r){const c=Object.entries(r.crew||{});if(!c.length||typeof avHTML!=="function")return "";const nm=c.map(([,m])=>m.n||"Friend");
+function crewHTML(r){const c=Object.entries(r.crew||{});if(!c.length||typeof avHTML!=="function")return "";const NM=crewNames(r),nm=c.map(([u])=>NM[u]||"Friend");
   const txt=nm.length<=2?nm.join(" and "):`${nm.slice(0,2).join(", ")} +${nm.length-2}`;
   const show=c.length>3?c.slice(0,2):c,more=c.length-show.length;
   return `<button type="button" class="sccrew" id="scCrew" aria-label="With ${esc(txt)}"><svg class="scppl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9" r="2.6"/><path d="M16 14.2c2.4.1 4 1.7 4.5 4.8"/></svg><span class="fpile">${show.map(([u,m])=>avHTML(u,m)).join("")}${more?`<span class="pv more">+${more}</span>`:""}</span></button>`}
 // everyone, you included: the host first with a Host tag (you, on your own crawl), then the followers
+// a crawl's names, worked out across everyone on it (you included)
+function crewNames(r){const L=Object.entries(r.crew||{}).map(([u,m])=>[u,m.n]);if(typeof ME!=="undefined"&&ME&&ME.uid)L.push([ME.uid,ME.name||""]);return nameMap(L)}
 function crewSheet(r){let c=Object.entries(r.crew||{});const me=typeof ME!=="undefined"&&ME&&ME.uid?[ME.uid,{n:ME.name||"You",p:ME.photo||"",host:!r.followed,me:1}]:null;
   if(me){c=c.filter(([u])=>u!==me[0]);if(r.followed){const i=c.findIndex(([,m])=>m.host);c.splice(i+1,0,me)}else c.unshift(me)}
-  sheet(`<h3>On this crawl</h3><div class="plist">${c.map(([u,m])=>`<div class="prow">${avHTML(u,m,m.host?"host":"")}<span class="pn">${esc(m.me?nFirst(m.n)||"You":m.n||"Friend")}${m.me?` <small>(you)</small>`:""}</span>${m.host?`<span class="ptag">Host</span>`:""}</div>`).join("")}</div><button class="btn line" type="button" id="crX" style="margin-top:var(--gap-section)">Close</button>`,()=>{$("crX").onclick=closeSheet})}
+  const NM=crewNames(r);
+  sheet(`<h3>On this crawl</h3><div class="plist">${c.map(([u,m])=>`<div class="prow">${avHTML(u,m,m.host?"host":"")}<span class="pn">${esc(NM[u]||(m.me?"You":"Friend"))}${m.me?` <small>(you)</small>`:""}</span>${m.host?`<span class="ptag">Host</span>`:""}</div>`).join("")}</div><button class="btn line" type="button" id="crX" style="margin-top:var(--gap-section)">Close</button>`,()=>{$("crX").onclick=closeSheet})}
 /* rating: the phone's own review prompt (Google Play in-app review / Apple's), never our own "enjoying the app?" screen first,
    which both stores warn against. Not at the end of the crawl (still out, with friends): the next time the app opens at
    least 3 hours after a crawl that went well (2+ rooftops), from the second such crawl on, at most every 4 months from us
@@ -5335,7 +5347,7 @@ function statData(kind){const yr=String(new Date(now()).getFullYear());let m=nul
     return {title:"Crawls",big:H.length,sub:"",
       list:(H.length?`<div class="colhd"><span>Rooftops</span></div>`:"")+H.map((r,i)=>{const st=N[i],bod=r.barOfDay?byId(r.barOfDay):null,nw=(r.newIds||[]).length,n=st.counted.length;
         const line2=[r.title?dateTxt(rt(r,r.startedAt)):"",modeTxt(r),esc(where(r))].filter(Boolean).join(" · ");
-        const cw=Object.entries(r.crew||{}),nm=cw.map(([,m])=>nFirst(m.n)||"Friend"),ntx=nm.length<=2?nm.join(", "):nm.slice(0,2).join(", ")+" +"+(nm.length-2);
+        const cw=Object.entries(r.crew||{}),NM=crewNames(r),nm=cw.map(([u])=>NM[u]||"Friend"),ntx=nm.length<=2?nm.join(", "):nm.slice(0,2).join(", ")+" +"+(nm.length-2);
         const who=cw.length&&typeof avHTML==="function"?`<span class="fpile">${cw.slice(0,3).map(([u,m])=>avHTML(u,m)).join("")}</span><span class="hnm">${esc(ntx)}</span>`:"";
         const line3=bod||who?`<span class="hcrew">${bod?`<span class="hbod">★ ${esc(bod.name)}</span>`:""}${bod&&who?`<span class="hsep">·</span>`:""}${who}</span>`:"";   // Bar of the day then who came, on their own line
         return mon(rt(r,r.startedAt))+`<button class="hrow" type="button" data-id="${r.id}"><span class="n" aria-label="${n} rooftop${n===1?"":"s"}">${n}</span><span class="t"><b>${r.title?esc(r.title):dateTxt(rt(r,r.startedAt))}${nw?`<span class="newpill">+${nw} new</span>`:""}</b><small>${line2}</small>${line3}</span>${r.photo?`<img src="${r.photo}" alt="">`:""}<span class="hmore" role="button" tabindex="0" aria-label="Options">${DOT3}</span></button>`}).join(""),

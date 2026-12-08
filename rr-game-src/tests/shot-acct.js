@@ -19,12 +19,11 @@ await p.goto(url);await p.waitForTimeout(600);await p.evaluate(()=>{S.onboarded=
 await p.screenshot({path:`out/${P}-1tab-out.png`});
 await p.evaluate(()=>document.querySelector('#acctChip,[data-gear]').click());await p.waitForTimeout(600);await p.screenshot({path:`out/${P}-2set-out.png`});
 await p.evaluate(()=>{if(typeof closeSettings==='function')closeSettings(true);if($('sheet').open)closeSheet()});
-await p.evaluate(()=>{cloud();emailSheet('up','sheet')});await p.waitForTimeout(400);await p.fill('#aeName','Chris Kovacic');await p.fill('#aeMail','chris@rooftoproulette.com');await p.fill('#aePw','longenough');await p.click('#aeGo');await p.waitForTimeout(2500);
+await p.evaluate(()=>{cloud();emailSheet('up','sheet')});await p.waitForTimeout(400);await p.screenshot({path:`out/${P}-2b-signup.png`});await p.fill('#aeName','Chris Kovacic');await p.fill('#aeMail','chris@rooftoproulette.com');await p.fill('#aePw','longenough');await p.click('#aeGo');await p.waitForTimeout(2500);
 await p.evaluate(()=>{if($('sheet').open)closeSheet();if(typeof closeSettings==='function')closeSettings(true);go('hist')});await p.waitForTimeout(500);
 await p.screenshot({path:`out/${P}-3tab-in.png`});
 await p.evaluate(()=>document.querySelector('#acctChip').click());await p.waitForTimeout(600);await p.screenshot({path:`out/${P}-5set-in.png`});
 await p.evaluate(()=>{const a=$('stAcct');a&&a.click()});await p.waitForTimeout(600);console.log('back test',await p.evaluate(()=>{appBack();return [!!$('acctPage'),!!$('setPage')]}));await p.waitForTimeout(400);await p.evaluate(()=>$('stAcct').click());await p.waitForTimeout(600);await p.screenshot({path:`out/${P}-6acct.png`});
-await p.evaluate(()=>$('apName').click());await p.waitForTimeout(400);await p.fill('#rnIn','Chris Kova');await p.screenshot({path:`out/${P}-6b-rename.png`});await p.click('#rnY');await p.waitForTimeout(600);await p.screenshot({path:`out/${P}-6c-renamed.png`});
 await p.evaluate(()=>{const L=readH(HKEY);L.unshift({id:'x'+Date.now(),city:'Sydney',mode:'rush',len:60,startedAt:Date.now()-864e5,endsAt:Date.now(),endedAt:Date.now(),started:true,ended:true,center:{lat:-33.86,lng:151.2},startPos:{lat:-33.86,lng:151.2},areas:['CBD'],visits:[],trail:[],moves:[]});writeTab(L);H=readH(HKEY)});
 await p.evaluate(()=>{const o=$('apOut');o&&o.click()});await p.waitForTimeout(500);await p.screenshot({path:`out/${P}-7confirm.png`});
 const t0=Date.now();await p.evaluate(()=>{const y=$('soY');y&&y.click()});await p.waitForTimeout(150);await p.screenshot({path:`out/${P}-8signing.png`});

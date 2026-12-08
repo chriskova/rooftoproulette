@@ -195,8 +195,11 @@ const signedIn=()=>!!(ME&&!ME.anon);
 // after a sign-in, take the account straight from the backend rather than waiting for an event that may not come
 async function syncMe(B){if(!B||!B.current)return;try{const u=await B.current();if(u&&(!ME||ME.uid!==u.uid||ME.anon!==u.anon||ME.name!==u.name||ME.email!==u.email)){const was=ME;ME=u;onUserChange(was,u)}}catch(e){console.warn("syncMe",e)}}
 const myName=()=>(ME&&ME.name)||S.myName||"";
-// Other people only ever get your first name (plus your last initial, kept to tell two Sams apart). Never the full name.
-const crawlName=()=>{const p=String(myName()).trim().split(/\s+/).filter(Boolean);return p.length?p[0]+(p.length>1?" "+p[p.length-1][0].toUpperCase():""):""};
+// Your account name goes with the crawl; other people see it by the naming rule (nameMap): first name, then last initial
+// or full name only when someone else on the crawl shares the first name.
+const crawlName=()=>String(myName()).trim().replace(/\s+/g," ");
+// someone on a live crawl, named by the rule against everyone on it
+const crawlWho=(d,u,n)=>(d&&nameMap(crawlPeople(d).map(([x,m])=>[x,m.n]))[u])||nFirst(n);
 const nFirst=n=>String(n||"").trim().split(/\s+/)[0]||"";
 // how people are shown: first name and last initial ("Sam K."). In a sentence ("Sam’s crawl") it’s just the first name.
 const nShort=n=>{const p=String(n||"").trim().split(/\s+/).filter(Boolean);return p.length>1?p[0]+" "+p[p.length-1][0].toUpperCase()+".":p[0]||""};
@@ -249,7 +252,7 @@ const EYE_OFF='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" strok
 const MAILI='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5 12 13l8.5-6.5"/></svg>';
 function emailSheet(mode,from,em){const up=mode==="up";
   sheet(`<h3>${up?"Create an account":"Sign in with email"}</h3>
-    <div class="aform">${up?`<input class="cnin" id="aeName" maxlength="24" autocomplete="given-name" placeholder="First name" value="${esc(S.myName||"")}">`:""}
+    <div class="aform">${up?`<input class="cnin" id="aeName" maxlength="40" autocomplete="name" autocapitalize="words" placeholder="Full name" value="${esc(S.myName||"")}">`:""}
     <input class="cnin" id="aeMail" type="email" autocomplete="email" inputmode="email" placeholder="Email" value="${esc(em||"")}">
     <div class="pwbox"><input class="cnin" id="aePw" type="password" autocomplete="${up?"new-password":"current-password"}" placeholder="Password"><button class="pweye" type="button" id="aeEye" aria-label="Show password">${EYE_ON}</button></div>
     ${up?`<p class="pwhint">At least 8 characters</p>`:""}
@@ -263,10 +266,10 @@ function emailSheet(mode,from,em){const up=mode==="up";
     $("aeSwap").onclick=()=>emailSheet(up?"in":"up",from,$("aeMail").value.trim());
     if($("aeForgot"))$("aeForgot").onclick=async()=>{const m=$("aeMail").value.trim();if(!m){err("Type your email first.");return}
       try{const B=await cloud();await B.resetPw(m);err("");toast("Check your email for a reset link",3500)}catch(e){err(authErr(e))}};
-    const go=async()=>{const m=$("aeMail").value.trim(),pw=$("aePw").value,nm=up?$("aeName").value.trim():"";
-      if(!m||!pw){err("Fill in your email and password.");return}if(up&&!nm){err("Add your first name.");return}if(up&&pw.length<8){err("Use at least 8 characters.");return}
+    const go=async()=>{const m=$("aeMail").value.trim(),pw=$("aePw").value,nm=up?$("aeName").value.trim().replace(/\s+/g," "):"";
+      if(!m||!pw){err("Fill in your email and password.");return}if(up&&!nm){err("Add your name.");return}if(up&&pw.length<8){err("Use at least 8 characters.");return}
       const b=$("aeGo");b.disabled=true;err("");
-      try{const B=await cloud();if(up){await B.emailUp(m,pw,nm);S.myName=nm;save();const u=B.refresh&&B.refresh();if(u&&!FAKE_CLOUD){const was=ME;ME=Object.assign({},ME,{anon:false,name:nm,email:m,via:"password"});onUserChange(was,ME)}}else await B.emailIn(m,pw);await syncMe(B);
+      try{const B=await cloud();if(up){await B.emailUp(m,pw,nm);S.myName=nm.split(" ")[0];save();const u=B.refresh&&B.refresh();if(u&&!FAKE_CLOUD){const was=ME;ME=Object.assign({},ME,{anon:false,name:nm,email:m,via:"password"});onUserChange(was,ME)}}else await B.emailIn(m,pw);await syncMe(B);
         track("signed_in",{from,via:"email",created:up});afterSignIn(from,up?"Account created · Confirmation email sent":null)}
       catch(e){console.warn(e);err(authErr(e));b.disabled=false}};
     $("aeGo").onclick=go;$("aePw").onkeydown=e=>{if(e.key==="Enter")go()};setTimeout(()=>(up?$("aeName"):$("aeMail")).focus(),60)})}
@@ -284,6 +287,7 @@ function afterSignIn(from,note){let k=0;const go=()=>{const first=((ME&&ME.name)
 // App preferences (look, sound, creator mode) stay in Settings: they’re for this phone and work signed out too.
 const fmtD=t=>new Date(t).toLocaleDateString("en-AU",{day:"numeric",month:"short",year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:"numeric"});
 // Account: a full page inside Settings (One UI / Google account style). Who you are, how you sign in, privacy, sign out.
+// The name comes from the account and can’t be changed here, so nobody can rename themselves on a crawl.
 // App preferences (look, sound, creator mode) stay in Settings: they’re for this phone and work signed out too.
 const VIA={google:"Google",apple:"Apple",password:"Email"};
 function accountPage(){if(!signedIn()){signInSheet(null,"settings");return}
@@ -295,26 +299,18 @@ function accountPage(){if(!signedIn()){signInSheet(null,"settings");return}
   const row=(id,t,val,o)=>`<${id?"button":"div"} class="strow${id?"":" static"}${o&&o.cls?" "+o.cls:""}"${id?` type="button" id="${id}"`:""}><span class="t"><b>${t}</b></span>${val!=null?`<span class="sval">${val}</span>`:""}${id&&!(o&&o.noChev)?`<i class="chev">›</i>`:""}</${id?"button":"div"}>`;
   pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="apBack" aria-label="Back">${I.back}</button><b>Account</b></div><div class="spbody">
     <div class="aphero">${avatarHTML("xl")}<h2>${esc(nm||"Your account")}</h2>${ME.email?`<p>${esc(ME.email)}</p>`:""}</div>
-    <div class="sgh">Profile</div><div class="sgrp">${row("apName","Name",esc(nm)||"Add")}${ME.email?row(null,"Email",esc(ME.email)):""}${via?row(null,"Signed in with",via):""}
+    <div class="sgh">Profile</div><div class="sgrp">${nm?row(null,"Name",esc(nm)):""}${ME.email?row(null,"Email",esc(ME.email)):""}${via?row(null,"Signed in with",via):""}
       ${unv?row("apVfy","Confirm email","Not confirmed"):""}${ME.via==="password"?row("apPw","Change password"):""}</div>
     <div class="sgh">Privacy</div><div class="sgrp">${row("apPriv","Privacy policy")}${row("apDel","Delete account",null,{cls:"danger"})}</div>
     <div class="sgrp apout">${row("apOut","Sign out",null,{cls:"danger ctr",noChev:1})}</div></div>`;
   pageAbove(pg);
   $("apBack").onclick=()=>{try{if(history.state&&history.state.acctPage)history.back();else closeAcct()}catch(e){closeAcct()}};
   if(typeof rcSync==="function"&&canBuy())rcInit().then(()=>rcSync());
-  $("apName").onclick=renameSheet;$("apOut").onclick=signOutSheet;$("apDel").onclick=deleteAccountSheet;
+  $("apOut").onclick=signOutSheet;$("apDel").onclick=deleteAccountSheet;
   $("apPriv").onclick=()=>docPage("privacy.html","Privacy policy");
   if($("apVfy"))$("apVfy").onclick=async()=>{try{const B=await cloud();await B.verifyAgain();toast("Confirmation email sent",2600)}catch(e){toast(/too-many/.test(e&&e.code||"")?"Too many tries. Wait a minute and try again.":"Couldn’t send. Try again.",3000)}};
   if($("apPw"))$("apPw").onclick=()=>sheet(`<h3>Change password?</h3><p class="note">A reset link goes to ${esc(ME.email)}.</p><div class="acts"><button class="btn" type="button" id="pwY">Send link</button><button class="btn line" type="button" id="pwN">Cancel</button></div>`,()=>{
     $("pwN").onclick=closeSheet;$("pwY").onclick=async()=>{$("pwY").disabled=true;try{const B=await cloud();await B.resetPw(ME.email);closeSheet();toast("Check your email for a reset link",3500)}catch(e){$("pwY").disabled=false;toast(esc(authErr(e)),3000)}}})}
-// Name: what friends see when they follow your crawl (first name and last initial)
-function renameSheet(){sheet(`<h3>Name</h3><p class="note">Friends see your first name and last initial.</p><div class="aform"><input class="cnin" id="rnIn" maxlength="40" autocomplete="name" placeholder="Name" value="${esc(ME.name||myName()||"")}"><p class="aerr" id="rnErr"></p></div>
-  <div class="acts"><button class="btn" type="button" id="rnY">Save</button><button class="btn line" type="button" id="rnN">Cancel</button></div>`,()=>{
-  const go=async()=>{const n=$("rnIn").value.trim().replace(/\s+/g," ");if(!n){$("rnErr").textContent="Add your name.";return}
-    if(n===ME.name){closeSheet();return}$("rnY").disabled=true;
-    try{const B=await cloud();await B.rename(n);ME=Object.assign({},ME,{name:n});meKeep(ME);S.myName=n.split(" ")[0];save();closeSheet();accountPage();if($("setPage"))settingsSheet();toast("Name saved",2000)}
-    catch(e){console.warn("rename",e);$("rnY").disabled=false;$("rnErr").textContent="Couldn’t save. Try again."}};
-  $("rnY").onclick=go;$("rnN").onclick=closeSheet;$("rnIn").onkeydown=e=>{if(e.key==="Enter")go()};setTimeout(()=>{const f=$("rnIn");f.focus();f.setSelectionRange(f.value.length,f.value.length)},60)})}
 function closeAcct(now_){const pg=$("acctPage");if(!pg)return;pg.id="";pg.classList.remove("on");setTimeout(()=>pg.remove(),now_?0:260)}
 function accountSheet(){settingsSheet()}
 // My Tab’s top-right button: your picture (or initial) when signed in, a person outline when not. Either way it opens Settings.
@@ -474,11 +470,11 @@ async function invParts(id,onAct){const link=liveLink(id),text=`Follow our crawl
 // It redraws as people join, so the host watches each one tick over.
 function invRowHTML(id,fresh){const mates=(invParts.mates||[]).filter(m=>m.uid!==(ME&&ME.uid)&&m.uid!==(liveDoc&&liveDoc.host)),sent=invParts.sent[id]||{},mem=(liveDoc&&liveDoc._id===id&&liveDoc.members)||{},me=ME&&ME.uid;   // only this crawl's followers: never the last crawl's
   const inn=Object.entries(mem).filter(([u])=>u!==me&&u!==(liveDoc&&liveDoc.host)).sort((a,b)=>(a[1].j||0)-(b[1].j||0)),inU=new Set(inn.map(([u])=>u));
-  const names=inn.map(([,m])=>m.n).concat(mates.map(m=>m.n));
+  const NM=nameMap((liveDoc&&liveDoc._id===id?[[liveDoc.host,liveDoc.hostName]]:[]).concat(inn.map(([u,m])=>[u,m.n]),mates.map(m=>[m.uid,m.n])));
   // crawl friends keep their place: when one accepts, their face ticks over where it is. Anyone who joined another way
   // (QR, a shared link) goes on the end.
-  const joinedHTML=(u,m)=>`<div class="fr in${fresh&&fresh.has(u)?" pop":""}"><span class="av" style="background:${avCol(u)};color:#fff">${esc((m.n||"?")[0].toUpperCase())}<i>✓</i></span><span class="fn">${esc(nIn(m.n,names)||"Friend")}</span><span class="st">Following</span></div>`;
-  const mateRow=mates.map(m=>inU.has(m.uid)?joinedHTML(m.uid,mem[m.uid]):`<button type="button" class="fr${sent[m.uid]?" sent":""}" data-mu="${m.uid}" ${sent[m.uid]?"disabled":""}><span class="av"${sent[m.uid]?"":` style="background:${avCol(m.uid)};color:#fff"`}>${esc((m.n||"?")[0].toUpperCase())}<i>${sent[m.uid]?"✓":"+"}</i></span><span class="fn">${sent[m.uid]?"Invited":esc(nIn(m.n,names)||"Friend")}</span></button>`),
+  const joinedHTML=(u,m)=>`<div class="fr in${fresh&&fresh.has(u)?" pop":""}"><span class="av" style="background:${avCol(u)};color:#fff">${esc((m.n||"?")[0].toUpperCase())}<i>✓</i></span><span class="fn">${esc(NM[u]||nFirst(m.n)||"Friend")}</span><span class="st">Following</span></div>`;
+  const mateRow=mates.map(m=>inU.has(m.uid)?joinedHTML(m.uid,mem[m.uid]):`<button type="button" class="fr${sent[m.uid]?" sent":""}" data-mu="${m.uid}" ${sent[m.uid]?"disabled":""}><span class="av"${sent[m.uid]?"":` style="background:${avCol(m.uid)};color:#fff"`}>${esc((m.n||"?")[0].toUpperCase())}<i>${sent[m.uid]?"✓":"+"}</i></span><span class="fn">${sent[m.uid]?"Invited":esc(NM[m.uid]||nFirst(m.n)||"Friend")}</span></button>`),
     newRow=inn.filter(([u])=>!mates.some(m=>m.uid===u)).map(([u,m])=>joinedHTML(u,m));   // joined by QR or link: not crawled with before, so they get their own row
   return (newRow.length?`<p class="invlbl">Following</p><div class="frow">${newRow.join("")}</div>`:"")+(mateRow.length?`<p class="invlbl">Crawled with before</p><div class="frow">${mateRow.join("")}</div>`:"")}
 function invRefresh(fresh){const r=$("invRow"),id=invParts.id;if(!r||!id||!document.contains(r))return;r.innerHTML=invRowHTML(id,fresh);invBindRow($("sheetBody"),id);
@@ -548,10 +544,10 @@ function onLive(id,d){
   if(!d){if(S.follow===id){S.follow=null;save();closeFollow();if(fvNote){fvNote="";natCall("CrawlNotify","clear").catch(()=>{})}toast("That crawl’s not live any more",3000)}return}
   const me=ME&&ME.uid,g=G();
   if(g&&g.live===id&&d.host!==me){   // the spin was handed over or taken: this phone becomes a follower
-    if(fv&&fvPrev)closeFollow();g.handedOff=true;S.game=null;S.follow=id;save();stopWatch();closeSheet();toast(`${esc(nFirst(d.hostName)||"Someone else")} has the spin now`,3500);go("home");openFollow();return}
+    if(fv&&fvPrev)closeFollow();g.handedOff=true;S.game=null;S.follow=id;save();stopWatch();closeSheet();toast(`${esc(crawlWho(d,d.host,d.hostName)||"Someone else")} has the spin now`,3500);go("home");openFollow();return}
   if(S.follow===id&&d.host===me&&!d.ended){takeSpin(d);return}   // handed to this phone
-  if(S.follow===id&&d.kicked&&me&&d.kicked[me]){leaveFollow();toast(`You’ve been removed from ${nFirst(d.hostName)?esc(nFirst(d.hostName))+"'s":"this"} crawl`,3500);go("home");return}
-  if(S.follow===id&&d.cancelled){S.follow=null;save();if(fv)closeFollow();toast(`${esc(nFirst(d.hostName)||"The host")} called off the crawl`,3500);go("home");return}
+  if(S.follow===id&&d.kicked&&me&&d.kicked[me]){leaveFollow();toast(`You’ve been removed from ${d.hostName?esc(crawlWho(d,d.host,d.hostName))+"'s":"this"} crawl`,3500);go("home");return}
+  if(S.follow===id&&d.cancelled){S.follow=null;save();if(fv)closeFollow();toast(`${esc(crawlWho(d,d.host,d.hostName)||"The host")} called off the crawl`,3500);go("home");return}
   if(S.follow===id||(g&&g.live===id))joinCheck(d,id,memFresh(d,id));
   if(S.follow===id){if(d.ended)followEnded(d);else offerAsk(d);paintFollow();if(!fv){let gg={};try{gg=JSON.parse(d.g)}catch(e){}followNote(d,gg,Date.now()+(d.off||0))}}
   if(g&&g.live===id){paintMembers(d,id);if(d.host===me){offerWatch(d);wMerge(g,d)}if(d.host===me){const P=hostPongs(d);if(P)cloud().then(B=>B.set(`live/${id}`,{pongs:P,beat:Date.now()},true)).catch(()=>{})}}}
@@ -584,7 +580,7 @@ let memPrev=null;function memFresh(d,id){const ids=Object.keys(d.members||{}),p=
 function peopleOpen(){const h=document.querySelector("#sheetBody h3");return $("sheet").open&&h&&h.textContent==="On this crawl"&&!document.querySelector("#sheet .fmenu,#sheet .lyalert")}
 function paintMembers(d,id){const sig=Object.keys(d.members||{}).sort().join()+"|"+d.host;if(peopleOpen()&&paintMembers._s&&paintMembers._s!==sig)setTimeout(()=>{if(peopleOpen())peopleSheet()},0);paintMembers._s=sig;const ids=Object.keys(d.members||{}).filter(u=>u!==d.host),me=ME&&ME.uid,prev=memSeen&&memSeen.id===id?memSeen.s:null,fresh=new Set(prev?ids.filter(u=>!prev.has(u)&&u!==me):[]);
   memSeen={id,s:new Set(ids)};
-  {const g=G();if(g&&g.live===id&&d.host===me){g.crew=g.crew||{};let ch=false;ids.forEach(u=>{const m=d.members[u];if(m&&!g.crew[u]){g.crew[u]={n:nFirst(m.n)||"",p:m.p||""};ch=true}});if(ch)save()}}
+  {const g=G();if(g&&g.live===id&&d.host===me){g.crew=g.crew||{};let ch=false;ids.forEach(u=>{const m=d.members[u];if(m&&!g.crew[u]){g.crew[u]={n:m.n||"",p:m.p||""};ch=true}});if(ch)save()}}
   if(fresh.size)invRefresh(fresh);
   const n=ids.length,el=$("liveN");if(el)el.textContent=n?`${n} following`:"Live";paintPeople();if(typeof paintMixInv==="function")paintMixInv()}
 // the people button on the crawl screen: a plus until someone follows, then how many are following
@@ -623,11 +619,11 @@ function paintPile(el,d,withHost,pop,cap){if(!el||!d)return;const me=ME&&ME.uid,
 function fitPile(el,d){if(!el||!d)return;const ck=$("fvClock"),row=el.parentNode;
   const fits=()=>{const a=el.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(ck);return a.left>=r.getBoundingClientRect().right+3};
   for(const c of [4,3,2,1])for(const roomy of [true,false]){row.classList.toggle("roomy",roomy);paintPile(el,d,true,null,c);if(!ck||!el.offsetParent||fits())return}}
-function peopleSheet(){const d=liveDoc;if(!d)return;const me=ME&&ME.uid,L=crawlPeople(d),names=L.map(([,m])=>m.n),host=d.host===me&&G()&&G().live;
+function peopleSheet(){const d=liveDoc;if(!d)return;const me=ME&&ME.uid,L=crawlPeople(d),NM=nameMap(L.map(([u,m])=>[u,m.n])),host=d.host===me&&G()&&G().live;
   // the host taps a follower to hand over the spin; one line under the heading says so
   // the host gets a ⋮ on each follower (like the song rows in Spotify or YouTube Music); it opens that person’s panel
   const DOTS='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg>';
-  sheet(`<h3 tabindex="-1" autofocus style="outline:0">On this crawl</h3><div class="plist">${L.map(([u,m])=>{const tap=host&&!m.host&&u!==me;return `<div class="prow${tap?" ptap":""}" ${tap?`data-gsu="${u}"`:""}>${avHTML(u,m,m.host?"host":"")}<span class="pn">${esc(nIn(m.n,names)||"Friend")}${u===me?` <small>(you)</small>`:""}</span>${m.host?`<span class="ptag">Has the spin</span>`:""}${tap?`<button class="pmore" type="button" aria-label="Options for ${esc(nFirst(m.n)||"this follower")}">${DOTS}</button>`:""}</div>`}).join("")}</div>
+  sheet(`<h3 tabindex="-1" autofocus style="outline:0">On this crawl</h3><div class="plist">${L.map(([u,m])=>{const tap=host&&!m.host&&u!==me;return `<div class="prow${tap?" ptap":""}" ${tap?`data-gsu="${u}"`:""}>${avHTML(u,m,m.host?"host":"")}<span class="pn">${esc(NM[u]||"Friend")}${u===me?` <small>(you)</small>`:""}</span>${m.host?`<span class="ptag">Has the spin</span>`:""}${tap?`<button class="pmore" type="button" aria-label="Options for ${esc(NM[u]||"this follower")}">${DOTS}</button>`:""}</div>`}).join("")}</div>
     ${!d.ended?`<button class="btn line" type="button" id="plInv" style="margin-top:var(--gap-section)">${I.share} Invite friends</button>`:""}`,()=>{if($("plInv"))$("plInv").onclick=()=>{closeSheet();host?liveInvite():followInvite()};document.querySelectorAll("#sheetBody [data-gsu]").forEach(b=>b.onclick=e=>personSheet(b.dataset.gsu,b.querySelector(".pmore")))})}
 // The host taps a follower’s dots: a small menu floats out from them (Android/Material style), then a dialog confirms.
 function layerClose(){document.querySelectorAll("#sheet .fmenu,#sheet .fmback,#sheet .lyalert").forEach(x=>x.remove())}
@@ -641,7 +637,7 @@ function layerAlert(title,body,yes,danger,onYes){const A=document.createElement(
   A.innerHTML=`<div class="lyab" role="alertdialog"><h4>${title}</h4><p>${body}</p><div class="lyabt"><button type="button" data-a="n">Cancel</button><button type="button" data-a="y" class="${danger?"red":""}">${yes}</button></div></div>`;
   $("sheet").appendChild(A);requestAnimationFrame(()=>A.classList.add("on"));const shut=()=>{A.classList.remove("on");setTimeout(()=>A.remove(),180)};
   A.querySelector('[data-a="n"]').onclick=shut;A.onclick=e=>{if(e.target===A)shut()};A.querySelector('[data-a="y"]').onclick=()=>{shut();onYes()}}
-function personSheet(u,anchor){const m=liveDoc&&liveDoc.members&&liveDoc.members[u];if(!m)return;const nm=esc(nFirst(m.n)||"Friend");
+function personSheet(u,anchor){const m=liveDoc&&liveDoc.members&&liveDoc.members[u];if(!m)return;const nm=esc(crawlWho(liveDoc,u,m.n)||"Friend");
   anchor=anchor||document.querySelector(`#sheetBody [data-gsu="${u}"] .pmore`);if(!anchor)return;
   rowMenu(anchor,[{icon:I.redo,label:"Give the spin",act:()=>layerAlert(`Give ${nm} the spin?`,`${nm} spins and tracks the crawl. You keep following.`,"Give the spin",false,()=>offerSpin(u))},
     {icon:I.x,label:"Remove from crawl",red:true,act:()=>layerAlert(`Remove ${nm}?`,`${nm} stops following. Only you can invite them back.`,"Remove",true,()=>removeFollower(u))}])}
@@ -672,7 +668,7 @@ function joinRelease(uids,pop){uids.forEach(u=>joinHold.delete(u));pileGhost=nul
 function joinShow(){const q=joinQ;if(!q||document.hidden||invOpen())return;joinQ=null;const uids=q.list.map(([u])=>u),newest=Math.max(...q.list.map(([,m])=>m.j||0));
   S.joinSeen[q.id]=Math.max(S.joinSeen[q.id]||0,Math.min(newest,Date.now()));save();
   if(q.list.every(([,m])=>m.j&&Date.now()-m.j>5*60000&&Date.now()-m.j<864e5)){joinRelease(uids);return}   // reopened long after: no fanfare
-  const first=nFirst(q.list[0][1].n)||"A friend",n=q.list.length,txt=n===1?`${esc(first)} joined the crawl`:n===2?`${esc(first)} and ${esc(nFirst(q.list[1][1].n)||"a friend")} joined`:`${esc(first)} + ${n-1} others joined`;
+  const first=crawlWho(liveDoc,q.list[0][0],q.list[0][1].n)||"A friend",n=q.list.length,txt=n===1?`${esc(first)} joined the crawl`:n===2?`${esc(first)} and ${esc(crawlWho(liveDoc,q.list[1][0],q.list[1][1].n)||"a friend")} joined`:`${esc(first)} + ${n-1} others joined`;
   const old=$("joinBan");if(old)old.remove();
   const ban=document.createElement("div");ban.id="joinBan";ban.className="joinban";ban.setAttribute("role","status");
   const flyers=q.list.slice(-3);ban.innerHTML=`<span class="jbav">${flyers.map(([u,m])=>avHTML(u,m)).join("")}</span><span class="jbt">${txt}</span>`;
@@ -772,7 +768,7 @@ let fvNote="",fvNoteAt=0;
 function followNote(d,g,t){if(!NATIVE||fvPrev)return;
   if(!d||d.ended||!g.started){if(fvNote){fvNote="";natCall("CrawlNotify","clear").catch(()=>{})}return}
   noteSetup();notifEnsure("f"+S.follow,true);
-  const cr=g.mode==="cruise",vs=(g.visits||[]).filter(v=>v.arrivedAt!=null),at=vs.find(v=>!v.leftAt),tgt=g.target&&byId(g.target),who=d.hostName?nFirst(d.hostName)+"'s crawl":"Live crawl";
+  const cr=g.mode==="cruise",vs=(g.visits||[]).filter(v=>v.arrivedAt!=null),at=vs.find(v=>!v.leftAt),tgt=g.target&&byId(g.target),who=d.hostName?crawlWho(d,d.host,d.hostName)+"'s crawl":"Live crawl";
   const hn=fvHost(d),nx=tgt&&(!at||tgt.id!==at.id)?tgt:null,spin=fvSpinning(g,t);
   const o={follower:true,title:spin?`${hn} is spinning`:nx?(at?`Up next: ${nx.name}`:`Heading to ${nx.name}`):at?`At ${byId(at.id).name}`:`${hn} spins next`,text:`Following ${hn}'s crawl`};
   const fz=g.frz&&t<g.frz.until;
@@ -964,15 +960,15 @@ function takeSpin(d){let g;try{g=JSON.parse(d.g)}catch(e){return}
   S.game=g;save();liveLastSig=liveSig(g);startWatch();buzz(30);go("play");toast("You’ve got the spin",2500);liveSync(true)}
 // host hands the spin to a follower
 function giveSpinSheet(){const d=liveDoc,ms=Object.entries((d&&d.members)||{}).filter(([u])=>u!==(d&&d.host));
-  sheet(`<h3>Give the spin to…</h3><p class="note">They spin from here and their phone tracks the crawl. You keep following.</p><div class="mates">${ms.length?ms.map(([u,m])=>`<button type="button" class="mate" data-gs="${u}"><span class="mav" style="background:${avCol(u)};color:#fff">${esc((m.n||"?")[0])}</span><span class="mn">${esc(nIn(m.n,ms.map(x=>x[1].n))||"Friend")}</span><span class="mst">Give</span></button>`).join(""):`<p class="note">Nobody’s following yet. Invite someone first.</p>`}</div>`,()=>{
+  sheet(`<h3>Give the spin to…</h3><p class="note">They spin from here and their phone tracks the crawl. You keep following.</p><div class="mates">${ms.length?ms.map(([u,m])=>`<button type="button" class="mate" data-gs="${u}"><span class="mav" style="background:${avCol(u)};color:#fff">${esc((m.n||"?")[0])}</span><span class="mn">${esc(crawlWho(liveDoc,u,m.n)||"Friend")}</span><span class="mst">Give</span></button>`).join(""):`<p class="note">Nobody’s following yet. Invite someone first.</p>`}</div>`,()=>{
     document.querySelectorAll("[data-gs]").forEach(b=>b.onclick=()=>offerSpin(b.dataset.gs))})}
 // from the invite sheet: tap a follower’s face, confirm, then the usual offer goes to their phone
-function giveOneSheet(u){const m=liveDoc&&liveDoc.members&&liveDoc.members[u];if(!m)return;const nm=esc(nFirst(m.n)||"them");
+function giveOneSheet(u){const m=liveDoc&&liveDoc.members&&liveDoc.members[u];if(!m)return;const nm=esc(crawlWho(liveDoc,u,m.n)||"them");
   sheet(`<h3>Give ${nm} the spin?</h3><p class="note">${nm} spins and tracks the crawl. You keep following.</p><div class="acts"><button class="btn" type="button" id="goY">Give the spin</button><button class="btn dark" type="button" id="goN">Cancel</button></div>`,
     ()=>{$("goN").onclick=()=>personSheet(u);$("goY").onclick=()=>offerSpin(u)})}
 // the offer: their phone asks them; it’s only handed over once they say yes (30 seconds, or Cancel)
 const OFFER_MS=30000;let offerT=0;
-async function offerSpin(u){const d=liveDoc,g=G(),m=d&&d.members&&d.members[u];if(!g||!m)return;const at=Date.now(),who=esc(nFirst(m.n)||"Friend");
+async function offerSpin(u){const d=liveDoc,g=G(),m=d&&d.members&&d.members[u];if(!g||!m)return;const at=Date.now(),who=esc(crawlWho(d,u,m.n)||"Friend");
   try{const B=await cloud();await B.set(`live/${g.live}`,{offer:{to:u,at}},true)}catch(e){toast("Couldn’t reach them. Check your signal.",3000);return}
   sheet(`<h3>Waiting for ${who}…</h3><p class="note">${who} needs to accept on their phone.</p><div class="offwait"><span class="fv-dots"><i></i><i></i><i></i></span></div>
     <div class="acts"><button class="btn dark" type="button" id="ofX">Cancel</button></div>`,()=>{$("ofX").onclick=()=>{offerEnd(g.live);closeSheet()}});
@@ -981,7 +977,7 @@ function offerEnd(id){clearTimeout(offerT);cloud().then(B=>B.set(`live/${id}`,{o
 // the host’s side: their answer comes back through their own entry
 function offerWatch(d){const o=d.offer;if(!o||!o.to)return;const m=(d.members||{})[o.to];if(!m)return;
   if(m.acc===o.at){clearTimeout(offerT);if($("ofX"))closeSheet();giveSpinTo(o.to)}
-  else if(m.dec===o.at){offerEnd(G()&&G().live);if($("ofX"))closeSheet();toast(`${esc(nFirst(m.n)||"They")} said not now`,3000)}}
+  else if(m.dec===o.at){offerEnd(G()&&G().live);if($("ofX"))closeSheet();toast(`${esc(crawlWho(d,o.to,m.n)||"They")} said not now`,3000)}}
 // the follower’s side: a sheet to take it or not
 let offerSeen=0;
 function offerAsk(d){const o=d.offer,me=ME&&ME.uid;if(!o||o.to!==me||o.at===offerSeen||Date.now()-o.at>OFFER_MS)return;offerSeen=o.at;
@@ -1041,13 +1037,13 @@ function followEnded(d){if(!d.rec)return;const id=S.follow;if(S.gone&&S.gone["f"
   // fill in anything an older host version left out, so the crawl card and tab can always draw it
   r.visits=r.visits||[];r.moves=r.moves||[];r.excluded=r.excluded||[];if(!(r.areas&&r.areas.length))r.areas=[r.center?nearestSuburb(r.center):""];
   const m=(d.members||{})[ME.uid],b=m?m.b||0:0;
-  r.id="f"+id;r.liveId=id;r.followed=nFirst(d.hostName);if(d.title)r.title=d.title;if(b>0){r.visits=r.visits.slice(b);if(r.visits[0])r.startedAt=Math.max(r.startedAt,m.j||r.startedAt)}
+  r.id="f"+id;r.liveId=id;r.followed=crawlWho(d,d.host,d.hostName);if(d.title)r.title=d.title;if(b>0){r.visits=r.visits.slice(b);if(r.visits[0])r.startedAt=Math.max(r.startedAt,m.j||r.startedAt)}
   delete r.newIds;r.bodDone=true;r.test=!!S.test;if(d.pic){r.photo=d.pic;r.photos=[d.pic]}if(!d.bod&&r.visits.filter(v=>v.counted!==false).length>=2)r.bodWait=true;
   // the host’s "did you have a drink?" calls aren’t the follower’s to make: anything still open counts by the 3-minute rule
   r.visits.forEach(v=>{if(v.counted==null&&v.arrivedAt!=null)v.counted=!!v.leftAt&&v.leftAt-v.arrivedAt>=DWELL_MIN*60000||!v.leftAt});
   let gT={};try{gT=JSON.parse(d.g)}catch(e){}if(gT.test&&!S.test){leaveFollow();closeSheet();toast("That was a test crawl, so it’s not on your tab",3500);go("home");return}   // a test crawl stays out of a real tab
-  {const cw={};if(d.host&&d.host!==ME.uid)cw[d.host]={n:nFirst(d.hostName)||"",p:d.hostPic||"",host:1};
-    Object.entries(r.crew||Object.fromEntries(Object.entries(d.members||{}).map(([u,m])=>[u,{n:nFirst(m.n)||"",p:m.p||""}]))).forEach(([u,m])=>{if(u!==ME.uid&&!cw[u])cw[u]=m});r.crew=cw}
+  {const cw={};if(d.host&&d.host!==ME.uid)cw[d.host]={n:d.hostName||"",p:d.hostPic||"",host:1};
+    Object.entries(r.crew||Object.fromEntries(Object.entries(d.members||{}).map(([u,m])=>[u,{n:m.n||"",p:m.p||""}]))).forEach(([u,m])=>{if(u!==ME.uid&&!cw[u])cw[u]=m});r.crew=cw}
   pushH(r);syncH();matesFrom(d);track("live_landed",{bars:r.visits.length});afterNote(r);metaWatch(id);
   // followers get the same ending as the host: straight onto the summary, with the stats racking up. No sign-in ask here
   // (they’re out, a few drinks in); the day-after card and My Tab ask instead.
@@ -1122,7 +1118,7 @@ function batteryWatch(){if(!navigator.getBattery)return;navigator.getBattery().t
   // 12%: clear of the phone’s own low-battery warnings (Android 15%, iPhone 20% and 10%), so ours never lands on top of them,
   // and only while the app’s on screen (if it isn’t, it waits till you come back)
   if(!batAsked&&g&&g.live&&!g.ended&&isHost()&&!b.charging&&b.level<=0.12&&ms.length&&document.visibilityState==="visible"){batAsked=true;track("battery_handoff_ask",{n:ms.length});
-    const one=ms.length===1?ms[0]:null,nm=one?esc(nFirst(one[1].n)||"your friend"):"";
+    const one=ms.length===1?ms[0]:null,nm=one?esc(crawlWho(liveDoc,one[0],one[1].n)||"your friend"):"";
     sheet(`<h3>Battery’s low</h3><p class="note">${one?`Hand the spin to ${nm} before your phone dies?`:"Hand the spin to someone before your phone dies?"}</p><div class="acts"><button class="btn" type="button" id="bGive">${one?`Give it to ${nm}`:"Give the spin"}</button><button class="btn dark" type="button" id="bNo">Keep it</button></div>`,
       ()=>{$("bGive").onclick=()=>{if(one)giveSpinTo(one[0]);else giveSpinSheet()};$("bNo").onclick=closeSheet})}};
   b.addEventListener("levelchange",chk);document.addEventListener("visibilitychange",()=>setTimeout(chk,1500));chk()}).catch(()=>{})}
