@@ -300,7 +300,7 @@ const GIC='<svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align
 const forgetPulled=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith("rr-pulled:")).forEach(k=>localStorage.removeItem(k))}catch(e){}};
 // Signing out: the last changes go up to the account, then its tab, lists and clips are put away on this phone
 // (clips never leave the phone and come back with the tab). Signing back in brings them straight out.
-function signOutSheet(){sheet(`<h3>Sign out?</h3><p class="note">Your tab comes back when you sign in.<br>Clips stay on this phone.</p><div class="acts"><button class="btn dark" type="button" id="soY">Sign out</button><button class="btn line" type="button" id="soN">Cancel</button></div>`,()=>{
+function signOutSheet(){sheet(`<h3>Sign out?</h3><div class="acts"><button class="btn dark" type="button" id="soY">Sign out</button><button class="btn line" type="button" id="soN">Cancel</button></div>`,()=>{
   $("soN").onclick=()=>accountPage();$("soY").onclick=async()=>{$("soY").disabled=true;await signOutNow()}})}
 async function signOutNow(){const B=await cloud(),uid=ME&&ME.uid;
   try{await tabPush()}catch(e){console.warn("tab push before sign out",e)}
