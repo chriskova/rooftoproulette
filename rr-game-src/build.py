@@ -26,7 +26,7 @@ m=json.load(open(os.path.join(D,'data','manifest.webmanifest')))
 m['description']='A rooftop bar crawl against the clock.'
 m['start_url']='play/';m['scope']='./'
 json.dump(m,open(os.path.join(OUT,'manifest.webmanifest'),'w'),indent=1)
-open(os.path.join(OUT,'sw.js'),'w').write('''const CACHE="rr-app-v98-591";
+open(os.path.join(OUT,'sw.js'),'w').write('''const CACHE="rr-app-v98-592";
 const ASSETS=["play/","./","browser-config.js","rooftop-app.js","manifest.webmanifest",
 "icons/icon-192.png","icons/apple-touch-icon.png","icons/logo-pin.png",
 "fonts/big-shoulders-display-latin-500-normal.woff2","fonts/big-shoulders-display-latin-800-normal.woff2",
@@ -47,6 +47,8 @@ print('built',len(V))
 # the website (index.html: launch signup for now) and the support, privacy and terms pages, at the root
 for f in os.listdir(os.path.join(D,'site')):
     if f.endswith('.html'):shutil.copy(os.path.join(D,'site',f),os.path.join(OUT,f))
+# account email links: Firebase's default handler path on our own domain lands on the same page
+os.makedirs(os.path.join(OUT,'__','auth','action'),exist_ok=True);shutil.copy(os.path.join(D,'site','account.html'),os.path.join(OUT,'__','auth','action','index.html'))
 # inline Leaflet so the page also works as a single downloaded file
 p=os.path.join(OUT,'play','index.html');s=open(p).read()
 css=open(os.path.join(OUT,'vendor/leaflet/leaflet.css')).read()
