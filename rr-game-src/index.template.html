@@ -875,6 +875,8 @@ html.dark #wcPage.dkpage .wp-sw.sgrp{background:color-mix(in srgb,var(--dkc) 18%
 .hrow .t small{color:var(--muted);font-size:13px}
 .hrow img{width:48px;height:48px;border-radius:10px;object-fit:cover}
 .empty{text-align:center;padding:40px 20px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:12px}
+/* My Tab before the first crawl: the Wildcards card sits one section below the empty state (its 40px bottom padding and the column's 16px gap count) */
+.hdeck0{margin-top:calc(var(--gap-section) - 40px - 16px)}.hdeck0 .deckcard{margin-top:0}
 .empty svg{width:56px;height:56px;color:var(--s3)}
 
 /* test */

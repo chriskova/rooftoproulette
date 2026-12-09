@@ -1443,7 +1443,7 @@ function renderWiz(){
   }
   if(w.step===2){body.classList.remove("fsv");whoStep(body,w,()=>tryStart())}
   if(w.step===3){
-    const toAdd=PACKS.filter(p=>!packOwned(p.id));
+    const toAdd=toBuy();
     body.innerHTML=`<div><h1 class="q">Pick your decks</h1><p class="sub" style="margin:6px 0 0">Wildcards land at random along the way.</p></div>${deckSwHTML()}
       ${toAdd.length?`<div><div class="eyebrow dk-ph">More wildcard decks</div><div class="dk-packs">${toAdd.map(p=>`<button class="dk-pack" type="button" data-dp="${p.id}"><span class="dk-logo">${deckLogo(p.id)}</span><span class="t"><b>${esc(p.name)}</b><small>${esc(PACK_PITCH[p.id]||p.line)}</small></span><span class="dk-pr">${canBuy()&&rcPrice[PK_PRODUCT[p.id]]?esc(rcPrice[PK_PRODUCT[p.id]]):"Preview"}</span><span class="chev">›</span></button>`).join("")}</div></div>`:""}`;
     bindDeckSw(body);body.querySelectorAll("[data-dp]").forEach(b=>b.onclick=()=>wcPage({deck:b.dataset.dp,root:1}));
@@ -3700,7 +3700,7 @@ function flyToStrip(src){const t=[...document.querySelectorAll("#v-play .wild .w
 function packsSheet(mid){const g=G();
   const row=p=>packOwned(p.id)?`<button class="toggle pkrow" type="button" role="switch" data-pkt="${p.id}" aria-checked="${packOn(p.id)}"><span class="t"><b>${esc(p.name)}</b><small>${p.cards.length} wildcards · See the cards ›</small></span><span class="sw"></span></button>`
     :`<button class="opt pkrow" type="button" data-pk="${p.id}"><span class="ic">${CARDSI}</span><span class="t"><b>${esc(p.name)}</b><small>${p.cards.length} wildcards · Preview</small></span><span class="chev">›</span></button>`;
-  sheet(`<h3>Wildcards</h3><div class="pklist"><div class="toggle pkrow pkfree" aria-disabled="true"><span class="t"><b>${BASE_DECK}</b><small>${WILDS.length} wildcards · Always in</small></span></div>${PACKS.map(row).join("")}</div>${canBuy()?`<button class="txtbtn wmore" type="button" id="pkRestore">Restore purchases</button>`:""}`,()=>{
+  sheet(`<h3>Wildcards</h3><div class="pklist"><div class="toggle pkrow pkfree" aria-disabled="true"><span class="t"><b>${BASE_DECK}</b><small>${WILDS.length} wildcards · Always in</small></span></div>${PACKS.filter(p=>packOwned(p.id)||forSale(p)).map(row).join("")}</div>${canBuy()?`<button class="txtbtn wmore" type="button" id="pkRestore">Restore purchases</button>`:""}`,()=>{
     if($("pkRestore"))$("pkRestore").onclick=()=>restorePacks().then(()=>packsSheet(mid));
     if(canBuy())rcInit();
     document.querySelectorAll("[data-pkt]").forEach(b=>b.onclick=e=>{const id=b.dataset.pkt;
@@ -3741,10 +3741,14 @@ const PK_PRODUCT={house:"house_rules",spin:"double_spin"};
 const RCP=()=>{try{return window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Purchases}catch(e){return null}};
 const RCK=()=>{try{const p=Capacitor.getPlatform();return (p==="ios"?AN.revenuecatIosKey:p==="android"?AN.revenuecatAndroidKey:"")||""}catch(e){return ""}};
 const canBuy=()=>!!(NATIVE&&!DEVAPP&&RCK()&&RCP());
-let rcOn=null,rcUser=null;const rcPrice={};
+let rcOn=null,rcUser=null,rcChecked=false;const rcPrice={};
+// A deck you don't own is offered only once the store has a price for it. If the App Store or Google Play hasn't
+// returned it (product not live yet), it stays hidden instead of showing a Get it button that can't work.
+const forSale=p=>!canBuy()||!rcChecked||!!rcPrice[PK_PRODUCT[p.id]];
+const toBuy=()=>PACKS.filter(p=>!packOwned(p.id)&&forSale(p));
 function rcInit(){if(rcOn)return rcOn;rcOn=(async()=>{if(!canBuy())return null;const P=RCP();
   await P.configure({apiKey:RCK()});
-  try{const r=await P.getProducts({productIdentifiers:Object.values(PK_PRODUCT),type:"NON_SUBSCRIPTION"});(r.products||[]).forEach(p=>rcPrice[p.identifier]=p.priceString)}catch(e){}
+  try{const r=await P.getProducts({productIdentifiers:Object.values(PK_PRODUCT),type:"NON_SUBSCRIPTION"});(r.products||[]).forEach(p=>rcPrice[p.identifier]=p.priceString);rcChecked=true}catch(e){}
   await rcSync(P);return P})().catch(e=>{rcOn=null;return null});return rcOn}
 // signed in: purchases follow the account onto any phone. Signed out: they stay with the Apple or Google account
 async function rcSync(P){P=P||RCP();if(!P)return;try{const uid=typeof ME!=="undefined"&&ME&&!ME.anon?ME.uid:null;
@@ -3815,7 +3819,7 @@ function wWhere(t){const out=[],L=H.slice(),g=S.game;if(g&&!g.demo&&!g.follow)L.
 // Wildcards: a pop-up laid out like Settings (grouped rows, a deck’s switch behind a short line, no buttons at the bottom).
 // Opening a deck swaps the pop-up to that deck, with a back arrow by its name; a card opens the same way from there.
 function shBack(id,title){return `<div class="shback"><button class="spback" type="button" id="${id}" aria-label="Back">${I.back}</button><h3>${title}</h3></div>`}
-function deckSheet(){const toAdd=PACKS.filter(p=>!packOwned(p.id));
+function deckSheet(){const toAdd=toBuy();
   sheet(`<h3>Wildcards</h3>${deckSwHTML(true)}${toAdd.length?`<div class="sgrp dk-more"><button class="strow" type="button" id="dsMore"><span class="dk-ic">${CARDSI}</span><span class="t"><b>Get more decks</b><small>${toAdd.map(p=>esc(p.name)).join(", ")}</small></span><i class="chev">›</i></button></div>`:""}`,()=>{
     bindDeckSw($("sheetBody"),null,null,true);
     if($("dsMore"))$("dsMore").onclick=()=>{closeSheet();wcPage({store:1,root:1})}})}
@@ -3921,7 +3925,7 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
   if(pg&&dir&&pg.animate){ghost=document.createElement("div");ghost.className="wcghost";ghost.append(...pg.childNodes)}
   if(!pg){pg=document.createElement("div");pg.id="wcPage";pg.className="setpage";document.body.appendChild(pg);try{history.pushState({wcPage:1},"")}catch(e){}requestAnimationFrame(()=>requestAnimationFrame(()=>pg.classList.add("on")))}
   if($("sheet").open)closeSheet();cpClose();pg._v=v;
-  const toAdd=PACKS.filter(p=>!packOwned(p.id)),own=PACKS.filter(p=>packOwned(p.id)).length,price=p=>canBuy()&&rcPrice[PK_PRODUCT[p.id]]?esc(rcPrice[PK_PRODUCT[p.id]]):"Preview";
+  const toAdd=toBuy(),own=PACKS.filter(p=>packOwned(p.id)).length,price=p=>canBuy()&&rcPrice[PK_PRODUCT[p.id]]?esc(rcPrice[PK_PRODUCT[p.id]]):"Preview";
   const addRow=p=>`<button class="strow dkp" type="button" data-wp="${p.id}"><span class="dk-ic"><span class="dkmini" style="--dkc:${deckCol(p.id)}">${deckLogo(p.id)}</span></span><span class="t"><b>${esc(p.name)}</b><small>${esc(PACK_PITCH[p.id]||p.line)}</small></span><span class="sval">${price(p)}</span><i class="chev">›</i></button>`;
   let title="Wildcards",body="";
   if(v.deck&&v.deck!=="free"&&!packOwned(v.deck)){const p=packById(v.deck),pv=p.prev.map(i=>p.cards[i]),rest=p.cards.length-pv.length;title=esc(p.name);
@@ -3967,8 +3971,8 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
     else if(S.test||DEVAPP)$("pkBuy").onclick=()=>{packStore()[id]=true;packToPile(id);if(g)g.wdeck=null;save();track("pack_unlock",{pack:id});refreshDeckLbl();afterBuy(id,done)}}
   // prices still loading: show them once they arrive. Only re-draw if new prices came in: a deck the store has no price for
   // (iPhone, product not live yet) used to re-draw the page forever and freeze it
-  const nP=()=>PACKS.filter(p=>rcPrice[PK_PRODUCT[p.id]]).length,had=nP();
-  if(!v.deck&&canBuy()&&PACKS.some(p=>!packOwned(p.id)&&!rcPrice[PK_PRODUCT[p.id]]))rcInit().then(()=>{const p2=$("wcPage");if(p2&&p2._v===v&&nP()>had)me()})}
+  const nP=()=>PACKS.filter(p=>rcPrice[PK_PRODUCT[p.id]]).length,had=nP(),chk0=rcChecked;
+  if(!v.deck&&canBuy()&&PACKS.some(p=>!packOwned(p.id)&&!rcPrice[PK_PRODUCT[p.id]]))rcInit().then(()=>{const p2=$("wcPage");if(p2&&p2._v===v&&(nP()>had||(!chk0&&rcChecked)))me()})}
 // back on the page: a deck goes back to the list it was opened from; the list (or decks to add opened straight from
 // the crawl) closes the page
 const wcInner=v=>v.deck?!(v.root&&v.from!=="store"):!!(v.store&&!v.root);   // back stays on the page (true) or closes it
@@ -5270,7 +5274,7 @@ function records(){
   return R}
 function renderHist(){
   const b=$("v-hist");
-  if(!H.length){b.innerHTML=`<div class="cityrow"><h1 class="q">My Tab</h1>${profBtn()}</div><div class="empty">${I.trophy}<b style="color:var(--text);font-size:17px">No crawls yet</b><span>Finish a crawl and it goes on your&nbsp;tab.</span><button class="btn" type="button" id="hStart" style="max-width:260px">Start a new crawl</button></div>`;$("hStart").onclick=startWizard;return}
+  if(!H.length){b.innerHTML=`<div class="cityrow"><h1 class="q">My Tab</h1>${profBtn()}</div><div class="empty">${I.trophy}<b style="color:var(--text);font-size:17px">No crawls yet</b><span>Finish a crawl and it goes on your&nbsp;tab.</span><button class="btn" type="button" id="hStart" style="max-width:260px">Start a new crawl</button></div><div class="hdeck0">${deckCardHTML()}</div>`;$("hStart").onclick=startWizard;$("hDeck").onclick=()=>wcPage();return}
   const N=H.map(stats),games=H.length,vs=allVisits(),bars=vs.length,uniq=new Set(vs.map(x=>x.b.id)).size,TI=H.map((r,i)=>!r.noLoc);
   const tracked=TI.filter(Boolean).length||1,dist_=N.reduce((s,x,i)=>s+(TI[i]?x.total:0),0),tv=vs.filter(x=>!x.r.noLoc),atBars=tv.reduce((s,x)=>s+x.ms,0),mk=monthTxt(now()),thisMonth=H.filter(r=>monthTxt(rt(r,r.startedAt))===mk).length;
   const recs=records();
