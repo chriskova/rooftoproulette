@@ -3965,7 +3965,10 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
         catch(e){const c=e&&(e.userCancelled||e.code==="1"||/cancel/i.test(e.message||""));if(!c)toast("Couldn’t finish that. You haven’t been charged.",2600)}
         b.disabled=false}}
     else if(S.test||DEVAPP)$("pkBuy").onclick=()=>{packStore()[id]=true;packToPile(id);if(g)g.wdeck=null;save();track("pack_unlock",{pack:id});refreshDeckLbl();afterBuy(id,done)}}
-  if(!v.deck&&canBuy()&&PACKS.some(p=>!packOwned(p.id)&&!rcPrice[PK_PRODUCT[p.id]]))rcInit().then(()=>{const p2=$("wcPage");if(p2&&p2._v===v&&PACKS.some(p=>rcPrice[PK_PRODUCT[p.id]]))me()})}
+  // prices still loading: show them once they arrive. Only re-draw if new prices came in: a deck the store has no price for
+  // (iPhone, product not live yet) used to re-draw the page forever and freeze it
+  const nP=()=>PACKS.filter(p=>rcPrice[PK_PRODUCT[p.id]]).length,had=nP();
+  if(!v.deck&&canBuy()&&PACKS.some(p=>!packOwned(p.id)&&!rcPrice[PK_PRODUCT[p.id]]))rcInit().then(()=>{const p2=$("wcPage");if(p2&&p2._v===v&&nP()>had)me()})}
 // back on the page: a deck goes back to the list it was opened from; the list (or decks to add opened straight from
 // the crawl) closes the page
 const wcInner=v=>v.deck?!(v.root&&v.from!=="store"):!!(v.store&&!v.root);   // back stays on the page (true) or closes it
