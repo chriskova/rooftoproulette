@@ -3560,7 +3560,9 @@
    ]
   ],
   "pid": "ChIJ4U8HhjiuEmsRyevJVTxWbFo",
-  "vibe": "Malaysian snacks"
+  "vibe": "Malaysian snacks",
+  "photo": "bar-photos/the-malaya-terrace.webp",
+  "credit": "Steven Woodburn"
  },
  {
   "id": "sydney-park-hotel",
@@ -3615,7 +3617,9 @@
    ]
   ],
   "pid": "ChIJaTak4UuwEmsRzHiD-BxKNNs",
-  "vibe": "Heritage pub"
+  "vibe": "Heritage pub",
+  "photo": "bar-photos/sydney-park-hotel.webp",
+  "credit": "Isabella Wild"
  },
  {
   "id": "bne-sixteen-antlers",
@@ -10003,7 +10007,9 @@
    ]
   ],
   "pid": "ChIJNZGbwXIFkWsR_Tf39ZhLhTY",
-  "city": "Gold Coast"
+  "city": "Gold Coast",
+  "photo": "bar-photos/gc-beer-garden.webp",
+  "photoPos": "center 75%"
  },
  {
   "id": "gc-skyline-rooftop",
