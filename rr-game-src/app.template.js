@@ -3570,10 +3570,12 @@ const WIC={glass:'<path d="M5 4h14l-7 8z"/><path d="M12 12v7M8 20h8"/>',two:'<pa
  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',blind:'<path d="M3 10c2.5 3 5.5 4.5 9 4.5s6.5-1.5 9-4.5"/><path d="M6 13.5 4.5 16M12 14.5V17M18 13.5l1.5 2.5"/>',shirt:'<path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/>'};
 const WNAME={"Bartender’s choice for the whole group.":["Bartender’s call","glass"],"Order something from the bar you’ve never tried.":["First timers","star"],"Order something from the bar (or menu) you haven’t tried.":["First timers","star"],"Ask the bartender what nobody orders. Everyone has it.":["Off menu","menu"],"Everyone orders the same thing.":["Matching","two"],
  "One of you closes your eyes and points at the back bar. Everyone orders something with that bottle.":["Blind point","blind"],"Pick the drink for the person on your left.":["Pass it left","left"],"Order the drink with the strangest name on the menu.":["Weirdest name","menu"],"Knockout rock-paper-scissors. Last one standing picks everyone’s drink.":["Knockout","hand"],"Rock-paper-scissors. Loser picks the next round.":["Rock paper","hand"],
- "Whoever’s phone is on the lowest battery picks the drinks.":["Low battery","batt"],"Find out what a table nearby is celebrating, and toast them.":["Party crash","party"],"Order your drink in an accent.":["Accent","mic"],
- "Cheapest thing on the menu. No exceptions.":["Cheapskate","coin"],"Ask a stranger to pick your round.":["Stranger’s pick","person"],"Describe your drink to the bartender without saying its name.":["No names","book"],
+ "Whoever’s phone is on the lowest battery picks the drinks.":["Low battery","batt"],"Find out what a table nearby is celebrating, and toast them.":["Party crash","party"],"Everyone orders the opposite of what they had at the last rooftop.":["Encore","repeat"],
+ "Cheapest thing on the menu. No exceptions.":["Cheapskate","coin"],"Ask a stranger to pick your round.":["Stranger’s pick","person"],"Order the rooftop’s signature drink.":["House special","coupe"],
  "Buffalo. Left hand only.":["Buffalo","hand"],"Order whatever the bartender just made for the last person. The whole group.":["Copycat","copy"],"Order whatever the bartender just made for the last person.":["Copycat","copy"],"Whoever’s wearing the most black picks the round.":["Most black","shirt"]};
 const wildFace=w=>{const[n,ic]=WNAME[w]||["Wildcard","star"];return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${WIC[ic]}</svg><b>${esc(n)}</b>`};
+// "the last rooftop": never dealt at the first one
+const ENCORE_W="Everyone orders the opposite of what they had at the last rooftop.";
 const WILDS=[
  "Bartender’s choice for the whole group.",
  "Order something from the bar you’ve never tried.",
@@ -3583,10 +3585,10 @@ const WILDS=[
  "Knockout rock-paper-scissors. Last one standing picks everyone’s drink.",
  "Whoever’s phone is on the lowest battery picks the drinks.",
  "Find out what a table nearby is celebrating, and toast them.",
- "Order your drink in an accent.",
+ "Everyone orders the opposite of what they had at the last rooftop.",
  "Cheapest thing on the menu. No exceptions.",
  "Ask a stranger to pick your round.",
- "Describe your drink to the bartender without saying its name.",
+ "Order the rooftop’s signature drink.",
  "Buffalo. Left hand only.",
  "Order whatever the bartender just made for the last person.",
  "Whoever’s wearing the most black picks the round."
@@ -3623,8 +3625,8 @@ const PACKS=[
   {n:"First letter",ic:"letter",t:"Everyone orders a drink starting with the first letter of their name."},
   {n:"Outfit match",ic:"shirt",t:"Everyone orders a drink that matches their outfit."},
   {n:"Odd glass",ic:"coupe",t:"Every drink comes in a different glass."},
-  {n:"Last emoji",ic:"phone",t:"Order a drink that matches the last emoji you sent."},
-  {n:"Walk time",ic:"walk",t:"Count the minutes it takes to walk there. Order a drink with that many letters.",walk:1},
+  {n:"Camera roll",ic:"phone",t:"Check how many photos are in your camera roll. Odd number, order something fizzy. Even, something without bubbles."},
+  {n:"Bartender count",ic:"person",t:"Guess how many bartenders are working at the next rooftop. Get it right, order anything. Get it wrong, order the first drink on the menu.",walk:1},
   {n:"Drink spin",ic:"spin",t:"At the rooftop, spin for what everyone orders.",seal:1,spin:SPIN_DRINKS,lead:"Everyone orders",say:DRINK_SAY},
   {n:"Swap spin",ic:"swap",t:"Once the drinks land, spin: left, right or keep.",seal:1,spin:["Swap left","Swap right","Keep"],lead:"Once the drinks land, everyone",say:["passes their drink left","passes their drink right","keeps their own"]},
   {n:"Now playing",ic:"music",t:"Agree on one drink for the song playing as you walk in. Everyone orders it."},
@@ -3638,7 +3640,7 @@ const PACKS=[
   {n:"Glass spin",ic:"coupe",t:"Everyone orders something served in that glass.",spin:["Martini glass","Coupe","Highball","Rocks glass","Wine glass","Flute"],lead:"Everyone drinks from a"},
   {n:"Fruit spin",ic:"citrus",t:"Everyone orders something with that fruit in it.",spin:["Lime","Lemon","Orange","Pineapple","Berries","Passionfruit","Watermelon"],lead:"Everyone orders something with"},
   {n:"Order spin",ic:"bell",t:"Bartender’s pick, a stranger’s pick or the next table’s drink.",spin:["Bartender’s pick","A stranger’s pick","The next table’s drink"],lead:"Everyone orders"},
-  {n:"Occasion spin",ic:"bell",t:"A wedding, a funeral, a first date or a holiday. Everyone orders what they’d drink at it.",spin:["A wedding","A funeral","A first date","A holiday"],lead:"Everyone orders what they’d drink at",say:["a wedding","a funeral","a first date","a holiday"]},
+  {n:"Element spin",ic:"globe",t:"Fire, water, earth or air. Everyone orders a drink for the element it lands on.",spin:["Fire","Water","Earth","Air"],lead:"Everyone orders a drink for",say:["fire","water","earth","air"]},
   {n:"Passport spin",ic:"globe",t:"Spin for a country. Everyone orders a drink from it.",spin:["Mexico","Italy","Australia","Ireland","France"],lead:"Everyone orders a drink from",keep:1},
   {n:"Your spin",ic:"phone",t:"Pass the phone. Everyone spins for their own drink.",spin:SPIN_DRINKS,multi:1,lead:"Everyone spins for their own drink."},
   {n:"Story spin",ic:"book",t:"Your first drink, your holiday drink or your guilty pleasure. Everyone orders their own answer.",spin:["First drink","Holiday drink","Guilty pleasure"],lead:"Everyone orders their",say:["first ever drink","go-to holiday drink","guilty pleasure drink"]},
@@ -4145,7 +4147,7 @@ function rollWild(g,id){
   }
   // Practice crawls only ever deal 3 set Rooftop Originals cards, in turn, whatever decks you own, so practising can't spoil the rest
   const PRACTICE_W=[1,4,7];   // Something none of you have tried (back shelf or menu) · Strangest name on the menu · Toast a nearby table
-  const before=freePlayed(),i=g.demo?PRACTICE_W[(S.demoWi=((S.demoWi||0)+1)%PRACTICE_W.length)]:drawWild(g.wlog),w=ALLW[i];
+  const before=freePlayed(),i=g.demo?PRACTICE_W[(S.demoWi=((S.demoWi||0)+1)%PRACTICE_W.length)]:drawWild(leg?g.wlog:(g.wlog||[]).concat([ENCORE_W])),w=ALLW[i];
   if(!g.demo){const sk=WK("wseen");S[sk]=[i].concat((S[sk]||[]).filter(x=>x!==i)).slice(0,8);g.wlog=(g.wlog||[]).concat([{t:w,id,at:now()}])}
   g.wild={id,text:w,leg,t0:now()};g.lastWild=w;if(w===PICK3)g.pick3=true;
   if(!g.demo){markDeal(w);if(before<WILDS.length&&freePlayed()>=WILDS.length&&!S[WK("wfinished")]){S[WK("wfinished")]=true;g.wild.last=true}}
