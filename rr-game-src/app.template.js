@@ -2383,7 +2383,7 @@ function plusTen(){const c=$("clock");if(!c||S.route!=="play")return;
   // card and flies into the clock, which rolls up. Finish here: the crawl ends at the rooftop they're at.
   const gg=G(),tv=gg&&byId(gg.target),E="cubic-bezier(.3,.75,.2,1)",reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,m=loMin(gg);
   const ov=document.createElement("div");ov.className="jpx lojpx";
-  ov.innerHTML=`<i class="jpx-bg"></i><div class="jpcard-wrap"><div class="bar jpcard locard"><h2>Last orders</h2><b class="lon">+${m} min</b><p class="loline">For one more rooftop</p>${tv?`<span class="lobar">${I.pin}${esc(tv.name)} · ${walkMin(gg.targetFrom||fromPoint(),tv)} min walk</span>`:""}<button class="btn dark" type="button" id="loGo">Let’s go</button><button class="txtbtn" type="button" id="loEnd">Finish here</button></div></div>`;
+  ov.innerHTML=`<i class="jpx-bg"></i><div class="jpcard-wrap"><div class="bar jpcard locard"><h2>Last orders</h2><b class="lon">+${m} min</b>${tv?`<span class="lobar">${I.pin}${esc(tv.name)} · ${walkMin(gg.targetFrom||fromPoint(),tv)} min walk</span>`:""}<button class="btn dark" type="button" id="loGo">Add ${m} min</button><button class="txtbtn" type="button" id="loEnd">Finish here</button></div></div>`;
   document.body.appendChild(ov);
   const bg=ov.querySelector(".jpx-bg"),card=ov.querySelector(".locard"),n=ov.querySelector(".lon"),t=$("clockT")||c;
   bg.animate([{opacity:0},{opacity:1}],{duration:280,easing:"ease-out",fill:"forwards"});
@@ -3172,6 +3172,7 @@ const HOW={rush:()=>[
     ["Race the clock","It starts at your first rooftop. Have a drink and spin again."],
     ["Not feeling it?",`The first re-spin’s free, then it’s ${SKIP_COST} min off the clock.`],
     ["Watch for wildcards","Some spins bring a little challenge. Once a crawl, you get a bonus spin."],
+    ["Last orders","Spin near the end for time to reach one last rooftop."],
     ["Get your crawl card","Every rooftop, how long you stayed and your crawl stats."]],rr:()=>[
   ["Spin","For a rooftop near you, or one from your Hit list."],
   ["Not feeling it?","Spin again. Re&#8209;spins are free, as many as you like."],
