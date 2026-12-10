@@ -1898,7 +1898,7 @@ const walkMin=(a,b)=>Math.max(1,Math.round(dist(a,b)*1.3/80));
 // Playing without location: "I’m here" opens once they could realistically be there: a third of the walk
 // (an Uber, with the wait, still takes about that), so nobody taps straight through a crawl
 const hereAt=g=>{const v=byId(g.target),f=g.targetFrom||g.startPos||v;return (g.targetAt||0)+Math.round(walkMin(f,v)*60000/3)};
-const hereLbl=g=>{const w=hereAt(g)-now();return w>0?`${I.pin} I’m here <small class="hin">in ${w>=60000?Math.ceil(w/60000)+" min":Math.ceil(w/1000)+"s"}</small>`:`${I.pin} I’m here`};
+const hereLbl=g=>{const w=hereAt(g)-now();const t=g.lastOrders?"I’m here · end crawl":"I’m here";return w>0?`${I.pin} ${t} <small class="hin">in ${w>=60000?Math.ceil(w/60000)+" min":Math.ceil(w/1000)+"s"}</small>`:`${I.pin} ${t}`};
 // more than a 45-minute walk: show a rough drive time with a car instead
 const travelHTML=(a,b)=>{const w=walkMin(a,b);if(w<=45)return `${I.walk} ${w} min walk`;const d=Math.round(dist(a,b)/1000*1.25/50*60)+4;return `${I.car} ${d<60?d+" min":Math.floor(d/60)+"h"+(d%60?" "+d%60+"m":"")} drive`};
 const tripMin=walkMin; // walking pace keeps final-stretch spins reachable
@@ -2380,19 +2380,24 @@ let loNew=false,loHold=false,loRoll=null;   // loNew: the card’s +10 min tag s
 // "+10:00" pops out of the clock and drops towards the banner: extra time as a bonus, not a notice
 function plusTen(){const c=$("clock");if(!c||S.route!=="play")return;
   // centre stage first (screen dims, +10:00 lands big with why you got it), then it flies up into the clock, which rolls up to the new time
-  const ov=document.createElement("div");ov.className="lo-ov";ov.innerHTML=`<div class="lo-big"><span class="lo-eb">Last orders</span><b>+10:00</b><span class="lo-why">Spun with under 10 minutes left</span></div>`;document.body.appendChild(ov);
+  const ov=document.createElement("div");ov.className="lo-ov";const gg=G(),tv=gg&&byId(gg.target);ov.innerHTML=`<div class="lo-big"><span class="lo-eb">Last orders</span><b>+${loMin(gg)}:00</b><span class="lo-why">One more rooftop</span>${tv?`<span class="lo-sub">Your crawl ends at ${esc(tv.name)}</span>`:""}</div>`;document.body.appendChild(ov);
   const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;let done=false,tm;
   const fly=()=>{if(done)return;done=true;clearTimeout(tm);const b=ov.querySelector("b"),r=c.getBoundingClientRect(),q=b.getBoundingClientRect();
     if(!reduce){b.style.transition="transform .5s cubic-bezier(.4,0,.2,1),opacity .5s ease-in";b.style.transform=`translate(${r.left+r.width/2-(q.left+q.width/2)}px,${r.top+r.height*.4-(q.top+q.height/2)}px) scale(.42)`;b.style.opacity=".15"}
     ov.classList.add("out");setTimeout(()=>{ov.remove();c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");buzz(20);
       loRoll={at:Date.now(),from:Math.max(0,G().endsAt-now())};loHold=false;const f=()=>{renderClock();if(loRoll&&Date.now()<loRoll.at+900)requestAnimationFrame(f);else{loRoll=null;renderClock()}};requestAnimationFrame(f);
       setTimeout(()=>c.classList.remove("bump"),700)},reduce?250:480)};
-  ov.addEventListener("click",fly);tm=setTimeout(fly,2000)}
+  ov.addEventListener("click",fly);tm=setTimeout(fly,2600)}
 const loTime=g=>{const d=new Date(g.lastOrders);return clock12(d.getHours()*60+d.getMinutes())};
-// Spinning with under 10 minutes on the clock: this rooftop is the last one. It counts if you get there within
-// 10 minutes of time running out, so there's nothing to gain by running. Arriving there ends the crawl (no more spins).
-function lastCall(g){if(!g||CR(g)||g.demo||!g.started||!g.target||g.lastOrders)return;const r=remaining();if(r<=0||r>LAST_ORDERS*60000)return;
-  g.lastOrders=g.endsAt+LAST_ORDERS*60000;g.loAt=now();loHold=true;loNew=true;save();track("last_orders_spin");
+// Last orders: the rooftop you spin is further away than the clock allows (near the end the spin only lands on rooftops
+// within half the time left, so this means nothing closer is left). The clock tops up to the walk plus a small buffer:
+// enough to get there without running, nothing spare. That rooftop is the last one: arriving ends the crawl.
+const LO_BUF=2;
+const loMin=g=>Math.max(1,Math.round((g.loAdd||LAST_ORDERS*60000)/60000));
+function lastCall(g){if(!g||CR(g)||g.demo||!g.started||!g.target||g.lastOrders||frozen(g))return;const r=remaining();if(r<=0||r>FINAL*60000)return;
+  const v=byId(g.target),from=g.targetFrom||fromPoint();if(!v||!from)return;const w=walkMin(from,v)*60000;if(w<=r)return;
+  const add=Math.ceil((w+LO_BUF*60000-r)/60000)*60000;
+  g.lastOrders=g.endsAt+add;g.loAdd=add;g.loAt=now();loHold=true;loNew=true;save();track("last_orders_spin",{add:add/60000});
   const id=g.target,show=()=>{const gg=G();if(gg!==g||g.ended||g.target!==id){loHold=false;return}if(spinning||$("sheet").open||document.querySelector(".jpx")||document.querySelector("dialog.askdlg[open]")){setTimeout(show,800);return}buzz([60,40,60]);
     buzz([40,30,80]);if(S.route==="play")plusTen();else loHold=false};
   afterReveal(()=>setTimeout(show,600))}
@@ -3215,8 +3220,22 @@ function endGame(at,quiet){
   if(g.demo){DEMO_REC=rec;track("demo_end",{bars:rec.visits.filter(v=>v.counted===true).length});S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();closeSheet();ding();go("end");confetti();return}
   rec.test=!!(g.test||S.test);pushH(rec);syncH();afterNote(rec);doneNote(rec);if(rec.live)liveEnded(rec);
   if(quiet){S.lastEnd=g.id;S.game=null;save();stopWatch();closeSheet();if(!g.demo){S.endBack="home";go("end")}else go("home");return}   // a crawl that wrapped while you were away: no fanfare, it opens on its crawl card (like a ride app asking for the rating next time)   // a crawl left open for hours: straight onto My Tab, no fanfare
-  S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();stopWatch();closeSheet();ding();buzz([100,60,100,60,200]);go("end");confetti();
+  const fk=g.loHit?"lo":!early?"time":null;   // a crawl the clock (or last orders) finished gets a finale; one you ended yourself goes straight to the card
+  S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;
+  if(fk&&rec.visits.some(v=>v.counted===true)){S.finDue={id:g.id,kind:fk,at:Date.now()};save();stopWatch();closeSheet();go("end");if(!document.hidden)finale();return}   // phone away: it plays when they open the app
+  save();stopWatch();closeSheet();ding();buzz([100,60,100,60,200]);go("end");confetti();
 }
+// The end of a crawl, centre stage: the screen dims, the count lands big, then it clears onto the crawl card with confetti.
+// If the crawl finished with the phone in a pocket it waits for them to open the app (up to 3 hours), so the end isn't lost.
+function finale(){const f=S.finDue;if(!f)return;S.finDue=null;save();
+  if(Date.now()-f.at>QUIET_END_MS||S.route!=="end")return;const rec=H.find(r=>r.id===f.id);if(!rec)return;
+  const n=rec.visits.filter(v=>v.counted===true).length,last=rec.visits.filter(v=>v.lastOrders).pop(),lv=last&&byId(last.id);
+  const ov=document.createElement("div");ov.className="lo-ov fin";
+  ov.innerHTML=f.kind==="lo"?`<div class="lo-big"><span class="lo-eb">Last orders</span><b>Made it</b><span class="lo-why">${plural(n,"rooftop")}</span>${lv?`<span class="lo-sub">Finished at ${esc(lv.name)}</span>`:""}</div>`
+    :`<div class="lo-big"><span class="lo-eb">Time’s up</span><b>${plural(n,"rooftop")}</b><span class="lo-why">That’s the crawl</span></div>`;
+  document.body.appendChild(ov);ding();buzz([100,60,100,60,200]);let done=false;
+  const out=()=>{if(done)return;done=true;clearTimeout(tm);ov.classList.add("out");setTimeout(()=>{ov.remove();confetti()},matchMedia("(prefers-reduced-motion: reduce)").matches?250:450)};
+  ov.addEventListener("click",out);const tm=setTimeout(out,2800)}
 
 
 /* ---------- play render ---------- */
@@ -3385,15 +3404,15 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
       st.innerHTML=ask+`<div class="camtgt tapmaps" data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${ph&&ph.url?`<img class="ct-ph" src="${ph.url}" alt="">`:""}<div class="ct-t"><span class="eyebrow">Next rooftop</span><b class="ct-n">${esc(v.name)}</b><div class="ct-f"><span>${travelHTML(y,v).replace(/<\/svg>\s*/,"</svg><i>")}</i></span><span>${I.pin}<i>${mOrKm(dm)}</i></span></div></div>${wild(v.id)}</div>
       <div class="camacts">${g.demo?"":`<a class="btn sm dir" href="${esc(dirURL(v))}" target="_blank" rel="noopener">${I.nav} Directions</a>`}<button class="btn sm line" type="button" id="skipBtn">${I.redo} Spin again</button></div>`;{const cn=st.querySelector(".ct-n");if(cn)fitLine(cn,15)}
 }
-    else{const lo=!!(g.lastOrders&&!CR(g)),loStamp=lo&&loNew;if(loStamp)loNew=false;st.innerHTML=banner+ask+`<div class="bar tgt tapmaps${cp.cls}${animateId===v.id?" anim":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${cp.cr}${jpOn?`<button type="button" class="fv-jtag" id="hostJp">${jpIcon(jd.k)}Bonus · ${esc(jd.t)}</button>`:""}<span class="eyebrow">${lo?"Last rooftop":"Next rooftop"}${lo?`<span class="lotag${loStamp?" stamp":""}">+10 min</span>`:nw?`<span class="newpill"${cp.cls?"":' style="background:rgba(36,24,3,.15);color:var(--amber-ink)"'}>New to you</span>`:""}</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="wi">${esc(v.fact)}</div>`:""}
+    else{const lo=!!(g.lastOrders&&!CR(g)),loStamp=lo&&loNew;if(loStamp)loNew=false;st.innerHTML=banner+ask+`<div class="bar tgt tapmaps${cp.cls}${animateId===v.id?" anim":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${cp.cr}${jpOn?`<button type="button" class="fv-jtag" id="hostJp">${jpIcon(jd.k)}Bonus · ${esc(jd.t)}</button>`:""}<span class="eyebrow">${lo?"Last rooftop":"Next rooftop"}${lo?`<span class="lotag${loStamp?" stamp":""}">+${loMin(g)} min</span>`:nw?`<span class="newpill"${cp.cls?"":' style="background:rgba(36,24,3,.15);color:var(--amber-ink)"'}>New to you</span>`:""}</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="wi">${esc(v.fact)}</div>`:""}
       <div class="facts"><span>${travelHTML(y,v)}</span><span>${I.pin} ${mOrKm(dm)}</span>${o.open?`<span>${I.clock} til ${clock12(o.closeAt)}</span>`:""}</div>
       ${wild(v.id)}
       ${g.demo?"":`<a class="btn dir" href="${esc(dirURL(v))}" target="_blank" rel="noopener">${I.nav} Directions</a>`}</div>
       ${g.noLoc?`<div class="again"><div class="spinrow"><button class="btn again-btn${now()<hereAt(g)?" locked":""}" type="button" id="hereBtn" aria-disabled="${now()<hereAt(g)}">${hereLbl(g)}</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div><button class="txtbtn skiplink" type="button" id="skipBtn">Skip this one</button></div>`:""}
       ${g.demo?`<div class="again"><div class="spinrow"><button class="btn again-btn" type="button" id="dWalk">Arrive at rooftop</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div></div>`:""}
       ${g.noLoc||g.demo?"":CR(g)?`<div class="again"><div class="spinrow"><button class="btn line again-btn" type="button" id="skipBtn">${I.redo} Spin again</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div><span class="fine">Not feeling it? Spin again, as often as you like</span></div>`
-        :`<div class="again"><div class="spinrow"><button class="btn again-btn locked" type="button" id="lockBtn" aria-disabled="true">${I.clock} Next spin unlocks on arrival</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div><button class="txtbtn skiplink" type="button" id="skipBtn">${fs?`Re-spin (free, ${fs} left)`:`Re-spin (−${SKIP_COST} min)`}</button></div>`}
-      ${man&&!g.noLoc?`<button class="btn line" type="button" id="hereBtn">I’m here</button>`:""}
+        :`<div class="again"><div class="spinrow"><button class="btn again-btn locked" type="button" id="lockBtn" aria-disabled="true">${I.clock} ${g.lastOrders?"Crawl ends on arrival":"Next spin unlocks on arrival"}</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div>${g.lastOrders?"":`<button class="txtbtn skiplink" type="button" id="skipBtn">${fs?`Re-spin (free, ${fs} left)`:`Re-spin (−${SKIP_COST} min)`}</button>`}</div>`}
+      ${man&&!g.noLoc?`<button class="btn line" type="button" id="hereBtn">${g.lastOrders?"I’m here · end crawl":"I’m here"}</button>`:""}
       ${!man&&weak?`<div class="locfind" role="status"><i class="locspin" aria-hidden="true"></i>Finding your location…</div>`:""}
       ${!man&&hl?`<button class="txtbtn herelink" type="button" id="hereBtn">Already there? Log your visit</button>`:""}
       ${!g.demo&&!CR(g)&&(g.noLoc||man)?tip("enroute-man","Location’s off. Tap “I’m here” when you arrive.",false):""}
@@ -4074,7 +4093,7 @@ function renderClock(){
   $("tbar").hidden=false;
   if(g.lastOrders&&g.target&&!loHold){const left=Math.max(0,g.lastOrders-now()),span=Math.max(1,g.lastOrders-(g.loAt||g.endsAt-LAST_ORDERS*60000));
     let shown=left;if(loRoll){const k=Math.min(1,Math.max(0,(Date.now()-loRoll.at)/900)),e=1-Math.pow(1-k,3);shown=loRoll.from+(left-loRoll.from)*e}
-    $("clockT").textContent=mmss(shown);$("clock").className="clock lastord";$("tbar").className="tbar lastord";$("tbarI").style.width=Math.max(0,Math.min(100,shown/span*100))+"%";$("clockL")._h=null;$("clockL").textContent="Last orders · +10 min";return}
+    $("clockT").textContent=mmss(shown);$("clock").className="clock lastord";$("tbar").className="tbar lastord";$("tbarI").style.width=Math.max(0,Math.min(100,shown/span*100))+"%";$("clockL")._h=null;$("clockL").textContent="Last rooftop";return}
   $("clockT").textContent=mmss(r);
   if(!g.started){$("clock").className="clock";$("tbar").className="tbar";$("tbarI").style.width="100%";$("clockL")._h=null;$("clockL").textContent="Starts at first rooftop";return}
   const warn=r<=FINAL*60000&&r>10*60000,red=r<=10*60000;
@@ -5790,7 +5809,7 @@ function liveNote(){
   let fl=0;try{fl=g.live&&typeof liveDoc!=="undefined"&&liveDoc&&!liveDoc.ended?memN(liveDoc):0}catch(e){}
   const fol=fl?`${fl} following`:"",nb=countShown(g),join=(...x)=>x.filter(Boolean).join(" · ");
   if(a){title=`At ${byId(a.id).name}`;text=join(`${Math.max(0,Math.floor((now()-a.arrivedAt)/60000))} min here`,wl(a.id),fol)}
-  else if(g.target){const v=byId(g.target);title=`Heading to ${v.name}`;text=g.lastOrders?"Last orders · +10 min":join(wl(v.id),fol)||`Rooftop ${g.visits.filter(x=>x.arrivedAt!=null).length+1}`}
+  else if(g.target){const v=byId(g.target);title=`Heading to ${v.name}`;text=g.lastOrders?"Last rooftop":join(wl(v.id),fol)||`Rooftop ${g.visits.filter(x=>x.arrivedAt!=null).length+1}`}
   else{title="Spin for the next one";text=join(nb?plural(nb,"rooftop")+" so far":"",fol)}
   const o={title,text};
   if(!cr&&frozen(g)&&g.frz.start){o.text="Clock starts at your first rooftop"}
@@ -5825,11 +5844,12 @@ function afterNote(rec){
   const list=u.length<=3?(u.length>1?u.slice(0,-1).join(", ")+" and "+u[u.length-1]:u[0]):u.slice(0,3).join(", ")+` and ${u.length-3} more`;
   noteSetup();lnSchedule([{id:104,title:`${day}'s crawl: ${plural(u.length,"rooftop")}`,body:list+".",channelId:"crawl_after",smallIcon:"ic_stat_rr",iconColor:"#F5B83D",extra:{crawl:rec.id},schedule:{at,allowWhileIdle:true}}]).catch(()=>{})}
 function loop(){
+  if(S.finDue&&!document.hidden)finale();
   if(staleEnd())return;   // back after a crawl finished hours ago: onto My Tab quietly
   liveNote();alertSync();if(S.route!=="play")renderMini();
   const g=G();
   if(g&&g.started&&!g.ended&&now()>=g.endsAt){
-    // still heading to a rooftop spun with more than 10 minutes left: the crawl ends here (last orders only comes from spinning with under 10 to go)
+    // time's up: the crawl ends here, unless they're on the way to a last-orders rooftop and its extra time hasn't run out
     if(!(g.lastOrders&&g.target&&now()<g.lastOrders)){endGame(g.endsAt);return}}
   if(CR(g)&&g.started&&!g.ended&&!g.demo){const lf=leftNoSpin(g);
     if(lf&&awayOK(g)&&now()-lf>=RR_LEFT_END){const d=$("stillDlg");if(d){d.close();d.remove()}const l=$("leftDlg");if(l){l.close();l.remove()}g.autoEnded=true;endGame(lf,document.hidden);return}   // no answer: ends where you left the last rooftop

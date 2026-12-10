@@ -489,17 +489,19 @@ dialog.sheet:not([open]):has(.move-zone){display:none}
 .banner{width:100%;border-radius:14px;padding:12px 14px;background:var(--amber-soft);border:1px solid rgba(245,184,61,.45);font-size:14px;line-height:1.45;color:var(--text)}
 .banner b{color:var(--amber-text)}
 /* last orders: the screen dims, +10:00 lands in the middle with why, then flies up into the clock */
-.lo-ov{position:fixed;inset:0;z-index:3300;display:flex;align-items:center;justify-content:center;background:rgba(10,8,4,.74);animation:loovin .25s ease-out both}
+.lo-ov{position:fixed;inset:0;z-index:3300;display:flex;align-items:center;justify-content:center;background:rgba(10,8,4,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:loovin .25s ease-out both}
 .lo-ov.out{animation:loovout .45s ease-in both}
 .lo-big{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px}
 .lo-big .lo-eb{font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#F5B83D;margin-bottom:var(--gap-label);animation:loup .35s ease-out .15s both}
 .lo-big b{font-family:var(--display);font-weight:800;font-size:96px;line-height:.95;letter-spacing:.02em;color:#F5B83D;text-shadow:0 4px 28px rgba(245,184,61,.35);animation:lopop .55s cubic-bezier(.2,.8,.2,1) both}
-.lo-big .lo-why{font-size:16px;font-weight:600;color:#F4EFE6;margin-top:var(--gap-label);animation:loup .35s ease-out .3s both}
-.lo-ov.out .lo-eb,.lo-ov.out .lo-why{transition:opacity .2s;opacity:0}
+.lo-big .lo-why{font-size:20px;font-weight:700;color:#F4EFE6;margin-top:var(--gap-label);animation:loup .35s ease-out .3s both}
+.lo-big .lo-sub{font-size:15px;font-weight:500;color:rgba(244,239,230,.72);margin-top:6px;max-width:300px;text-wrap:balance;animation:loup .35s ease-out .4s both}
+.lo-ov.fin .lo-big b{font-size:64px}
+.lo-ov.out .lo-eb,.lo-ov.out .lo-why,.lo-ov.out .lo-sub{transition:opacity .2s;opacity:0}
 @keyframes loovin{from{opacity:0}to{opacity:1}}@keyframes loovout{from{opacity:1}to{opacity:0}}
 @keyframes lopop{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.1)}100%{transform:scale(1)}}
 @keyframes loup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.lo-big b,.lo-big .lo-eb,.lo-big .lo-why{animation:loovin .25s linear both}.clock.bump b{animation:none}}
+@media (prefers-reduced-motion:reduce){.lo-big b,.lo-big .lo-eb,.lo-big .lo-why,.lo-big .lo-sub{animation:loovin .25s linear both}.clock.bump b{animation:none}}
 .clock.bump b{animation:clockbump .6s cubic-bezier(.2,.8,.2,1)}
 @keyframes clockbump{0%{transform:scale(1)}35%{transform:scale(1.12)}100%{transform:scale(1)}}
 @keyframes lobin{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}
