@@ -13,7 +13,7 @@ console.log('card',await p.evaluate(()=>document.querySelector('.locard').innerT
 await p.click('#loGo');await p.waitForTimeout(250);await p.screenshot({path:'/home/claude/mock/lo-fly.png'});await p.waitForTimeout(1600);
 console.log('go',await p.evaluate(()=>({ov:!!document.querySelector('.lojpx'),clock:$("clockT").textContent,label:$("clockL").textContent})));
 await p.screenshot({path:'/home/claude/mock/lo-after2.png'});
-await setup();await p.click('#loEnd');await p.waitForTimeout(700);
-console.log('finish',await p.evaluate(()=>({route:S.route,deal:!!document.querySelector('.endctr'),rec:(()=>{const r=readH(TKEY)[0];return {missed:r.missed,n:r.visits.filter(v=>v.counted===true).length}})()})));
+await setup();await p.click('#loStay');await p.waitForTimeout(700);
+console.log('stay',await p.evaluate(()=>({lo:S.game.lastOrders,target:S.game.target,route:S.route})));
 await p.waitForTimeout(500);await p.screenshot({path:'/home/claude/mock/lo-finish.png'});
 console.log('errors',e);await b.close()})();

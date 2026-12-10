@@ -2383,43 +2383,52 @@ function plusTen(){const c=$("clock");if(!c||S.route!=="play")return;
   // card and flies into the clock, which rolls up. Finish here: the crawl ends at the rooftop they're at.
   const gg=G(),tv=gg&&byId(gg.target),E="cubic-bezier(.3,.75,.2,1)",reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,m=loMin(gg);
   const ov=document.createElement("div");ov.className="jpx lojpx";
-  ov.innerHTML=`<i class="jpx-bg"></i><div class="jpcard-wrap"><div class="bar jpcard locard"><h2>Last orders</h2><b class="lon">+${m} min</b>${tv?`<span class="lobar">${I.pin}${esc(tv.name)} · ${walkMin(gg.targetFrom||fromPoint(),tv)} min walk</span>`:""}<button class="btn dark" type="button" id="loGo">Add ${m} min</button><button class="txtbtn" type="button" id="loEnd">Finish here</button></div></div>`;
+  ov.innerHTML=`<i class="jpx-bg"></i><div class="jpcard-wrap"><div class="bar jpcard locard"><h2>Last orders</h2><b class="lon">+${m} min</b>${tv?`<span class="lobar">${I.pin}${esc(tv.name)} · ${walkMin(gg.targetFrom||fromPoint(),tv)} min walk</span>`:""}<button class="btn dark" type="button" id="loGo">Add ${m} min</button><button class="txtbtn" type="button" id="loStay">Stay here</button></div></div>`;
   document.body.appendChild(ov);
   const bg=ov.querySelector(".jpx-bg"),card=ov.querySelector(".locard"),n=ov.querySelector(".lon"),t=$("clockT")||c;
   bg.animate([{opacity:0},{opacity:1}],{duration:280,easing:"ease-out",fill:"forwards"});
   card.animate(reduce?[{opacity:0},{opacity:1}]:[{opacity:0,transform:"scale(.86) translateY(14px)"},{opacity:1,transform:"scale(1.02)",offset:.7},{opacity:1,transform:"none"}],{duration:reduce?200:420,easing:E,fill:"backwards"});
   buzz([40,30,80]);let gone=false;
   const close=d=>{bg.animate([{opacity:1},{opacity:0}],{duration:d,easing:"ease-in",fill:"forwards"});card.animate([{opacity:1},{opacity:0,transform:"scale(.96)"}],{duration:Math.min(220,d),easing:"ease-in",fill:"forwards"})};
-  $("loGo").onclick=()=>{if(gone)return;gone=true;
-    // the number pulls back a touch, then accelerates up and slams into the clock: it's absorbed on impact, the clock
-    // jolts and rattles, flares amber, and the digits spin up to the new time
-    const q=n.getBoundingClientRect(),f=document.createElement("b");f.className="lofly";f.textContent=`+${m} min`;document.body.appendChild(f);
-    Object.assign(f.style,{left:q.left+"px",top:q.top+"px",width:q.width+"px",height:q.height+"px"});n.style.visibility="hidden";close(260);
-    const r=t.getBoundingClientRect(),sc=Math.min(.9,r.height/q.height*.9);
-    const dx=r.left+r.width/2-(q.left+q.width/2),dy=r.top+r.height/2-(q.top+q.height/2),F=reduce?0:560;
-    if(!reduce)f.animate([
-      {transform:"none"},
-      {transform:"translateY(14px) scale(1.1)",offset:.22,easing:"cubic-bezier(.6,0,.9,.4)"},
-      {transform:`translate(${dx}px,${dy}px) scale(${sc})`}],{duration:F,fill:"forwards"});
-    setTimeout(()=>{f.remove();ov.remove();impact()},F);
-    const impact=()=>{loHold=false;loRoll={at:Date.now(),from:Math.max(0,G().endsAt-now())};buzz([35,25,70]);tick(1400);
-      if(!reduce){
-        c.animate([{transform:"scale(1.32,.82)"},{transform:"scale(.92,1.08) translateX(-7px)",offset:.18},{transform:"scale(1.05) translateX(6px)",offset:.34},{transform:"translateX(-4px)",offset:.5},{transform:"translateX(3px)",offset:.66},{transform:"translateX(-1px)",offset:.82},{transform:"none"}],{duration:560,easing:"ease-out"});
-        t.animate([{textShadow:"0 0 0 rgba(245,184,61,0)",filter:"brightness(1.6)"},{textShadow:"0 0 26px rgba(245,184,61,.95)",filter:"brightness(1.6)",offset:.15},{textShadow:"0 0 0 rgba(245,184,61,0)",filter:"none"}],{duration:700,easing:"ease-out"});
-        const ring=document.createElement("i");ring.className="loring";Object.assign(ring.style,{left:(r.left+r.width/2)+"px",top:(r.top+r.height/2)+"px"});document.body.appendChild(ring);
-        ring.animate([{transform:"translate(-50%,-50%) scale(.4)",opacity:.9},{transform:"translate(-50%,-50%) scale(2.4)",opacity:0}],{duration:520,easing:"cubic-bezier(.2,.8,.2,1)"}).onfinish=()=>ring.remove()}
-      const fr_=()=>{renderClock();if(loRoll&&Date.now()<loRoll.at+900)requestAnimationFrame(fr_);else{loRoll=null;renderClock()}};requestAnimationFrame(fr_)}};
-  $("loEnd").onclick=()=>{if(gone)return;gone=true;close(220);track("last_orders_finish_here");
-    setTimeout(()=>{ov.remove();loHold=false;const g=G();if(!g||g.ended)return;g.target=null;g.finHere=true;save();endGame(now())},230)}}
+  $("loGo").onclick=()=>{if(gone)return;gone=true;const q=n.getBoundingClientRect();n.style.visibility="hidden";close(260);
+    loSlam(q,`+${m} min`,Math.max(0,G().endsAt-now()),()=>ov.remove())};
+  // Stay here: no extra time. This rooftop's dropped, the clock carries on and ends the crawl as normal at zero
+  // (they can still spin again before then if they change their mind)
+  $("loStay").onclick=()=>{if(gone)return;gone=true;close(220);track("last_orders_stay");
+    setTimeout(()=>{ov.remove();loHold=false;loNew=false;const g=G();if(!g||g.ended)return;if(g.target)(g.skipped=g.skipped||[]).push(g.target);
+      g.target=null;g.lastOrders=null;g.loAdd=null;g.loAt=null;save();renderPlay();renderClock()},230)}}
+// The extra time slamming into the clock: a little wind-up, then it accelerates in and is absorbed on impact. The clock
+// jolts and rattles, flares, a ring pulses out, and the digits spin up from what it showed before.
+let loPrevAt=null;   // after a re-spin top-up: the old last-orders deadline the clock keeps showing until the new time lands
+function loSlam(q,text,from,before){const c=$("clock"),t=$("clockT")||c,reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const f=document.createElement("b");f.className="lofly";f.textContent=text;document.body.appendChild(f);
+  Object.assign(f.style,{left:q.left+"px",top:q.top+"px",width:q.width+"px",height:q.height+"px",fontSize:Math.max(18,Math.min(80,q.height*.95))+"px"});
+  const r=t.getBoundingClientRect(),sc=Math.min(.9,r.height/q.height*.9),dx=r.left+r.width/2-(q.left+q.width/2),dy=r.top+r.height/2-(q.top+q.height/2),F=reduce?0:560;
+  if(!reduce)f.animate([{transform:"none"},{transform:"translateY(14px) scale(1.1)",offset:.22,easing:"cubic-bezier(.6,0,.9,.4)"},{transform:`translate(${dx}px,${dy}px) scale(${sc})`}],{duration:F,fill:"forwards"});
+  setTimeout(()=>{f.remove();before&&before();
+    loHold=false;loPrevAt=null;loRoll={at:Date.now(),from};buzz([35,25,70]);tick(1400);
+    if(!reduce){
+      c.animate([{transform:"scale(1.32,.82)"},{transform:"scale(.92,1.08) translateX(-7px)",offset:.18},{transform:"scale(1.05) translateX(6px)",offset:.34},{transform:"translateX(-4px)",offset:.5},{transform:"translateX(3px)",offset:.66},{transform:"translateX(-1px)",offset:.82},{transform:"none"}],{duration:560,easing:"ease-out"});
+      t.animate([{textShadow:"0 0 0 rgba(245,184,61,0)",filter:"brightness(1.6)"},{textShadow:"0 0 26px rgba(245,184,61,.95)",filter:"brightness(1.6)",offset:.15},{textShadow:"0 0 0 rgba(245,184,61,0)",filter:"none"}],{duration:700,easing:"ease-out"});
+      const ring=document.createElement("i");ring.className="loring";Object.assign(ring.style,{left:(r.left+r.width/2)+"px",top:(r.top+r.height/2)+"px"});document.body.appendChild(ring);
+      ring.animate([{transform:"translate(-50%,-50%) scale(.4)",opacity:.9},{transform:"translate(-50%,-50%) scale(2.4)",opacity:0}],{duration:520,easing:"cubic-bezier(.2,.8,.2,1)"}).onfinish=()=>ring.remove()}
+    const fr_=()=>{renderClock();if(loRoll&&Date.now()<loRoll.at+900)requestAnimationFrame(fr_);else{loRoll=null;renderClock()}};requestAnimationFrame(fr_)},F)}
 const loTime=g=>{const d=new Date(g.lastOrders);return clock12(d.getHours()*60+d.getMinutes())};
 // Last orders: the rooftop you spin is further away than the clock allows (near the end the spin only lands on rooftops
 // within half the time left, so this means nothing closer is left). The clock tops up to the walk plus a small buffer:
 // enough to get there without running, nothing spare. That rooftop is the last one: arriving ends the crawl.
 const LO_EXIT=3,LO_BUF=0;   // getting down off a rooftop (lift, stairs, the door) before the walk even starts
 const loMin=g=>Math.max(1,Math.round((g.loAdd||LAST_ORDERS*60000)/60000));
-const shownLeft=g=>g.lastOrders&&g.target?g.lastOrders-now():remaining();
-function lastCall(g){if(!g||CR(g)||g.demo||!g.started||!g.target||g.lastOrders||frozen(g))return;const r=remaining();if(r<=0||r>FINAL*60000)return;
-  const v=byId(g.target),from=g.targetFrom||fromPoint();if(!v||!from)return;const need=(walkMin(from,v)+LO_EXIT+LO_BUF)*60000;if(need<=r)return;
+const shownLeft=g=>g.lastOrders?(loPrevAt||g.lastOrders)-now():remaining();
+function lastCall(g){if(!g||CR(g)||g.demo||!g.started||!g.target||frozen(g))return;
+  const v=byId(g.target),from=g.targetFrom||fromPoint();if(!v||!from)return;const need=(walkMin(from,v)+LO_EXIT+LO_BUF)*60000;
+  if(g.lastOrders){   // the free re-spin during last orders: never takes time away, tops up only if the new rooftop needs it (no second card)
+    const end=now()+need;if(end<=g.lastOrders)return;const extra=Math.ceil((end-g.lastOrders)/60000)*60000,prev=g.lastOrders;
+    g.lastOrders+=extra;g.loAdd=(g.loAdd||0)+extra;loNew=true;loPrevAt=prev;save();track("last_orders_topup",{add:extra/60000});
+    const id=g.target;afterReveal(()=>setTimeout(()=>{if(G()!==g||g.ended||g.target!==id||S.route!=="play"){loPrevAt=null;renderClock();return}
+      const tg=document.querySelector("#stage .lotag")||document.querySelector("#stage .bar.tgt h2");if(!tg){loPrevAt=null;renderClock();return}
+      loSlam(tg.getBoundingClientRect(),`+${Math.round(extra/60000)} min`,Math.max(0,prev-now()))},700));return}
+  const r=remaining();if(r<=0||r>FINAL*60000)return;if(need<=r)return;
   const add=Math.ceil((need-r)/60000)*60000;
   g.lastOrders=g.endsAt+add;g.loAdd=add;g.loAt=now();loHold=true;loNew=true;save();track("last_orders_spin",{add:add/60000});
   const id=g.target,show=()=>{const gg=G();if(gg!==g||g.ended||g.target!==id){loHold=false;return}if(spinning||$("sheet").open||document.querySelector(".jpx")||document.querySelector("dialog.askdlg[open]")){setTimeout(show,800);return}buzz([60,40,60]);
@@ -3459,7 +3468,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
       ${g.noLoc?`<div class="again"><div class="spinrow"><button class="btn again-btn${now()<hereAt(g)?" locked":""}" type="button" id="hereBtn" aria-disabled="${now()<hereAt(g)}">${hereLbl(g)}</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div><button class="txtbtn skiplink" type="button" id="skipBtn">Skip this one</button></div>`:""}
       ${g.demo?`<div class="again"><div class="spinrow"><button class="btn again-btn" type="button" id="dWalk">Arrive at rooftop</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div></div>`:""}
       ${g.noLoc||g.demo?"":CR(g)?`<div class="again"><div class="spinrow"><button class="btn line again-btn" type="button" id="skipBtn">${I.redo} Spin again</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div><span class="fine">Not feeling it? Spin again, as often as you like</span></div>`
-        :`<div class="again"><div class="spinrow"><button class="btn again-btn locked" type="button" id="lockBtn" aria-disabled="true">${I.clock} ${g.lastOrders?"Crawl ends on arrival":"Next spin unlocks on arrival"}</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div>${g.lastOrders?"":`<button class="txtbtn skiplink" type="button" id="skipBtn">${fs?`Re-spin (free, ${fs} left)`:`Re-spin (−${SKIP_COST} min)`}</button>`}</div>`}
+        :`<div class="again"><div class="spinrow"><button class="btn again-btn locked" type="button" id="lockBtn" aria-disabled="true">${I.clock} ${g.lastOrders?"Crawl ends on arrival":"Next spin unlocks on arrival"}</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div>${g.lastOrders?(g.loRe?"":`<button class="txtbtn skiplink" type="button" id="skipBtn">Re-spin (free, 1 left)</button>`):`<button class="txtbtn skiplink" type="button" id="skipBtn">${fs?`Re-spin (free, ${fs} left)`:`Re-spin (−${SKIP_COST} min)`}</button>`}</div>`}
       ${man&&!g.noLoc?`<button class="btn line" type="button" id="hereBtn">${g.lastOrders?"I’m here · end crawl":"I’m here"}</button>`:""}
       ${!man&&weak?`<div class="locfind" role="status"><i class="locspin" aria-hidden="true"></i>Finding your location…</div>`:""}
       ${!man&&hl?`<button class="txtbtn herelink" type="button" id="hereBtn">Already there? Log your visit</button>`:""}
@@ -3525,6 +3534,9 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
   const sk=$("skipBtn");if(sk&&CR(g))sk.onclick=()=>{const id=g.target;(g.skipped=g.skipped||[]).push(id);g.target=null;save();renderPlay();skipToast(id)};
   else if(sk)sk.onclick=()=>{if(!basePool().length){openMove(true);return}
     if(g.demo){(g.skipped=g.skipped||[]).push(g.target);g.target=null;save();renderPlay();return}   // free in the demo
+    if(g.lastOrders){if(g.loRe)return;   // last orders: one free re-spin, the clock never goes down (lastCall)
+      sheet(`<h3>Spin again?</h3><p class="note">This one’s free.</p><div class="acts"><button class="btn" type="button" id="sY">Spin again, free</button><button class="btn dark" type="button" id="sN">Keep ${esc(byId(g.target).name)}</button></div>`,()=>{$("sN").onclick=closeSheet;
+        $("sY").onclick=()=>{closeSheet();g.loRe=1;(g.respins=g.respins||[]).push(now());(g.skipped=g.skipped||[]).push(g.target);g.target=null;save();renderPlay()}});return}
     const free=(g.freeSkips||0)>0;
     // Second re-spin within a minute of the first spin, before reaching any bar: probably trying it from home.
     const home=!g.noLoc&&!g.visits.length&&!g.farAsked&&(g.respins||[]).length>=1&&now()-g.startedAt<=60000;if(home){g.farAsked=1;save()}
@@ -4147,7 +4159,7 @@ function renderClock(){
     // laid out like timed: R&R big where the clock goes, one short line under it. The zone and the pool are pills under that.
     {const ct=$("clockT"),h='R<i>&amp;</i>R';if(ct._h!==h){ct._h=h;ct.innerHTML=h}const el=$("clockL");if(el._h!=="pace"){el._h="pace";el.textContent=""}}return}   // R&R: no timer and nothing tracking you, just the mode
   $("tbar").hidden=false;
-  if(g.lastOrders&&g.target&&!loHold){const left=Math.max(0,g.lastOrders-now()),span=Math.max(1,g.lastOrders-(g.loAt||g.endsAt-LAST_ORDERS*60000));
+  if(g.lastOrders&&!loHold){const left=Math.max(0,(loPrevAt||g.lastOrders)-now()),span=Math.max(1,g.lastOrders-(g.loAt||g.endsAt-LAST_ORDERS*60000));
     let shown=left;if(loRoll){const k=Math.min(1,Math.max(0,(Date.now()-loRoll.at)/900)),e=1-Math.pow(1-k,3);shown=loRoll.from+(left-loRoll.from)*e}
     $("clockT").textContent=mmss(shown);{const c=$("clock"),k=c.classList.contains("cd"),bt=c.classList.contains("beat");c.className="clock lastord"+(k&&left>0?" cd":"")+(bt&&left>0?" beat":"")}$("tbar").className="tbar lastord";$("tbarI").style.width=Math.max(0,Math.min(100,shown/span*100))+"%";$("clockL")._h=null;$("clockL").textContent="Last rooftop";return}
   $("clockT").textContent=mmss(r);
@@ -5748,7 +5760,7 @@ $("testFab").onclick=()=>{
     if($("tA"))$("tA").onclick=()=>{const g=G();if(!g||!g.target)return;const v=byId(g.target);S.fake={lat:v.lat+.0002,lng:v.lng};save();closeSheet();animateId="at:"+v.id;onLocation()};
     // jump the crawl clock (or the last-orders clock if it's running) to watch the end play out
     $("sheetBody").querySelectorAll("[data-cl]").forEach(b=>b.onclick=()=>{const g=G(),ms=+b.dataset.cl*1000;if(!g)return;
-      if(g.lastOrders&&g.target){const d=g.lastOrders-(now()+ms);g.lastOrders-=d;g.endsAt=Math.min(g.endsAt,now());if(g.loAt)g.loAt=Math.min(g.loAt,now()-1000)}
+      if(g.lastOrders){const d=g.lastOrders-(now()+ms);g.lastOrders-=d;g.endsAt=Math.min(g.endsAt,now());if(g.loAt)g.loAt=Math.min(g.loAt,now()-1000)}
       else{const d=g.endsAt-(now()+ms);g.endsAt-=d;g.startedAt-=d}
       save();closeSheet();render();loop()});
     $("tSB").onclick=()=>{closeSheet();setTimeout(wheelSandbox,250)};
@@ -5877,7 +5889,7 @@ function liveNote(){
   else{title="Spin for the next one";text=join(nb?plural(nb,"rooftop")+" so far":"",fol)}
   const o={title,text};
   if(!cr&&frozen(g)&&g.frz.start){o.text="Clock starts at your first rooftop"}
-  else if(!cr&&g.lastOrders&&g.target){const a0=g.loAt||g.endsAt-LAST_ORDERS*60000;o.endsAt=Math.round(realAt(g.lastOrders));o.startAt=Math.round(realAt(a0));o.max=1000;o.progress=Math.round(1000*Math.max(0,g.lastOrders-now())/Math.max(1,g.lastOrders-a0))}
+  else if(!cr&&g.lastOrders){const a0=g.loAt||g.endsAt-LAST_ORDERS*60000;o.endsAt=Math.round(realAt(g.lastOrders));o.startAt=Math.round(realAt(a0));o.max=1000;o.progress=Math.round(1000*Math.max(0,g.lastOrders-now())/Math.max(1,g.lastOrders-a0))}
   else if(!cr){o.endsAt=Math.round(realAt(g.endsAt));o.startAt=Math.round(realAt(g.startedAt));o.max=1000;o.progress=Math.round(1000*Math.max(0,g.endsAt-now())/Math.max(1,g.endsAt-g.startedAt))}
   else if(a)o.since=Math.round(realAt(a.arrivedAt));
   const key=JSON.stringify([o.title,o.text,o.endsAt,o.since]);
@@ -5887,7 +5899,7 @@ function alertSync(){
   if(!NATIVE)return;const g=G(),on=g&&!g.demo&&g.started&&!g.ended,want=[];
   if(on&&!CR(g)){const n=countShown(g);
     if(g.endsAt-now()>10.5*60000)want.push({id:101,title:"10 minutes left",body:`${plural(n,"rooftop")} so far.`,at:realAt(g.endsAt-600000)});
-    const nb=g.visits.filter(v=>v.counted===true||(v.arrivedAt!=null&&v.leftAt==null&&v.counted!==false)).length;want.push({id:102,title:nb?`Time’s up · ${plural(nb,"rooftop")}`:"Time’s up",body:nb?"Pick your Bar of the day":"Tap to see how you went.",at:realAt(g.lastOrders&&g.target?g.lastOrders:g.endsAt)})}
+    const nb=g.visits.filter(v=>v.counted===true||(v.arrivedAt!=null&&v.leftAt==null&&v.counted!==false)).length;want.push({id:102,title:nb?`Time’s up · ${plural(nb,"rooftop")}`:"Time’s up",body:nb?"Pick your Bar of the day":"Tap to see how you went.",at:realAt(g.lastOrders?g.lastOrders:g.endsAt)})}
   if(on&&g.noLoc&&g.target&&!atVisit()){const t=hereAt(g);if(t>now())want.push({id:103,title:"At the rooftop yet?",body:`Tap I’m here once you’re at ${byId(g.target).name}.`,at:realAt(t)})}
   if(!document.hidden)for(let k=want.length-1;k>=0;k--)if(want[k].at-Date.now()<90000)want.splice(k,1);   // app open: they’ll see it happen
   const key=JSON.stringify(want.map(w=>[w.id,w.body,Math.round(w.at/10000)]));if(key===NOTE.alerts)return;NOTE.alerts=key;noteSetup();
@@ -5917,7 +5929,7 @@ function loop(){
   const g=G();
   if(g&&g.started&&!g.ended&&now()>=g.endsAt){
     // time's up: the crawl ends here, unless they're on the way to a last-orders rooftop and its extra time hasn't run out
-    if(!(g.lastOrders&&g.target&&now()<g.lastOrders)){endGame(g.endsAt);return}}
+    if(!(g.lastOrders&&now()<g.lastOrders)){endGame(g.endsAt);return}}
   if(CR(g)&&g.started&&!g.ended&&!g.demo){const lf=leftNoSpin(g);
     if(lf&&awayOK(g)&&now()-lf>=RR_LEFT_END){const d=$("stillDlg");if(d){d.close();d.remove()}const l=$("leftDlg");if(l){l.close();l.remove()}g.autoEnded=true;endGame(lf,document.hidden);return}   // no answer: ends where you left the last rooftop
     if(!document.hidden&&!$("stillDlg")&&!$("leftDlg")&&!fixPending()&&!(S.route==="play"&&$("sheet").open)){
