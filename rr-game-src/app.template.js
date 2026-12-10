@@ -2394,6 +2394,7 @@ const loTime=g=>{const d=new Date(g.lastOrders);return clock12(d.getHours()*60+d
 // enough to get there without running, nothing spare. That rooftop is the last one: arriving ends the crawl.
 const LO_BUF=2;
 const loMin=g=>Math.max(1,Math.round((g.loAdd||LAST_ORDERS*60000)/60000));
+const shownLeft=g=>g.lastOrders&&g.target?g.lastOrders-now():remaining();
 function lastCall(g){if(!g||CR(g)||g.demo||!g.started||!g.target||g.lastOrders||frozen(g))return;const r=remaining();if(r<=0||r>FINAL*60000)return;
   const v=byId(g.target),from=g.targetFrom||fromPoint();if(!v||!from)return;const w=walkMin(from,v)*60000;if(w<=r)return;
   const add=Math.ceil((w+LO_BUF*60000-r)/60000)*60000;
@@ -3210,7 +3211,7 @@ function endGame(at,quiet){
   const t=Math.min(at,g.endsAt),early=at<g.endsAt;if(early)g.endsAt=at;
   const a=atVisit();if(a)closeVisit(a,t,"end");
   const d=leaving();if(d)closeVisit(d,Math.min(t,awayNow()||document.hidden?leftGuess(d):t),"end");
-  if(g.target){const y=you(),v=byId(g.target);g.missed={id:v.id,m:y?Math.round(dist(y,v)):null}}
+  if(g.target&&!g.lastOrders){const y=you(),v=byId(g.target);g.missed={id:v.id,m:y?Math.round(dist(y,v)):null}}   // staying put instead of taking last orders isn’t a miss: it was a bonus
   if(g.loHit){const lv=g.visits[g.visits.length-1];if(lv){lv.counted=true;lv.leftAt=lv.leftAt||lv.arrivedAt;lv.lastOrders=true}g.missed=null}
   g.ended=true;g.endedAt=t;g.early=early;if(S.test&&!g.demo)S.fake=null;   // (after the last visit’s closed: that still uses where you were)
   const rec=JSON.parse(JSON.stringify(g));
@@ -3220,6 +3221,7 @@ function endGame(at,quiet){
   if(g.demo){DEMO_REC=rec;track("demo_end",{bars:rec.visits.filter(v=>v.counted===true).length});S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();closeSheet();ding();go("end");confetti();return}
   rec.test=!!(g.test||S.test);pushH(rec);syncH();afterNote(rec);doneNote(rec);if(rec.live)liveEnded(rec);
   if(quiet){S.lastEnd=g.id;S.game=null;save();stopWatch();closeSheet();if(!g.demo){S.endBack="home";go("end")}else go("home");return}   // a crawl that wrapped while you were away: no fanfare, it opens on its crawl card (like a ride app asking for the rating next time)   // a crawl left open for hours: straight onto My Tab, no fanfare
+  {const c=$("clock");if(c)c.classList.remove("cd","beat")}
   const fk=g.loHit?"lo":!early?"time":null;   // a crawl the clock (or last orders) finished gets a finale; one you ended yourself goes straight to the card
   S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;
   if(fk&&!document.hidden&&rec.visits.some(v=>v.counted===true)){S.finDue={id:g.id,kind:fk,at:Date.now()};save();stopWatch();closeSheet();go("end");finale();return}   // only when they’re watching: phone away, the lock screen alert is the end and the app opens on the crawl card
@@ -3229,12 +3231,20 @@ function endGame(at,quiet){
 function finale(){const f=S.finDue;if(!f)return;S.finDue=null;save();
   if(Date.now()-f.at>QUIET_END_MS||S.route!=="end")return;const rec=H.find(r=>r.id===f.id);if(!rec)return;
   const n=rec.visits.filter(v=>v.counted===true).length,last=rec.visits.filter(v=>v.lastOrders).pop(),lv=last&&byId(last.id);
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,step=Math.max(160,Math.min(320,1400/Math.max(1,n)));
   const ov=document.createElement("div");ov.className="lo-ov fin";
   ov.innerHTML=f.kind==="lo"?`<div class="lo-big"><span class="lo-eb">Last orders</span><b>Made it</b><span class="lo-why">${plural(n,"rooftop")}</span>${lv?`<span class="lo-sub">Finished at ${esc(lv.name)}</span>`:""}</div>`
-    :`<div class="lo-big"><span class="lo-eb">Time’s up</span><b>${plural(n,"rooftop")}</b></div>`;
-  document.body.appendChild(ov);ding();buzz([100,60,100,60,200]);let done=false;
-  const out=()=>{if(done)return;done=true;clearTimeout(tm);ov.classList.add("out");setTimeout(()=>{ov.remove();confetti()},matchMedia("(prefers-reduced-motion: reduce)").matches?250:450)};
-  ov.addEventListener("click",out);const tm=setTimeout(out,2800)}
+    :`<div class="lo-big"><span class="lo-eb">Time’s up</span><b><span class="fn">0</span> <span class="fw">rooftops</span></b></div>`;
+  document.body.appendChild(ov);let done=false;const ups=[];
+  // time's up: the count runs up a rooftop at a time (tick and buzz each), then shrinks up into the crawl card
+  const set=k=>{const fn=ov.querySelector(".fn");if(!fn)return;fn.textContent=k;ov.querySelector(".fw").textContent=k===1?"rooftop":"rooftops"};
+  if(f.kind==="lo"||reduce){set(n);ding();buzz([100,60,100,60,200])}
+  else for(let k=1;k<=n;k++)ups.push(setTimeout(()=>{set(k);tick(900+k*120);buzz(25);const b=ov.querySelector("b");b.classList.remove("cup");void b.offsetWidth;b.classList.add("cup");if(k===n){ding();buzz([80,50,160])}},450+k*step));
+  const hold=f.kind==="lo"||reduce?2800:450+n*step+1300;
+  const out=()=>{if(done)return;done=true;clearTimeout(tm);ups.forEach(clearTimeout);set(n);
+    if(!reduce){const b=ov.querySelector("b");b.style.transition="transform .5s cubic-bezier(.4,0,.2,1),opacity .5s ease-in";b.style.transform="translateY(-38vh) scale(.35)";b.style.opacity="0"}
+    ov.classList.add("out");setTimeout(()=>{ov.remove();confetti()},reduce?250:480)};
+  ov.addEventListener("click",out);const tm=setTimeout(out,hold)}
 
 
 /* ---------- play render ---------- */
@@ -4092,11 +4102,11 @@ function renderClock(){
   $("tbar").hidden=false;
   if(g.lastOrders&&g.target&&!loHold){const left=Math.max(0,g.lastOrders-now()),span=Math.max(1,g.lastOrders-(g.loAt||g.endsAt-LAST_ORDERS*60000));
     let shown=left;if(loRoll){const k=Math.min(1,Math.max(0,(Date.now()-loRoll.at)/900)),e=1-Math.pow(1-k,3);shown=loRoll.from+(left-loRoll.from)*e}
-    $("clockT").textContent=mmss(shown);$("clock").className="clock lastord";$("tbar").className="tbar lastord";$("tbarI").style.width=Math.max(0,Math.min(100,shown/span*100))+"%";$("clockL")._h=null;$("clockL").textContent="Last rooftop";return}
+    $("clockT").textContent=mmss(shown);{const c=$("clock"),k=c.classList.contains("cd"),bt=c.classList.contains("beat");c.className="clock lastord"+(k&&left>0?" cd":"")+(bt&&left>0?" beat":"")}$("tbar").className="tbar lastord";$("tbarI").style.width=Math.max(0,Math.min(100,shown/span*100))+"%";$("clockL")._h=null;$("clockL").textContent="Last rooftop";return}
   $("clockT").textContent=mmss(r);
   if(!g.started){$("clock").className="clock";$("tbar").className="tbar";$("tbarI").style.width="100%";$("clockL")._h=null;$("clockL").textContent="Starts at first rooftop";return}
   const warn=r<=FINAL*60000&&r>10*60000,red=r<=10*60000;
-  $("clock").className="clock"+(red?" red":warn?" warn":"");
+  {const c=$("clock"),k=c.classList.contains("cd"),bt=c.classList.contains("beat");c.className="clock"+(red?" red":warn?" warn":"")+(k&&r>0?" cd":"")+(bt&&r>0?" beat":"")}
   $("tbar").className="tbar"+(red?" red":warn?" warn":"");
   $("tbarI").style.width=Math.max(0,Math.min(100,r/tot*100))+"%";
   $("clockL")._h=null;$("clockL").textContent=r<=FINAL*60000?"Final stretch":"Left";$("clock").classList.toggle("fs",r<=FINAL*60000);
@@ -5863,7 +5873,7 @@ function loop(){
     if(a&&!spinning&&!a._flew&&(now()-a.arrivedAt)>=ASKW()&&!$("sheet").open&&!g.reelOpen)flyToCounter();
     if(CR(g)&&g.nudge&&a&&!a._nudged&&!document.hidden&&now()-a.arrivedAt>=g.nudge*60000){a._nudged=1;save();ding();buzz([80,60,80]);if(!spinning)renderPlay()}
     if(a&&!spinning&&(now()-a.arrivedAt)<DWELL_MIN*60000&&$("cantBtn")===null&&false)renderPlay();
-    if(g.started&&!spinning){const r=remaining();if(r>0&&r<=10000)tick(1200)}
+    if(g.started&&!spinning&&!CR(g)){const r=shownLeft(g),c=$("clock");if(r>0&&r<=10500){tick(1200);if(!document.hidden){buzz(15);if(c&&S.route==="play"){c.classList.remove("beat");void c.offsetWidth;c.classList.add("beat","cd")}}}else if(c)c.classList.remove("cd","beat")}
     if(!spinning&&g.target&&(needManual(g)+"|"+locWeak(g)+"|"+hereLink(g))!==g._man)renderPlay();
     if(g.target||atVisit())locKick();
     if(!CR(g)&&g.jp&&!g.jp.claimed&&!spinning&&!$("sheet").open)jackpotSheet();

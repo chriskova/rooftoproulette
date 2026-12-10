@@ -1995,6 +1995,11 @@ body.lite .jpx-glow{display:none}
 .clock.frozen b,.clock.frozen small{color:#8FD3FF}
 .tbar.frozen i{background:#8FD3FF}
 .clock.lastord b,.clock.lastord small{color:var(--amber-text)}.tbar.lastord i{background:var(--amber)}
+.clock.cd b,.clock.cd small{color:var(--red)!important}.clock.cd.beat b{animation:cdbeat .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes cdbeat{0%{transform:scale(1.22)}100%{transform:scale(1)}}
+.lo-big b.cup{animation:cup .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes cup{0%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.clock.cd.beat b,.lo-big b.cup{animation:none}}
 .lotag{display:inline-block;background:var(--amber);color:#241803;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:1px;letter-spacing:.04em}
 .lotag.stamp{animation:lostamp .55s cubic-bezier(.2,.8,.2,1) .35s both}
 @keyframes lostamp{0%{opacity:0;transform:scale(2.2) rotate(-8deg)}60%{opacity:1;transform:scale(.92) rotate(2deg)}100%{transform:none}}
