@@ -2379,15 +2379,24 @@ function setTarget(v,from){const g=G();g.target=v.id;g.targetAt=now();g.targetFr
 let loNew=false,loHold=false,loRoll=null;   // loNew: the card’s +10 min tag stamps in once; loHold: the clock waits for the pop; loRoll: the clock rolling up to the new time
 // "+10:00" pops out of the clock and drops towards the banner: extra time as a bonus, not a notice
 function plusTen(){const c=$("clock");if(!c||S.route!=="play")return;
-  // centre stage first (screen dims, +10:00 lands big with why you got it), then it flies up into the clock, which rolls up to the new time
-  const ov=document.createElement("div");ov.className="lo-ov";const gg=G(),tv=gg&&byId(gg.target);ov.innerHTML=`<div class="lo-big"><span class="lo-eb">Last orders</span><b>+${loMin(gg)}:00</b><span class="lo-why">One more rooftop</span>${tv?`<span class="lo-sub">Your crawl ends at ${esc(tv.name)}</span>`:""}</div>`;document.body.appendChild(ov);
-  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;let done=false,tm;
-  const fly=()=>{if(done)return;done=true;clearTimeout(tm);const b=ov.querySelector("b"),r=c.getBoundingClientRect(),q=b.getBoundingClientRect();
-    if(!reduce){b.style.transition="transform .5s cubic-bezier(.4,0,.2,1),opacity .5s ease-in";b.style.transform=`translate(${r.left+r.width/2-(q.left+q.width/2)}px,${r.top+r.height*.4-(q.top+q.height/2)}px) scale(.42)`;b.style.opacity=".15"}
-    ov.classList.add("out");setTimeout(()=>{ov.remove();c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");buzz(20);
+  // the extra time zooms up to the front of the screen (the screen dims just enough to read it), holds with why,
+  // then pushes back out into the clock the way a landed bar name rides onto its card. The clock rolls up to the new time.
+  const gg=G(),tv=gg&&byId(gg.target),E="cubic-bezier(.3,.75,.2,1)",reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ov=document.createElement("div");ov.className="lo-ov";ov.innerHTML=`<div class="lo-big"><span class="lo-eb">Last orders</span><b>+${loMin(gg)}:00</b><span class="lo-why">One more rooftop</span>${tv?`<span class="lo-sub">Your crawl ends at ${esc(tv.name)}</span>`:""}</div>`;document.body.appendChild(ov);
+  const b=ov.querySelector("b"),rest=[...ov.querySelectorAll(".lo-eb,.lo-why,.lo-sub")];let done=false,tm;
+  ov.animate([{background:"rgba(10,8,4,0)"},{background:"rgba(10,8,4,.55)"}],{duration:420,easing:"ease-out",fill:"forwards"});
+  b.animate(reduce?[{opacity:0},{opacity:1}]:[{transform:"scale(.12)",opacity:0,filter:"blur(8px)"},{transform:"scale(1.07)",opacity:1,filter:"blur(0)",offset:.72},{transform:"scale(1)",opacity:1,filter:"blur(0)"}],{duration:reduce?200:520,easing:E,fill:"backwards"});
+  rest.forEach((x,i)=>x.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:260,delay:reduce?0:260+i*70,easing:"ease-out",fill:"backwards"}));
+  buzz([40,30,80]);
+  const fly=()=>{if(done)return;done=true;clearTimeout(tm);const t=$("clockT"),r=(t||c).getBoundingClientRect(),q=b.getBoundingClientRect(),D=reduce?220:440;
+    rest.forEach(x=>x.animate([{opacity:1},{opacity:0}],{duration:140,fill:"forwards"}));
+    ov.animate([{background:"rgba(10,8,4,.55)"},{background:"rgba(10,8,4,0)"}],{duration:D,easing:"ease-in",fill:"forwards"});
+    const sc=Math.min(.6,r.height/q.height*1.05);
+    b.animate(reduce?[{opacity:1},{opacity:0}]:[{transform:"none",opacity:1},{transform:`translate(${r.left+r.width/2-(q.left+q.width/2)}px,${r.top+r.height/2-(q.top+q.height/2)}px) scale(${sc})`,opacity:1,offset:.85},{transform:`translate(${r.left+r.width/2-(q.left+q.width/2)}px,${r.top+r.height/2-(q.top+q.height/2)}px) scale(${sc})`,opacity:0}],{duration:D,easing:E,fill:"forwards"});
+    setTimeout(()=>{ov.remove();c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");buzz(20);
       loRoll={at:Date.now(),from:Math.max(0,G().endsAt-now())};loHold=false;const f=()=>{renderClock();if(loRoll&&Date.now()<loRoll.at+900)requestAnimationFrame(f);else{loRoll=null;renderClock()}};requestAnimationFrame(f);
-      setTimeout(()=>c.classList.remove("bump"),700)},reduce?250:480)};
-  ov.addEventListener("click",fly);tm=setTimeout(fly,2600)}
+      setTimeout(()=>c.classList.remove("bump"),700)},D)};
+  ov.addEventListener("click",fly);tm=setTimeout(fly,2500)}
 const loTime=g=>{const d=new Date(g.lastOrders);return clock12(d.getHours()*60+d.getMinutes())};
 // Last orders: the rooftop you spin is further away than the clock allows (near the end the spin only lands on rooftops
 // within half the time left, so this means nothing closer is left). The clock tops up to the walk plus a small buffer:
@@ -3222,29 +3231,36 @@ function endGame(at,quiet){
   rec.test=!!(g.test||S.test);pushH(rec);syncH();afterNote(rec);doneNote(rec);if(rec.live)liveEnded(rec);
   if(quiet){S.lastEnd=g.id;S.game=null;save();stopWatch();closeSheet();if(!g.demo){S.endBack="home";go("end")}else go("home");return}   // a crawl that wrapped while you were away: no fanfare, it opens on its crawl card (like a ride app asking for the rating next time)   // a crawl left open for hours: straight onto My Tab, no fanfare
   {const c=$("clock");if(c)c.classList.remove("cd","beat")}
-  const fk=g.loHit?"lo":!early?"time":null;   // a crawl the clock (or last orders) finished gets a finale; one you ended yourself goes straight to the card
-  S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;
-  if(fk&&!document.hidden&&rec.visits.some(v=>v.counted===true)){S.finDue={id:g.id,kind:fk,at:Date.now()};save();stopWatch();closeSheet();go("end");finale();return}   // only when they’re watching: phone away, the lock screen alert is the end and the app opens on the crawl card
-  save();stopWatch();closeSheet();ding();buzz([100,60,100,60,200]);go("end");confetti();
+  const fk=g.loHit||!early,pc=$("pCount"),pr=pc&&S.route==="play"&&pc.getBoundingClientRect(),ph=pc&&pc.outerHTML;   // a crawl the clock (or last orders) finished, while they're watching: the counter deals the bars out
+  S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();stopWatch();closeSheet();go("end");
+  if(fk&&!document.hidden&&pr&&pr.width)requestAnimationFrame(()=>endDeal(pr,ph));else{ding();buzz([100,60,100,60,200]);confetti()}
 }
 // The end of a crawl, centre stage: the screen dims, the count lands big, then it clears onto the crawl card with confetti.
-function finale(){const f=S.finDue;if(!f)return;S.finDue=null;save();
-  if(Date.now()-f.at>QUIET_END_MS||S.route!=="end")return;const rec=H.find(r=>r.id===f.id);if(!rec)return;
-  const n=rec.visits.filter(v=>v.counted===true).length,last=rec.visits.filter(v=>v.lastOrders).pop(),lv=last&&byId(last.id);
-  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,step=Math.max(160,Math.min(320,1400/Math.max(1,n)));
-  const ov=document.createElement("div");ov.className="lo-ov fin";
-  ov.innerHTML=f.kind==="lo"?`<div class="lo-big"><span class="lo-eb">Last orders</span><b>Made it</b><span class="lo-why">${plural(n,"rooftop")}</span>${lv?`<span class="lo-sub">Finished at ${esc(lv.name)}</span>`:""}</div>`
-    :`<div class="lo-big"><span class="lo-eb">Time’s up</span><b><span class="fn">0</span> <span class="fw">rooftops</span></b></div>`;
-  document.body.appendChild(ov);let done=false;const ups=[];
-  // time's up: the count runs up a rooftop at a time (tick and buzz each), then shrinks up into the crawl card
-  const set=k=>{const fn=ov.querySelector(".fn");if(!fn)return;fn.textContent=k;ov.querySelector(".fw").textContent=k===1?"rooftop":"rooftops"};
-  if(f.kind==="lo"||reduce){set(n);ding();buzz([100,60,100,60,200])}
-  else for(let k=1;k<=n;k++)ups.push(setTimeout(()=>{set(k);tick(900+k*120);buzz(25);const b=ov.querySelector("b");b.classList.remove("cup");void b.offsetWidth;b.classList.add("cup");if(k===n){ding();buzz([80,50,160])}},450+k*step));
-  const hold=f.kind==="lo"||reduce?2800:450+n*step+1300;
-  const out=()=>{if(done)return;done=true;clearTimeout(tm);ups.forEach(clearTimeout);set(n);
-    if(!reduce){const b=ov.querySelector("b");b.style.transition="transform .5s cubic-bezier(.4,0,.2,1),opacity .5s ease-in";b.style.transform="translateY(-38vh) scale(.35)";b.style.opacity="0"}
-    ov.classList.add("out");setTimeout(()=>{ov.remove();confetti()},reduce?250:480)};
-  ov.addEventListener("click",out);const tm=setTimeout(out,hold)}
+function endDeal(pr,ph){
+  const tiles=[...document.querySelectorAll("#v-end .bodt")],reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(!tiles.length||reduce){ding();buzz([100,60,100,60,200]);confetti();return}   // no Bar of the day pick (1 rooftop, or already picked): just the confetti
+  const E="cubic-bezier(.3,.75,.2,1)",head=document.querySelector("#v-end .bodpick>div:first-child"),grid=tiles[0].parentElement,gr=grid.getBoundingClientRect();
+  // the counter, lifted off the corner of the play screen
+  const w=document.createElement("div");w.innerHTML=ph;const ct=w.firstElementChild;ct.removeAttribute("id");ct.classList.add("endctr");
+  const nb=ct.querySelector("b");if(nb)nb.textContent=tiles.length;
+  Object.assign(ct.style,{left:pr.left+"px",top:pr.top+"px",width:pr.width+"px",height:pr.height+"px",margin:"0"});document.body.appendChild(ct);
+  const cx=innerWidth/2-(pr.left+pr.width/2),cy=gr.top-pr.height*1.6-(pr.top+pr.height/2),S2=1.9;   // centre, just above the grid
+  const hub={x:pr.left+pr.width/2+cx,y:pr.top+pr.height/2+cy};
+  tiles.forEach(t=>t.style.visibility="hidden");if(head)head.style.opacity="0";
+  ct.animate([{transform:"none"},{transform:`translate(${cx}px,${cy}px) scale(${S2*1.08})`,offset:.75},{transform:`translate(${cx}px,${cy}px) scale(${S2})`}],{duration:420,easing:E,fill:"forwards"});
+  const fl=[],T0=420,GAP=Math.max(70,Math.min(120,600/tiles.length)),FD=520;let fin=false;
+  tiles.forEach((t,i)=>{const r=t.getBoundingClientRect(),f=t.cloneNode(true);f.classList.add("endfly");f.removeAttribute("data-bp");
+    Object.assign(f.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px",visibility:"visible"});document.body.appendChild(f);fl.push(f);
+    const dx=hub.x-(r.left+r.width/2),dy=hub.y-(r.top+r.height/2);
+    f.animate([{transform:`translate(${dx}px,${dy}px) scale(.12)`,opacity:0},{transform:`translate(${dx*.25}px,${dy*.25}px) scale(.8)`,opacity:1,offset:.45},{transform:"none",opacity:1}],{duration:FD,delay:T0+i*GAP,easing:E,fill:"both"});
+    setTimeout(()=>{if(fin)return;buzz(18);tick(900+i*90);ct.animate([{transform:`translate(${cx}px,${cy}px) scale(${S2*1.12})`},{transform:`translate(${cx}px,${cy}px) scale(${S2})`}],{duration:200,easing:"ease-out",fill:"forwards"})},T0+i*GAP)});
+  const land=T0+(tiles.length-1)*GAP+FD;
+  const finish=()=>{if(fin)return;fin=true;clearTimeout(tm);document.removeEventListener("pointerdown",finish,true);
+    tiles.forEach(t=>t.style.visibility="");fl.forEach(f=>f.remove());
+    ct.getAnimations().forEach(a=>a.cancel());ct.animate([{transform:`translate(${cx}px,${cy}px) scale(${S2})`,opacity:1},{transform:`translate(${cx}px,${cy+innerHeight*.7}px) scale(${S2*.8}) rotate(14deg)`,opacity:0}],{duration:420,easing:"cubic-bezier(.5,0,.75,0)",fill:"forwards"}).onfinish=()=>ct.remove();
+    if(head){head.style.opacity="";head.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:280,delay:120,easing:"ease-out",fill:"backwards"})}
+    ding();buzz([80,50,160]);confetti()};
+  const tm=setTimeout(finish,land);document.addEventListener("pointerdown",finish,true)}
 
 
 /* ---------- play render ---------- */
