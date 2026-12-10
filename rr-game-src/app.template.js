@@ -1902,8 +1902,12 @@ const hereLbl=g=>{const w=hereAt(g)-now();const t=g.lastOrders?"I’m here · en
 // more than a 45-minute walk: show a rough drive time with a car instead
 const travelHTML=(a,b)=>{const w=walkMin(a,b);if(w<=45)return `${I.walk} ${w} min walk`;const d=Math.round(dist(a,b)/1000*1.25/50*60)+4;return `${I.car} ${d<60?d+" min":Math.floor(d/60)+"h"+(d%60?" "+d%60+"m":"")} drive`};
 const tripMin=walkMin; // walking pace keeps final-stretch spins reachable
+// A re-spin during last orders: only rooftops you can get to (down to the street plus the walk) in the time left, after its cost
+function loReach(g,cost){if(!g||!g.lastOrders)return [];const from=fromPoint(),left=g.lastOrders-now()-(cost||0);if(!from||left<=0)return [];
+  return basePool().filter(v=>v.id!==g.target&&(walkMin(from,v)+LO_EXIT)*60000<=left)}
 function spinPool(){
   const g=G(),rem=remaining()/60000,from=fromPoint();let P=basePool();
+  if(g&&g.started&&g.lastOrders)return {pool:loReach(g),final:true};
   if(g.started&&rem<=FINAL){
     const reach=P.filter(v=>tripMin(from,v)<=rem/2);if(reach.length)return {pool:reach,final:true};
     if(!P.length)return {pool:[],final:true};
@@ -2422,12 +2426,7 @@ const loMin=g=>Math.max(1,Math.round((g.loAdd||LAST_ORDERS*60000)/60000));
 const shownLeft=g=>g.lastOrders?(loPrevAt||g.lastOrders)-now():remaining();
 function lastCall(g){if(!g||CR(g)||g.demo||!g.started||!g.target||frozen(g))return;
   const v=byId(g.target),from=g.targetFrom||fromPoint();if(!v||!from)return;const need=(walkMin(from,v)+LO_EXIT+LO_BUF)*60000;
-  if(g.lastOrders){   // the free re-spin during last orders: never takes time away, tops up only if the new rooftop needs it (no second card)
-    const end=now()+need;if(end<=g.lastOrders)return;const extra=Math.ceil((end-g.lastOrders)/60000)*60000,prev=g.lastOrders;
-    g.lastOrders+=extra;g.loAdd=(g.loAdd||0)+extra;loNew=true;loPrevAt=prev;save();track("last_orders_topup",{add:extra/60000});
-    const id=g.target;afterReveal(()=>setTimeout(()=>{if(G()!==g||g.ended||g.target!==id||S.route!=="play"){loPrevAt=null;renderClock();return}
-      const tg=document.querySelector("#stage .lotag")||document.querySelector("#stage .bar.tgt h2");if(!tg){loPrevAt=null;renderClock();return}
-      loSlam(tg.getBoundingClientRect(),`+${Math.round(extra/60000)} min`,Math.max(0,prev-now()))},700));return}
+  if(g.lastOrders)return;   // the free re-spin only lands within reach of the time already on the clock (loReach): no top-ups
   const r=remaining();if(r<=0||r>FINAL*60000)return;if(need<=r)return;
   const add=Math.ceil((need-r)/60000)*60000;
   g.lastOrders=g.endsAt+add;g.loAdd=add;g.loAt=now();loHold=true;loNew=true;save();track("last_orders_spin",{add:add/60000});
@@ -3468,7 +3467,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
       ${g.noLoc?`<div class="again"><div class="spinrow"><button class="btn again-btn${now()<hereAt(g)?" locked":""}" type="button" id="hereBtn" aria-disabled="${now()<hereAt(g)}">${hereLbl(g)}</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div><button class="txtbtn skiplink" type="button" id="skipBtn">Skip this one</button></div>`:""}
       ${g.demo?`<div class="again"><div class="spinrow"><button class="btn again-btn" type="button" id="dWalk">Arrive at rooftop</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div></div>`:""}
       ${g.noLoc||g.demo?"":CR(g)?`<div class="again"><div class="spinrow"><button class="btn line again-btn" type="button" id="skipBtn">${I.redo} Spin again</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div><span class="fine">Not feeling it? Spin again, as often as you like</span></div>`
-        :`<div class="again"><div class="spinrow"><button class="btn again-btn locked" type="button" id="lockBtn" aria-disabled="true">${I.clock} ${g.lastOrders?"Crawl ends on arrival":"Next spin unlocks on arrival"}</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div>${g.lastOrders?(g.loRe?"":`<button class="txtbtn skiplink" type="button" id="skipBtn">Re-spin (free, 1 left)</button>`):`<button class="txtbtn skiplink" type="button" id="skipBtn">${fs?`Re-spin (free, ${fs} left)`:`Re-spin (−${SKIP_COST} min)`}</button>`}</div>`}
+        :`<div class="again"><div class="spinrow"><button class="btn again-btn locked" type="button" id="lockBtn" aria-disabled="true">${I.clock} ${g.lastOrders?"Crawl ends on arrival":"Next spin unlocks on arrival"}</button><button class="camfab" type="button" id="camBtn" aria-label="Film this spin">${I.camera}</button></div><button class="txtbtn skiplink${g.lastOrders&&!loReach(g,fs?0:SKIP_COST*60000).length?" off":""}" type="button" id="skipBtn">${fs?`Re-spin (free, ${fs} left)`:`Re-spin (−${SKIP_COST} min)`}</button></div>`}
       ${man&&!g.noLoc?`<button class="btn line" type="button" id="hereBtn">${g.lastOrders?"I’m here · end crawl":"I’m here"}</button>`:""}
       ${!man&&weak?`<div class="locfind" role="status"><i class="locspin" aria-hidden="true"></i>Finding your location…</div>`:""}
       ${!man&&hl?`<button class="txtbtn herelink" type="button" id="hereBtn">Already there? Log your visit</button>`:""}
@@ -3534,14 +3533,12 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
   const sk=$("skipBtn");if(sk&&CR(g))sk.onclick=()=>{const id=g.target;(g.skipped=g.skipped||[]).push(id);g.target=null;save();renderPlay();skipToast(id)};
   else if(sk)sk.onclick=()=>{if(!basePool().length){openMove(true);return}
     if(g.demo){(g.skipped=g.skipped||[]).push(g.target);g.target=null;save();renderPlay();return}   // free in the demo
-    if(g.lastOrders){if(g.loRe)return;   // last orders: one free re-spin, the clock never goes down (lastCall)
-      sheet(`<h3>Spin again?</h3><p class="note">This one’s free.</p><div class="acts"><button class="btn" type="button" id="sY">Spin again, free</button><button class="btn dark" type="button" id="sN">Keep ${esc(byId(g.target).name)}</button></div>`,()=>{$("sN").onclick=closeSheet;
-        $("sY").onclick=()=>{closeSheet();g.loRe=1;(g.respins=g.respins||[]).push(now());(g.skipped=g.skipped||[]).push(g.target);g.target=null;save();renderPlay()}});return}
+    if(g.lastOrders&&!loReach(g,(g.freeSkips||0)>0?0:SKIP_COST*60000).length){buzz(15);toast("No other rooftops within reach",2400);return}   // last orders: nothing else you could get to
     const free=(g.freeSkips||0)>0;
     // Second re-spin within a minute of the first spin, before reaching any bar: probably trying it from home.
     const home=!g.noLoc&&!g.visits.length&&!g.farAsked&&(g.respins||[]).length>=1&&now()-g.startedAt<=60000;if(home){g.farAsked=1;save()}
     sheet(`<h3>Spin again?</h3><p class="note">${free?"This one’s free.":`This re-spin costs <b style="color:var(--amber-text)">${SKIP_COST} minutes</b> off the clock${g.skipCost?` (you’ve used ${g.skipCost} so far)`:""}.`}${home?"<br>Trying it from home? A practice crawl plays anywhere.":""}</p><div class="acts"><button class="btn" type="button" id="sY">${free?"Spin again, free":"Spin again (−"+SKIP_COST+" min)"}</button><button class="btn dark" type="button" id="sN">Keep ${esc(byId(g.target).name)}</button>${home?'<button class="btn line" type="button" id="sD">Switch to a practice crawl</button>':""}</div>`,()=>{$("sN").onclick=closeSheet;
-      if($("sD"))$("sD").onclick=()=>{closeSheet();if(G()!==g||g.visits.length)return;track("respin_demo",{});stopWatch();S.game=null;save();startDemo()};$("sY").onclick=()=>{closeSheet();if(free)g.freeSkips--;else{g.endsAt-=SKIP_COST*60000;g.skipCost=(g.skipCost||0)+SKIP_COST}(g.respins=g.respins||[]).push(now());(g.skipped=g.skipped||[]).push(g.target);g.target=null;save();if(remaining()<=0){loop();return}renderPlay()}})};
+      if($("sD"))$("sD").onclick=()=>{closeSheet();if(G()!==g||g.visits.length)return;track("respin_demo",{});stopWatch();S.game=null;save();startDemo()};$("sY").onclick=()=>{closeSheet();if(free)g.freeSkips--;else{if(g.lastOrders)g.lastOrders-=SKIP_COST*60000;else g.endsAt-=SKIP_COST*60000;g.skipCost=(g.skipCost||0)+SKIP_COST}(g.respins=g.respins||[]).push(now());(g.skipped=g.skipped||[]).push(g.target);g.target=null;save();if(!g.lastOrders&&remaining()<=0){loop();return}renderPlay();renderClock()}})};
   {const dw=$("dWalk");if(dw)dw.onclick=()=>{const v=byId(g.target);if(!v)return;g.dpos={lat:v.lat+.0002,lng:v.lng,acc:5};save();animateId="at:"+v.id;onLocation()}}   // demo: arrive without walking
   const cg=$("cantBtn");if(cg)cg.onclick=()=>{const v=byId(a.id);sheet(`<h3>Can’t get in to ${esc(v.name)}?</h3><p class="note">${CR(g)?"Won’t count on your crawl card. We’ll check the rooftop.":"Won’t count on your crawl card. Free re-spin, no time lost. We’ll check the rooftop."}</p><div class="acts"><button class="btn" type="button" id="cY">${CR(g)?"Spin again":"Free re-spin"}</button><button class="btn dark" type="button" id="cN">We’re in</button></div>`,()=>{$("cN").onclick=closeSheet;$("cY").onclick=()=>{closeSheet();a.leftAt=now();a.counted=false;a.cant=true;S.reports.push({id:a.id,at:now()});(g.skipped=g.skipped||[]).push(a.id);save();renderPlay()}})};
   const hb=$("hereBtn");if(hb)hb.onclick=()=>{const v=byId(g.target),far=here?dist(here,v):null;
