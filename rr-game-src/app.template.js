@@ -1371,7 +1371,7 @@ function renderWiz(){
   if(w.step===0){
     body.innerHTML=`<div><div class="eyebrow" style="margin-bottom:6px">New crawl</div><h1 class="q">Pick your crawl</h1></div>
       <div class="opts">
-        <button class="opt" type="button" role="radio" data-l="60" aria-checked="${!w.rr&&w.len===60}"><span class="ic">${I.pair}</span><span class="t"><b>1 hour <span class="ppl">Best for 2–3</span></b><small>A few rooftops, quick drinks.</small></span></button>
+        <button class="opt" type="button" role="radio" data-l="60" aria-checked="${!w.rr&&w.len===60}"><span class="ic">${I.pair}</span><span class="t"><b>1 hour <span class="ppl">Best for 2–3</span></b><small>A few rooftops. Quicker stays.</small></span></button>
         <button class="opt" type="button" role="radio" data-l="120" aria-checked="${!w.rr&&w.len===120}"><span class="ic">${I.group}</span><span class="t"><b>2 hours <span class="ppl">Best for 4+</span></b><small>More rooftops or longer stays.</small></span></button>
         <button class="opt optrr" type="button" role="radio" data-l="rr" aria-checked="${!!w.rr}"><span class="ic"><b class="rrwm">R<i>&amp;</i>R</b></span><span class="t"><b>Rest &amp; Roulette</b><small>Your own pace. No timer or wildcards.</small></span></button>
       </div>
@@ -1871,7 +1871,7 @@ function crPoolSheet(g){const t=now(),opn=k=>listOf(k).filter(v=>openOK(v,t)).le
       g.target=null;g.reelOpen=false;save();closeSheet();renderPlay();if(typeof liveSync==="function"&&g.live)liveSync(true).catch(()=>{})})})}
 // 1 hour or 2, before the clock starts
 function lenSheet(g){sheet(`<h3>How long?</h3><div class="opts" style="margin-top:10px">
-    <button class="opt" type="button" role="radio" data-l="60" aria-checked="${g.len===60}"><span class="ic">${I.pair}</span><span class="t"><b>1 hour <span class="ppl">Best for 2–3</span></b><small>A few rooftops, quick drinks.</small></span></button>
+    <button class="opt" type="button" role="radio" data-l="60" aria-checked="${g.len===60}"><span class="ic">${I.pair}</span><span class="t"><b>1 hour <span class="ppl">Best for 2–3</span></b><small>A few rooftops. Quicker stays.</small></span></button>
     <button class="opt" type="button" role="radio" data-l="120" aria-checked="${g.len===120}"><span class="ic">${I.group}</span><span class="t"><b>2 hours <span class="ppl">Best for 4+</span></b><small>More rooftops or longer stays.</small></span></button></div>`,
   ()=>{$("sheetBody").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{const l=+b.dataset.l;if(G()!==g||!mixPre(g)){closeSheet();return}g.len=l;S.last=Object.assign({},S.last||{},{len:l});save();closeSheet();renderPlay();if(typeof liveSync==="function"&&g.live)liveSync(true).catch(()=>{})})})}
 // Who’s coming?: the last step of setup (after the zone), so it never gets between you and the first spin.
@@ -3177,7 +3177,7 @@ function bindDemo(afterHTML,landed,boxEl){
 }
 const HOW={rush:()=>[
     ["Spin","For a random rooftop in your zone."],
-    ["Race the clock","It starts at your first rooftop. Have a drink and spin again."],
+    ["Watch the clock","It starts at your first rooftop. Enjoy a drink, then spin for the next."],
     ["Not feeling it?",`The first re-spin’s free, then it’s ${SKIP_COST} min off the clock.`],
     ["Watch for wildcards","Some spins bring a little challenge. Once a crawl, you get a bonus spin."],
     ["Last orders","Spin near the end for time to reach one last rooftop."],
@@ -4204,13 +4204,7 @@ function awards(r,st){
   if(st.last&&st.last.lastOrders)add("Last Orders",`Made it to ${nm(st.last.id)} after the clock ran out`);
   if(st.last&&!st.last.lastOrders&&!r.early&&!r.missed&&r.endsAt-st.last.arrivedAt<=3*60000)add("Down to the Wire",`Into ${nm(st.last.id)} with ${mmss(r.endsAt-st.last.arrivedAt)} to spare`);
   if(r.missed&&r.missed.m!=null&&r.missed.m<=300)add("So Close",`${nm(r.missed.id)} was ${mOrKm(r.missed.m)} away at zero`);
-  if(st.quick&&st.quick.ms>=60000&&st.quick.ms<=6*60000)add("Pit Stop",`${nm(st.quick.from)} to ${nm(st.quick.to)} in ${hmm(st.quick.ms)}`);
-  // a counted bar you were in and out of fast (not one the clock ran out at)
-  const inOut=st.counted.filter(v=>v.leftAt&&(!r.endedAt||v.leftAt<r.endedAt-60000)&&v.leftAt-v.arrivedAt<10*60000).sort((a,b)=>(a.leftAt-a.arrivedAt)-(b.leftAt-b.arrivedAt))[0];
-  // every bar quick, across the whole crawl (3+ bars; the one the clock ran out at doesn’t count against you)
-  const runV=st.counted.filter(v=>v.leftAt&&(!r.endedAt||v.leftAt<r.endedAt-60000));
-  if(runV.length>=3&&runV.every(v=>v.leftAt-v.arrivedAt<15*60000))add("Clean Run",`${runV.length} rooftops, every one under 15 minutes`);
-  if(inOut)add("In and Out",`${hmm(inOut.leftAt-inOut.arrivedAt)} at ${nm(inOut.id)}`);
+  // (no awards for speed: nothing on the card rewards being quick at a rooftop or between them)
   if(st.longest&&st.longest.d>=1500)add("Long Haul",`${km(st.longest.d)} to ${nm(st.longest.to.id)}`);
   const longStay=st.arrived.filter(v=>v.leftAt&&v.leftAt-v.arrivedAt>=30*60000).sort((a,b)=>(b.leftAt-b.arrivedAt)-(a.leftAt-a.arrivedAt))[0];
   if(longStay)add("Settled In",`${hmm(longStay.leftAt-longStay.arrivedAt)} at ${nm(longStay.id)}`);
@@ -5374,7 +5368,6 @@ function records(){
     if(top&&top.ms>0)R.push({lbl:"Your local",ic:"clock",v:hmm(top.ms),sub:esc(top.b.name)+" · "+top.n+" visit"+(top.n===1?"":"s"),bar:top.b.id})}
   const legs=[],hops=[];tn.forEach(({r,st})=>{if(st.longest&&st.longest.to){const k=st.arrived.indexOf(st.longest.to);if(k>0)legs.push({r,d:st.longest.d,to:st.longest.to.id,from:st.arrived[k-1].id})}if(st.quick&&st.quick.ms>=30000)hops.push({r,ms:st.quick.ms,from:st.quick.from,to:st.quick.to})});
   best("Longest walk","walk",legs,x=>x.d,mOrKm,x=>"To "+esc(byId(x.to).name)+" · "+dateTxt(rt(x.r,x.r.startedAt)),false,(w,l,v)=>legSheet(w.r,w.from,w.to,l,v));
-  best("Fastest changeover","bolt",hops,x=>x.ms,hmm,x=>esc(byId(x.from).name)+" → "+esc(byId(x.to).name),true,(w,l,v)=>legSheet(w.r,w.from,w.to,l,v));
   return R}
 function renderHist(){
   const b=$("v-hist");
