@@ -2383,7 +2383,7 @@ function plusTen(){const c=$("clock");if(!c||S.route!=="play")return;
   // card and flies into the clock, which rolls up. Finish here: the crawl ends at the rooftop they're at.
   const gg=G(),E="cubic-bezier(.3,.75,.2,1)",reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,m=loMin(gg);
   const ov=document.createElement("div");ov.className="jpx lojpx";
-  ov.innerHTML=`<i class="jpx-bg"></i><div class="jpcard-wrap"><div class="bar jpcard locard"><h2>Last orders</h2><b class="lon">+${m} min</b><p class="loline">To make the last rooftop</p><button class="btn dark" type="button" id="loGo">Let’s go</button><button class="txtbtn" type="button" id="loEnd">Finish here</button></div></div>`;
+  ov.innerHTML=`<i class="jpx-bg"></i><div class="jpcard-wrap"><div class="bar jpcard locard"><h2>Last orders</h2><b class="lon">+${m} min</b><p class="loline">For one more rooftop</p><button class="btn dark" type="button" id="loGo">Let’s go</button><button class="txtbtn" type="button" id="loEnd">Finish here</button></div></div>`;
   document.body.appendChild(ov);const bg=ov.querySelector(".jpx-bg"),card=ov.querySelector(".locard"),n=ov.querySelector(".lon"),t=$("clockT")||c;
   bg.animate([{opacity:0},{opacity:1}],{duration:280,easing:"ease-out",fill:"forwards"});
   card.animate(reduce?[{opacity:0},{opacity:1}]:[{opacity:0,transform:"scale(.86) translateY(14px)"},{opacity:1,transform:"scale(1.02)",offset:.7},{opacity:1,transform:"none"}],{duration:reduce?200:420,easing:E,fill:"backwards"});
