@@ -1,4 +1,4 @@
-// Last orders: heading to a bar when the clock hits 0 keeps the crawl open 10 minutes; arriving counts it, otherwise it ends as before.
+// Heading to a rooftop spun with more than 10 minutes left when the clock hits 0: the crawl ends (no last orders).
 // Also: the safety sheet shows before the first real crawl.
 const {chromium,devices}=require('playwright');
 (async()=>{const b=await chromium.launch(process.env.X?{executablePath:process.env.X}:{});const e=[];

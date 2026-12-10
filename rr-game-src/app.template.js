@@ -940,7 +940,7 @@ function playingSheet(next){const g=S.game;
 $("newGame").onclick=()=>{if(S.game){playingSheet(startWizard);return}if(farAway()){farSheet();return}if(firstPlayDue()){firstPlaySheet();return}startWizard()};
 // Before the first real crawl: the safety basics, agreed once.
 function safetySheet(next){sheet(`<h3>Before you head out</h3><div class="safe">
-  <p><b>Walk, don’t run.</b> The clock never needs you to rush. If time’s up on the way, the rooftop still counts.</p>
+  <p><b>Walk, don’t run.</b> The clock never needs you to rush.</p>
   <p><b>Drinking is optional.</b> Water, soft drinks or nothing all count. Know your limit.</p>
   <p><b>Eyes up at roads.</b> Check the app when you’ve stopped, not while you’re crossing.</p>
   <p><b>Never drive after drinking.</b> Look after each other and get everyone home.</p></div>
@@ -5790,7 +5790,7 @@ function liveNote(){
 function alertSync(){
   if(!NATIVE)return;const g=G(),on=g&&!g.demo&&g.started&&!g.ended,want=[];
   if(on&&!CR(g)){const n=countShown(g);
-    const lo=g.target&&!atVisit()?byId(g.target):null,by=lo?(()=>{const d=new Date(g.lastOrders||g.endsAt+LAST_ORDERS*60000);return clock12(d.getHours()*60+d.getMinutes())})():"";
+    const lo=g.lastOrders&&g.target&&!atVisit()?byId(g.target):null,by=lo?(()=>{const d=new Date(g.lastOrders||g.endsAt+LAST_ORDERS*60000);return clock12(d.getHours()*60+d.getMinutes())})():"";
     if(g.endsAt-now()>10.5*60000)want.push({id:101,title:"10 minutes left",body:`${plural(n,"rooftop")} so far.`,at:realAt(g.endsAt-600000)});
     if(now()<g.endsAt)want.push({id:102,title:"Time’s up",body:lo?`${lo.name} still counts if you get there by ${by}. No need to run.`:"Tap to see how you went.",at:realAt(g.endsAt)})}
   if(on&&g.noLoc&&g.target&&!atVisit()){const t=hereAt(g);if(t>now())want.push({id:103,title:"At the rooftop yet?",body:`Tap I’m here once you’re at ${byId(g.target).name}.`,at:realAt(t)})}
@@ -5817,8 +5817,7 @@ function loop(){
   liveNote();alertSync();if(S.route!=="play")renderMini();
   const g=G();
   if(g&&g.started&&!g.ended&&now()>=g.endsAt){
-    // last orders: heading to a bar when the clock runs out? It still counts if you get there in the next 10 minutes. Nothing to gain by running.
-    if(!CR(g)&&!g.demo&&g.target&&!g.lastOrders){g.lastOrders=g.endsAt+LAST_ORDERS*60000;save();buzz([60,40,60]);closeSheet();toast(`Time’s up. ${esc(byId(g.target).name)} still counts if you get there in the next ${LAST_ORDERS} minutes. No need to run.`,7000);track("last_orders");if(S.route==="play")renderPlay()}
+    // still heading to a rooftop spun with more than 10 minutes left: the crawl ends here (last orders only comes from spinning with under 10 to go)
     if(!(g.lastOrders&&g.target&&now()<g.lastOrders)){endGame(g.endsAt);return}}
   if(CR(g)&&g.started&&!g.ended&&!g.demo){const lf=leftNoSpin(g);
     if(lf&&awayOK(g)&&now()-lf>=RR_LEFT_END){const d=$("stillDlg");if(d){d.close();d.remove()}const l=$("leftDlg");if(l){l.close();l.remove()}g.autoEnded=true;endGame(lf,document.hidden);return}   // no answer: ends where you left the last rooftop
