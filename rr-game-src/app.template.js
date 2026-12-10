@@ -2404,7 +2404,7 @@ const loTime=g=>{const d=new Date(g.lastOrders);return clock12(d.getHours()*60+d
 // Last orders: the rooftop you spin is further away than the clock allows (near the end the spin only lands on rooftops
 // within half the time left, so this means nothing closer is left). The clock tops up to the walk plus a small buffer:
 // enough to get there without running, nothing spare. That rooftop is the last one: arriving ends the crawl.
-const LO_EXIT=3,LO_BUF=1;   // getting down off a rooftop (lift, stairs, the door) before the walk even starts, plus a minute spare
+const LO_EXIT=3,LO_BUF=0;   // getting down off a rooftop (lift, stairs, the door) before the walk even starts
 const loMin=g=>Math.max(1,Math.round((g.loAdd||LAST_ORDERS*60000)/60000));
 const shownLeft=g=>g.lastOrders&&g.target?g.lastOrders-now():remaining();
 function lastCall(g){if(!g||CR(g)||g.demo||!g.started||!g.target||g.lastOrders||frozen(g))return;const r=remaining();if(r<=0||r>FINAL*60000)return;
