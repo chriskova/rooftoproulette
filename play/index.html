@@ -1149,6 +1149,16 @@ dialog.sheet:not([open]):has(.move-zone){display:none}
 .ask .row .btn{height:44px;font-size:15px}
 .banner{width:100%;border-radius:14px;padding:12px 14px;background:var(--amber-soft);border:1px solid rgba(245,184,61,.45);font-size:14px;line-height:1.45;color:var(--text)}
 .banner b{color:var(--amber-text)}
+/* last orders: "+10:00" pops out of the clock, the banner slides in under it */
+.plus10{position:fixed;z-index:70;pointer-events:none;font-family:var(--display);font-weight:800;font-size:40px;letter-spacing:.02em;color:var(--amber-text);text-shadow:0 2px 14px rgba(0,0,0,.18);transform:translate(-50%,0);animation:plus10 1.8s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes plus10{0%{opacity:0;transform:translate(-50%,0) scale(.5)}18%{opacity:1;transform:translate(-50%,46px) scale(1.18)}32%{transform:translate(-50%,46px) scale(1)}72%{opacity:1;transform:translate(-50%,56px) scale(1)}100%{opacity:0;transform:translate(-50%,120px) scale(.9)}}
+.clock.bump b{animation:clockbump .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes clockbump{0%{transform:scale(1)}35%{transform:scale(1.12)}100%{transform:scale(1)}}
+.banner.lonew{animation:lobin .45s cubic-bezier(.2,.8,.2,1) .9s both}
+@keyframes lobin{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.plus10{animation:plus10f 1.6s linear forwards}.clock.bump b{animation:none}.banner.lonew{animation:lobf .3s linear both}}
+@keyframes plus10f{0%{opacity:0;transform:translate(-50%,46px)}20%,75%{opacity:1;transform:translate(-50%,46px)}100%{opacity:0;transform:translate(-50%,46px)}}
+@keyframes lobf{from{opacity:0}to{opacity:1}}
 
 /* sheets */
 dialog.sheet{position:fixed;inset:auto 0 0 0;margin:0 auto;max-width:480px;width:100%;border:0;border-radius:24px 24px 0 0;background:var(--s1);color:var(--text);padding:10px 18px calc(18px + max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px),var(--rr-bot,0px)));max-height:85dvh;overflow-y:auto}

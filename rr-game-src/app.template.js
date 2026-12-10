@@ -2376,15 +2376,18 @@ function claimJackpot(k){
 }
 function setTarget(v,from){const g=G();g.target=v.id;g.targetAt=now();g.targetFrom={lat:from.lat,lng:from.lng};g.reelOpen=false;rollWild(g,v.id);lastCall(g)}
 // "by 9:42pm": when last orders closes
+let loNew=false;   // the last-orders banner slides in the first time it shows
+// "+10:00" pops out of the clock and drops towards the banner: extra time as a bonus, not a notice
+function plusTen(){const c=$("clock");if(!c||S.route!=="play")return;const r=c.getBoundingClientRect(),el=document.createElement("div");el.className="plus10";el.textContent="+10:00";
+  el.style.left=(r.left+r.width/2)+"px";el.style.top=(r.top+r.height*.35)+"px";document.body.appendChild(el);c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");
+  setTimeout(()=>{el.remove();c.classList.remove("bump")},1900)}
 const loTime=g=>{const d=new Date(g.lastOrders);return clock12(d.getHours()*60+d.getMinutes())};
 // Spinning with under 10 minutes on the clock: this rooftop is the last one. It counts if you get there within
 // 10 minutes of time running out, so there's nothing to gain by running. Arriving there ends the crawl (no more spins).
 function lastCall(g){if(!g||CR(g)||g.demo||!g.started||!g.target||g.lastOrders)return;const r=remaining();if(r<=0||r>LAST_ORDERS*60000)return;
   g.lastOrders=g.endsAt+LAST_ORDERS*60000;save();track("last_orders_spin");
   const id=g.target,show=()=>{const gg=G();if(gg!==g||g.ended||g.target!==id)return;if(spinning||$("sheet").open||document.querySelector(".jpx")||document.querySelector("dialog.askdlg[open]")){setTimeout(show,800);return}buzz([60,40,60]);
-    if($("loDlg"))return;const d=document.createElement("dialog");d.id="loDlg";d.className="askdlg";document.body.appendChild(d);   // in the middle of the screen, like the other quick dialogs
-    d.innerHTML=`<h3>Last orders</h3><p>Here’s an extra 10 minutes to reach one more rooftop.<br>${esc(byId(id).name)} counts if you get there by ${loTime(g)}.</p><div class="acts"><button class="btn" type="button" id="loOk">Got it</button></div>`;
-    const bye=()=>{d.close();d.remove()};d.addEventListener("click",e=>{if(e.target===d)bye()});d.addEventListener("cancel",e=>{e.preventDefault();bye()});$("loOk").onclick=bye;d.showModal()};
+    buzz([40,30,80]);loNew=true;if(S.route==="play")renderPlay();plusTen()};
   afterReveal(()=>setTimeout(show,600))}
 function yourCall(){
   const g=G(),from=fromPoint(),P=shuffle(spinPool().pool.slice()).slice(0,3);if(!P.length){renderPlay();return}
@@ -3347,7 +3350,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
   const qi=g.visits.findIndex(v=>v.leftAt!=null&&v.counted===null);
   const ask=qi>=0?`<div class="ask"><b>Did you have a drink at ${esc(byId(g.visits[qi].id).name)}?</b>${g.visits[qi].walkedOff?`<span class="small">You left without spinning.</span>`:""}<div class="row"><button class="btn sm" type="button" id="aY">Count it</button><button class="btn sm dark" type="button" id="aN">Don’t count it</button></div><button class="txtbtn acant" type="button" id="aC">Couldn’t get in?</button></div>`:"";
   let banner="";
-  if(g.lastOrders&&now()>=g.endsAt&&g.target)banner=`<div class="banner"><b>Last orders.</b> Walk there. It counts if you arrive by ${loTime(g)}.</div>`;
+  if(g.lastOrders&&g.target){banner=`<div class="banner lob${loNew?" lonew":""}"><b>+10 minutes.</b> Get to ${esc(byId(g.target).name)} by ${loTime(g)} and it counts.</div>`;loNew=false}
   const wild=(id)=>g.wild&&g.wild.id===id&&g.wild.locked?
     `<div class="wild locked" style="--dkc:${deckCol("free")}"><i class="wmini" style="--dkc:${deckCol("free")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg></i><span><b>Locked wildcard</b>Play a real crawl to discover this one.</span></div>`:
     g.wild&&g.wild.id===id?wildBox(g,g.wild).replace('<div class="wild"','<div class="wild"'+(g.wild.landed||g.wild.shown&&!g.wild.flying?"":' data-pending="1"')):"";

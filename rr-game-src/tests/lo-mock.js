@@ -6,5 +6,6 @@ await p.goto('file://'+process.argv[2]+'?test');await p.waitForTimeout(600);
 await p.evaluate(()=>{S.onboarded=true;S.ob=2;S.seenHow={rush:1,rr:1};S.safeOK=1;S.tips=Object.assign(S.tips||{},{crawl:1,count:1,invite:1,counter:1,mini:1});save();go('home')});
 await p.evaluate(()=>{const t=now();S.game={id:"mk"+t,mode:"rush",len:60,visits:[{id:"the-malaya-terrace",arrivedAt:t-30*60000,leftAt:t-20*60000,counted:true},{id:"jacksons-on-george",arrivedAt:t-18*60000,leftAt:t-1*60000,counted:true}],skipped:[],center:{lat:-33.869,lng:151.205},radius:1,cz:{type:"me",r:1},areas:["CBD"],city:"Sydney",started:true,startedAt:t-53*60000,endsAt:t+7*60000+12000,target:"old-mate-s-place",targetAt:t,targetFrom:{lat:-33.8712,lng:151.2058},test:true,jp:{claimed:true},jpAt:99};S.fake={lat:-33.8712,lng:151.2058};S.tips=new Proxy({},{get:()=>1});save();go("play");barPhoto(byId("old-mate-s-place"))});
 await p.waitForTimeout(3000);await p.evaluate(()=>renderPlay());await p.waitForTimeout(1500);
-await p.evaluate(()=>lastCall(G()));await p.waitForTimeout(2500);
-await p.screenshot({path:'/home/claude/mock/last-orders-mockup.png'});await b.close()})();
+await p.evaluate(()=>lastCall(G()));await p.waitForSelector('.plus10',{timeout:5000});await p.waitForTimeout(450);
+await p.screenshot({path:'/home/claude/mock/lo-anim.png'});await p.waitForTimeout(2600);
+await p.screenshot({path:'/home/claude/mock/lo-banner.png'});await b.close()})();
