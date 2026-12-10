@@ -103,7 +103,7 @@ const areaOf=v=>{const c=v.city||"Sydney",L=AREAS.filter(a=>areaCity(a)===c);ret
 const RADII=[0.5,1,1.5,2],LENS=[60,120],SKIPS=3;
 const LAST_ORDERS=10,CHECKIN_M=75,LEAVE_M=100,DWELL_MIN=3,SOON=30,FINAL=20;
 const DWELL=()=>{const g_=S.game;return g_&&g_.demo?0:DWELL_MIN*60000};
-// Spinning within 10 minutes of arriving asks "Done at …?" first: nobody finishes a drink and moves on that fast,
+// Spinning within 10 minutes of arriving asks "Did you order at …?" first: nobody finishes a drink and moves on that fast,
 // and it catches a group that waited outside and just spun again (it would otherwise count as a short stay)
 const ASK_MIN=10,ASKW=()=>{const g_=S.game;return g_&&g_.demo?0:ASK_MIN*60000};   // the demo counts a bar the moment you arrive
 const KEY="rr-app-v3",HKEY="rr-history-v2";
@@ -2166,7 +2166,7 @@ function farBarSheet(g,rushing){const v=byId(g.target),y=you();
     $("fbDemo").onclick=()=>{closeSheet();if(G()!==g||g.visits.length)return;track("far_bar_demo",{});stopWatch();S.game=null;save();startDemo()}})}
 function askDrink(a0,then){const v=byId(a0.id);
   // Count it / Don't count it side by side, "Couldn't get in?" as the quieter exception; closing the pop-up just doesn't spin
-  sheet(`<h3>Done at ${esc(v.name)}?</h3><p class="note">Rooftops you don’t count won’t go on your crawl card.</p><div class="row dkrow"><button class="btn" type="button" id="dY">Count it</button><button class="btn dark" type="button" id="dN">Don’t count it</button></div><div class="cantrow"><button class="txtbtn" type="button" id="dC">Couldn’t get in?</button></div>`,()=>{
+  sheet(`<h3>Did you order at ${esc(v.name)}?</h3><p class="note">Counted rooftops go on your Visited list and stats.</p><div class="row dkrow"><button class="btn" type="button" id="dY">Count it</button><button class="btn dark" type="button" id="dN">Don’t count it</button></div><div class="cantrow"><button class="txtbtn" type="button" id="dC">Couldn’t get in?</button></div>`,()=>{
     $("dC").onclick=()=>{closeSheet();const g=G();a0.leftAt=now();a0.counted=false;a0.cant=true;S.reports.push({id:a0.id,at:now()});if(g)(g.skipped=g.skipped||[]).push(a0.id);save();renderPlay();then()};
     $("dY").onclick=()=>{closeSheet();a0._ans=true;save();if(!a0._flew&&!(G()&&G().demo)){renderPlay();setTimeout(()=>{flyToCounter(true);setTimeout(then,1100)},250)}else then()};
     $("dN").onclick=()=>{closeSheet();a0._ans=false;save();then()};
@@ -3025,7 +3025,7 @@ function leftCard(g){if(!g||g.demo||g.target||g.reelOpen||atVisit()||!g.visits.l
   return lv.leftAt!=null&&!lv.cant&&(g.actAt||0)<lv.leftAt}
 function leftAsk(lv,then){const g=G(),v=byId(lv.id),i=g?g.visits.indexOf(lv):-1;if(i<0||$("leftDlg"))return;const short=lv.counted===null;
   const d=document.createElement("dialog");d.id="leftDlg";d.className="askdlg";document.body.appendChild(d);
-  d.innerHTML=short?`<h3>You left without spinning</h3><p>Should ${esc(v.name)} count?</p><div class="acts"><div class="pair"><button class="btn" type="button" id="lwY">Count it</button><button class="btn line" type="button" id="lwN">Don’t count it</button></div><button class="txtbtn" type="button" id="lwC">Couldn’t get in?</button></div>`
+  d.innerHTML=short?`<h3>Did you order at ${esc(v.name)}?</h3><p>You left without spinning. Counted rooftops go on your Visited list and stats.</p><div class="acts"><div class="pair"><button class="btn" type="button" id="lwY">Count it</button><button class="btn line" type="button" id="lwN">Don’t count it</button></div><button class="txtbtn" type="button" id="lwC">Couldn’t get in?</button></div>`
     :`<h3>You left without spinning</h3><p>${esc(v.name)} is on your crawl.</p><div class="acts"><button class="btn" type="button" id="lwS">Spin for the next one</button><button class="btn line" type="button" id="lwL">Not now</button></div>`;
   const bye=()=>{d.close();d.remove()};d.addEventListener("close",()=>{d.remove();lv._done=1;save()});d.addEventListener("click",e=>{if(e.target===d)bye()});
   if(short){$("lwY").onclick=()=>{bye();answer(i,true);if(then)then()};$("lwN").onclick=()=>{bye();answer(i,false);if(then)then()};
@@ -3430,7 +3430,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
   if(spinning)return;
   const st=$("stage"),a=atVisit(),t=now(),rem=remaining();
   const qi=g.visits.findIndex(v=>v.leftAt!=null&&v.counted===null);
-  const ask=qi>=0?`<div class="ask"><b>Done at ${esc(byId(g.visits[qi].id).name)}?</b>${g.visits[qi].walkedOff?`<span class="small">You left without spinning.</span>`:""}<div class="row"><button class="btn sm" type="button" id="aY">Count it</button><button class="btn sm dark" type="button" id="aN">Don’t count it</button></div><button class="txtbtn acant" type="button" id="aC">Couldn’t get in?</button></div>`:"";
+  const ask=qi>=0?`<div class="ask"><b>Did you order at ${esc(byId(g.visits[qi].id).name)}?</b>${g.visits[qi].walkedOff?`<span class="small">You left without spinning.</span>`:""}<div class="row"><button class="btn sm" type="button" id="aY">Count it</button><button class="btn sm dark" type="button" id="aN">Don’t count it</button></div><button class="txtbtn acant" type="button" id="aC">Couldn’t get in?</button></div>`:"";
   let banner="";
   const wild=(id)=>g.wild&&g.wild.id===id&&g.wild.locked?
     `<div class="wild locked" style="--dkc:${deckCol("free")}"><i class="wmini" style="--dkc:${deckCol("free")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg></i><span><b>Locked wildcard</b>Play a real crawl to discover this one.</span></div>`:
@@ -4428,7 +4428,7 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
     const prev={};H.forEach(x=>{if(x.id!==r.id)x.visits.forEach(y=>{if(y.counted===true&&x.startedAt<r.startedAt)prev[y.id]=1})});
     r.newIds=r.visits.filter(y=>y.counted===true&&!prev[y.id]).map(y=>y.id);saveH();renderEnd()};
   if(pending.length&&!isShared&&!$("endQ")&&S.route==="end"){const o=pending[0],d=document.createElement("dialog");d.id="endQ";d.className="askdlg";document.body.appendChild(d);
-    d.innerHTML=`<h3>Should ${esc(byId(o.v.id).name)} count?</h3>${o.v.leftAt&&o.v.leftAt-o.v.arrivedAt<ASK_MIN*60000?`<p>You weren’t there long.</p>`:""}<div class="acts"><div class="pair"><button class="btn" type="button" id="eqY">Count it</button><button class="btn line" type="button" id="eqN">Don’t count it</button></div></div>`;
+    d.innerHTML=`<h3>Did you order at ${esc(byId(o.v.id).name)}?</h3>${o.v.leftAt&&o.v.leftAt-o.v.arrivedAt<ASK_MIN*60000?`<p>You weren’t there long.</p>`:""}<div class="acts"><div class="pair"><button class="btn" type="button" id="eqY">Count it</button><button class="btn line" type="button" id="eqN">Don’t count it</button></div></div>`;
     d.addEventListener("cancel",e=>e.preventDefault());   // waits for an answer
     const bye=()=>{d.close();d.remove()};$("eqY").onclick=()=>{bye();ansQ(o.i,true)};$("eqN").onclick=()=>{bye();ansQ(o.i,false)};
     setTimeout(()=>{if(d.isConnected&&S.route==="end")d.showModal();else d.remove()},350)}
