@@ -2379,27 +2379,29 @@ function setTarget(v,from){const g=G();g.target=v.id;g.targetAt=now();g.targetFr
 let loNew=false,loHold=false,loRoll=null;   // loNew: the card’s +10 min tag stamps in once; loHold: the clock waits for the pop; loRoll: the clock rolling up to the new time
 // "+10:00" pops out of the clock and drops towards the banner: extra time as a bonus, not a notice
 function plusTen(){const c=$("clock");if(!c||S.route!=="play")return;
-  // like the original pop out of the clock, bigger: the extra time comes out of the clock and lands at the front of the
-  // screen (the screen dims like a dialog, just enough to read it), holds with why, then goes back up into the clock,
-  // which bumps and rolls up to the new time. Same curve as a bar name landing on its card.
-  const gg=G(),tv=gg&&byId(gg.target),E="cubic-bezier(.3,.75,.2,1)",D=460,DIM="rgba(20,15,10,.52)",reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const ov=document.createElement("div");ov.className="lo-ov";ov.innerHTML=`<div class="lo-big"><span class="lo-eb">Last orders</span><b>+${loMin(gg)}:00</b><span class="lo-why">One more rooftop</span>${tv?`<span class="lo-sub">Your crawl ends at ${esc(tv.name)}</span>`:""}</div>`;document.body.appendChild(ov);
-  const b=ov.querySelector("b"),rest=[...ov.querySelectorAll(".lo-eb,.lo-why,.lo-sub")],t=$("clockT")||c;let done=false,tm;
-  const at=()=>{const r=t.getBoundingClientRect(),q=b.getBoundingClientRect();return `translate(${r.left+r.width/2-(q.left+q.width/2)}px,${r.top+r.height/2-(q.top+q.height/2)}px) scale(${Math.min(.6,r.height/q.height)})`};
-  const from=at();
-  ov.animate([{background:"rgba(20,15,10,0)"},{background:DIM}],{duration:D,easing:"ease-out",fill:"forwards"});
-  b.animate(reduce?[{opacity:0},{opacity:1}]:[{transform:from,opacity:0},{opacity:1,offset:.2},{transform:"scale(1.05)",opacity:1,offset:.8},{transform:"none",opacity:1}],{duration:reduce?200:D+80,easing:E,fill:"backwards"});
-  rest.forEach((x,i)=>x.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:260,delay:reduce?0:D-120+i*70,easing:"ease-out",fill:"backwards"}));
-  c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");buzz([40,30,80]);
-  const fly=()=>{if(done)return;done=true;clearTimeout(tm);
-    rest.forEach(x=>x.animate([{opacity:1},{opacity:0}],{duration:140,fill:"forwards"}));
-    ov.animate([{background:DIM},{background:"rgba(20,15,10,0)"}],{duration:D,easing:"ease-in",fill:"forwards"});
-    if(!reduce&&t!==c)t.animate([{opacity:1},{opacity:0}],{duration:D*.6,delay:D*.25,fill:"forwards"}).finished.then(a=>{});
-    const to=at();b.animate(reduce?[{opacity:1},{opacity:0}]:[{transform:"none",opacity:1},{transform:to,opacity:1,offset:.88},{transform:to,opacity:0}],{duration:D,easing:E,fill:"forwards"});
-    setTimeout(()=>{ov.remove();if(t!==c){t.getAnimations().forEach(a=>a.cancel());t.animate([{opacity:0},{opacity:1}],{duration:160,easing:"ease-out"})}c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");buzz(20);
-      loRoll={at:Date.now(),from:Math.max(0,G().endsAt-now())};loHold=false;const f=()=>{renderClock();if(loRoll&&Date.now()<loRoll.at+900)requestAnimationFrame(f);else{loRoll=null;renderClock()}};requestAnimationFrame(f);
-      setTimeout(()=>c.classList.remove("bump"),700)},D)};
-  ov.addEventListener("click",fly);tm=setTimeout(fly,2600)}
+  // a card like the bonus spin prizes: says what's happening and waits for a tap. Let's go: the time lifts out of the
+  // card and flies into the clock, which rolls up. Finish here: the crawl ends at the rooftop they're at.
+  const gg=G(),E="cubic-bezier(.3,.75,.2,1)",reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,m=loMin(gg);
+  const ov=document.createElement("div");ov.className="jpx lojpx";
+  ov.innerHTML=`<i class="jpx-bg"></i><div class="jpcard-wrap"><div class="bar jpcard locard"><span class="eyebrow">Last orders</span><p class="loline">Have <b class="lon">${m} min</b> on the house to make the last rooftop</p><button class="btn dark" type="button" id="loGo">Let’s go</button><button class="txtbtn" type="button" id="loEnd">Finish here</button></div></div>`;
+  document.body.appendChild(ov);const bg=ov.querySelector(".jpx-bg"),card=ov.querySelector(".locard"),n=ov.querySelector(".lon"),t=$("clockT")||c;
+  bg.animate([{opacity:0},{opacity:1}],{duration:280,easing:"ease-out",fill:"forwards"});
+  card.animate(reduce?[{opacity:0},{opacity:1}]:[{opacity:0,transform:"scale(.86) translateY(14px)"},{opacity:1,transform:"scale(1.02)",offset:.7},{opacity:1,transform:"none"}],{duration:reduce?200:420,easing:E,fill:"backwards"});
+  buzz([40,30,80]);let gone=false;
+  const close=d=>{bg.animate([{opacity:1},{opacity:0}],{duration:d,easing:"ease-in",fill:"forwards"});card.animate([{opacity:1},{opacity:0,transform:"scale(.96)"}],{duration:Math.min(220,d),easing:"ease-in",fill:"forwards"})};
+  $("loGo").onclick=()=>{if(gone)return;gone=true;const D=reduce?220:480;
+    // the number lifts out of the card on its own and flies into the clock, taking the old time's place
+    const q=n.getBoundingClientRect(),f=document.createElement("b");f.className="lofly";f.textContent=`${m} min`;document.body.appendChild(f);
+    Object.assign(f.style,{left:(q.left+q.width/2)+"px",top:(q.top+q.height/2)+"px"});n.style.visibility="hidden";close(D);
+    const r=t.getBoundingClientRect(),fr=f.getBoundingClientRect(),sc=Math.min(1,r.height/fr.height);
+    if(!reduce)f.animate([{transform:"translate(-50%,-50%) scale(1)"},{transform:"translate(-50%,-50%) scale(1.15)",offset:.18},{transform:`translate(calc(-50% + ${r.left+r.width/2-(q.left+q.width/2)}px),calc(-50% + ${r.top+r.height/2-(q.top+q.height/2)}px)) scale(${sc})`,opacity:1,offset:.9},{transform:`translate(calc(-50% + ${r.left+r.width/2-(q.left+q.width/2)}px),calc(-50% + ${r.top+r.height/2-(q.top+q.height/2)}px)) scale(${sc})`,opacity:0}],{duration:D+160,easing:E,fill:"forwards"});
+    if(!reduce&&t!==c)t.animate([{opacity:1},{opacity:0}],{duration:160,delay:60,fill:"forwards"});
+    setTimeout(()=>{ov.remove();f.remove();if(t!==c){t.getAnimations().forEach(a=>a.cancel());t.animate([{opacity:0},{opacity:1}],{duration:160,easing:"ease-out"})}
+      c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");buzz(20);
+      loRoll={at:Date.now(),from:Math.max(0,G().endsAt-now())};loHold=false;const fr_=()=>{renderClock();if(loRoll&&Date.now()<loRoll.at+900)requestAnimationFrame(fr_);else{loRoll=null;renderClock()}};requestAnimationFrame(fr_);
+      setTimeout(()=>c.classList.remove("bump"),700)},reduce?220:D+160)};
+  $("loEnd").onclick=()=>{if(gone)return;gone=true;close(220);track("last_orders_finish_here");
+    setTimeout(()=>{ov.remove();loHold=false;const g=G();if(!g||g.ended)return;g.target=null;g.finHere=true;save();endGame(now())},230)}}
 const loTime=g=>{const d=new Date(g.lastOrders);return clock12(d.getHours()*60+d.getMinutes())};
 // Last orders: the rooftop you spin is further away than the clock allows (near the end the spin only lands on rooftops
 // within half the time left, so this means nothing closer is left). The clock tops up to the walk plus a small buffer:
@@ -3234,7 +3236,7 @@ function endGame(at,quiet){
   rec.test=!!(g.test||S.test);pushH(rec);syncH();afterNote(rec);doneNote(rec);if(rec.live)liveEnded(rec);
   if(quiet){S.lastEnd=g.id;S.game=null;save();stopWatch();closeSheet();if(!g.demo){S.endBack="home";go("end")}else go("home");return}   // a crawl that wrapped while you were away: no fanfare, it opens on its crawl card (like a ride app asking for the rating next time)   // a crawl left open for hours: straight onto My Tab, no fanfare
   {const c=$("clock");if(c)c.classList.remove("cd","beat")}
-  const fk=g.loHit||!early,pc=$("pCount"),pr=pc&&S.route==="play"&&pc.getBoundingClientRect(),ph=pc&&pc.outerHTML;   // a crawl the clock (or last orders) finished, while they're watching: the counter deals the bars out
+  const fk=g.loHit||!early||g.finHere,pc=$("pCount"),pr=pc&&S.route==="play"&&pc.getBoundingClientRect(),ph=pc&&pc.outerHTML;   // a crawl the clock (or last orders) finished, while they're watching: the counter deals the bars out
   S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();stopWatch();closeSheet();go("end");
   if(fk&&!document.hidden&&pr&&pr.width)requestAnimationFrame(()=>endDeal(pr,ph));else{ding();buzz([100,60,100,60,200]);confetti()}
 }
