@@ -2382,7 +2382,7 @@ const loTime=g=>{const d=new Date(g.lastOrders);return clock12(d.getHours()*60+d
 function lastCall(g){if(!g||CR(g)||g.demo||!g.started||!g.target||g.lastOrders)return;const r=remaining();if(r<=0||r>LAST_ORDERS*60000)return;
   g.lastOrders=g.endsAt+LAST_ORDERS*60000;save();track("last_orders_spin");
   const id=g.target,show=()=>{const gg=G();if(gg!==g||g.ended||g.target!==id)return;if(spinning||$("sheet").open||document.querySelector(".jpx")){setTimeout(show,800);return}buzz([60,40,60]);
-    sheet(`<h3>Last orders</h3><p class="note">${esc(byId(id).name)} is your last rooftop. It counts if you get there by ${loTime(g)}, so there’s no need to run.</p><div class="acts"><button class="btn" type="button" id="loOk">Got it</button></div>`,()=>{$("loOk").onclick=()=>closeSheet()})};
+    sheet(`<h3>Last orders</h3><p class="note">Here’s an extra 10 minutes to reach one more rooftop.<br>${esc(byId(id).name)} counts if you get there by ${loTime(g)}.</p><div class="acts"><button class="btn" type="button" id="loOk">Got it</button></div>`,()=>{$("loOk").onclick=()=>closeSheet()})};
   afterReveal(()=>setTimeout(show,600))}
 function yourCall(){
   const g=G(),from=fromPoint(),P=shuffle(spinPool().pool.slice()).slice(0,3);if(!P.length){renderPlay();return}
