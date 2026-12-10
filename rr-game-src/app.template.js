@@ -2401,12 +2401,12 @@ const loTime=g=>{const d=new Date(g.lastOrders);return clock12(d.getHours()*60+d
 // Last orders: the rooftop you spin is further away than the clock allows (near the end the spin only lands on rooftops
 // within half the time left, so this means nothing closer is left). The clock tops up to the walk plus a small buffer:
 // enough to get there without running, nothing spare. That rooftop is the last one: arriving ends the crawl.
-const LO_BUF=2;
+const LO_EXIT=3,LO_BUF=1;   // getting down off a rooftop (lift, stairs, the door) before the walk even starts, plus a minute spare
 const loMin=g=>Math.max(1,Math.round((g.loAdd||LAST_ORDERS*60000)/60000));
 const shownLeft=g=>g.lastOrders&&g.target?g.lastOrders-now():remaining();
 function lastCall(g){if(!g||CR(g)||g.demo||!g.started||!g.target||g.lastOrders||frozen(g))return;const r=remaining();if(r<=0||r>FINAL*60000)return;
-  const v=byId(g.target),from=g.targetFrom||fromPoint();if(!v||!from)return;const w=walkMin(from,v)*60000;if(w<=r)return;
-  const add=Math.ceil((w+LO_BUF*60000-r)/60000)*60000;
+  const v=byId(g.target),from=g.targetFrom||fromPoint();if(!v||!from)return;const need=(walkMin(from,v)+LO_EXIT+LO_BUF)*60000;if(need<=r)return;
+  const add=Math.ceil((need-r)/60000)*60000;
   g.lastOrders=g.endsAt+add;g.loAdd=add;g.loAt=now();loHold=true;loNew=true;save();track("last_orders_spin",{add:add/60000});
   const id=g.target,show=()=>{const gg=G();if(gg!==g||g.ended||g.target!==id){loHold=false;return}if(spinning||$("sheet").open||document.querySelector(".jpx")||document.querySelector("dialog.askdlg[open]")){setTimeout(show,800);return}buzz([60,40,60]);
     buzz([40,30,80]);if(S.route==="play")plusTen();else loHold=false};
