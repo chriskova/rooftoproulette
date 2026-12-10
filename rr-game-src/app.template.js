@@ -4072,12 +4072,13 @@ new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.classList&&
 ["tabs","mini"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",()=>{if($("docPage"))closeDoc();if($("acctPage")&&typeof closeAcct==="function")closeAcct();if($("wcPage"))closeWc();if($("setPage"))closeSettings();if($("lsPage"))closeLs()},true)});
 function closeWc(){const pg=$("wcPage");if(!pg)return;pg.id="";pg.classList.remove("on");setTimeout(()=>pg.remove(),260);cpClose();refreshDeckLbl();if(S.route==="hist")render()}
 
-// just bought a pack: play it on its own, or mix it in
-function afterBuy(id,back){const p=packById(id),g=G();
-  sheet(`<h3>${esc(p.name)} is in</h3><p class="note" style="margin:6px 0 14px">How do you want to play it?</p>
-    <div class="acts"><button class="btn" type="button" id="abMix">With ${BASE_DECK}</button><button class="btn line" type="button" id="abOnly">Only this deck</button></div>`,()=>{
-    $("abMix").onclick=()=>{delete S.freeOff;if(S.packOff)delete S.packOff[id];if(g)g.wdeck=null;save();refreshDeckLbl();closeSheet();back&&back()};
-    $("abOnly").onclick=()=>{S.freeOff=true;S.packOff={};PACKS.forEach(q=>{if(q.id!==id)S.packOff[q.id]=true});if(g)g.wdeck=null;save();refreshDeckLbl();closeSheet();back&&back()}})}
+// just bought a pack: add it to the deck you play, or play it on its own. A centred dialog; tapping outside or Back adds it.
+function afterBuy(id,back){const p=packById(id),g=G();let picked=false;
+  const fin=only=>{if(picked)return;picked=true;
+    if(only){S.freeOff=true;S.packOff={};PACKS.forEach(q=>{if(q.id!==id)S.packOff[q.id]=true})}else{delete S.freeOff;if(S.packOff)delete S.packOff[id]}
+    if(g)g.wdeck=null;save();refreshDeckLbl();const d=$("cfDlg");if(d){d.onclose=null;if(d.open)d.close()}back&&back()};
+  confirmDlg(`<h3>${esc(p.name)} unlocked</h3><div class="acts tb stk"><button class="tbb act" type="button" id="abMix">Add to your deck</button><button class="tbb act" type="button" id="abOnly">Play ${esc(p.name)} only</button></div>`,d=>{
+    $("abMix").onclick=()=>fin(false);$("abOnly").onclick=()=>fin(true);d.onclose=()=>fin(false)})}
 // the day after, on the recap: where your deck’s at, once per crawl
 function recapDeck(r){if(r.demo||r.deckAsked||!H.length)return "";const n=freePlayed(),tot=WILDS.length;if(n>=tot)return "";
   return `<button class="sinudge" type="button" id="rcDeck">${CARDSI}<span><b>${"Wildcards: "+n+" of "+tot+" played"}</b><small>${(tot-n)+" you haven’t had yet"}</small></span></button>`}
@@ -5238,7 +5239,7 @@ $("sheet").addEventListener("close",()=>{const pg=$("lsPage");if(pg&&pg._paint)p
 // as text buttons on the right (Sign out, Delete account, Turn off Save to gallery). Tapping outside or Back cancels.
 function confirmDlg(html,bind){let d=$("cfDlg");if(!d){d=document.createElement("dialog");d.id="cfDlg";d.className="askdlg cfdlg";document.body.appendChild(d);
     d.addEventListener("click",e=>{if(e.target===d&&!d.querySelector("button:disabled"))d.close()});d.addEventListener("cancel",e=>{if(d.querySelector("button:disabled"))e.preventDefault()})}
-  if($("sheet").open)closeSheet();d.innerHTML=html.replace(/<p class="note">/g,"<p>");if(!d.open)d.showModal();if(bind)bind(d)}
+  if($("sheet").open)closeSheet();d.onclose=null;d.innerHTML=html.replace(/<p class="note">/g,"<p>");if(!d.open)d.showModal();if(bind)bind(d)}
 function closeConfirm(){const d=$("cfDlg");if(d&&d.open)d.close()}
 // a small yes-or-no dialog in the middle of the screen (ending a crawl): the red button does it, the other keeps you where you were
 function askDlg(title,text,yes,no,onYes,o){o=o||{};let d=$("askDlg");if(!d){d=document.createElement("dialog");d.id="askDlg";d.className="askdlg";document.body.appendChild(d);

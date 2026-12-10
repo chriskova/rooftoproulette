@@ -2505,6 +2505,8 @@ dialog.askdlg .acts .txtbtn{min-height:44px;align-self:center;font-size:15px;fon
 @media (prefers-reduced-motion:reduce){dialog.askdlg[open]{animation:none}}
 dialog.cfdlg{padding:24px 16px 10px 24px}dialog.cfdlg h3{margin:0 0 10px;text-wrap:balance}dialog.cfdlg p{margin:0 8px 0 0}dialog.cfdlg h3+.acts.tb{margin-top:14px}
 dialog.cfdlg .acts.tb{flex-direction:row;justify-content:flex-end;gap:4px;margin:18px 0 0}
+/* long choices stack on the right, the way Android stacks dialog buttons that don't fit side by side */
+dialog.cfdlg .acts.tb.stk{flex-direction:column;align-items:flex-end;gap:2px}
 dialog.cfdlg .tbb{flex:none;height:44px;padding:0 14px;border-radius:22px;font-size:16px}dialog.cfdlg .tbb+.tbb::before{display:none}.tbb.act{color:var(--amber-text)}dialog.cfdlg .tbb:focus{outline:none;box-shadow:none}
 
 dialog.dkdlg{width:min(380px,calc(100% - 32px));padding:18px 16px 18px}
