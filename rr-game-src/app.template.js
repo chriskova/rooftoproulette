@@ -103,7 +103,7 @@ const areaOf=v=>{const c=v.city||"Sydney",L=AREAS.filter(a=>areaCity(a)===c);ret
 const RADII=[0.5,1,1.5,2],LENS=[60,120],SKIPS=3;
 const LAST_ORDERS=10,CHECKIN_M=75,LEAVE_M=100,DWELL_MIN=3,SOON=30,FINAL=20;
 const DWELL=()=>{const g_=S.game;return g_&&g_.demo?0:DWELL_MIN*60000};
-// Spinning within 10 minutes of arriving asks "Did you have a drink?" first: nobody finishes a drink and moves on that fast,
+// Spinning within 10 minutes of arriving asks "Count it?" first: nobody finishes a drink and moves on that fast,
 // and it catches a group that waited outside and just spun again (it would otherwise count as a short stay)
 const ASK_MIN=10,ASKW=()=>{const g_=S.game;return g_&&g_.demo?0:ASK_MIN*60000};   // the demo counts a bar the moment you arrive
 const KEY="rr-app-v3",HKEY="rr-history-v2";
@@ -825,8 +825,8 @@ const WILD_ART=()=>`<svg class="ia-wild" viewBox="0 0 48 48" fill="none" stroke=
  <g class="fr"><rect x="19" y="10" width="20" height="28" rx="3.5" stroke-dasharray="3.2 3.2"/><svg x="22" y="17" width="14" height="14" viewBox="-1.5 -1.5 27 27"><path d="M6.87 8.17 L10.71 15.18 L18.98 9.06 L17.01 9.53 L15.20 9.62 L13.74 9.35 L11.69 8.43 L10.20 8.04 L8.39 7.94z M13.77 0.17 L11.56 0.01 L10.07 0.19 L8.28 0.75 L6.61 1.65 L5.07 2.95 L4.03 4.26 L3.11 6.01 L2.60 7.75 L2.46 9.30 L2.58 11.08 L3.00 13.17 L3.58 15.06 L4.50 17.35 L5.53 19.46 L6.71 21.54 L8.16 23.73 L9.82 16.27 L3.85 4.58 L21.46 8.52 L10.93 16.67 L9.30 23.98 L11.62 22.60 L14.07 20.87 L15.88 19.39 L17.59 17.75 L19.09 16.01 L20.17 14.42 L20.91 12.89 L21.37 11.31 L21.53 9.27 L21.30 7.47 L20.74 5.75 L19.83 4.12 L18.55 2.62 L17.31 1.62 L15.60 0.71z" fill="currentColor" fill-opacity=".35" fill-rule="evenodd" stroke="none"/></svg></g></svg>`;
 const SLIDES=[
  {art:SPIN_ART(),h:"Spin the wheel",p:"Land a random rooftop bar for your crawl.<br>No planning, no debating."},
- {art:GO_ART(),h:"Get to the rooftop",p:"One drink at each rooftop."},
- {art:LOOP_ART(),h:"Spin again",p:"See how many you can hit before<br>the clock runs out."},
+ {art:GO_ART(),h:"Get to the rooftop",p:"Order whatever you like.<br>Soft drinks count."},
+ {art:LOOP_ART(),h:"Spin again",p:"See how many rooftops you can visit<br>before the clock runs out."},
  {art:WILD_ART(),h:"Wildcards and bonus spins",p:"Some rooftops come with a wildcard.<br>One spin a crawl is a bonus spin."},
  {art:TOG_ART(),h:"Play together",p:"Friends follow every spin<br>from their own phones."}
 ];   // (R&R isn’t in the intro: setup offers Rest & Roulette right where you choose)
@@ -2166,7 +2166,7 @@ function farBarSheet(g,rushing){const v=byId(g.target),y=you();
     $("fbDemo").onclick=()=>{closeSheet();if(G()!==g||g.visits.length)return;track("far_bar_demo",{});stopWatch();S.game=null;save();startDemo()}})}
 function askDrink(a0,then){const v=byId(a0.id);
   // Count it / Don't count it side by side, "Couldn't get in?" as the quieter exception; closing the pop-up just doesn't spin
-  sheet(`<h3>Did you have a drink at ${esc(v.name)}?</h3><p class="note">Rooftops you don’t count won’t go on your crawl card.</p><div class="row dkrow"><button class="btn" type="button" id="dY">Count it</button><button class="btn dark" type="button" id="dN">Don’t count it</button></div><div class="cantrow"><button class="txtbtn" type="button" id="dC">Couldn’t get in?</button></div>`,()=>{
+  sheet(`<h3>Count ${esc(v.name)}?</h3><p class="note">Rooftops you don’t count won’t go on your crawl card.</p><div class="row dkrow"><button class="btn" type="button" id="dY">Count it</button><button class="btn dark" type="button" id="dN">Don’t count it</button></div><div class="cantrow"><button class="txtbtn" type="button" id="dC">Couldn’t get in?</button></div>`,()=>{
     $("dC").onclick=()=>{closeSheet();const g=G();a0.leftAt=now();a0.counted=false;a0.cant=true;S.reports.push({id:a0.id,at:now()});if(g)(g.skipped=g.skipped||[]).push(a0.id);save();renderPlay();then()};
     $("dY").onclick=()=>{closeSheet();a0._ans=true;save();if(!a0._flew&&!(G()&&G().demo)){renderPlay();setTimeout(()=>{flyToCounter(true);setTimeout(then,1100)},250)}else then()};
     $("dN").onclick=()=>{closeSheet();a0._ans=false;save();then()};
@@ -3430,7 +3430,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
   if(spinning)return;
   const st=$("stage"),a=atVisit(),t=now(),rem=remaining();
   const qi=g.visits.findIndex(v=>v.leftAt!=null&&v.counted===null);
-  const ask=qi>=0?`<div class="ask"><b>Did you have a drink at ${esc(byId(g.visits[qi].id).name)}?</b>${g.visits[qi].walkedOff?`<span class="small">You left without spinning.</span>`:""}<div class="row"><button class="btn sm" type="button" id="aY">Count it</button><button class="btn sm dark" type="button" id="aN">Don’t count it</button></div><button class="txtbtn acant" type="button" id="aC">Couldn’t get in?</button></div>`:"";
+  const ask=qi>=0?`<div class="ask"><b>Count ${esc(byId(g.visits[qi].id).name)}?</b>${g.visits[qi].walkedOff?`<span class="small">You left without spinning.</span>`:""}<div class="row"><button class="btn sm" type="button" id="aY">Count it</button><button class="btn sm dark" type="button" id="aN">Don’t count it</button></div><button class="txtbtn acant" type="button" id="aC">Couldn’t get in?</button></div>`:"";
   let banner="";
   const wild=(id)=>g.wild&&g.wild.id===id&&g.wild.locked?
     `<div class="wild locked" style="--dkc:${deckCol("free")}"><i class="wmini" style="--dkc:${deckCol("free")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg></i><span><b>Locked wildcard</b>Play a real crawl to discover this one.</span></div>`:
@@ -3570,9 +3570,9 @@ const WIC={glass:'<path d="M5 4h14l-7 8z"/><path d="M12 12v7M8 20h8"/>',two:'<pa
  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',blind:'<path d="M3 10c2.5 3 5.5 4.5 9 4.5s6.5-1.5 9-4.5"/><path d="M6 13.5 4.5 16M12 14.5V17M18 13.5l1.5 2.5"/>',shirt:'<path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/>'};
 const WNAME={"Bartender’s choice for the whole group.":["Bartender’s call","glass"],"Order something from the bar you’ve never tried.":["First timers","star"],"Order something from the bar (or menu) you haven’t tried.":["First timers","star"],"Ask the bartender what nobody orders. Everyone has it.":["Off menu","menu"],"Everyone orders the same thing.":["Matching","two"],
  "One of you closes your eyes and points at the back bar. Everyone orders something with that bottle.":["Blind point","blind"],"Pick the drink for the person on your left.":["Pass it left","left"],"Order the drink with the strangest name on the menu.":["Weirdest name","menu"],"Knockout rock-paper-scissors. Last one standing picks everyone’s drink.":["Knockout","hand"],"Rock-paper-scissors. Loser picks the next round.":["Rock paper","hand"],
- "Whoever’s phone is on the lowest battery picks the drinks.":["Low battery","batt"],"Find out what a table nearby is celebrating, and toast them.":["Party crash","party"],"Shots all round.":["Shots","shot"],
- "Cheapest thing on the menu. No exceptions.":["Cheapskate","coin"],"Ask a stranger to pick your round.":["Stranger’s pick","person"],"Make a toast. Worst one buys the next round.":["Toastmaster","mic"],
- "Buffalo. Left hand only.":["Buffalo","hand"],"Order whatever the bartender just made for the last person. The whole group.":["Copycat","copy"],"Order whatever the bartender just made for the last person.":["Copycat","copy"],"Whoever’s wearing the most black picks the round.":["Most black","shirt"]};
+ "Whoever’s phone is on the lowest battery picks the drinks.":["Low battery","batt"],"Find out what a table nearby is celebrating, and toast them.":["Party crash","party"],"Mocktails all round.":["Mocktails","coupe"],
+ "Cheapest thing on the menu. No exceptions.":["Cheapskate","coin"],"Ask a stranger to pick your round.":["Stranger’s pick","person"],"Make a toast. Best one picks the next round.":["Toastmaster","mic"],
+ "Newest to the group picks everyone’s drink.":["Newbie’s pick","person"],"Order whatever the bartender just made for the last person. The whole group.":["Copycat","copy"],"Order whatever the bartender just made for the last person.":["Copycat","copy"],"Whoever’s wearing the most black picks the round.":["Most black","shirt"]};
 const wildFace=w=>{const[n,ic]=WNAME[w]||["Wildcard","star"];return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${WIC[ic]}</svg><b>${esc(n)}</b>`};
 const WILDS=[
  "Bartender’s choice for the whole group.",
@@ -3583,11 +3583,11 @@ const WILDS=[
  "Knockout rock-paper-scissors. Last one standing picks everyone’s drink.",
  "Whoever’s phone is on the lowest battery picks the drinks.",
  "Find out what a table nearby is celebrating, and toast them.",
- "Shots all round.",
+ "Mocktails all round.",
  "Cheapest thing on the menu. No exceptions.",
  "Ask a stranger to pick your round.",
- "Make a toast. Worst one buys the next round.",
- "Buffalo. Left hand only.",
+ "Make a toast. Best one picks the next round.",
+ "Newest to the group picks everyone’s drink.",
  "Order whatever the bartender just made for the last person.",
  "Whoever’s wearing the most black picks the round."
 ];
@@ -3623,8 +3623,8 @@ const PACKS=[
   {n:"First letter",ic:"letter",t:"Everyone orders a drink starting with the first letter of their name."},
   {n:"Outfit match",ic:"shirt",t:"Everyone orders a drink that matches their outfit."},
   {n:"Odd glass",ic:"coupe",t:"Every drink comes in a different glass."},
-  {n:"Last glass",ic:"two",t:"Last glass up at the cheers drinks."},
-  {n:"Walk time",ic:"walk",t:"Everyone guesses the walk to the next rooftop. Furthest off drinks.",walk:1},
+  {n:"Last glass",ic:"two",t:"Last glass up at the cheers picks the next round."},
+  {n:"Walk time",ic:"walk",t:"Everyone guesses the walk to the next rooftop. Closest picks the next round.",walk:1},
   {n:"Drink spin",ic:"spin",t:"At the rooftop, spin for what everyone orders.",seal:1,spin:SPIN_DRINKS,lead:"Everyone orders",say:DRINK_SAY},
   {n:"Swap spin",ic:"swap",t:"Once the drinks land, spin: left, right or keep.",seal:1,spin:["Swap left","Swap right","Keep"],lead:"Once the drinks land, everyone",say:["passes their drink left","passes their drink right","keeps their own"]},
   {n:"Now playing",ic:"music",t:"Agree on one drink for the song playing as you walk in. Everyone orders it."},
@@ -3638,7 +3638,7 @@ const PACKS=[
   {n:"Glass spin",ic:"coupe",t:"Everyone orders something served in that glass.",spin:["Martini glass","Coupe","Highball","Rocks glass","Wine glass","Flute"],lead:"Everyone drinks from a"},
   {n:"Fruit spin",ic:"citrus",t:"Everyone orders something with that fruit in it.",spin:["Lime","Lemon","Orange","Pineapple","Berries","Passionfruit","Watermelon"],lead:"Everyone orders something with"},
   {n:"Order spin",ic:"bell",t:"Bartender’s pick, a stranger’s pick or the next table’s drink.",spin:["Bartender’s pick","A stranger’s pick","The next table’s drink"],lead:"Everyone orders"},
-  {n:"Shot spin",ic:"shot",t:"Shots all round, half of you, or one of you.",spin:["Everyone","Half of you","One of you"],lead:"Shots for",say:["everyone","half of you","one of you"]},
+  {n:"Strength spin",ic:"drop",t:"Mocktail, low-alc or full strength. Everyone orders to match.",spin:["Mocktail","Low-alc","Full strength"],lead:"Everyone orders",say:["a mocktail","something low-alc","something full strength"]},
   {n:"Passport spin",ic:"globe",t:"Spin for a country. Everyone orders a drink from it.",spin:["Mexico","Italy","Australia","Ireland","France"],lead:"Everyone orders a drink from",keep:1},
   {n:"Your spin",ic:"phone",t:"Pass the phone. Everyone spins for their own drink.",spin:SPIN_DRINKS,multi:1,lead:"Everyone spins for their own drink."},
   {n:"Story spin",ic:"book",t:"Your first drink, your holiday drink or your guilty pleasure. Everyone orders their own answer.",spin:["First drink","Holiday drink","Guilty pleasure"],lead:"Everyone orders their",say:["first ever drink","go-to holiday drink","guilty pleasure drink"]},
@@ -5365,7 +5365,7 @@ function records(){
   const R=[],best=(lbl,ic,list,val,fmt,sub,lowest,open)=>{const c=list.filter(x=>val(x)!=null&&val(x)>0);if(!c.length)return;c.sort((x,y)=>lowest?val(x)-val(y):val(y)-val(x));const w=c[0];
     R.push({lbl,ic,v:fmt(val(w)),sub:sub(w),id:w.r.id,open:open?()=>open(w,lbl,fmt(val(w))):null})};
   const nights=H.map(r=>({r,st:stats(r)})),tn=nights.filter(x=>!x.r.noLoc);
-  [[60,"Most rooftops · 1 hr"],[120,"Most rooftops · 2 hr"]].forEach(([l,t])=>best(t,"glass",nights.filter(x=>x.r.mode!=="cruise"&&x.r.len===l),x=>x.st.counted.length,n=>n,x=>dateTxt(rt(x.r,x.r.startedAt)),false,(w,l)=>crawlStatSheet("bars",w.r.id,l)));
+  [["Most rooftops in a crawl"]].forEach(([t])=>best(t,"glass",nights.filter(x=>x.r.mode!=="cruise"),x=>x.st.counted.length,n=>n,x=>dateTxt(rt(x.r,x.r.startedAt)),false,(w,l)=>crawlStatSheet("bars",w.r.id,l)));
   best("Most rooftops · R&amp;R","glass",nights.filter(x=>x.r.mode==="cruise"),x=>x.st.counted.length,n=>n,x=>dateTxt(rt(x.r,x.r.startedAt)),false,(w,l)=>crawlStatSheet("bars",w.r.id,l));
   best("Furthest crawl","route",tn,x=>x.st.total,km,x=>dateTxt(rt(x.r,x.r.startedAt))+" · "+x.st.counted.length+" rooftop"+(x.st.counted.length===1?"":"s"),false,(w,l)=>crawlStatSheet("dist",w.r.id,l));
   {const c={};allVisits().filter(x=>!x.r.noLoc).forEach(x=>{const o=c[x.b.id]||(c[x.b.id]={b:x.b,ms:0,n:0});o.ms+=x.ms;o.n++});const top=Object.values(c).filter(o=>o.n>1).sort((a,b)=>b.n-a.n||b.ms-a.ms)[0];   // 2+ visits, so it’s never just the longest stay again

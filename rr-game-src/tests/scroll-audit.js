@@ -35,7 +35,7 @@ for(const [scheme,tz] of [['light',100],['dark',100],['light',115]])for(const [w
  await over('play-start');
  await ev(()=>{const g=G();g.started=true;g.startedAt=now();g.endsAt=now()+3600000;g.jp={k:'spins',claimed:true,leg:9};renderPlay()});await over('play-ready');
  await ev(()=>doSpin(true));await p.waitForTimeout(9000);await over('bar-card');
- await ev(()=>{const g=G();g.dealt={leg:g.visits.length,text:'Make a toast. Worst one buys the next round.'};renderPlay()});await over('bar-card-wild');
+ await ev(()=>{const g=G();g.dealt={leg:g.visits.length,text:'Make a toast. Best one picks the next round.'};renderPlay()});await over('bar-card-wild');
  await ev(()=>{const g=G();const v=byId(g.target);S.fake={lat:v.lat,lng:v.lng};here={lat:v.lat,lng:v.lng,acc:5};onLocation()});await p.waitForTimeout(1500);await over('at-bar');
  await ev(()=>{S.game=null;save();go('home')});
  // demo
