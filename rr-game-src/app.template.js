@@ -2381,13 +2381,10 @@ let loNew=false,loHold=false,loRoll=null;   // loNew: the card’s +10 min tag s
 function plusTen(){const c=$("clock");if(!c||S.route!=="play")return;
   // a card like the bonus spin prizes: says what's happening and waits for a tap. Let's go: the time lifts out of the
   // card and flies into the clock, which rolls up. Finish here: the crawl ends at the rooftop they're at.
-  const gg=G(),E="cubic-bezier(.3,.75,.2,1)",reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,m=loMin(gg);
+  const gg=G(),tv=gg&&byId(gg.target),E="cubic-bezier(.3,.75,.2,1)",reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,m=loMin(gg);
   const ov=document.createElement("div");ov.className="jpx lojpx";
-  ov.innerHTML=`<i class="jpx-bg"></i><div class="jpcard-wrap"><div class="bar jpcard locard"><h2>Last orders</h2><b class="lon">+${m} min</b><p class="loline">For one more rooftop</p><button class="btn dark" type="button" id="loGo">Let’s go</button><button class="txtbtn" type="button" id="loEnd">Finish here</button></div></div>`;
+  ov.innerHTML=`<i class="jpx-bg"></i><div class="jpcard-wrap"><div class="bar jpcard locard"><h2>Last orders</h2><b class="lon">+${m} min</b><p class="loline">For one more rooftop</p>${tv?`<span class="lobar">${I.pin}${esc(tv.name)} · ${walkMin(gg.targetFrom||fromPoint(),tv)} min walk</span>`:""}<button class="btn dark" type="button" id="loGo">Let’s go</button><button class="txtbtn" type="button" id="loEnd">Finish here</button></div></div>`;
   document.body.appendChild(ov);
-  // centre the card in the space above the rooftop's name, so the name stays in view underneath
-  {const w=ov.querySelector(".jpcard-wrap"),cd=ov.querySelector(".locard"),eb=document.querySelector("#stage .bar.tgt .eyebrow,#stage .bar.tgt h2"),top=Math.max(20,parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rr-top"))||0),lim=eb?eb.getBoundingClientRect().top-16:innerHeight,h=cd.offsetHeight;
-    w.style.paddingTop=Math.max(top,Math.min((innerHeight-h)/2,top+(lim-top-h)/2))+"px"}
   const bg=ov.querySelector(".jpx-bg"),card=ov.querySelector(".locard"),n=ov.querySelector(".lon"),t=$("clockT")||c;
   bg.animate([{opacity:0},{opacity:1}],{duration:280,easing:"ease-out",fill:"forwards"});
   card.animate(reduce?[{opacity:0},{opacity:1}]:[{opacity:0,transform:"scale(.86) translateY(14px)"},{opacity:1,transform:"scale(1.02)",offset:.7},{opacity:1,transform:"none"}],{duration:reduce?200:420,easing:E,fill:"backwards"});
