@@ -3222,17 +3222,16 @@ function endGame(at,quiet){
   if(quiet){S.lastEnd=g.id;S.game=null;save();stopWatch();closeSheet();if(!g.demo){S.endBack="home";go("end")}else go("home");return}   // a crawl that wrapped while you were away: no fanfare, it opens on its crawl card (like a ride app asking for the rating next time)   // a crawl left open for hours: straight onto My Tab, no fanfare
   const fk=g.loHit?"lo":!early?"time":null;   // a crawl the clock (or last orders) finished gets a finale; one you ended yourself goes straight to the card
   S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;
-  if(fk&&rec.visits.some(v=>v.counted===true)){S.finDue={id:g.id,kind:fk,at:Date.now()};save();stopWatch();closeSheet();go("end");if(!document.hidden)finale();return}   // phone away: it plays when they open the app
+  if(fk&&!document.hidden&&rec.visits.some(v=>v.counted===true)){S.finDue={id:g.id,kind:fk,at:Date.now()};save();stopWatch();closeSheet();go("end");finale();return}   // only when they’re watching: phone away, the lock screen alert is the end and the app opens on the crawl card
   save();stopWatch();closeSheet();ding();buzz([100,60,100,60,200]);go("end");confetti();
 }
 // The end of a crawl, centre stage: the screen dims, the count lands big, then it clears onto the crawl card with confetti.
-// If the crawl finished with the phone in a pocket it waits for them to open the app (up to 3 hours), so the end isn't lost.
 function finale(){const f=S.finDue;if(!f)return;S.finDue=null;save();
   if(Date.now()-f.at>QUIET_END_MS||S.route!=="end")return;const rec=H.find(r=>r.id===f.id);if(!rec)return;
   const n=rec.visits.filter(v=>v.counted===true).length,last=rec.visits.filter(v=>v.lastOrders).pop(),lv=last&&byId(last.id);
   const ov=document.createElement("div");ov.className="lo-ov fin";
   ov.innerHTML=f.kind==="lo"?`<div class="lo-big"><span class="lo-eb">Last orders</span><b>Made it</b><span class="lo-why">${plural(n,"rooftop")}</span>${lv?`<span class="lo-sub">Finished at ${esc(lv.name)}</span>`:""}</div>`
-    :`<div class="lo-big"><span class="lo-eb">Time’s up</span><b>${plural(n,"rooftop")}</b><span class="lo-why">That’s the crawl</span></div>`;
+    :`<div class="lo-big"><span class="lo-eb">Time’s up</span><b>${plural(n,"rooftop")}</b></div>`;
   document.body.appendChild(ov);ding();buzz([100,60,100,60,200]);let done=false;
   const out=()=>{if(done)return;done=true;clearTimeout(tm);ov.classList.add("out");setTimeout(()=>{ov.remove();confetti()},matchMedia("(prefers-reduced-motion: reduce)").matches?250:450)};
   ov.addEventListener("click",out);const tm=setTimeout(out,2800)}
@@ -5823,7 +5822,7 @@ function alertSync(){
   if(!NATIVE)return;const g=G(),on=g&&!g.demo&&g.started&&!g.ended,want=[];
   if(on&&!CR(g)){const n=countShown(g);
     if(g.endsAt-now()>10.5*60000)want.push({id:101,title:"10 minutes left",body:`${plural(n,"rooftop")} so far.`,at:realAt(g.endsAt-600000)});
-    want.push({id:102,title:"Time’s up",body:"Tap to see how you went.",at:realAt(g.lastOrders&&g.target?g.lastOrders:g.endsAt)})}
+    const nb=g.visits.filter(v=>v.counted===true||(v.arrivedAt!=null&&v.leftAt==null&&v.counted!==false)).length;want.push({id:102,title:nb?`Time’s up · ${plural(nb,"rooftop")}`:"Time’s up",body:nb?"Tap for your crawl card.":"Tap to see how you went.",at:realAt(g.lastOrders&&g.target?g.lastOrders:g.endsAt)})}
   if(on&&g.noLoc&&g.target&&!atVisit()){const t=hereAt(g);if(t>now())want.push({id:103,title:"At the rooftop yet?",body:`Tap I’m here once you’re at ${byId(g.target).name}.`,at:realAt(t)})}
   const key=JSON.stringify(want.map(w=>[w.id,w.body,Math.round(w.at/10000)]));if(key===NOTE.alerts)return;NOTE.alerts=key;noteSetup();
   natCall("LocalNotifications","cancel",{notifications:[{id:101},{id:102},{id:103}]}).catch(()=>{}).then(()=>{
@@ -5844,7 +5843,6 @@ function afterNote(rec){
   const list=u.length<=3?(u.length>1?u.slice(0,-1).join(", ")+" and "+u[u.length-1]:u[0]):u.slice(0,3).join(", ")+` and ${u.length-3} more`;
   noteSetup();lnSchedule([{id:104,title:`${day}'s crawl: ${plural(u.length,"rooftop")}`,body:list+".",channelId:"crawl_after",smallIcon:"ic_stat_rr",iconColor:"#F5B83D",extra:{crawl:rec.id},schedule:{at,allowWhileIdle:true}}]).catch(()=>{})}
 function loop(){
-  if(S.finDue&&!document.hidden)finale();
   if(staleEnd())return;   // back after a crawl finished hours ago: onto My Tab quietly
   liveNote();alertSync();if(S.route!=="play")renderMini();
   const g=G();
