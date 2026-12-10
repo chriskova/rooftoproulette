@@ -2423,7 +2423,7 @@ function lastCall(g){if(!g||CR(g)||g.demo||!g.started||!g.target||g.lastOrders||
   g.lastOrders=g.endsAt+add;g.loAdd=add;g.loAt=now();loHold=true;loNew=true;save();track("last_orders_spin",{add:add/60000});
   const id=g.target,show=()=>{const gg=G();if(gg!==g||g.ended||g.target!==id){loHold=false;return}if(spinning||$("sheet").open||document.querySelector(".jpx")||document.querySelector("dialog.askdlg[open]")){setTimeout(show,800);return}buzz([60,40,60]);
     buzz([40,30,80]);if(S.route==="play")plusTen();else loHold=false};
-  afterReveal(()=>setTimeout(show,600))}
+  afterReveal(()=>setTimeout(show,1500))}   // let the rooftop land and sit for a beat before the card
 function yourCall(){
   const g=G(),from=fromPoint(),P=shuffle(spinPool().pool.slice()).slice(0,3);if(!P.length){renderPlay();return}
   let timer=0;const SEC=20;

@@ -1157,6 +1157,10 @@ dialog.sheet:not([open]):has(.move-zone){display:none}
 .lo-big .lo-why{font-size:20px;font-weight:700;color:#FFF8EE;margin-top:var(--gap-label);text-shadow:0 1px 12px rgba(0,0,0,.55)}
 .lo-big .lo-sub{font-size:15px;font-weight:600;color:#FFF8EE;margin-top:6px;max-width:300px;text-wrap:balance;text-shadow:0 1px 12px rgba(0,0,0,.55)}
 .lojpx{z-index:3300}
+/* the card sits high and the backdrop stays light, so the rooftop it's for stays readable underneath */
+.lojpx .jpx-bg{background:rgba(20,15,10,.38)!important}
+html.dark .lojpx .jpx-bg{background:rgba(0,0,0,.5)!important}
+.lojpx .jpcard-wrap{place-items:start center;padding-top:calc(max(var(--safe-area-inset-top,0px),env(safe-area-inset-top,0px),var(--rr-top,0px)) + 34px)}
 .bar.jpcard.locard{gap:0}
 .bar.jpcard.locard h2{text-align:center}
 .locard .lon,.lofly{font-family:var(--display);font-weight:800;color:#F5B83D;letter-spacing:.02em;white-space:nowrap}
