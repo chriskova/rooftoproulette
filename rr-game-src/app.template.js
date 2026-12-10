@@ -825,7 +825,7 @@ const WILD_ART=()=>`<svg class="ia-wild" viewBox="0 0 48 48" fill="none" stroke=
  <g class="fr"><rect x="19" y="10" width="20" height="28" rx="3.5" stroke-dasharray="3.2 3.2"/><svg x="22" y="17" width="14" height="14" viewBox="-1.5 -1.5 27 27"><path d="M6.87 8.17 L10.71 15.18 L18.98 9.06 L17.01 9.53 L15.20 9.62 L13.74 9.35 L11.69 8.43 L10.20 8.04 L8.39 7.94z M13.77 0.17 L11.56 0.01 L10.07 0.19 L8.28 0.75 L6.61 1.65 L5.07 2.95 L4.03 4.26 L3.11 6.01 L2.60 7.75 L2.46 9.30 L2.58 11.08 L3.00 13.17 L3.58 15.06 L4.50 17.35 L5.53 19.46 L6.71 21.54 L8.16 23.73 L9.82 16.27 L3.85 4.58 L21.46 8.52 L10.93 16.67 L9.30 23.98 L11.62 22.60 L14.07 20.87 L15.88 19.39 L17.59 17.75 L19.09 16.01 L20.17 14.42 L20.91 12.89 L21.37 11.31 L21.53 9.27 L21.30 7.47 L20.74 5.75 L19.83 4.12 L18.55 2.62 L17.31 1.62 L15.60 0.71z" fill="currentColor" fill-opacity=".35" fill-rule="evenodd" stroke="none"/></svg></g></svg>`;
 const SLIDES=[
  {art:SPIN_ART(),h:"Spin the wheel",p:"Land a random rooftop bar for your crawl.<br>No planning, no debating."},
- {art:GO_ART(),h:"Get to the rooftop",p:"Order whatever you like.<br>Soft drinks count."},
+ {art:GO_ART(),h:"Get to the rooftop",p:"Enjoy a drink."},
  {art:LOOP_ART(),h:"Spin again",p:"See how many rooftops you can visit<br>before the clock runs out."},
  {art:WILD_ART(),h:"Wildcards and bonus spins",p:"Some rooftops come with a wildcard.<br>One spin a crawl is a bonus spin."},
  {art:TOG_ART(),h:"Play together",p:"Friends follow every spin<br>from their own phones."}
@@ -3570,9 +3570,9 @@ const WIC={glass:'<path d="M5 4h14l-7 8z"/><path d="M12 12v7M8 20h8"/>',two:'<pa
  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',blind:'<path d="M3 10c2.5 3 5.5 4.5 9 4.5s6.5-1.5 9-4.5"/><path d="M6 13.5 4.5 16M12 14.5V17M18 13.5l1.5 2.5"/>',shirt:'<path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/>'};
 const WNAME={"Bartender’s choice for the whole group.":["Bartender’s call","glass"],"Order something from the bar you’ve never tried.":["First timers","star"],"Order something from the bar (or menu) you haven’t tried.":["First timers","star"],"Ask the bartender what nobody orders. Everyone has it.":["Off menu","menu"],"Everyone orders the same thing.":["Matching","two"],
  "One of you closes your eyes and points at the back bar. Everyone orders something with that bottle.":["Blind point","blind"],"Pick the drink for the person on your left.":["Pass it left","left"],"Order the drink with the strangest name on the menu.":["Weirdest name","menu"],"Knockout rock-paper-scissors. Last one standing picks everyone’s drink.":["Knockout","hand"],"Rock-paper-scissors. Loser picks the next round.":["Rock paper","hand"],
- "Whoever’s phone is on the lowest battery picks the drinks.":["Low battery","batt"],"Find out what a table nearby is celebrating, and toast them.":["Party crash","party"],"Mocktails all round.":["Mocktails","coupe"],
- "Cheapest thing on the menu. No exceptions.":["Cheapskate","coin"],"Ask a stranger to pick your round.":["Stranger’s pick","person"],"Make a toast. Best one picks the next round.":["Toastmaster","mic"],
- "Newest to the group picks everyone’s drink.":["Newbie’s pick","person"],"Order whatever the bartender just made for the last person. The whole group.":["Copycat","copy"],"Order whatever the bartender just made for the last person.":["Copycat","copy"],"Whoever’s wearing the most black picks the round.":["Most black","shirt"]};
+ "Whoever’s phone is on the lowest battery picks the drinks.":["Low battery","batt"],"Find out what a table nearby is celebrating, and toast them.":["Party crash","party"],"Order your drink in an accent.":["Accent","mic"],
+ "Cheapest thing on the menu. No exceptions.":["Cheapskate","coin"],"Ask a stranger to pick your round.":["Stranger’s pick","person"],"Describe your drink to the bartender without saying its name.":["No names","book"],
+ "Buffalo. Left hand only.":["Buffalo","hand"],"Order whatever the bartender just made for the last person. The whole group.":["Copycat","copy"],"Order whatever the bartender just made for the last person.":["Copycat","copy"],"Whoever’s wearing the most black picks the round.":["Most black","shirt"]};
 const wildFace=w=>{const[n,ic]=WNAME[w]||["Wildcard","star"];return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${WIC[ic]}</svg><b>${esc(n)}</b>`};
 const WILDS=[
  "Bartender’s choice for the whole group.",
@@ -3583,11 +3583,11 @@ const WILDS=[
  "Knockout rock-paper-scissors. Last one standing picks everyone’s drink.",
  "Whoever’s phone is on the lowest battery picks the drinks.",
  "Find out what a table nearby is celebrating, and toast them.",
- "Mocktails all round.",
+ "Order your drink in an accent.",
  "Cheapest thing on the menu. No exceptions.",
  "Ask a stranger to pick your round.",
- "Make a toast. Best one picks the next round.",
- "Newest to the group picks everyone’s drink.",
+ "Describe your drink to the bartender without saying its name.",
+ "Buffalo. Left hand only.",
  "Order whatever the bartender just made for the last person.",
  "Whoever’s wearing the most black picks the round."
 ];
@@ -3623,8 +3623,8 @@ const PACKS=[
   {n:"First letter",ic:"letter",t:"Everyone orders a drink starting with the first letter of their name."},
   {n:"Outfit match",ic:"shirt",t:"Everyone orders a drink that matches their outfit."},
   {n:"Odd glass",ic:"coupe",t:"Every drink comes in a different glass."},
-  {n:"Last glass",ic:"two",t:"Last glass up at the cheers picks the next round."},
-  {n:"Walk time",ic:"walk",t:"Everyone guesses the walk to the next rooftop. Closest picks the next round.",walk:1},
+  {n:"Last emoji",ic:"phone",t:"Order a drink that matches the last emoji you sent."},
+  {n:"Walk time",ic:"walk",t:"Count the minutes it takes to walk there. Order a drink with that many letters.",walk:1},
   {n:"Drink spin",ic:"spin",t:"At the rooftop, spin for what everyone orders.",seal:1,spin:SPIN_DRINKS,lead:"Everyone orders",say:DRINK_SAY},
   {n:"Swap spin",ic:"swap",t:"Once the drinks land, spin: left, right or keep.",seal:1,spin:["Swap left","Swap right","Keep"],lead:"Once the drinks land, everyone",say:["passes their drink left","passes their drink right","keeps their own"]},
   {n:"Now playing",ic:"music",t:"Agree on one drink for the song playing as you walk in. Everyone orders it."},
@@ -3638,7 +3638,7 @@ const PACKS=[
   {n:"Glass spin",ic:"coupe",t:"Everyone orders something served in that glass.",spin:["Martini glass","Coupe","Highball","Rocks glass","Wine glass","Flute"],lead:"Everyone drinks from a"},
   {n:"Fruit spin",ic:"citrus",t:"Everyone orders something with that fruit in it.",spin:["Lime","Lemon","Orange","Pineapple","Berries","Passionfruit","Watermelon"],lead:"Everyone orders something with"},
   {n:"Order spin",ic:"bell",t:"Bartender’s pick, a stranger’s pick or the next table’s drink.",spin:["Bartender’s pick","A stranger’s pick","The next table’s drink"],lead:"Everyone orders"},
-  {n:"Strength spin",ic:"drop",t:"Mocktail, low-alc or full strength. Everyone orders to match.",spin:["Mocktail","Low-alc","Full strength"],lead:"Everyone orders",say:["a mocktail","something low-alc","something full strength"]},
+  {n:"Occasion spin",ic:"bell",t:"A wedding, a funeral, a first date or a holiday. Everyone orders what they’d drink at it.",spin:["A wedding","A funeral","A first date","A holiday"],lead:"Everyone orders what they’d drink at",say:["a wedding","a funeral","a first date","a holiday"]},
   {n:"Passport spin",ic:"globe",t:"Spin for a country. Everyone orders a drink from it.",spin:["Mexico","Italy","Australia","Ireland","France"],lead:"Everyone orders a drink from",keep:1},
   {n:"Your spin",ic:"phone",t:"Pass the phone. Everyone spins for their own drink.",spin:SPIN_DRINKS,multi:1,lead:"Everyone spins for their own drink."},
   {n:"Story spin",ic:"book",t:"Your first drink, your holiday drink or your guilty pleasure. Everyone orders their own answer.",spin:["First drink","Holiday drink","Guilty pleasure"],lead:"Everyone orders their",say:["first ever drink","go-to holiday drink","guilty pleasure drink"]},
