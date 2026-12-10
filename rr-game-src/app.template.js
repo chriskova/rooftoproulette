@@ -2383,7 +2383,7 @@ function plusTen(){const c=$("clock");if(!c||S.route!=="play")return;
   // card and flies into the clock, which rolls up. Finish here: the crawl ends at the rooftop they're at.
   const gg=G(),E="cubic-bezier(.3,.75,.2,1)",reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,m=loMin(gg);
   const ov=document.createElement("div");ov.className="jpx lojpx";
-  ov.innerHTML=`<i class="jpx-bg"></i><div class="jpcard-wrap"><div class="bar jpcard locard"><span class="eyebrow">Last orders</span><p class="loline">Have <b class="lon">${m} min</b> on the house to make the last rooftop</p><button class="btn dark" type="button" id="loGo">Let’s go</button><button class="txtbtn" type="button" id="loEnd">Finish here</button></div></div>`;
+  ov.innerHTML=`<i class="jpx-bg"></i><div class="jpcard-wrap"><div class="bar jpcard locard"><h2>Last orders</h2><b class="lon">+${m} min</b><p class="loline">Have ${m} minutes on the house to make the last rooftop</p><button class="btn dark" type="button" id="loGo">Let’s go</button><button class="txtbtn" type="button" id="loEnd">Finish here</button></div></div>`;
   document.body.appendChild(ov);const bg=ov.querySelector(".jpx-bg"),card=ov.querySelector(".locard"),n=ov.querySelector(".lon"),t=$("clockT")||c;
   bg.animate([{opacity:0},{opacity:1}],{duration:280,easing:"ease-out",fill:"forwards"});
   card.animate(reduce?[{opacity:0},{opacity:1}]:[{opacity:0,transform:"scale(.86) translateY(14px)"},{opacity:1,transform:"scale(1.02)",offset:.7},{opacity:1,transform:"none"}],{duration:reduce?200:420,easing:E,fill:"backwards"});
@@ -2391,7 +2391,7 @@ function plusTen(){const c=$("clock");if(!c||S.route!=="play")return;
   const close=d=>{bg.animate([{opacity:1},{opacity:0}],{duration:d,easing:"ease-in",fill:"forwards"});card.animate([{opacity:1},{opacity:0,transform:"scale(.96)"}],{duration:Math.min(220,d),easing:"ease-in",fill:"forwards"})};
   $("loGo").onclick=()=>{if(gone)return;gone=true;const D=reduce?220:480;
     // the number lifts out of the card on its own and flies into the clock, taking the old time's place
-    const q=n.getBoundingClientRect(),f=document.createElement("b");f.className="lofly";f.textContent=`${m} min`;document.body.appendChild(f);
+    const q=n.getBoundingClientRect(),f=document.createElement("b");f.className="lofly";f.textContent=`+${m} min`;document.body.appendChild(f);
     Object.assign(f.style,{left:(q.left+q.width/2)+"px",top:(q.top+q.height/2)+"px"});n.style.visibility="hidden";close(D);
     const r=t.getBoundingClientRect(),fr=f.getBoundingClientRect(),sc=Math.min(1,r.height/fr.height);
     if(!reduce)f.animate([{transform:"translate(-50%,-50%) scale(1)"},{transform:"translate(-50%,-50%) scale(1.15)",offset:.18},{transform:`translate(calc(-50% + ${r.left+r.width/2-(q.left+q.width/2)}px),calc(-50% + ${r.top+r.height/2-(q.top+q.height/2)}px)) scale(${sc})`,opacity:1,offset:.9},{transform:`translate(calc(-50% + ${r.left+r.width/2-(q.left+q.width/2)}px),calc(-50% + ${r.top+r.height/2-(q.top+q.height/2)}px)) scale(${sc})`,opacity:0}],{duration:D+160,easing:E,fill:"forwards"});
