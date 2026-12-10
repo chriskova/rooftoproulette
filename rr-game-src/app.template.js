@@ -3572,7 +3572,7 @@ const WNAME={"Bartender’s choice for the whole group.":["Bartender’s call","
  "One of you closes your eyes and points at the back bar. Everyone orders something with that bottle.":["Blind point","blind"],"Pick the drink for the person on your left.":["Pass it left","left"],"Order the drink with the strangest name on the menu.":["Weirdest name","menu"],"Knockout rock-paper-scissors. Last one standing picks everyone’s drink.":["Knockout","hand"],"Rock-paper-scissors. Loser picks the next round.":["Rock paper","hand"],
  "Whoever’s phone is on the lowest battery picks the drinks.":["Low battery","batt"],"Find out what a table nearby is celebrating, and toast them.":["Party crash","party"],"Everyone orders the opposite of what they had at the last rooftop.":["Encore","repeat"],
  "Cheapest thing on the menu. No exceptions.":["Cheapskate","coin"],"Ask a stranger to pick your round.":["Stranger’s pick","person"],"Order the rooftop’s signature drink.":["House special","coupe"],
- "Buffalo. Left hand only.":["Buffalo","hand"],"Order whatever the bartender just made for the last person. The whole group.":["Copycat","copy"],"Order whatever the bartender just made for the last person.":["Copycat","copy"],"Whoever’s wearing the most black picks the round.":["Most black","shirt"]};
+ "Nobody can order the same thing as anyone else in the group.":["No doubles","two"],"Order whatever the bartender just made for the last person. The whole group.":["Copycat","copy"],"Order whatever the bartender just made for the last person.":["Copycat","copy"],"Whoever’s wearing the most black picks the round.":["Most black","shirt"]};
 const wildFace=w=>{const[n,ic]=WNAME[w]||["Wildcard","star"];return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${WIC[ic]}</svg><b>${esc(n)}</b>`};
 // "the last rooftop": never dealt at the first one
 const ENCORE_W="Everyone orders the opposite of what they had at the last rooftop.";
@@ -3589,7 +3589,7 @@ const WILDS=[
  "Cheapest thing on the menu. No exceptions.",
  "Ask a stranger to pick your round.",
  "Order the rooftop’s signature drink.",
- "Buffalo. Left hand only.",
+ "Nobody can order the same thing as anyone else in the group.",
  "Order whatever the bartender just made for the last person.",
  "Whoever’s wearing the most black picks the round."
 ];
