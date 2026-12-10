@@ -2389,17 +2389,25 @@ function plusTen(){const c=$("clock");if(!c||S.route!=="play")return;
   card.animate(reduce?[{opacity:0},{opacity:1}]:[{opacity:0,transform:"scale(.86) translateY(14px)"},{opacity:1,transform:"scale(1.02)",offset:.7},{opacity:1,transform:"none"}],{duration:reduce?200:420,easing:E,fill:"backwards"});
   buzz([40,30,80]);let gone=false;
   const close=d=>{bg.animate([{opacity:1},{opacity:0}],{duration:d,easing:"ease-in",fill:"forwards"});card.animate([{opacity:1},{opacity:0,transform:"scale(.96)"}],{duration:Math.min(220,d),easing:"ease-in",fill:"forwards"})};
-  $("loGo").onclick=()=>{if(gone)return;gone=true;const D=reduce?220:480;
-    // the number lifts out of the card on its own and flies into the clock, taking the old time's place
+  $("loGo").onclick=()=>{if(gone)return;gone=true;
+    // the number pulls back a touch, then accelerates up and slams into the clock: it's absorbed on impact, the clock
+    // jolts and rattles, flares amber, and the digits spin up to the new time
     const q=n.getBoundingClientRect(),f=document.createElement("b");f.className="lofly";f.textContent=`+${m} min`;document.body.appendChild(f);
-    Object.assign(f.style,{left:(q.left+q.width/2)+"px",top:(q.top+q.height/2)+"px"});n.style.visibility="hidden";close(D);
-    const r=t.getBoundingClientRect(),fr=f.getBoundingClientRect(),sc=Math.min(1,r.height/fr.height);
-    if(!reduce)f.animate([{transform:"translate(-50%,-50%) scale(1)"},{transform:"translate(-50%,-50%) scale(1.15)",offset:.18},{transform:`translate(calc(-50% + ${r.left+r.width/2-(q.left+q.width/2)}px),calc(-50% + ${r.top+r.height/2-(q.top+q.height/2)}px)) scale(${sc})`,opacity:1,offset:.9},{transform:`translate(calc(-50% + ${r.left+r.width/2-(q.left+q.width/2)}px),calc(-50% + ${r.top+r.height/2-(q.top+q.height/2)}px)) scale(${sc})`,opacity:0}],{duration:D+160,easing:E,fill:"forwards"});
-    if(!reduce&&t!==c)t.animate([{opacity:1},{opacity:0}],{duration:160,delay:60,fill:"forwards"});
-    setTimeout(()=>{ov.remove();f.remove();if(t!==c){t.getAnimations().forEach(a=>a.cancel());t.animate([{opacity:0},{opacity:1}],{duration:160,easing:"ease-out"})}
-      c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");buzz(20);
-      loRoll={at:Date.now(),from:Math.max(0,G().endsAt-now())};loHold=false;const fr_=()=>{renderClock();if(loRoll&&Date.now()<loRoll.at+900)requestAnimationFrame(fr_);else{loRoll=null;renderClock()}};requestAnimationFrame(fr_);
-      setTimeout(()=>c.classList.remove("bump"),700)},reduce?220:D+160)};
+    Object.assign(f.style,{left:q.left+"px",top:q.top+"px",width:q.width+"px",height:q.height+"px"});n.style.visibility="hidden";close(260);
+    const r=t.getBoundingClientRect(),sc=Math.min(.9,r.height/q.height*.9);
+    const dx=r.left+r.width/2-(q.left+q.width/2),dy=r.top+r.height/2-(q.top+q.height/2),F=reduce?0:560;
+    if(!reduce)f.animate([
+      {transform:"none"},
+      {transform:"translateY(14px) scale(1.1)",offset:.22,easing:"cubic-bezier(.6,0,.9,.4)"},
+      {transform:`translate(${dx}px,${dy}px) scale(${sc})`}],{duration:F,fill:"forwards"});
+    setTimeout(()=>{f.remove();ov.remove();impact()},F);
+    const impact=()=>{loHold=false;loRoll={at:Date.now(),from:Math.max(0,G().endsAt-now())};buzz([35,25,70]);tick(1400);
+      if(!reduce){
+        c.animate([{transform:"scale(1.32,.82)"},{transform:"scale(.92,1.08) translateX(-7px)",offset:.18},{transform:"scale(1.05) translateX(6px)",offset:.34},{transform:"translateX(-4px)",offset:.5},{transform:"translateX(3px)",offset:.66},{transform:"translateX(-1px)",offset:.82},{transform:"none"}],{duration:560,easing:"ease-out"});
+        t.animate([{textShadow:"0 0 0 rgba(245,184,61,0)",filter:"brightness(1.6)"},{textShadow:"0 0 26px rgba(245,184,61,.95)",filter:"brightness(1.6)",offset:.15},{textShadow:"0 0 0 rgba(245,184,61,0)",filter:"none"}],{duration:700,easing:"ease-out"});
+        const ring=document.createElement("i");ring.className="loring";Object.assign(ring.style,{left:(r.left+r.width/2)+"px",top:(r.top+r.height/2)+"px"});document.body.appendChild(ring);
+        ring.animate([{transform:"translate(-50%,-50%) scale(.4)",opacity:.9},{transform:"translate(-50%,-50%) scale(2.4)",opacity:0}],{duration:520,easing:"cubic-bezier(.2,.8,.2,1)"}).onfinish=()=>ring.remove()}
+      const fr_=()=>{renderClock();if(loRoll&&Date.now()<loRoll.at+900)requestAnimationFrame(fr_);else{loRoll=null;renderClock()}};requestAnimationFrame(fr_)}};
   $("loEnd").onclick=()=>{if(gone)return;gone=true;close(220);track("last_orders_finish_here");
     setTimeout(()=>{ov.remove();loHold=false;const g=G();if(!g||g.ended)return;g.target=null;g.finHere=true;save();endGame(now())},230)}}
 const loTime=g=>{const d=new Date(g.lastOrders);return clock12(d.getHours()*60+d.getMinutes())};

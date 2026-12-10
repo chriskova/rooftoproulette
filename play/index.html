@@ -1160,11 +1160,12 @@ dialog.sheet:not([open]):has(.move-zone){display:none}
 .bar.jpcard.locard{gap:0}
 .bar.jpcard.locard h2{text-align:center}
 .locard .lon,.lofly{font-family:var(--display);font-weight:800;color:#F5B83D;letter-spacing:.02em;white-space:nowrap}
+.loring{position:fixed;z-index:3400;width:120px;height:120px;border-radius:50%;border:3px solid #F5B83D;pointer-events:none;box-shadow:0 0 24px rgba(245,184,61,.5)}
+.lofly{position:fixed;z-index:3400;display:flex;align-items:center;justify-content:center;font-size:80px;line-height:1;pointer-events:none;transform-origin:50% 50%;text-shadow:0 0 30px rgba(245,184,61,.35)}
 .locard .lon{display:block;text-align:center;font-size:80px;line-height:1;margin:28px 0 24px;text-shadow:0 0 30px rgba(245,184,61,.35)}
 .bar.jpcard.locard .loline{margin:0 0 var(--gap-section);font-size:17px;line-height:1.45;font-weight:400;text-align:center}
 .bar.jpcard.locard .btn{width:100%;margin-top:0}
 .locard .txtbtn{margin-top:6px;min-height:48px;color:var(--muted);font-weight:600}
-.lofly{position:fixed;z-index:3400;font-size:64px;line-height:1;pointer-events:none;transform:translate(-50%,-50%);text-shadow:0 0 30px rgba(245,184,61,.35)}
 .endfly{position:fixed;z-index:3300;margin:0;pointer-events:none;will-change:transform}
 .endctr{position:fixed;z-index:3301;pointer-events:none;will-change:transform;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 .clock.bump b{animation:clockbump .6s cubic-bezier(.2,.8,.2,1)}
