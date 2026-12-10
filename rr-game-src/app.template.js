@@ -5791,6 +5791,7 @@ function alertSync(){
   if(!NATIVE)return;const g=G(),on=g&&!g.demo&&g.started&&!g.ended,want=[];
   if(on&&!CR(g)){const n=countShown(g);
     const lo=g.target&&!atVisit()?byId(g.target):null,by=lo?(()=>{const d=new Date(g.lastOrders||g.endsAt+LAST_ORDERS*60000);return clock12(d.getHours()*60+d.getMinutes())})():"";
+    if(g.endsAt-now()>10.5*60000)want.push({id:101,title:"10 minutes left",body:`${plural(n,"rooftop")} so far.`,at:realAt(g.endsAt-600000)});
     if(now()<g.endsAt)want.push({id:102,title:"Time’s up",body:lo?`${lo.name} still counts if you get there by ${by}. No need to run.`:"Tap to see how you went.",at:realAt(g.endsAt)})}
   if(on&&g.noLoc&&g.target&&!atVisit()){const t=hereAt(g);if(t>now())want.push({id:103,title:"At the rooftop yet?",body:`Tap I’m here once you’re at ${byId(g.target).name}.`,at:realAt(t)})}
   const key=JSON.stringify(want.map(w=>[w.id,w.body,Math.round(w.at/10000)]));if(key===NOTE.alerts)return;NOTE.alerts=key;noteSetup();
