@@ -3061,14 +3061,22 @@ function placeClose(){const p=$("bPlace");if(!p||bpState==="closed")return;place
     if(!moved){if(bpState==="peek")placeSet("open");else placeSet(bpState);return}
     placeSet(v>0.4||(dy>0&&cur>placeY("peek")/2)?"peek":v<-0.4||cur<placeY("peek")/2?"open":bpState)});
   p.addEventListener("click",e=>{if(bpState==="peek"&&e.target.closest(".bphead,.bpgrab"))placeSet("open")})})();
-function sheet(html,bind){backArm();$("sheet")._back=null;{const dock=sheetDockReq,d_=$("sheet");sheetDockReq=false;if(d_.open&&!!d_._dock!==dock)d_.close();d_._dock=dock;d_.classList.toggle("dock",dock);d_.classList.remove("peek")}{const d_=$("sheet");if(!d_.open){d_.classList.add("fresh");clearTimeout(d_._fr);d_._fr=setTimeout(()=>d_.classList.remove("fresh"),380);sheetFree()}}
+function sheet(html,bind){backArm();$("sheet")._back=null;$("sheet")._lock=false;{const dock=sheetDockReq,d_=$("sheet");sheetDockReq=false;if(d_.open&&!!d_._dock!==dock)d_.close();d_._dock=dock;d_.classList.toggle("dock",dock);d_.classList.remove("peek")}{const d_=$("sheet");if(!d_.open){d_.classList.add("fresh");clearTimeout(d_._fr);d_._fr=setTimeout(()=>d_.classList.remove("fresh"),380);sheetFree()}}
   const d=$("sheet"),h0=d.open?d.getBoundingClientRect().height:0;if(d.open)sheetFree();
   d.classList.remove("full","tq");$("sheetBody").innerHTML=html;fillPhotos($("sheetBody"));if(bind)bind();if(!d.open){if(d._dock)d.show();else d.showModal()}dockState();
   // already open: ease from the old height to the new one (one pop-up leading to the next shouldn’t jump)
   if(h0&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const h1=d.getBoundingClientRect().height;if(Math.abs(h1-h0)>6)try{d._noHold=(d._noHold||0)+1;const an=d.animate([{height:h0+"px",overflow:"hidden"},{height:h1+"px",overflow:"hidden"}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});
     // while it eases, the hold mustn’t lock in the in-between height
     const done=()=>{d._noHold=Math.max(0,(d._noHold||1)-1);sheetHold()};an.onfinish=done;an.oncancel=done}catch(e){}}}
-const closeSheet=()=>{const d=$("sheet");if(d.open)d.close()};
+const closeSheet=()=>{const d=$("sheet");if(d.open&&!d._lock)d.close()};
+// Something is going to Apple, Google or the server (buying, restoring, signing in): a small box in the middle of the
+// screen says what's happening. Nothing behind it can be tapped and Back does nothing until it's done.
+function busyOn(text){let d=$("busyDlg");if(!d){d=document.createElement("dialog");d.id="busyDlg";d.className="askdlg busydlg";d.setAttribute("aria-live","polite");
+    d.addEventListener("cancel",e=>e.preventDefault());document.body.appendChild(d)}
+  d.innerHTML=`<span class="bspin" aria-hidden="true"></span><b>${text}</b>`;if(!d.open)d.showModal()}
+function busyOff(){const d=$("busyDlg");if(d&&d.open)d.close()}
+// a form sheet that's sending (email sign-in): it can't be swiped, tapped or backed away until it's done
+function sheetLock(on){const d=$("sheet");d._lock=!!on}
 // A pop-up never shrinks while it’s open: tapping an option, opening a deck or a card, a button going away, the wheel
 // landing. It grows when it needs to and holds its tallest size (within the screen) until it closes.
 function sheetHold(){const d=$("sheet");if(!d.open||d._noHold)return;const cs=getComputedStyle(d),pad=cs.boxSizing==="border-box"?0:parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
@@ -3078,7 +3086,7 @@ function sheetFree(){const d=$("sheet");d._hmax=0;d.style.minHeight=""}
   if(window.ResizeObserver)new ResizeObserver(()=>sheetHold()).observe($("sheetBody"));
   // the screen changed size (keyboard, rotation): start again from what fits now
   addEventListener("resize",()=>{if(!d.open)return;sheetFree();requestAnimationFrame(sheetHold)})})();
-$("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
+$("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});$("sheet").addEventListener("cancel",e=>{if($("sheet")._lock)e.preventDefault()});
 (()=>{const d=$("sheet");let y0=null,dy=0;
   d.addEventListener("touchstart",e=>{const sl=e.target.closest&&e.target.closest(".ssx-l");if(d.scrollTop>0||(sl&&sl.scrollTop>0)||e.target.closest&&e.target.closest(".rrmap,.rrslide,.map,input")){y0=null;return}y0=e.touches[0].clientY;dy=0;d.style.transition="none"},{passive:true});
   d.addEventListener("touchmove",e=>{if(y0===null)return;const raw=e.touches[0].clientY-y0;if(d._dock&&d.classList.contains("peek")){dy=raw;return}dy=Math.max(0,raw);if(dy>0)d.style.transform=`translateY(${dy}px)`},{passive:true});
@@ -3785,9 +3793,9 @@ function packSheet(id,back){const p=packById(id);if(!p)return;const own=packOwne
       <p class="note pkgroup">Your whole group plays it.</p>
       <div class="acts"><button class="btn" type="button" id="pkBuy"${S.test||DEVAPP||canBuy()?"":" disabled"}>${S.test?"Unlock (test mode)":DEVAPP?"Unlock (RR Dev)":canBuy()?(rcPrice[PK_PRODUCT[id]]?"Get it · "+esc(rcPrice[PK_PRODUCT[id]]):"Get it"):NATIVE?"Coming soon":"In the app"}</button>${back?`<button class="btn line" type="button" id="pkBack">Back</button>`:""}</div>`,()=>{
       if(!S.test&&canBuy()&&!rcPrice[PK_PRODUCT[id]])rcInit().then(()=>{const b=$("pkBuy"),pr=rcPrice[PK_PRODUCT[id]];if(b&&pr&&!b.disabled)b.textContent="Get it · "+pr});
-      if(!S.test&&canBuy())$("pkBuy").onclick=async()=>{const b=$("pkBuy");b.disabled=true;
-        try{if(await buyPack(id)){packToPile(id);if(g)g.wdeck=null;track("pack_buy",{pack:id});refreshDeckLbl();afterBuy(id,back);return}}
-        catch(e){const c=e&&(e.userCancelled||e.code==="1"||/cancel/i.test(e.message||""));if(!c)toast("Couldn’t finish that. You haven’t been charged.",2600)}
+      if(!S.test&&canBuy())$("pkBuy").onclick=async()=>{const b=$("pkBuy");if(b.disabled)return;b.disabled=true;busyOn(`Buying ${esc(packById(id).name)}…`);
+        try{if(await buyPack(id)){busyOff();packToPile(id);if(g)g.wdeck=null;track("pack_buy",{pack:id});refreshDeckLbl();afterBuy(id,back);return}busyOff()}
+        catch(e){busyOff();const c=e&&(e.userCancelled||e.code==="1"||/cancel/i.test(e.message||""));if(!c)toast("Couldn’t finish that. You haven’t been charged.",2600)}
         b.disabled=false};
       if($("pkTry"))$("pkTry").onclick=()=>wildSpin(pv[0].t,true,()=>packSheet(id,back));
       if(S.test||DEVAPP)$("pkBuy").onclick=()=>{packStore()[id]=true;packToPile(id);if(g)g.wdeck=null;save();track("pack_unlock",{pack:id});refreshDeckLbl();afterBuy(id,back)};
@@ -3827,8 +3835,8 @@ function rcApply(ci){if(!ci)return;const act=(ci.entitlements&&ci.entitlements.a
 async function buyPack(id){const P=await rcInit();if(!P)throw new Error("store");
   const r=await P.getProducts({productIdentifiers:[PK_PRODUCT[id]],type:"NON_SUBSCRIPTION"}),prod=(r.products||[])[0];if(!prod)throw new Error("product");
   const res=await P.purchaseStoreProduct({product:prod});rcApply(res.customerInfo);return packOwned(id)}
-async function restorePacks(){const P=await rcInit();if(!P)return;
-  try{const {customerInfo}=await P.restorePurchases();rcApply(customerInfo);const n=PACKS.filter(p=>packOwned(p.id)).length;toast(n?`Restored ${n} deck${n===1?"":"s"}`:"No decks to restore",2200)}catch(e){toast("Couldn’t reach the store. Try again soon.",2400)}}
+async function restorePacks(){busyOn("Restoring purchases…");const P=await rcInit();if(!P){busyOff();toast("Couldn’t reach the store. Try again soon.",2400);return}
+  try{const {customerInfo}=await P.restorePurchases();rcApply(customerInfo);busyOff();const n=PACKS.filter(p=>packOwned(p.id)).length;toast(n?`Restored ${n} deck${n===1?"":"s"}`:"No decks to restore",2200)}catch(e){busyOff();toast("Couldn’t reach the store. Try again soon.",2400)}}
 if(NATIVE)setTimeout(()=>rcInit(),2500);
 // ---------- The deck ----------
 // Cards you haven’t had yet come first, across crawls. With more than one deck on, the decks take turns in a random order
@@ -4031,9 +4039,9 @@ function wcPage(v){v=v||{};let pg=$("wcPage");
   if($("pkTry")){const p=packById(v.deck),c=p.prev.map(i=>p.cards[i]).find(x=>x.spin);$("pkTry").onclick=()=>wildSpin(c.t,true,closeSheet)}
   if($("pkBuy")){const id=v.deck,g=G(),done=()=>wcPage({deck:id,from:v.from,root:v.root});
     if(!S.test&&!DEVAPP&&canBuy()){if(!rcPrice[PK_PRODUCT[id]])rcInit().then(()=>{const b=$("pkBuy"),pr=rcPrice[PK_PRODUCT[id]];if(b&&pr&&!b.disabled)b.textContent="Get it · "+pr});
-      $("pkBuy").onclick=async()=>{const b=$("pkBuy");b.disabled=true;
-        try{if(await buyPack(id)){packToPile(id);if(g)g.wdeck=null;track("pack_buy",{pack:id});refreshDeckLbl();afterBuy(id,done);return}}
-        catch(e){const c=e&&(e.userCancelled||e.code==="1"||/cancel/i.test(e.message||""));if(!c)toast("Couldn’t finish that. You haven’t been charged.",2600)}
+      $("pkBuy").onclick=async()=>{const b=$("pkBuy");if(b.disabled)return;b.disabled=true;busyOn(`Buying ${esc(packById(id).name)}…`);
+        try{if(await buyPack(id)){busyOff();packToPile(id);if(g)g.wdeck=null;track("pack_buy",{pack:id});refreshDeckLbl();afterBuy(id,done);return}busyOff()}
+        catch(e){busyOff();const c=e&&(e.userCancelled||e.code==="1"||/cancel/i.test(e.message||""));if(!c)toast("Couldn’t finish that. You haven’t been charged.",2600)}
         b.disabled=false}}
     else if(S.test||DEVAPP)$("pkBuy").onclick=()=>{packStore()[id]=true;packToPile(id);if(g)g.wdeck=null;save();track("pack_unlock",{pack:id});refreshDeckLbl();afterBuy(id,done)}}
   // prices still loading: show them once they arrive. Only re-draw if new prices came in: a deck the store has no price for
@@ -4072,13 +4080,20 @@ new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.classList&&
 ["tabs","mini"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",()=>{if($("docPage"))closeDoc();if($("acctPage")&&typeof closeAcct==="function")closeAcct();if($("wcPage"))closeWc();if($("setPage"))closeSettings();if($("lsPage"))closeLs()},true)});
 function closeWc(){const pg=$("wcPage");if(!pg)return;pg.id="";pg.classList.remove("on");setTimeout(()=>pg.remove(),260);cpClose();refreshDeckLbl();if(S.route==="hist")render()}
 
-// just bought a pack: add it to the deck you play, or play it on its own. A centred dialog; tapping outside or Back adds it.
+// Just bought a deck: a success dialog in the middle of the screen (the deck, what it adds, one main next step),
+// the way post-purchase screens work: confirm it went through, name what's unlocked, lead straight into it.
+// Tapping outside or Back adds it to your deck.
 function afterBuy(id,back){const p=packById(id),g=G();let picked=false;
+  let d=$("unlDlg");if(!d){d=document.createElement("dialog");d.id="unlDlg";d.className="askdlg unldlg";document.body.appendChild(d);
+    d.addEventListener("click",e=>{if(e.target===d)d.close()})}
   const fin=only=>{if(picked)return;picked=true;
     if(only){S.freeOff=true;S.packOff={};PACKS.forEach(q=>{if(q.id!==id)S.packOff[q.id]=true})}else{delete S.freeOff;if(S.packOff)delete S.packOff[id]}
-    if(g)g.wdeck=null;save();refreshDeckLbl();const d=$("cfDlg");if(d){d.onclose=null;if(d.open)d.close()}back&&back()};
-  confirmDlg(`<h3>${esc(p.name)} unlocked</h3><div class="acts tb stk"><button class="tbb act" type="button" id="abMix">Add to your deck</button><button class="tbb act" type="button" id="abOnly">Play ${esc(p.name)} only</button></div>`,d=>{
-    $("abMix").onclick=()=>fin(false);$("abOnly").onclick=()=>fin(true);d.onclose=()=>fin(false)})}
+    if(g)g.wdeck=null;save();refreshDeckLbl();d.onclose=null;if(d.open)d.close();back&&back()};
+  if($("sheet").open)closeSheet();
+  d.innerHTML=`<span class="dkstack unl-art" style="--dkc:${deckCol(id)}"><i></i><i></i><span class="dk-card up dkh-card"><span class="dkseal">${deckLogo(id)}</span></span></span>
+    <h3>${esc(p.name)} unlocked</h3><p>${deckCardsOf(id).length} new wildcards</p>
+    <div class="acts"><button class="btn" type="button" id="abMix">Add to your deck</button><button class="btn line" type="button" id="abOnly">Play ${esc(p.name)} only</button></div>`;
+  d.onclose=()=>fin(false);if(!d.open)d.showModal();$("abMix").onclick=()=>fin(false);$("abOnly").onclick=()=>fin(true)}
 // the day after, on the recap: where your deck’s at, once per crawl
 function recapDeck(r){if(r.demo||r.deckAsked||!H.length)return "";const n=freePlayed(),tot=WILDS.length;if(n>=tot)return "";
   return `<button class="sinudge" type="button" id="rcDeck">${CARDSI}<span><b>${"Wildcards: "+n+" of "+tot+" played"}</b><small>${(tot-n)+" you haven’t had yet"}</small></span></button>`}
@@ -5624,6 +5639,8 @@ function closeSettings(now_){const pg=$("setPage");if(!pg)return;pg.classList.re
 /* Back: the phone’s back gesture or button (and the browser’s back) steps back one screen instead of closing the app.
    Order: a page over the app, then a panel, then the screen’s own back button, then home. At home it leaves. */
 function appBack(){
+  {const bz=$("busyDlg");if(bz&&bz.open)return true;if($("sheet")._lock&&$("sheet").open)return true}
+  {const dl=[...document.querySelectorAll("dialog.askdlg[open]")].pop();if(dl){if(!dl.querySelector("button:disabled"))dl.close();return true}}
   {const cp=$("cpop");if(cp&&cp.open){cpClose();return true}}
   if($("docPage")){closeDoc();return true}
   if($("acctPage")){closeAcct();return true}

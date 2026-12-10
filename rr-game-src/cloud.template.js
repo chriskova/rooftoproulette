@@ -228,7 +228,7 @@ function siBusy(id){document.querySelectorAll("#sheet .acts button").forEach(b=>
 async function signIn(from,via){via=via||"google";if(signingIn)return false;signingIn=true;track("sign_in_tap",{from,via});
   siBusy(via==="apple"?"siA":"siG");let shut=false;
   // Google/Apple’s own sheet has closed: take ours down too, rather than leaving it up while Firebase finishes
-  const picked=()=>{if(shut)return;shut=true;if($("sheet").open&&($("siG")||$("siA")))closeSheet()};
+  const picked=()=>{if(shut)return;shut=true;if($("sheet").open&&($("siG")||$("siA")))closeSheet();busyOn("Signing in…")};
   try{const B=await cloud();await(via==="apple"?B.apple(picked):B.google(picked));picked();
     const u=B.now&&B.now();if(u&&!u.anon&&(!ME||ME.anon||ME.uid!==u.uid)){const was=ME;ME=u;onUserChange(was,u)}
     syncMe(B);track("signed_in",{from,via});afterSignIn(from);return true}
@@ -236,7 +236,7 @@ async function signIn(from,via){via=via||"google";if(signingIn)return false;sign
     // RR Dev only: show the real reason under the toast so sign-in problems can be diagnosed on the phone
     const dev=NATIVE&&/(^|\.)rooftoproulette\.com$/.test(location.hostname),why=dev?String((e&&(e.code||e.message))||e).slice(0,160):"";
     toast(esc(authErr(e))+(why?"<br><small>"+esc(why)+"</small>":""),dev?9000:3500)}return false}
-  finally{signingIn=false;siBusy(null)}}
+  finally{signingIn=false;siBusy(null);busyOff()}}
 // one sign-in sheet everywhere: Apple (iPhone), Google or email
 // Signing in from Settings or the account button lists the perks; from an action, just the line that action needs.
 const PERK_TAB=()=>`<div>${I.check}<span><b>Save your tab</b><small>Keep your crawls, photos and saved lists across devices</small></span></div>`;
@@ -267,14 +267,15 @@ function emailSheet(mode,from,em){const up=mode==="up";
     // show/hide what you've typed (instead of a second "confirm" box), the way Google and Apple sign-up work
     $("aeEye").onclick=()=>{const f=$("aePw"),show=f.type==="password";f.type=show?"text":"password";$("aeEye").innerHTML=show?EYE_OFF:EYE_ON;$("aeEye").setAttribute("aria-label",show?"Hide password":"Show password")};
     $("aeSwap").onclick=()=>emailSheet(up?"in":"up",from,$("aeMail").value.trim());
-    if($("aeForgot"))$("aeForgot").onclick=async()=>{const m=$("aeMail").value.trim();if(!m){err("Type your email first.");return}
-      try{const B=await cloud();await B.resetPw(m);err("");toast("Check your email for a reset link",3500)}catch(e){err(authErr(e))}};
+    if($("aeForgot"))$("aeForgot").onclick=async()=>{const f=$("aeForgot"),m=$("aeMail").value.trim();if(!m){err("Type your email first.");return}if(f.disabled)return;
+      const t=f.textContent;f.disabled=true;f.textContent="Sending…";
+      try{const B=await cloud();await B.resetPw(m);err("");toast("Check your email for a reset link",3500)}catch(e){err(authErr(e))}finally{f.disabled=false;f.textContent=t}};
     const go=async()=>{const m=$("aeMail").value.trim(),pw=$("aePw").value,fn=up?$("aeName").value.trim().replace(/\s+/g," "):"",ln=up?$("aeLast").value.trim().replace(/\s+/g," "):"",nm=[fn,ln].filter(Boolean).join(" ");
       if(up&&!fn){err("Add your first name.");return}if(up&&!ln){err("Add your last name.");return}if(!m||!pw){err("Fill in your email and password.");return}if(up&&pw.length<8){err("Use at least 8 characters.");return}
-      const b=$("aeGo");b.disabled=true;err("");
+      const b=$("aeGo"),lbl=b.innerHTML;b.disabled=true;b.classList.add("busy");b.innerHTML=`<span class="bspin" aria-hidden="true"></span>${up?"Creating account…":"Signing in…"}`;sheetLock(true);err("");
       try{const B=await cloud();if(up){await B.emailUp(m,pw,nm);S.myName=fn;save();const u=B.refresh&&B.refresh();if(u&&!FAKE_CLOUD){const was=ME;ME=Object.assign({},ME,{anon:false,name:nm,email:m,via:"password"});onUserChange(was,ME)}}else await B.emailIn(m,pw);await syncMe(B);
-        track("signed_in",{from,via:"email",created:up});afterSignIn(from,up?"Account created · Confirmation email sent":null)}
-      catch(e){console.warn(e);err(authErr(e));b.disabled=false}};
+        sheetLock(false);track("signed_in",{from,via:"email",created:up});afterSignIn(from,up?"Account created · Confirmation email sent":null)}
+      catch(e){console.warn(e);err(authErr(e));b.disabled=false;b.classList.remove("busy");b.innerHTML=lbl}finally{sheetLock(false)}};
     $("aeGo").onclick=go;$("aePw").onkeydown=e=>{if(e.key==="Enter")go()};setTimeout(()=>(up?$("aeName"):$("aeMail")).focus(),60)})}
 // Your picture: one you added in the app (kept on your account), otherwise your Google/Apple photo, otherwise your initial
 const PIC_KEY="rr-pic:";
@@ -314,9 +315,9 @@ function accountPage(){if(!signedIn()){signInSheet(null,"settings");return}
   $("apOut").onclick=signOutSheet;$("apDel").onclick=deleteAccountSheet;$("apPic").onclick=picSheet;$("apBk").onclick=backupSheet;
   if($("apMail"))$("apMail").onclick=emailChangeSheet;
   if($("apVfy"))$("apVfy").onclick=()=>sheet(`<h3>Confirm your email</h3><p class="note">The link went to ${esc(ME.email)}.</p><div class="acts"><button class="btn" type="button" id="vfY">Resend link</button><button class="btn line" type="button" id="vfN">Cancel</button></div>`,()=>{
-    $("vfN").onclick=closeSheet;$("vfY").onclick=async()=>{$("vfY").disabled=true;try{const B=await cloud();await B.verifyAgain();closeSheet();toast("Confirmation email sent",2600)}catch(e){$("vfY").disabled=false;toast(/too-many/.test(e&&e.code||"")?"Too many tries. Wait a minute and try again.":"Couldn’t send. Try again.",3000)}}});
+    $("vfN").onclick=closeSheet;$("vfY").onclick=async()=>{const b=$("vfY"),t=b.innerHTML;if(b.disabled)return;b.disabled=true;b.classList.add("busy");b.innerHTML=`<span class="bspin" aria-hidden="true"></span>Sending…`;sheetLock(true);$("vfN").disabled=true;try{const B=await cloud();await B.verifyAgain();sheetLock(false);closeSheet();toast("Confirmation email sent",2600)}catch(e){sheetLock(false);b.disabled=false;b.classList.remove("busy");b.innerHTML=t;$("vfN").disabled=false;toast(/too-many/.test(e&&e.code||"")?"Too many tries. Wait a minute and try again.":"Couldn’t send. Try again.",3000)}}});
   if($("apPw"))$("apPw").onclick=()=>sheet(`<h3>Change password?</h3><p class="note">A reset link goes to ${esc(ME.email)}.</p><div class="acts"><button class="btn" type="button" id="pwY">Send link</button><button class="btn line" type="button" id="pwN">Cancel</button></div>`,()=>{
-    $("pwN").onclick=closeSheet;$("pwY").onclick=async()=>{$("pwY").disabled=true;try{const B=await cloud();await B.resetPw(ME.email);closeSheet();toast("Check your email for a reset link",3500)}catch(e){$("pwY").disabled=false;toast(esc(authErr(e)),3000)}}})}
+    $("pwN").onclick=closeSheet;$("pwY").onclick=async()=>{const b=$("pwY"),t=b.innerHTML;if(b.disabled)return;b.disabled=true;b.classList.add("busy");b.innerHTML=`<span class="bspin" aria-hidden="true"></span>Sending…`;sheetLock(true);$("pwN").disabled=true;try{const B=await cloud();await B.resetPw(ME.email);sheetLock(false);closeSheet();toast("Check your email for a reset link",3500)}catch(e){sheetLock(false);b.disabled=false;b.classList.remove("busy");b.innerHTML=t;$("pwN").disabled=false;toast(esc(authErr(e)),3000)}}})}
 function closeAcct(now_){const pg=$("acctPage");if(!pg)return;pg.id="";pg.classList.remove("on");setTimeout(()=>pg.remove(),now_?0:260)}
 function accountSheet(){settingsSheet()}
 // My Tab’s top-right button: your picture (or initial) when signed in, a person outline when not. Either way it opens Settings.
