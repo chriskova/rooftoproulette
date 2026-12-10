@@ -2198,14 +2198,14 @@ function doSpin(force,vel){
     reel.spinTo(pick.name,vel===undefined?-(30+Math.random()*20):vel,()=>{
       const others=shuffle(P.filter(v=>v.id!==pick.id)).slice(0,2),opts=[pick,...others];g.pick3=false;spinning=false;save();
       opts.forEach(v=>barPhoto(v));
-      const choose=v=>{closeSheet();g.target=v.id;g.targetAt=now();g.targetFrom={lat:from.lat,lng:from.lng};g.reelOpen=false;animateId=v.id;rollWild(g,v.id);save();renderPlay();onLocation()};
+      const choose=v=>{closeSheet();g.target=v.id;g.targetAt=now();g.targetFrom={lat:from.lat,lng:from.lng};g.reelOpen=false;animateId=v.id;rollWild(g,v.id);lastCall(g);save();renderPlay();onLocation()};
       sheet(`<h3>Pick from 3</h3><p class="note">Your wildcard. Choose where you’re heading.</p><div class="acts">${opts.map(v=>{const o=openState(v,now());return `<button class="opt" type="button" data-p3="${v.id}"><span class="ic">${I.pin}</span><span class="t"><b>${esc(v.name)}</b><small>${walkMin(from,v)} min walk · ${mOrKm(dist(from,v))}${o.open?" · til "+clock12(o.closeAt):""}</small></span></button>`}).join("")}</div>`,
         ()=>document.querySelectorAll("[data-p3]").forEach(b=>b.onclick=()=>choose(byId(b.dataset.p3))));
       $("sheet").addEventListener("close",()=>{if(!g.target)choose(pick)},{once:true});  // closed without choosing: take the one it landed on
     });
     return;
   }
-  const T_=reel.spinTo(pick.name,vel===undefined?-(30+Math.random()*20):vel,info=>{g.target=pick.id;g.targetAt=now();g.targetFrom={lat:from.lat,lng:from.lng};g.reelOpen=false;animateId=null;if(!CR(g))rollWild(g,pick.id);spinning=false;save();renderPlay();reveal(info,$("stage"));onLocation();dealWild(900)});
+  const T_=reel.spinTo(pick.name,vel===undefined?-(30+Math.random()*20):vel,info=>{g.target=pick.id;g.targetAt=now();g.targetFrom={lat:from.lat,lng:from.lng};g.reelOpen=false;animateId=null;if(!CR(g))rollWild(g,pick.id);spinning=false;save();renderPlay();reveal(info,$("stage"));lastCall(g);onLocation();dealWild(900)});
   // followers' reels stop on it at the same moment as this one (their screens don’t show it any earlier)
   // counted from when the reel actually starts moving (redrawing and the camera can hold it up a moment after the tap)
   if(g.live&&T_){g.spinRes={at:g.spinAt,id:pick.id,land:now()+Math.round(T_*1000)};save();if(typeof liveSync==="function")liveSync(true)}
@@ -2374,7 +2374,16 @@ function claimJackpot(k){
   if(k==="dealer")return dealerChoice();
   renderPlay();doSpin(true);
 }
-function setTarget(v,from){const g=G();g.target=v.id;g.targetAt=now();g.targetFrom={lat:from.lat,lng:from.lng};g.reelOpen=false;rollWild(g,v.id)}
+function setTarget(v,from){const g=G();g.target=v.id;g.targetAt=now();g.targetFrom={lat:from.lat,lng:from.lng};g.reelOpen=false;rollWild(g,v.id);lastCall(g)}
+// "by 9:42pm": when last orders closes
+const loTime=g=>{const d=new Date(g.lastOrders);return clock12(d.getHours()*60+d.getMinutes())};
+// Spinning with under 10 minutes on the clock: this rooftop is the last one. It counts if you get there within
+// 10 minutes of time running out, so there's nothing to gain by running. Arriving there ends the crawl (no more spins).
+function lastCall(g){if(!g||CR(g)||g.demo||!g.started||!g.target||g.lastOrders)return;const r=remaining();if(r<=0||r>LAST_ORDERS*60000)return;
+  g.lastOrders=g.endsAt+LAST_ORDERS*60000;save();track("last_orders_spin");
+  const id=g.target,show=()=>{const gg=G();if(gg!==g||g.ended||g.target!==id)return;if(spinning||$("sheet").open||document.querySelector(".jpx")){setTimeout(show,800);return}buzz([60,40,60]);
+    sheet(`<h3>Last orders</h3><p class="note">${esc(byId(id).name)} is your last rooftop. It counts if you get there by ${loTime(g)}, so there’s no need to run.</p><div class="acts"><button class="btn" type="button" id="loOk">Got it</button></div>`,()=>{$("loOk").onclick=()=>closeSheet()})};
+  afterReveal(()=>setTimeout(show,600))}
 function yourCall(){
   const g=G(),from=fromPoint(),P=shuffle(spinPool().pool.slice()).slice(0,3);if(!P.length){renderPlay();return}
   let timer=0;const SEC=20;
@@ -3237,7 +3246,7 @@ function logArrival(manual){
   if(S.test&&!g.demo)S.fake={lat:v.lat+.0002,lng:v.lng};
   g.target=null;save();if($("sN")&&$("sheet").open)closeSheet();   // the re-spin question is moot once you’re there
 
-  if(g.lastOrders&&now()>=g.endsAt){g.loHit=true;g.endsAt=at;save();track("last_orders_made");endGame(at);return}
+  if(g.lastOrders){g.loHit=true;g.endsAt=at;save();track("last_orders_made");endGame(at);return}   // the last-orders rooftop is the last one, before or after the clock runs out
   if(document.hidden){g.celebrate=v.id;save();return}
   if(late){catchUp(v.id);return}
   celebrate(v.id);
@@ -3336,9 +3345,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
   const qi=g.visits.findIndex(v=>v.leftAt!=null&&v.counted===null);
   const ask=qi>=0?`<div class="ask"><b>Did you have a drink at ${esc(byId(g.visits[qi].id).name)}?</b>${g.visits[qi].walkedOff?`<span class="small">You left without spinning.</span>`:""}<div class="row"><button class="btn sm" type="button" id="aY">Count it</button><button class="btn sm dark" type="button" id="aN">Don’t count it</button></div><button class="txtbtn acant" type="button" id="aC">Couldn’t get in?</button></div>`:"";
   let banner="";
-  if(g.started&&rem<=FINAL*60000&&!g.shownFinal){g.shownFinal=true;g.finalBanner=true;save()}
-  if(g.finalBanner&&!a)banner=`<div class="banner"><b>Final stretch.</b> Out of time on the way? It still counts.</div>`;
-  if(g.lastOrders&&now()>=g.endsAt&&g.target)banner=`<div class="banner"><b>Last orders.</b> Walk there. It counts if you arrive by ${clock12(new Date(g.lastOrders).getHours()*60+new Date(g.lastOrders).getMinutes())}.</div>`;
+  if(g.lastOrders&&now()>=g.endsAt&&g.target)banner=`<div class="banner"><b>Last orders.</b> Walk there. It counts if you arrive by ${loTime(g)}.</div>`;
   const wild=(id)=>g.wild&&g.wild.id===id&&g.wild.locked?
     `<div class="wild locked" style="--dkc:${deckCol("free")}"><i class="wmini" style="--dkc:${deckCol("free")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg></i><span><b>Locked wildcard</b>Play a real crawl to discover this one.</span></div>`:
     g.wild&&g.wild.id===id?wildBox(g,g.wild).replace('<div class="wild"','<div class="wild"'+(g.wild.landed||g.wild.shown&&!g.wild.flying?"":' data-pending="1"')):"";
@@ -4297,7 +4304,7 @@ function renderEnd(){
       ${(()=>{const stays=st.arrived.filter(v=>v.leftAt&&!v.lastOrders).map(v=>v.leftAt-v.arrivedAt),lng=stays.length?Math.max(...stays):0;
         const K=r.noLoc?[[n,n===1?"Rooftop":"Rooftops"],[hmm(st.dur),"Total time"]]:cr?[[n,n===1?"Rooftop":"Rooftops"],[km(st.total),"Distance",st.arrived.length>1&&"dist"],[hmm(st.dur),"Total time"]]:[[n,n===1?"Rooftop":"Rooftops"],[km(st.total),"Distance",st.arrived.length>1&&"dist"],[hmm(moving),"Travel time"]];
         const M=r.noLoc?[]:cr?[[hmm(atBars),"Rooftop time",st.arrived.length&&"time"],[lng?hmm(lng):"—","Longest stay",lng&&"long"],[stays.length?hmm(stays.reduce((a,b)=>a+b,0)/stays.length):"—","Average stay"]]
-          :[[hmm(atBars),"Rooftop time",st.arrived.length&&"time"],[stays.length?hmm(Math.min(...stays)):"—","Quickest stop",stays.length&&"quick"],[st.longest?mOrKm(st.longest.d):"—","Longest leg",st.longest&&"leg"]];
+          :[[hmm(atBars),"Rooftop time",st.arrived.length&&"time"],[stays.length?hmm(stays.reduce((a,b)=>a+b,0)/stays.length):"—","Average stay"],[st.longest?mOrKm(st.longest.d):"—","Longest leg",st.longest&&"leg"]];
         const meta=`${cr?`${I.pin} ${esc(placeOf(r))}`:`${I.pin} ${esc(placeOf(r))} · ${kmTxt(r.radius)}`}${r.jp&&!cr?`<span class="jpmini">${jpIcon(r.jp.k)} ${(JACKPOTS.find(x=>x.k===r.jp.k)||{t:""}).t}</span>`:""}`;
         return `<div class="schead"><div class="sct"><button class="scname${r.title&&!cr?"":" add"}" type="button" id="scName">${r.title?(cr?`${IC.edit} Rename`:esc(r.title)+` <span aria-hidden="true">${IC.edit}</span>`):"+ Name this crawl"}</button><div class="aw-t">${aw[0].plain?esc(aw[0].t):aw[0].t}</div>${aw[0].why?`<div class="aw-w">${aw[0].why}</div>`:""}<div class="scmeta">${meta}</div></div>
           <button class="scph${r.photo?"":" none"}" type="button" id="scPh" aria-label="${r.photo?"Change photo":"Add photo"}">${r.photo?`<img src="${r.photo}" alt=""><span class="scph-chg" data-chg="1">${I.camera}Change</span>`:`${I.camera}<small>Add photo</small>`}</button></div>
@@ -4570,9 +4577,9 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
   x.fillStyle=SCH==="c"?AMB:INK;where(943);x.fillStyle=SCH==="c"?AMB:INK;x.fillText(at,64,1035);x.font=`600 28px ${U}`;x.fillStyle="#C9CDD4";x.fillText(fit(plain(aw[0].why),W-128),64,1092);
   // stats
   const S6=cr?[[n,"Rooftops"],[km(st.total),"Distance"],[hmm(st.dur),"Total time"],[hmm(atBars),"Rooftop time"],[lng?hmm(lng):"—","Longest stay"],[stays.length?hmm(stays.reduce((a,b)=>a+b,0)/stays.length):"—","Average stay"]]
-    :[[n,"Rooftops"],[km(st.total),"Distance"],[hmm(moving),"Travel time"],[hmm(atBars),"Rooftop time"],[stays.length?hmm(Math.min(...stays)):"—","Quickest stop"],[st.longest?mOrKm(st.longest.d):"—","Longest leg"]];
+    :[[n,"Rooftops"],[km(st.total),"Distance"],[hmm(moving),"Travel time"],[hmm(atBars),"Rooftop time"],[stays.length?hmm(stays.reduce((a,b)=>a+b,0)/stays.length):"—","Average stay"],[st.longest?mOrKm(st.longest.d):"—","Longest leg"]];
   if(r.noLoc){S6.splice(0,S6.length,[n,"Rooftops"],[hmm(st.dur),"Total time"])}
-  const SIC=r.noLoc?["glass","clock"]:cr?["glass","route",isEve(r.startedAt)?"moon":"sun","clock","hour","span"]:["glass","route","walk","clock","bolt","span"];
+  const SIC=r.noLoc?["glass","clock"]:cr?["glass","route",isEve(r.startedAt)?"moon":"sun","clock","hour","span"]:["glass","route","walk","clock","hour","span"];
   S6.forEach(([v,l],i)=>stat(v,l,SIC[i],64+(i%3)*320,1205+Math.floor(i/3)*118,68));
   // bars, two columns, with time at each
   const list=st.arrived.slice(0,8),rows=Math.max(3,Math.ceil(list.length/2)),gap=rows>3?62:72,cw=(W-128-40)/2;
@@ -5264,8 +5271,6 @@ function records(){
   [[60,"Most rooftops · 1 hr"],[120,"Most rooftops · 2 hr"]].forEach(([l,t])=>best(t,"glass",nights.filter(x=>x.r.mode!=="cruise"&&x.r.len===l),x=>x.st.counted.length,n=>n,x=>dateTxt(rt(x.r,x.r.startedAt)),false,(w,l)=>crawlStatSheet("bars",w.r.id,l)));
   best("Most rooftops · R&amp;R","glass",nights.filter(x=>x.r.mode==="cruise"),x=>x.st.counted.length,n=>n,x=>dateTxt(rt(x.r,x.r.startedAt)),false,(w,l)=>crawlStatSheet("bars",w.r.id,l));
   best("Furthest crawl","route",tn,x=>x.st.total,km,x=>dateTxt(rt(x.r,x.r.startedAt))+" · "+x.st.counted.length+" rooftop"+(x.st.counted.length===1?"":"s"),false,(w,l)=>crawlStatSheet("dist",w.r.id,l));
-  const vs=allVisits().filter(x=>x.v.leftAt!=null&&!x.r.noLoc);
-  best("Quickest stay","bolt",vs,x=>x.ms,hmm,x=>esc(x.b.name)+" · "+dateTxt(x.t),true,(w,l,v)=>staySheet(w.r,w.v,l,v));
   {const c={};allVisits().filter(x=>!x.r.noLoc).forEach(x=>{const o=c[x.b.id]||(c[x.b.id]={b:x.b,ms:0,n:0});o.ms+=x.ms;o.n++});const top=Object.values(c).filter(o=>o.n>1).sort((a,b)=>b.n-a.n||b.ms-a.ms)[0];   // 2+ visits, so it’s never just the longest stay again
     if(top&&top.ms>0)R.push({lbl:"Your local",ic:"clock",v:hmm(top.ms),sub:esc(top.b.name)+" · "+top.n+" visit"+(top.n===1?"":"s"),bar:top.b.id})}
   const legs=[],hops=[];tn.forEach(({r,st})=>{if(st.longest&&st.longest.to){const k=st.arrived.indexOf(st.longest.to);if(k>0)legs.push({r,d:st.longest.d,to:st.longest.to.id,from:st.arrived[k-1].id})}if(st.quick&&st.quick.ms>=30000)hops.push({r,ms:st.quick.ms,from:st.quick.from,to:st.quick.to})});
@@ -5772,10 +5777,11 @@ function liveNote(){
   let fl=0;try{fl=g.live&&typeof liveDoc!=="undefined"&&liveDoc&&!liveDoc.ended?memN(liveDoc):0}catch(e){}
   const fol=fl?`${fl} following`:"",nb=countShown(g),join=(...x)=>x.filter(Boolean).join(" · ");
   if(a){title=`At ${byId(a.id).name}`;text=join(`${Math.max(0,Math.floor((now()-a.arrivedAt)/60000))} min here`,wl(a.id),fol)}
-  else if(g.target){const v=byId(g.target);title=`Heading to ${v.name}`;text=join(wl(v.id),fol)||`Rooftop ${g.visits.filter(x=>x.arrivedAt!=null).length+1}`}
+  else if(g.target){const v=byId(g.target);title=`Heading to ${v.name}`;text=g.lastOrders?`Last one · counts if you get there by ${loTime(g)}`:join(wl(v.id),fol)||`Rooftop ${g.visits.filter(x=>x.arrivedAt!=null).length+1}`}
   else{title="Spin for the next one";text=join(nb?plural(nb,"rooftop")+" so far":"",fol)}
   const o={title,text};
   if(!cr&&frozen(g)&&g.frz.start){o.text="Clock starts at your first rooftop"}
+  else if(!cr&&g.lastOrders&&g.target&&now()>=g.endsAt){o.endsAt=Math.round(realAt(g.lastOrders));o.startAt=Math.round(realAt(g.endsAt));o.max=1000;o.progress=Math.round(1000*Math.max(0,g.lastOrders-now())/(LAST_ORDERS*60000))}
   else if(!cr){o.endsAt=Math.round(realAt(g.endsAt));o.startAt=Math.round(realAt(g.startedAt));o.max=1000;o.progress=Math.round(1000*Math.max(0,g.endsAt-now())/Math.max(1,g.endsAt-g.startedAt))}
   else if(a)o.since=Math.round(realAt(a.arrivedAt));
   const key=JSON.stringify([o.title,o.text,o.endsAt,o.since]);
@@ -5784,8 +5790,8 @@ function liveNote(){
 function alertSync(){
   if(!NATIVE)return;const g=G(),on=g&&!g.demo&&g.started&&!g.ended,want=[];
   if(on&&!CR(g)){const n=countShown(g);
-    if(g.endsAt-now()>10.5*60000)want.push({id:101,title:"10 minutes left",body:`${plural(n,"rooftop")} so far.`,at:realAt(g.endsAt-600000)});
-    want.push({id:102,title:"Time’s up",body:"Tap to see how you went.",at:realAt(g.endsAt)})}
+    const lo=g.target&&!atVisit()?byId(g.target):null,by=lo?(()=>{const d=new Date(g.lastOrders||g.endsAt+LAST_ORDERS*60000);return clock12(d.getHours()*60+d.getMinutes())})():"";
+    if(now()<g.endsAt)want.push({id:102,title:"Time’s up",body:lo?`${lo.name} still counts if you get there by ${by}. No need to run.`:"Tap to see how you went.",at:realAt(g.endsAt)})}
   if(on&&g.noLoc&&g.target&&!atVisit()){const t=hereAt(g);if(t>now())want.push({id:103,title:"At the rooftop yet?",body:`Tap I’m here once you’re at ${byId(g.target).name}.`,at:realAt(t)})}
   const key=JSON.stringify(want.map(w=>[w.id,w.body,Math.round(w.at/10000)]));if(key===NOTE.alerts)return;NOTE.alerts=key;noteSetup();
   natCall("LocalNotifications","cancel",{notifications:[{id:101},{id:102},{id:103}]}).catch(()=>{}).then(()=>{
@@ -5825,7 +5831,6 @@ function loop(){
     if(a&&!spinning&&!a._flew&&(now()-a.arrivedAt)>=ASKW()&&!$("sheet").open&&!g.reelOpen)flyToCounter();
     if(CR(g)&&g.nudge&&a&&!a._nudged&&!document.hidden&&now()-a.arrivedAt>=g.nudge*60000){a._nudged=1;save();ding();buzz([80,60,80]);if(!spinning)renderPlay()}
     if(a&&!spinning&&(now()-a.arrivedAt)<DWELL_MIN*60000&&$("cantBtn")===null&&false)renderPlay();
-    if(!spinning&&g.started&&remaining()<=FINAL*60000&&!g.shownFinal)renderPlay();
     if(g.started&&!spinning){const r=remaining();if(r>0&&r<=10000)tick(1200)}
     if(!spinning&&g.target&&(needManual(g)+"|"+locWeak(g)+"|"+hereLink(g))!==g._man)renderPlay();
     if(g.target||atVisit())locKick();
