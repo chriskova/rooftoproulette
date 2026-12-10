@@ -10,7 +10,7 @@ const setup=async(left,vis)=>{await p.goto('file://'+process.argv[2]+'?test');aw
 const shots=async(pre,ts)=>{let last=0;for(const t of ts){await p.waitForTimeout(t-last);last=t;await p.screenshot({path:`/home/claude/mock/${pre}-${t}.png`})}};
 // last orders zoom
 await setup(2*60000,["the-glenmore","panorama-bar"]);await p.evaluate(()=>{const a=atVisit();if(a){a._ans=true}doSpin(true)});await p.waitForSelector(".lo-ov",{timeout:15000});
-await shots('zoom',[120,700,2650,2800,3000]);
+await shots('zoom',[60,200,450,1500,2700,2850,3200]);
 // time's up with 4 rooftops
 await setup(2500,["the-glenmore","panorama-bar","the-rook","babylon-rooftop"]);await p.waitForSelector(".endctr",{timeout:8000});
 await shots('deal',[150,500,800,1100,1700]);
