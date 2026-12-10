@@ -2205,7 +2205,7 @@ function doSpin(force,vel){
     });
     return;
   }
-  const T_=reel.spinTo(pick.name,vel===undefined?-(30+Math.random()*20):vel,info=>{g.target=pick.id;g.targetAt=now();g.targetFrom={lat:from.lat,lng:from.lng};g.reelOpen=false;animateId=null;if(!CR(g))rollWild(g,pick.id);spinning=false;save();renderPlay();reveal(info,$("stage"));lastCall(g);onLocation();dealWild(900)});
+  const T_=reel.spinTo(pick.name,vel===undefined?-(30+Math.random()*20):vel,info=>{g.target=pick.id;g.targetAt=now();g.targetFrom={lat:from.lat,lng:from.lng};g.reelOpen=false;animateId=null;if(!CR(g))rollWild(g,pick.id);spinning=false;lastCall(g);save();renderPlay();reveal(info,$("stage"));onLocation();dealWild(900)});
   // followers' reels stop on it at the same moment as this one (their screens don’t show it any earlier)
   // counted from when the reel actually starts moving (redrawing and the camera can hold it up a moment after the tap)
   if(g.live&&T_){g.spinRes={at:g.spinAt,id:pick.id,land:now()+Math.round(T_*1000)};save();if(typeof liveSync==="function")liveSync(true)}
@@ -2376,18 +2376,19 @@ function claimJackpot(k){
 }
 function setTarget(v,from){const g=G();g.target=v.id;g.targetAt=now();g.targetFrom={lat:from.lat,lng:from.lng};g.reelOpen=false;rollWild(g,v.id);lastCall(g)}
 // "by 9:42pm": when last orders closes
-let loNew=false;   // the last-orders banner slides in the first time it shows
+let loNew=false,loHold=false,loRoll=null;   // loNew: the card’s +10 min tag stamps in once; loHold: the clock waits for the pop; loRoll: the clock rolling up to the new time
 // "+10:00" pops out of the clock and drops towards the banner: extra time as a bonus, not a notice
 function plusTen(){const c=$("clock");if(!c||S.route!=="play")return;const r=c.getBoundingClientRect(),el=document.createElement("div");el.className="plus10";el.textContent="+10:00";
   el.style.left=(r.left+r.width/2)+"px";el.style.top=(r.top+r.height*.35)+"px";document.body.appendChild(el);c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");
+  loRoll={at:Date.now()+250,from:Math.max(0,G().endsAt-now())};const f=()=>{renderClock();if(loRoll&&Date.now()<loRoll.at+900)requestAnimationFrame(f);else{loRoll=null;renderClock()}};requestAnimationFrame(f);
   setTimeout(()=>{el.remove();c.classList.remove("bump")},1900)}
 const loTime=g=>{const d=new Date(g.lastOrders);return clock12(d.getHours()*60+d.getMinutes())};
 // Spinning with under 10 minutes on the clock: this rooftop is the last one. It counts if you get there within
 // 10 minutes of time running out, so there's nothing to gain by running. Arriving there ends the crawl (no more spins).
 function lastCall(g){if(!g||CR(g)||g.demo||!g.started||!g.target||g.lastOrders)return;const r=remaining();if(r<=0||r>LAST_ORDERS*60000)return;
-  g.lastOrders=g.endsAt+LAST_ORDERS*60000;save();track("last_orders_spin");
-  const id=g.target,show=()=>{const gg=G();if(gg!==g||g.ended||g.target!==id)return;if(spinning||$("sheet").open||document.querySelector(".jpx")||document.querySelector("dialog.askdlg[open]")){setTimeout(show,800);return}buzz([60,40,60]);
-    buzz([40,30,80]);loNew=true;if(S.route==="play")renderPlay();plusTen()};
+  g.lastOrders=g.endsAt+LAST_ORDERS*60000;g.loAt=now();loHold=true;loNew=true;save();track("last_orders_spin");
+  const id=g.target,show=()=>{const gg=G();if(gg!==g||g.ended||g.target!==id){loHold=false;return}if(spinning||$("sheet").open||document.querySelector(".jpx")||document.querySelector("dialog.askdlg[open]")){setTimeout(show,800);return}buzz([60,40,60]);
+    buzz([40,30,80]);loHold=false;plusTen()};
   afterReveal(()=>setTimeout(show,600))}
 function yourCall(){
   const g=G(),from=fromPoint(),P=shuffle(spinPool().pool.slice()).slice(0,3);if(!P.length){renderPlay();return}
@@ -3350,7 +3351,6 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
   const qi=g.visits.findIndex(v=>v.leftAt!=null&&v.counted===null);
   const ask=qi>=0?`<div class="ask"><b>Did you have a drink at ${esc(byId(g.visits[qi].id).name)}?</b>${g.visits[qi].walkedOff?`<span class="small">You left without spinning.</span>`:""}<div class="row"><button class="btn sm" type="button" id="aY">Count it</button><button class="btn sm dark" type="button" id="aN">Don’t count it</button></div><button class="txtbtn acant" type="button" id="aC">Couldn’t get in?</button></div>`:"";
   let banner="";
-  if(g.lastOrders&&g.target){banner=`<div class="banner lob${loNew?" lonew":""}"><b>+10 minutes.</b> Get to ${esc(byId(g.target).name)} by ${loTime(g)} and it counts.</div>`;loNew=false}
   const wild=(id)=>g.wild&&g.wild.id===id&&g.wild.locked?
     `<div class="wild locked" style="--dkc:${deckCol("free")}"><i class="wmini" style="--dkc:${deckCol("free")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg></i><span><b>Locked wildcard</b>Play a real crawl to discover this one.</span></div>`:
     g.wild&&g.wild.id===id?wildBox(g,g.wild).replace('<div class="wild"','<div class="wild"'+(g.wild.landed||g.wild.shown&&!g.wild.flying?"":' data-pending="1"')):"";
@@ -3379,7 +3379,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
       st.innerHTML=ask+`<div class="camtgt tapmaps" data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${ph&&ph.url?`<img class="ct-ph" src="${ph.url}" alt="">`:""}<div class="ct-t"><span class="eyebrow">Next rooftop</span><b class="ct-n">${esc(v.name)}</b><div class="ct-f"><span>${travelHTML(y,v).replace(/<\/svg>\s*/,"</svg><i>")}</i></span><span>${I.pin}<i>${mOrKm(dm)}</i></span></div></div>${wild(v.id)}</div>
       <div class="camacts">${g.demo?"":`<a class="btn sm dir" href="${esc(dirURL(v))}" target="_blank" rel="noopener">${I.nav} Directions</a>`}<button class="btn sm line" type="button" id="skipBtn">${I.redo} Spin again</button></div>`;{const cn=st.querySelector(".ct-n");if(cn)fitLine(cn,15)}
 }
-    else{st.innerHTML=banner+ask+`<div class="bar tgt tapmaps${cp.cls}${animateId===v.id?" anim":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${cp.cr}${jpOn?`<button type="button" class="fv-jtag" id="hostJp">${jpIcon(jd.k)}Bonus · ${esc(jd.t)}</button>`:""}<span class="eyebrow">Next rooftop${nw?`<span class="newpill"${cp.cls?"":' style="background:rgba(36,24,3,.15);color:var(--amber-ink)"'}>New to you</span>`:""}</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="wi">${esc(v.fact)}</div>`:""}
+    else{const lo=!!(g.lastOrders&&!CR(g)),loStamp=lo&&loNew;if(loStamp)loNew=false;st.innerHTML=banner+ask+`<div class="bar tgt tapmaps${cp.cls}${animateId===v.id?" anim":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${cp.cr}${jpOn?`<button type="button" class="fv-jtag" id="hostJp">${jpIcon(jd.k)}Bonus · ${esc(jd.t)}</button>`:""}<span class="eyebrow">${lo?"Last rooftop":"Next rooftop"}${lo?`<span class="lotag${loStamp?" stamp":""}">+10 min</span>`:nw?`<span class="newpill"${cp.cls?"":' style="background:rgba(36,24,3,.15);color:var(--amber-ink)"'}>New to you</span>`:""}</span><h2>${esc(v.name)}</h2>${lo?`<div class="wi">Extra 10 minutes to get here</div>`:v.fact?`<div class="wi">${esc(v.fact)}</div>`:""}
       <div class="facts"><span>${travelHTML(y,v)}</span><span>${I.pin} ${mOrKm(dm)}</span>${o.open?`<span>${I.clock} til ${clock12(o.closeAt)}</span>`:""}</div>
       ${wild(v.id)}
       ${g.demo?"":`<a class="btn dir" href="${esc(dirURL(v))}" target="_blank" rel="noopener">${I.nav} Directions</a>`}</div>
@@ -4066,7 +4066,9 @@ function renderClock(){
     // laid out like timed: R&R big where the clock goes, one short line under it. The zone and the pool are pills under that.
     {const ct=$("clockT"),h='R<i>&amp;</i>R';if(ct._h!==h){ct._h=h;ct.innerHTML=h}const el=$("clockL");if(el._h!=="pace"){el._h="pace";el.textContent=""}}return}   // R&R: no timer and nothing tracking you, just the mode
   $("tbar").hidden=false;
-  if(g.lastOrders&&now()>=g.endsAt){$("clockT").textContent=mmss(Math.max(0,g.lastOrders-now()));$("clock").className="clock red";$("tbar").className="tbar red";$("tbarI").style.width=Math.max(0,(g.lastOrders-now())/(LAST_ORDERS*60000)*100)+"%";$("clockL")._h=null;$("clockL").textContent="Last orders";return}
+  if(g.lastOrders&&g.target&&!loHold){const left=Math.max(0,g.lastOrders-now()),span=Math.max(1,g.lastOrders-(g.loAt||g.endsAt-LAST_ORDERS*60000));
+    let shown=left;if(loRoll){const k=Math.min(1,Math.max(0,(Date.now()-loRoll.at)/900)),e=1-Math.pow(1-k,3);shown=loRoll.from+(left-loRoll.from)*e}
+    $("clockT").textContent=mmss(shown);$("clock").className="clock lastord";$("tbar").className="tbar lastord";$("tbarI").style.width=Math.max(0,Math.min(100,shown/span*100))+"%";$("clockL")._h=null;$("clockL").textContent="Last orders · +10 min";return}
   $("clockT").textContent=mmss(r);
   if(!g.started){$("clock").className="clock";$("tbar").className="tbar";$("tbarI").style.width="100%";$("clockL")._h=null;$("clockL").textContent="Starts at first rooftop";return}
   const warn=r<=FINAL*60000&&r>10*60000,red=r<=10*60000;
@@ -5782,11 +5784,11 @@ function liveNote(){
   let fl=0;try{fl=g.live&&typeof liveDoc!=="undefined"&&liveDoc&&!liveDoc.ended?memN(liveDoc):0}catch(e){}
   const fol=fl?`${fl} following`:"",nb=countShown(g),join=(...x)=>x.filter(Boolean).join(" · ");
   if(a){title=`At ${byId(a.id).name}`;text=join(`${Math.max(0,Math.floor((now()-a.arrivedAt)/60000))} min here`,wl(a.id),fol)}
-  else if(g.target){const v=byId(g.target);title=`Heading to ${v.name}`;text=g.lastOrders?`Last one · counts if you get there by ${loTime(g)}`:join(wl(v.id),fol)||`Rooftop ${g.visits.filter(x=>x.arrivedAt!=null).length+1}`}
+  else if(g.target){const v=byId(g.target);title=`Heading to ${v.name}`;text=g.lastOrders?"Last orders · +10 min":join(wl(v.id),fol)||`Rooftop ${g.visits.filter(x=>x.arrivedAt!=null).length+1}`}
   else{title="Spin for the next one";text=join(nb?plural(nb,"rooftop")+" so far":"",fol)}
   const o={title,text};
   if(!cr&&frozen(g)&&g.frz.start){o.text="Clock starts at your first rooftop"}
-  else if(!cr&&g.lastOrders&&g.target&&now()>=g.endsAt){o.endsAt=Math.round(realAt(g.lastOrders));o.startAt=Math.round(realAt(g.endsAt));o.max=1000;o.progress=Math.round(1000*Math.max(0,g.lastOrders-now())/(LAST_ORDERS*60000))}
+  else if(!cr&&g.lastOrders&&g.target){const a0=g.loAt||g.endsAt-LAST_ORDERS*60000;o.endsAt=Math.round(realAt(g.lastOrders));o.startAt=Math.round(realAt(a0));o.max=1000;o.progress=Math.round(1000*Math.max(0,g.lastOrders-now())/Math.max(1,g.lastOrders-a0))}
   else if(!cr){o.endsAt=Math.round(realAt(g.endsAt));o.startAt=Math.round(realAt(g.startedAt));o.max=1000;o.progress=Math.round(1000*Math.max(0,g.endsAt-now())/Math.max(1,g.endsAt-g.startedAt))}
   else if(a)o.since=Math.round(realAt(a.arrivedAt));
   const key=JSON.stringify([o.title,o.text,o.endsAt,o.since]);
@@ -5795,9 +5797,8 @@ function liveNote(){
 function alertSync(){
   if(!NATIVE)return;const g=G(),on=g&&!g.demo&&g.started&&!g.ended,want=[];
   if(on&&!CR(g)){const n=countShown(g);
-    const lo=g.lastOrders&&g.target&&!atVisit()?byId(g.target):null,by=lo?(()=>{const d=new Date(g.lastOrders||g.endsAt+LAST_ORDERS*60000);return clock12(d.getHours()*60+d.getMinutes())})():"";
     if(g.endsAt-now()>10.5*60000)want.push({id:101,title:"10 minutes left",body:`${plural(n,"rooftop")} so far.`,at:realAt(g.endsAt-600000)});
-    if(now()<g.endsAt)want.push({id:102,title:"Time’s up",body:lo?`${lo.name} still counts if you get there by ${by}. No need to run.`:"Tap to see how you went.",at:realAt(g.endsAt)})}
+    want.push({id:102,title:"Time’s up",body:"Tap to see how you went.",at:realAt(g.lastOrders&&g.target?g.lastOrders:g.endsAt)})}
   if(on&&g.noLoc&&g.target&&!atVisit()){const t=hereAt(g);if(t>now())want.push({id:103,title:"At the rooftop yet?",body:`Tap I’m here once you’re at ${byId(g.target).name}.`,at:realAt(t)})}
   const key=JSON.stringify(want.map(w=>[w.id,w.body,Math.round(w.at/10000)]));if(key===NOTE.alerts)return;NOTE.alerts=key;noteSetup();
   natCall("LocalNotifications","cancel",{notifications:[{id:101},{id:102},{id:103}]}).catch(()=>{}).then(()=>{

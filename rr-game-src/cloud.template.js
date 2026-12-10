@@ -804,11 +804,12 @@ async function followMap(){const d=liveDoc;if(!d)return;const g=fvGame(d),t=Date
 // the bars so far, behind the counter: the same sheet the person spinning has (photos, map, tap a bar to see it)
 function followBars(){const d=liveDoc;if(!d)return;const fresh=()=>{const dd=liveDoc||d;return {g:fvGame(dd),t:Date.now()+(dd.off||0),who:fvHost(dd),prev:fvPrev,fresh}};nightSheet(fresh())}
 // clock and line under it, shared by the follow screen and the minimised bar
-function fvClockTxt(d,g,t){const cr=g.mode==="cruise",fz=g.frz&&t<g.frz.until,left=fz?g.endsAt-g.frz.until:g.endsAt-t,vs=(g.visits||[]).filter(v=>v.arrivedAt!=null),nb=vs.filter(v=>v.counted!==false).length;
+function fvClockTxt(d,g,t){const cr=g.mode==="cruise",fz=g.frz&&t<g.frz.until,left=g.lastOrders&&g.target?g.lastOrders-t:fz?g.endsAt-g.frz.until:g.endsAt-t,vs=(g.visits||[]).filter(v=>v.arrivedAt!=null),nb=vs.filter(v=>v.counted!==false).length;
   return {clock:d.ended?"Done":!g.started?"Not started":cr?hmm(t-g.startedAt):mmss(left),sub:d.ended?plural(nb,"rooftop"):cr?"No timer":fz&&g.frz.start?"Clock starts at the first rooftop":`${plural(nb,"rooftop")} so far`,nb}}
 // the line under the clock and the bar under that, as the person spinning sees them
 function fvLabel(d,g,t){const cr=g.mode==="cruise";if(d.ended)return {lbl:"Crawl over",cls:"",pct:0};if(!g.started)return {lbl:"Not started",cls:"",pct:100};if(cr)return {lbl:"R&R · no timer",cls:"",pct:0};
   const fz=g.frz&&t<g.frz.until,left=fz?g.endsAt-g.frz.until:g.endsAt-t,pct=Math.max(0,Math.min(100,left/((g.len||60)*60000)*100));
+  if(g.lastOrders&&g.target){const l=Math.max(0,g.lastOrders-t);return {lbl:"Last orders · +10 min",cls:" lastord",pct:Math.max(0,Math.min(100,l/Math.max(1,g.lastOrders-(g.loAt||g.endsAt-600000))*100))}}
   if(fz)return g.frz.start?{lbl:"Starts at first rooftop",cls:"",pct:100}:{lbl:(g.frz.trip?"Free trip · ":"Frozen · ")+mmss(g.frz.until-t),cls:" frozen",pct};
   const red=left<=10*60000,warn=left<=FINAL*60000&&!red;return {lbl:left<=FINAL*60000?"Final stretch":"Left",cls:red?" red":warn?" warn":"",pct}}
 // Followers get the same ongoing notification as the person spinning (Android): where the crawl’s at and the time left
