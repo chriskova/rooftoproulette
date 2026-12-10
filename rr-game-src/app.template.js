@@ -5706,6 +5706,7 @@ $("testFab").onclick=()=>{
    <div class="eyebrow" style="margin:14px 0 8px">Time travel</div><div class="trow">${G()&&G().started?`<span class="note">Finish or end your crawl first.</span>`:`<button class="btn sm dark" type="button" data-to="4,1080">Friday 6pm</button><button class="btn sm dark" type="button" data-to="5,900">Saturday 3pm</button>`}</div>
    <div class="eyebrow" style="margin:14px 0 8px">Fast-forward${F?` ${esc(F.fh.n)}'s clock`:""}</div><div class="trow">${[1,5,15,60].map(m=>`<button class="btn sm dark" type="button" data-ff="${m}">+${m<60?m+" min":"1 hr"}</button>`).join("")}</div>
    ${F?followSimHTML(F):""}
+   ${G()&&G().started&&!CR(G())&&!F?`<div class="eyebrow" style="margin:14px 0 8px">End of crawl</div><div class="trow"><button class="btn sm dark" type="button" data-cl="120">2 min left</button><button class="btn sm dark" type="button" data-cl="15">15 sec left</button></div><p class="note" style="margin:8px 0 0">${G().lastOrders&&G().target?"On last orders: sets the last-orders clock.":"2 min left, then spin from a rooftop for last orders. 15 sec left for the countdown and the ending."}</p>`:""}
    ${G()?`<div class="eyebrow" style="margin:14px 0 8px">Move me</div><div class="trow"><button class="btn sm dark" type="button" id="tA">Arrive at target</button><button class="btn sm dark" type="button" id="tL">Leave (300 m)</button></div><div class="trow" style="margin-top:8px"><button class="btn sm dark" type="button" id="tCT">Play the "it counts" animation</button></div>${!CR(G())?`<div class="trow" style="margin-top:8px"><button class="btn sm dark" type="button" id="tJP">${G().jp?"Bonus spin used · reset it":"Bonus spin next"}</button><button class="btn sm dark" type="button" id="tWC">Wildcard on next spin</button></div>`:""}`:""}
    ${liveModeHTML()}${simHTML()}
    <div class="eyebrow" style="margin:14px 0 8px">${F?`Put ${esc(F.fh.n)} at a rooftop`:"Put me at a rooftop"}</div><select id="tJ"><option value="">Choose…</option>${VENUES.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(v=>`<option value="${v.id}">${esc(v.name)}</option>`).join("")}</select>
@@ -5715,6 +5716,11 @@ $("testFab").onclick=()=>{
       $("tJ").onchange=e=>{const v=byId(e.target.value);if(v){simAct(F.k,(g,o)=>simArrive(g,o.t,v.id));closeSheet()}}}
     else $("sheetBody").querySelectorAll("[data-ff]").forEach(b=>b.onclick=()=>{S.ff=(S.ff||0)+ +b.dataset.ff*60000;save();loop();closeSheet();render()});
     if($("tA"))$("tA").onclick=()=>{const g=G();if(!g||!g.target)return;const v=byId(g.target);S.fake={lat:v.lat+.0002,lng:v.lng};save();closeSheet();animateId="at:"+v.id;onLocation()};
+    // jump the crawl clock (or the last-orders clock if it's running) to watch the end play out
+    $("sheetBody").querySelectorAll("[data-cl]").forEach(b=>b.onclick=()=>{const g=G(),ms=+b.dataset.cl*1000;if(!g)return;
+      if(g.lastOrders&&g.target){const d=g.lastOrders-(now()+ms);g.lastOrders-=d;g.endsAt=Math.min(g.endsAt,now());if(g.loAt)g.loAt=Math.min(g.loAt,now()-1000)}
+      else{const d=g.endsAt-(now()+ms);g.endsAt-=d;g.startedAt-=d}
+      save();closeSheet();render();loop()});
     $("tSB").onclick=()=>{closeSheet();setTimeout(wheelSandbox,250)};
     $("tJD").onclick=()=>{closeSheet();setTimeout(jackpotDemo,250)};
     if($("tCT"))$("tCT").onclick=()=>{const g=G(),a=g&&g.visits.find(v=>v.leftAt==null);if(!a)return;closeSheet();setTimeout(()=>flyToCounter(true),300)};
