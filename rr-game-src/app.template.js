@@ -5822,7 +5822,7 @@ function alertSync(){
   if(!NATIVE)return;const g=G(),on=g&&!g.demo&&g.started&&!g.ended,want=[];
   if(on&&!CR(g)){const n=countShown(g);
     if(g.endsAt-now()>10.5*60000)want.push({id:101,title:"10 minutes left",body:`${plural(n,"rooftop")} so far.`,at:realAt(g.endsAt-600000)});
-    const nb=g.visits.filter(v=>v.counted===true||(v.arrivedAt!=null&&v.leftAt==null&&v.counted!==false)).length;want.push({id:102,title:nb?`Time’s up · ${plural(nb,"rooftop")}`:"Time’s up",body:nb?"Tap for your crawl card.":"Tap to see how you went.",at:realAt(g.lastOrders&&g.target?g.lastOrders:g.endsAt)})}
+    const nb=g.visits.filter(v=>v.counted===true||(v.arrivedAt!=null&&v.leftAt==null&&v.counted!==false)).length;want.push({id:102,title:nb?`Time’s up · ${plural(nb,"rooftop")}`:"Time’s up",body:nb?"Pick your Bar of the day":"Tap to see how you went.",at:realAt(g.lastOrders&&g.target?g.lastOrders:g.endsAt)})}
   if(on&&g.noLoc&&g.target&&!atVisit()){const t=hereAt(g);if(t>now())want.push({id:103,title:"At the rooftop yet?",body:`Tap I’m here once you’re at ${byId(g.target).name}.`,at:realAt(t)})}
   const key=JSON.stringify(want.map(w=>[w.id,w.body,Math.round(w.at/10000)]));if(key===NOTE.alerts)return;NOTE.alerts=key;noteSetup();
   natCall("LocalNotifications","cancel",{notifications:[{id:101},{id:102},{id:103}]}).catch(()=>{}).then(()=>{
@@ -5834,6 +5834,8 @@ function alertSync(){
 document.addEventListener("visibilitychange",()=>{if(NATIVE&&document.visibilityState==="visible"&&S.route==="end")natCall("LocalNotifications","cancel",{notifications:[{id:106}]}).catch(()=>{})});
 function doneNote(rec){
   if(!NATIVE||!rec||rec.demo||!document.hidden)return;const n=rec.visits.filter(v=>v.counted===true).length;
+  // replaces the backup "Time’s up" alert (scheduled ahead in case the app was asleep), so only one shows
+  natCall("LocalNotifications","cancel",{notifications:[{id:102}]}).catch(()=>{});natCall("LocalNotifications","removeDeliveredNotifications",{notifications:[{id:102,title:"",body:""}]}).catch(()=>{});
   noteSetup();lnSchedule([{id:106,title:n?`Crawl complete · ${plural(n,"rooftop")}`:"Crawl complete",body:n&&!rec.barOfDay?"Pick your Bar of the day":"See your crawl card",channelId:"crawl_alerts",smallIcon:"ic_stat_rr",iconColor:"#F5B83D",extra:{crawl:rec.id},schedule:{at:new Date(Date.now()+1200),allowWhileIdle:true}}]).catch(()=>{})}
 // The day after: which day, how many, which bars. Reads the same whether or not they’ve looked at the card since.
 function afterNote(rec){
