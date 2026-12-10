@@ -2378,17 +2378,23 @@ function setTarget(v,from){const g=G();g.target=v.id;g.targetAt=now();g.targetFr
 // "by 9:42pm": when last orders closes
 let loNew=false,loHold=false,loRoll=null;   // loNew: the card’s +10 min tag stamps in once; loHold: the clock waits for the pop; loRoll: the clock rolling up to the new time
 // "+10:00" pops out of the clock and drops towards the banner: extra time as a bonus, not a notice
-function plusTen(){const c=$("clock");if(!c||S.route!=="play")return;const r=c.getBoundingClientRect(),el=document.createElement("div");el.className="plus10";el.textContent="+10:00";
-  el.style.left=(r.left+r.width/2)+"px";el.style.top=(r.top+r.height*.35)+"px";document.body.appendChild(el);c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");
-  loRoll={at:Date.now()+250,from:Math.max(0,G().endsAt-now())};const f=()=>{renderClock();if(loRoll&&Date.now()<loRoll.at+900)requestAnimationFrame(f);else{loRoll=null;renderClock()}};requestAnimationFrame(f);
-  setTimeout(()=>{el.remove();c.classList.remove("bump")},1900)}
+function plusTen(){const c=$("clock");if(!c||S.route!=="play")return;
+  // centre stage first (screen dims, +10:00 lands big with why you got it), then it flies up into the clock, which rolls up to the new time
+  const ov=document.createElement("div");ov.className="lo-ov";ov.innerHTML=`<div class="lo-big"><span class="lo-eb">Last orders</span><b>+10:00</b><span class="lo-why">Spun with under 10 minutes left</span></div>`;document.body.appendChild(ov);
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;let done=false,tm;
+  const fly=()=>{if(done)return;done=true;clearTimeout(tm);const b=ov.querySelector("b"),r=c.getBoundingClientRect(),q=b.getBoundingClientRect();
+    if(!reduce){b.style.transition="transform .5s cubic-bezier(.4,0,.2,1),opacity .5s ease-in";b.style.transform=`translate(${r.left+r.width/2-(q.left+q.width/2)}px,${r.top+r.height*.4-(q.top+q.height/2)}px) scale(.42)`;b.style.opacity=".15"}
+    ov.classList.add("out");setTimeout(()=>{ov.remove();c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");buzz(20);
+      loRoll={at:Date.now(),from:Math.max(0,G().endsAt-now())};loHold=false;const f=()=>{renderClock();if(loRoll&&Date.now()<loRoll.at+900)requestAnimationFrame(f);else{loRoll=null;renderClock()}};requestAnimationFrame(f);
+      setTimeout(()=>c.classList.remove("bump"),700)},reduce?250:480)};
+  ov.addEventListener("click",fly);tm=setTimeout(fly,2000)}
 const loTime=g=>{const d=new Date(g.lastOrders);return clock12(d.getHours()*60+d.getMinutes())};
 // Spinning with under 10 minutes on the clock: this rooftop is the last one. It counts if you get there within
 // 10 minutes of time running out, so there's nothing to gain by running. Arriving there ends the crawl (no more spins).
 function lastCall(g){if(!g||CR(g)||g.demo||!g.started||!g.target||g.lastOrders)return;const r=remaining();if(r<=0||r>LAST_ORDERS*60000)return;
   g.lastOrders=g.endsAt+LAST_ORDERS*60000;g.loAt=now();loHold=true;loNew=true;save();track("last_orders_spin");
   const id=g.target,show=()=>{const gg=G();if(gg!==g||g.ended||g.target!==id){loHold=false;return}if(spinning||$("sheet").open||document.querySelector(".jpx")||document.querySelector("dialog.askdlg[open]")){setTimeout(show,800);return}buzz([60,40,60]);
-    buzz([40,30,80]);loHold=false;plusTen()};
+    buzz([40,30,80]);if(S.route==="play")plusTen();else loHold=false};
   afterReveal(()=>setTimeout(show,600))}
 function yourCall(){
   const g=G(),from=fromPoint(),P=shuffle(spinPool().pool.slice()).slice(0,3);if(!P.length){renderPlay();return}
