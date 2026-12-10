@@ -2381,8 +2381,10 @@ const loTime=g=>{const d=new Date(g.lastOrders);return clock12(d.getHours()*60+d
 // 10 minutes of time running out, so there's nothing to gain by running. Arriving there ends the crawl (no more spins).
 function lastCall(g){if(!g||CR(g)||g.demo||!g.started||!g.target||g.lastOrders)return;const r=remaining();if(r<=0||r>LAST_ORDERS*60000)return;
   g.lastOrders=g.endsAt+LAST_ORDERS*60000;save();track("last_orders_spin");
-  const id=g.target,show=()=>{const gg=G();if(gg!==g||g.ended||g.target!==id)return;if(spinning||$("sheet").open||document.querySelector(".jpx")){setTimeout(show,800);return}buzz([60,40,60]);
-    sheet(`<h3>Last orders</h3><p class="note">Here’s an extra 10 minutes to reach one more rooftop.<br>${esc(byId(id).name)} counts if you get there by ${loTime(g)}.</p><div class="acts"><button class="btn" type="button" id="loOk">Got it</button></div>`,()=>{$("loOk").onclick=()=>closeSheet()})};
+  const id=g.target,show=()=>{const gg=G();if(gg!==g||g.ended||g.target!==id)return;if(spinning||$("sheet").open||document.querySelector(".jpx")||document.querySelector("dialog.askdlg[open]")){setTimeout(show,800);return}buzz([60,40,60]);
+    if($("loDlg"))return;const d=document.createElement("dialog");d.id="loDlg";d.className="askdlg";document.body.appendChild(d);   // in the middle of the screen, like the other quick dialogs
+    d.innerHTML=`<h3>Last orders</h3><p>Here’s an extra 10 minutes to reach one more rooftop.<br>${esc(byId(id).name)} counts if you get there by ${loTime(g)}.</p><div class="acts"><button class="btn" type="button" id="loOk">Got it</button></div>`;
+    const bye=()=>{d.close();d.remove()};d.addEventListener("click",e=>{if(e.target===d)bye()});d.addEventListener("cancel",e=>{e.preventDefault();bye()});$("loOk").onclick=bye;d.showModal()};
   afterReveal(()=>setTimeout(show,600))}
 function yourCall(){
   const g=G(),from=fromPoint(),P=shuffle(spinPool().pool.slice()).slice(0,3);if(!P.length){renderPlay();return}
