@@ -941,7 +941,7 @@ $("newGame").onclick=()=>{if(S.game){playingSheet(startWizard);return}if(farAway
 // Before the first real crawl: the safety basics, agreed once.
 function safetySheet(next){sheet(`<h3>Before you head out</h3><div class="safe">
   <p><b>Walk, don’t run.</b> The clock never needs you to rush.</p>
-  <p><b>Drinking is optional.</b> Water, soft drinks or nothing all count. Know your limit.</p>
+  <p><b>Drinking is optional.</b> Know your limit.</p>
   <p><b>Eyes up at roads.</b> Check the app when you’ve stopped, not while you’re crossing.</p>
   <p><b>Never drive after drinking.</b> Look after each other and get everyone home.</p></div>
   <p class="note">You’re 18+ and you agree to the <a href="terms.html" target="_blank" rel="noopener">terms of use</a>. You’re responsible for your own safety on a crawl.</p>
