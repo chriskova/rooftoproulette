@@ -2701,11 +2701,14 @@ const RPI={play:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
   ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   sh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5m0 0L7.5 8M12 3.5 16.5 8"/><path d="M6 11H5v9h14v-9h-1"/></svg>'};
 function clipView(blob,type,at,saved,from){const u=URL.createObjectURL(blob),ov=document.createElement("div");ov.className="rpv";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Clip");
-  ov.innerHTML=`<video src="${u}" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" playsinline autoplay loop disablepictureinpicture disableremoteplayback></video>
+  ov.innerHTML=`<div class="rp-card"><video src="${u}" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" playsinline autoplay loop disablepictureinpicture disableremoteplayback></video>
     <div class="rp-pp" aria-hidden="true">${RPI.play}</div>
-    <div class="rp-top"><div class="rp-bar"><i></i></div><div class="rp-row"><button class="rp-ib" type="button" data-a="x" aria-label="Close">${I.x}</button><button class="rp-ib" type="button" data-a="snd" aria-label="Mute">${RPI.snd}</button></div></div>
+    <div class="rp-top"><div class="rp-bar"><i></i></div><div class="rp-row"><button class="rp-ib" type="button" data-a="x" aria-label="Close">${I.x}</button><button class="rp-ib" type="button" data-a="snd" aria-label="Mute">${RPI.snd}</button></div></div></div>
     <div class="rp-bot"><button class="rp-sv${saved?" done":""}" type="button" data-a="save"${saved?" disabled":""}><span>${saved?RPI.ok:RPI.dl}</span><b>${saved?"Saved":"Save"}</b></button><button class="rp-sh" type="button" data-a="share">${RPI.sh}Share</button></div>`;
-  document.body.appendChild(ov);const v=ov.querySelector("video"),bar=ov.querySelector(".rp-bar i"),pp=ov.querySelector(".rp-pp"),snd=ov.querySelector('[data-a="snd"]');
+  document.body.appendChild(ov);
+  const card=ov.querySelector(".rp-card"),fit=()=>{const cs=getComputedStyle(ov),pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0,bh=ov.querySelector(".rp-bot").offsetHeight;
+    const H=innerHeight-pt-pb-bh,W=Math.min(innerWidth-16,H*9/16);card.style.width=W+"px";card.style.height=W*16/9+"px"};fit();addEventListener("resize",fit);
+  const v=ov.querySelector("video"),bar=ov.querySelector(".rp-bar i"),pp=ov.querySelector(".rp-pp"),snd=ov.querySelector('[data-a="snd"]');
   // opening: it grows out of the banner you tapped
   if(from&&ov.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const sx=from.width/innerWidth,sy=from.height/innerHeight,tx=from.left+from.width/2-innerWidth/2,ty=from.top+from.height/2-innerHeight/2;
     ov.animate([{transform:`translate(${tx}px,${ty}px) scale(${sx},${sy})`,borderRadius:"22px",opacity:.4},{transform:"none",borderRadius:"0px",opacity:1}],{duration:300,easing:"cubic-bezier(.2,.8,.2,1)"})}
@@ -2713,7 +2716,7 @@ function clipView(blob,type,at,saved,from){const u=URL.createObjectURL(blob),ov=
   let raf=0,closing=false;const tick=()=>{if(v.duration)bar.style.transform=`scaleX(${Math.min(1,v.currentTime/v.duration)})`;raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);
   const setPaused=p_=>{ov.classList.toggle("paused",p_)};v.onplay=()=>setPaused(false);v.onpause=()=>{if(!closing)setPaused(true)};
   v.play().catch(()=>{v.muted=true;snd.innerHTML=RPI.mute;v.play().catch(()=>setPaused(true))});
-  const close=()=>{if(closing)return;closing=true;cancelAnimationFrame(raf);v.pause();const done=()=>{ov.remove();URL.revokeObjectURL(u)};
+  const close=()=>{if(closing)return;closing=true;cancelAnimationFrame(raf);removeEventListener("resize",fit);v.pause();const done=()=>{ov.remove();URL.revokeObjectURL(u)};
     if(ov.animate){const a=ov.animate([{opacity:1,transform:ov.style.transform||"none"},{opacity:0,transform:(ov.style.transform||"")+" scale(.96)"}],{duration:200,easing:"ease-in",fill:"forwards"});a.onfinish=done}else done()};
   ov._close=close;
   ov.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b){if(v.paused)v.play().catch(()=>{});else v.pause();return}
