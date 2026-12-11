@@ -3385,7 +3385,7 @@ function endGame(at,quiet){
   S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();stopWatch();closeSheet();go("end");
   // the deal only plays live, while you're watching it happen. Opening the app to a crawl that finished while you were
   // away (it's catching up on everything at once): just the confetti, once the screen has settled
-  const live=!document.hidden&&Date.now()-resumedAt>1500&&now()-(at||now())<10000;
+  const live=!document.hidden&&Date.now()-resumedAt>2500;   /* the app was already open when it ended (not caught up just after opening). Not judged by `at`: when last orders runs out, the end is stamped back at the clock */
   if(fk&&live&&pr&&pr.width)requestAnimationFrame(()=>endDeal(pr,ph));else setTimeout(()=>{ding();buzz([100,60,100,60,200]);confetti()},live?0:650)
 }
 // The end of a crawl, centre stage. The screen dims and the drinks counter is lifted off the play screen: it crouches,
