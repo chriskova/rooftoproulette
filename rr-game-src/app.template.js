@@ -36,7 +36,7 @@ const REGIONS=[
  {name:"South Side",city:"Brisbane",d:"South Brisbane, South Bank, Kangaroo Point, Woolloongabba"},
  {name:"Further out",city:"Brisbane",d:"Bulimba, Everton Park"},
  {name:"City",d:"CBD, The Rocks, Barangaroo, Pyrmont"},
- {name:"East",d:"Surry Hills, Darlinghurst, Potts Point, Paddington, Double Bay, Watsons Bay, Coogee"},
+ {name:"East",d:"Surry Hills, Darlinghurst, Potts Point, Paddington, Double Bay, Coogee"},
  {name:"Inner West",d:"Newtown, Erskineville, Glebe, Chippendale, Marrickville"},
  {name:"North",d:"North Sydney, Neutral Bay, Mosman, Willoughby, Manly"}];
 const AREAS=[

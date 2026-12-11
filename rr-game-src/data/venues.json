@@ -3288,61 +3288,6 @@
   "vibe": "Brewery"
  },
  {
-  "id": "watsons-bay-hotel",
-  "name": "Watsons Bay Boutique Hotel",
-  "area": "Watsons Bay",
-  "lat": -33.8429855,
-  "lng": 151.2823156,
-  "rating": 4.2,
-  "address": "10 Marine Parade",
-  "hours": [
-   [
-    [
-     660,
-     1260
-    ]
-   ],
-   [
-    [
-     660,
-     1260
-    ]
-   ],
-   [
-    [
-     660,
-     1260
-    ]
-   ],
-   [
-    [
-     660,
-     1260
-    ]
-   ],
-   [
-    [
-     660,
-     1320
-    ]
-   ],
-   [
-    [
-     600,
-     1320
-    ]
-   ],
-   [
-    [
-     600,
-     1320
-    ]
-   ]
-  ],
-  "pid": "ChIJg6K8SYqsEmsRc90_ZVkqUzU",
-  "vibe": "Mind the seagulls"
- },
- {
   "id": "royal-oak-double-bay",
   "name": "Royal Oak Hotel",
   "area": "Double Bay",
