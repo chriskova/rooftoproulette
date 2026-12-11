@@ -3783,8 +3783,8 @@ Object.assign(WIC,{spin:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12
  can:'<rect x="7" y="4" width="10" height="17" rx="2"/><path d="M7 8h10M9.5 4V3h5v1"/>',shaker:'<path d="M7.5 9h9L15 21H9z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/><path d="M11 3h2"/>',
  house:'<path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>',
  dspin:'<circle cx="8" cy="12" r="6.5"/><circle cx="16" cy="12" r="6.5"/><path d="M8 7.5v9M3.5 12h9"/>'});
-const DRINK_SAY=["a spritz","a margarita","a beer","a glass of wine","a vodka lime soda","an espresso martini"];
-const SPIN_DRINKS=["Spritz","Margarita","Beer","Wine","Vodka lime soda","Espresso martini"];
+const DRINK_SAY=["something on special","something with a garnish","something seasonal","something local","something new on the menu"];
+const SPIN_DRINKS=["On special","With a garnish","Seasonal","Local","New on the menu"];   // no named drinks (App Review 1.4.3)
 const PACKS=[
  {id:"house",name:"House Rules",logo:"house",line:"Odd ways to pick a drink. Lock screens, the floor number, the song playing.",prev:[0,1,6],cards:[
   {n:"Every colour",ic:"drop",t:"Everyone orders a different colour drink."},
@@ -3799,11 +3799,11 @@ const PACKS=[
   {n:"Level up",ic:"build",t:"Count the floor number through the alphabet. Order a drink starting with that letter."},
   {n:"Last search",ic:"search",t:"Read out your last Google search. The group picks a drink to match it."},
   {n:"Lock screen",ic:"phone",t:"Order a drink that matches your lock screen."}]},
- {id:"spin",name:"Double Spin",logo:"dspin",line:"Every card has its own wheel. Spirits, colours, countries, mixers. The wheel orders the round.",prev:[0,9,6],cards:[
-  {n:"Spirit spin",ic:"bottle",t:"Everyone orders something with the spirit it lands on.",spin:["Gin","Vodka","Tequila","Rum","Whisky"],lead:"Everyone orders something with"},
+ {id:"spin",name:"Double Spin",logo:"dspin",line:"Every card has its own wheel. Colours, countries, garnishes. The wheel picks the order.",prev:[0,9,6],cards:[
+  {n:"Vibe spin",ic:"bubbles",t:"Everyone orders the fanciest, fruitiest, most classic or weirdest drink they can find.",spin:["Fanciest","Fruitiest","Most classic","Weirdest"],lead:"Everyone orders the",say:["fanciest drink they can find","fruitiest drink they can find","most classic drink they can find","weirdest drink they can find"]},
   {n:"Colour spin",ic:"drop",t:"Everyone orders that colour.",spin:["Red","Orange","Yellow","Pink","Clear"],lead:"Everyone orders something"},
   {n:"Flavour spin",ic:"bubbles",t:"Sweet, sour, bitter or fizzy. Everyone orders to match.",spin:["Sweet","Sour","Bitter","Fizzy"],lead:"Everyone orders something"},
-  {n:"Glass spin",ic:"coupe",t:"Everyone orders something served in that glass.",spin:["Martini glass","Coupe","Highball","Rocks glass","Wine glass","Flute"],lead:"Everyone drinks from a"},
+  {n:"Name spin",ic:"letter",t:"Everyone orders a drink with a one-word, two-word or three-word name.",spin:["One word","Two words","Three words"],lead:"Everyone orders a drink with a",say:["one-word name","two-word name","three-word name"]},
   {n:"Fruit spin",ic:"citrus",t:"Everyone orders something with that fruit in it.",spin:["Lime","Lemon","Orange","Pineapple","Berries","Passionfruit","Watermelon"],lead:"Everyone orders something with"},
   {n:"Order spin",ic:"bell",t:"Bartender’s pick, a stranger’s pick or the next table’s drink.",spin:["Bartender’s pick","A stranger’s pick","The next table’s drink"],lead:"Everyone orders"},
   {n:"Element spin",ic:"globe",t:"Fire, water, earth or air. Everyone orders a drink for the element it lands on.",spin:["Fire","Water","Earth","Air"],lead:"Everyone orders a drink for",say:["fire","water","earth","air"]},
@@ -3811,7 +3811,7 @@ const PACKS=[
   {n:"Your spin",ic:"phone",t:"Pass the phone. Everyone spins for their own drink.",spin:SPIN_DRINKS,multi:1,lead:"Everyone spins for their own drink."},
   {n:"Story spin",ic:"book",t:"Your first drink, your holiday drink or your guilty pleasure. Everyone orders their own answer.",spin:["First drink","Holiday drink","Guilty pleasure"],lead:"Everyone orders their",say:["first ever drink","go-to holiday drink","guilty pleasure drink"]},
   {n:"Usual spin",ic:"repeat",t:"Your usual, the opposite of your usual, or something you’ve never tried.",spin:["Your usual","The opposite","Something new"],lead:"Everyone orders",say:["their usual","the opposite of their usual","something they’ve never tried"]},
-  {n:"Mixer spin",ic:"can",t:"Spin for a mixer. Everyone orders something with it.",spin:["Soda","Tonic","Ginger beer","Lemonade","Cola","Juice"],lead:"Everyone orders something with"}]}];
+  {n:"Garnish spin",ic:"citrus",t:"Spin for a garnish. Everyone orders something with it.",spin:["Mint","Cucumber","Orange","Lime"],lead:"Everyone orders something with"}]}];
 const WMETA={};PACKS.forEach(p=>p.cards.forEach(c=>{c.p=p.id;WMETA[c.t]=c;WNAME[c.t]=[c.n,c.ic]}));
 const ALLW=WILDS.concat(...PACKS.map(p=>p.cards.map(c=>c.t)));   // free deck first, so the recent-cards list keeps its numbers
 const packById=id=>PACKS.find(p=>p.id===id);
@@ -3869,7 +3869,7 @@ function wildBox(g,w,cls,o){return `<div class="wild${cls||""}" data-t="${esc(w.
 // Test mode keeps its own wildcard record (played cards, deck order, recent cards, jackpot) so test crawls never touch the real ones
 const WK=k=>S.test?"t"+k:k;
 // Reworded cards: the old wording still counts as played under the new one
-const WREN={"Order something from the bar (or menu) you haven’t tried.":"Order something from the bar you’ve never tried.",
+const WREN={"Everyone orders something with the spirit it lands on.":"Everyone orders the fanciest, fruitiest, most classic or weirdest drink they can find.","Everyone orders something served in that glass.":"Everyone orders a drink with a one-word, two-word or three-word name.","Spin for a mixer. Everyone orders something with it.":"Spin for a garnish. Everyone orders something with it.","Order something from the bar (or menu) you haven’t tried.":"Order something from the bar you’ve never tried.",
  "Order whatever the bartender just made for the last person. The whole group.":"Order whatever the bartender just made for the last person."};
 const WP=()=>{const m=S[WK("wplayed")]||(S[WK("wplayed")]={});for(const o in WREN)if(m[o]){if(!m[WREN[o]])m[WREN[o]]=m[o];delete m[o]}return m};
 const markPlayed=t=>{if(!t||ALLW.indexOf(t)<0)return;WP()[t]=1};
