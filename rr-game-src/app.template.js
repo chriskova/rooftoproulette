@@ -513,6 +513,9 @@ function sfx(kind){if(!S.sound)return;const a=ac();if(!a)return;const t=a.curren
 }
 function boom(){if(!S.sound)return;const a=ac();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(38,t+.7);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.9);o.connect(g).connect(OUTJ(a));o.start(t);o.stop(t+1)}
+// a bar's last orders bell: a bright, slightly clangy strike (inharmonic partials) that rings out
+function bell(dt,up){if(!S.sound)return;const a=ac();if(!a)return;const t=a.currentTime+(dt||0),f0=1180*(up||1),lp=a.createBiquadFilter();lp.type="lowpass";lp.frequency.value=7000;lp.connect(OUT(a));
+  [[1,.16,1.4],[2.32,.07,.8],[3.9,.05,.45],[5.4,.03,.3],[.5,.05,1.1]].forEach(([r,v,d])=>{const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=f0*r;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(lp);o.start(t);o.stop(t+d+.05)})}
 function ding(){if(!S.sound)return;const a=ac();if(!a)return;const t=a.currentTime,lp=a.createBiquadFilter();lp.type="lowpass";lp.frequency.value=3200;lp.connect(OUT(a));[[659.25,0],[987.77,.06],[1318.5,.13]].forEach(([hz,dt])=>{const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=hz;const st=t+dt;g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(.14,st+.015);g.gain.exponentialRampToValueAtTime(.0001,st+.9);o.connect(g).connect(lp);o.start(st);o.stop(st+.95)})}
 const buzz=ms=>{if(S.vib===false)return;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
@@ -2400,18 +2403,36 @@ function plusTen(){const c=$("clock");if(!c||S.route!=="play")return;
   // card and flies into the clock, which rolls up. Finish here: the crawl ends at the rooftop they're at.
   const gg=G(),tv=gg&&byId(gg.target),E="cubic-bezier(.3,.75,.2,1)",reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,m=loMin(gg);
   const ov=document.createElement("div");ov.className="jpx lojpx";
-  ov.innerHTML=`<i class="jpx-bg"></i><div class="jpcard-wrap"><div class="bar jpcard locard"><h2>Last orders</h2><b class="lon">+${m} min</b>${tv?`<span class="lobar">${I.pin}${esc(tv.name)} · ${walkMin(gg.targetFrom||fromPoint(),tv)} min walk</span>`:""}<button class="btn dark" type="button" id="loGo">Add ${m} min</button><button class="txtbtn" type="button" id="loStay">Stay here</button></div></div>`;
+  ov.innerHTML=`<i class="jpx-bg"></i><div class="jpcard-wrap"><div class="bar jpcard locard"><h2>Last orders</h2><b class="lon">+<span class="lod"><i>${reduce?m:1}</i></span> min</b>${tv?`<span class="lobar">${I.pin}${esc(tv.name)} · ${walkMin(gg.targetFrom||fromPoint(),tv)} min walk</span>`:""}<div class="loact"><button class="btn dark" type="button" id="loGo">${reduce?`Add ${m} min`:"Add time"}</button><button class="txtbtn" type="button" id="loStay">Stay here</button></div></div></div>`;
   document.body.appendChild(ov);
-  const bg=ov.querySelector(".jpx-bg"),card=ov.querySelector(".locard"),n=ov.querySelector(".lon"),t=$("clockT")||c;
-  bg.animate([{opacity:0},{opacity:1}],{duration:280,easing:"ease-out",fill:"forwards"});
-  card.animate(reduce?[{opacity:0},{opacity:1}]:[{opacity:0,transform:"scale(.86) translateY(14px)"},{opacity:1,transform:"scale(1.02)",offset:.7},{opacity:1,transform:"none"}],{duration:reduce?200:420,easing:E,fill:"backwards"});
-  buzz([40,30,80]);let gone=false;
+  const bg=ov.querySelector(".jpx-bg"),card=ov.querySelector(".locard"),n=ov.querySelector(".lon"),dg=ov.querySelector(".lod"),act=ov.querySelector(".loact"),t=$("clockT")||c;
+  {const i=dg.firstChild,w=i.textContent;i.textContent=m;dg.style.width=dg.getBoundingClientRect().width+"px";i.textContent=w}   // fixed width: the "min" never shifts as the number climbs
+  bg.animate([{opacity:0},{opacity:1}],{duration:220,easing:"ease-out",fill:"forwards"});
+  // The entrance: a last orders sign dropping in on its chain and swinging to a stop, with the bar bell rung twice
+  if(reduce)card.animate([{opacity:0},{opacity:1}],{duration:200,fill:"backwards"});
+  else card.animate([{transform:"translateY(-75vh) rotate(-9deg)",opacity:1,easing:"cubic-bezier(.55,0,.85,.35)"},{transform:"translateY(10px) rotate(0deg)",offset:.42,easing:"ease-out"},{transform:"rotate(6.5deg)",offset:.58},{transform:"rotate(-4deg)",offset:.72},{transform:"rotate(2.2deg)",offset:.84},{transform:"rotate(-.9deg)",offset:.93},{transform:"none"}],{duration:900,fill:"backwards"});
+  setTimeout(()=>{if(!ov.isConnected)return;buzz([45,30,45]);bell(0);bell(.3)},reduce?0:380);
+  // The number climbs from 1, fast at first and slowing right down, so you can't tell where it'll stop
+  let ready=reduce;const roll=v=>{const o=dg.lastElementChild,x=document.createElement("i");x.textContent=v;dg.appendChild(x);
+    const d=Math.min(170,Math.max(70,roll.gap*.75));
+    o.animate([{transform:"none",opacity:1},{transform:"translateY(-90%)",opacity:0}],{duration:d,easing:"ease-in",fill:"forwards"}).onfinish=()=>o.remove();
+    x.animate([{transform:"translateY(90%)",opacity:0},{transform:"none",opacity:1}],{duration:d,easing:"cubic-bezier(.2,.9,.3,1.2)"})};
+  const lock=()=>{if(!ov.isConnected)return;ready=true;dg.lastElementChild.textContent=m;buzz([30,20,70]);bell(0,1.5);
+    n.animate([{transform:"scale(1.28)",textShadow:"0 0 40px rgba(245,184,61,.95)"},{transform:"scale(.96)",offset:.55},{transform:"none",textShadow:"0 0 30px rgba(245,184,61,.35)"}],{duration:480,easing:"ease-out"});
+    $("loGo").textContent=`Add ${m} min`;act.classList.add("on")};   // the button only names the amount once it lands
+  if(reduce)act.classList.add("on");
+  else{const K=m-1,T=K?Math.min(1500,550+150*K):0,P=1.9+Math.random()*.5,t0=380+(reduce?0:220);let last=0;
+    for(let k=1;k<=K;k++){const at=T*Math.pow(k/K,P);setTimeout(()=>{if(!ov.isConnected)return;roll.gap=at-last;last=at;roll(k+1);tick(1000+k*90);buzz(8)},t0+at)}
+    // half the time it looks like it's about to tick over once more, then settles
+    const tease=K===0||Math.random()<.5;
+    setTimeout(()=>{if(!ov.isConnected)return;if(tease){const i=dg.lastElementChild;i.animate([{transform:"none"},{transform:"translateY(-22%)",offset:.45},{transform:"translateY(6%)",offset:.75},{transform:"none"}],{duration:340,easing:"ease-in-out"});tick(1700);setTimeout(lock,360)}else lock()},t0+T+(K?260:200))}
   const close=d=>{bg.animate([{opacity:1},{opacity:0}],{duration:d,easing:"ease-in",fill:"forwards"});card.animate([{opacity:1},{opacity:0,transform:"scale(.96)"}],{duration:Math.min(220,d),easing:"ease-in",fill:"forwards"})};
-  $("loGo").onclick=()=>{if(gone)return;gone=true;const q=n.getBoundingClientRect();n.style.visibility="hidden";close(260);
+  let gone=false;
+  $("loGo").onclick=()=>{if(gone||!ready)return;gone=true;const q=n.getBoundingClientRect();n.style.visibility="hidden";close(260);
     loSlam(q,`+${m} min`,Math.max(0,G().endsAt-now()),()=>ov.remove())};
   // Stay here: no extra time. This rooftop's dropped, the clock carries on and ends the crawl as normal at zero
   // (they can still spin again before then if they change their mind)
-  $("loStay").onclick=()=>{if(gone)return;gone=true;close(220);track("last_orders_stay");
+  $("loStay").onclick=()=>{if(gone||!ready)return;gone=true;close(220);track("last_orders_stay");
     setTimeout(()=>{ov.remove();loHold=false;loNew=false;const g=G();if(!g||g.ended)return;if(g.target)(g.skipped=g.skipped||[]).push(g.target);
       g.target=null;g.lastOrders=null;g.loAdd=null;g.loAt=null;save();renderPlay();renderClock()},230)}}
 // The extra time slamming into the clock: a little wind-up, then it accelerates in and is absorbed on impact. The clock
@@ -2443,9 +2464,9 @@ function lastCall(g){if(!g||CR(g)||g.demo||!g.started||!g.target||frozen(g))retu
   const r=remaining();if(r<=0||r>FINAL*60000)return;if(need<=r)return;
   const add=Math.ceil((need-r)/60000)*60000;
   g.lastOrders=g.endsAt+add;g.loAdd=add;g.loAt=now();loHold=true;loNew=true;save();track("last_orders_spin",{add:add/60000});
-  const id=g.target,show=()=>{const gg=G();if(gg!==g||g.ended||g.target!==id){loHold=false;return}if(spinning||$("sheet").open||document.querySelector(".jpx")||document.querySelector("dialog.askdlg[open]")){setTimeout(show,800);return}buzz([60,40,60]);
-    buzz([40,30,80]);if(S.route==="play")plusTen();else loHold=false};
-  afterReveal(()=>setTimeout(show,1500))}   // let the rooftop land and sit for a beat before the card
+  const id=g.target,show=()=>{const gg=G();if(gg!==g||g.ended||g.target!==id){loHold=false;return}if(spinning||$("sheet").open||document.querySelector(".jpx")||document.querySelector("dialog.askdlg[open]")){setTimeout(show,800);return}
+    if(S.route==="play")plusTen();else loHold=false};
+  afterReveal(()=>setTimeout(show,500))}   // a short beat after the rooftop lands: it's a card you have to action, so don't make them wait
 function yourCall(){
   const g=G(),from=fromPoint(),P=shuffle(spinPool().pool.slice()).slice(0,3);if(!P.length){renderPlay();return}
   let timer=0;const SEC=20;
