@@ -5360,8 +5360,8 @@ function records(){
   const R=[],best=(lbl,ic,list,val,fmt,sub,lowest,open)=>{const c=list.filter(x=>val(x)!=null&&val(x)>0);if(!c.length)return;c.sort((x,y)=>lowest?val(x)-val(y):val(y)-val(x));const w=c[0];
     R.push({lbl,ic,v:fmt(val(w)),sub:sub(w),id:w.r.id,open:open?()=>open(w,lbl,fmt(val(w))):null})};
   const nights=H.map(r=>({r,st:stats(r)})),tn=nights.filter(x=>!x.r.noLoc);
-  [["Most rooftops in a crawl"]].forEach(([t])=>best(t,"glass",nights.filter(x=>x.r.mode!=="cruise"),x=>x.st.counted.length,n=>n,x=>dateTxt(rt(x.r,x.r.startedAt)),false,(w,l)=>crawlStatSheet("bars",w.r.id,l)));
-  best("Most rooftops · R&amp;R","glass",nights.filter(x=>x.r.mode==="cruise"),x=>x.st.counted.length,n=>n,x=>dateTxt(rt(x.r,x.r.startedAt)),false,(w,l)=>crawlStatSheet("bars",w.r.id,l));
+  [["Rooftops in one crawl"]].forEach(([t])=>best(t,"glass",nights.filter(x=>x.r.mode!=="cruise"),x=>x.st.counted.length,n=>n,x=>dateTxt(rt(x.r,x.r.startedAt)),false,(w,l)=>crawlStatSheet("bars",w.r.id,l)));
+  best("Rooftops in one crawl · R&amp;R","glass",nights.filter(x=>x.r.mode==="cruise"),x=>x.st.counted.length,n=>n,x=>dateTxt(rt(x.r,x.r.startedAt)),false,(w,l)=>crawlStatSheet("bars",w.r.id,l));
   best("Furthest crawl","route",tn,x=>x.st.total,km,x=>dateTxt(rt(x.r,x.r.startedAt))+" · "+x.st.counted.length+" rooftop"+(x.st.counted.length===1?"":"s"),false,(w,l)=>crawlStatSheet("dist",w.r.id,l));
   {const c={};allVisits().filter(x=>!x.r.noLoc).forEach(x=>{const o=c[x.b.id]||(c[x.b.id]={b:x.b,ms:0,n:0});o.ms+=x.ms;o.n++});const top=Object.values(c).filter(o=>o.n>1).sort((a,b)=>b.n-a.n||b.ms-a.ms)[0];   // 2+ visits, so it’s never just the longest stay again
     if(top&&top.ms>0)R.push({lbl:"Your local",ic:"clock",v:hmm(top.ms),sub:esc(top.b.name)+" · "+top.n+" visit"+(top.n===1?"":"s"),bar:top.b.id})}
