@@ -2700,10 +2700,26 @@ function addSharedToTab(){const r=SHARED;if(!r)return;const L=readH(HKEY);if(!L.
   if(cloudOn()&&!signedIn()&&canGoogle())setTimeout(()=>signInSheet("Keep your crawls, photos and saved lists across devices.","link_add","Save your tab"),1500);
   if(hTest){go("home")}else{S.lastEnd=r.id;save();renderEnd()}}
 let camPopT=null;
-function camSaved(blob,type,at,inGal){S.tips=S.tips||{};if(!S.tips.camSwipe){S.tips.camSwipe=1;save()}let p=$("camPop");if(p){clearTimeout(camPopT);p.remove()}
-  p=document.createElement("div");p.id="camPop";p.className="campop";const u=URL.createObjectURL(blob);
+// When a clip stops: its last frame shrinks straight into the "Clip recorded" banner (like a screenshot dropping into
+// the corner), and the banner's thumbnail takes over once the clip's saved. Tapping the banner grows it back out.
+function camFly(){const cv=CAM.cv;if(!cv||!cv.width)return;
+  const sm=document.createElement("canvas");sm.width=216;sm.height=384;try{sm.getContext("2d").drawImage(cv,0,0,216,384)}catch(e){return}
+  let p=$("camPop");if(p){clearTimeout(camPopT);p.remove()}
+  p=document.createElement("div");p.id="camPop";p.className="campop pre";
+  p.innerHTML=`<img alt="" src="${sm.toDataURL("image/jpeg",.7)}"><span class="cpt"><b>Clip recorded</b><small>Saving…</small></span>`;document.body.appendChild(p);
+  // where the thumbnail will sit once the banner is up
+  p.style.transition="none";p.classList.add("on");const th=p.querySelector("img"),to=th.getBoundingClientRect();p.classList.remove("on");p.offsetWidth;p.style.transition="";
+  requestAnimationFrame(()=>p.classList.add("on"));
+  clearTimeout(camPopT);camPopT=setTimeout(()=>{if(p.isConnected&&p.classList.contains("pre")){p.classList.remove("on");setTimeout(()=>p.remove(),250)}},8000);   // the save never came back (too short, or storage full): don't leave "Saving…" up
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches||!document.body.animate)return;
+  const f=document.createElement("canvas");f.width=216;f.height=384;f.getContext("2d").drawImage(sm,0,0);f.className="camfly";document.body.appendChild(f);th.style.opacity="0";
+  const W=innerWidth,H=innerHeight,sx=to.width/W,sy=to.height/H,tx=to.left+to.width/2-W/2,ty=to.top+to.height/2-H/2;
+  const a=f.animate([{transform:"none",borderRadius:"0px"},{transform:`translate(${tx}px,${ty}px) scale(${sx},${sy})`,borderRadius:`${9/Math.min(sx,sy)}px`}],{duration:380,easing:"cubic-bezier(.4,0,.2,1)",fill:"forwards"});
+  a.onfinish=()=>{th.style.opacity="";f.remove()};setTimeout(()=>{if(f.isConnected){th.style.opacity="";f.remove()}},900)}
+function camSaved(blob,type,at,inGal){S.tips=S.tips||{};if(!S.tips.camSwipe){S.tips.camSwipe=1;save()}let p=$("camPop");const pre=p&&p.classList.contains("pre");if(p&&!pre){clearTimeout(camPopT);p.remove()}
+  if(!pre){p=document.createElement("div");p.id="camPop"}p.className=pre?"campop on":"campop";const u=URL.createObjectURL(blob);
   p.innerHTML=`<video poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" src="${u}" muted playsinline autoplay loop></video><span class="cpt"><b>Clip recorded</b><small>On your crawl card</small></span><button type="button" data-a="save" class="pri">Save</button>`;
-  document.body.appendChild(p);requestAnimationFrame(()=>p.classList.add("on"));
+  if(!pre){document.body.appendChild(p);requestAnimationFrame(()=>p.classList.add("on"))}
   const bye=()=>{clearTimeout(camPopT);p.classList.remove("on");setTimeout(()=>{p.remove();URL.revokeObjectURL(u)},250)};
   // it stays up while you use it, and goes a few seconds after you’re done (or swipe it away)
   const later=ms=>{clearTimeout(camPopT);camPopT=setTimeout(bye,ms)};const sv=p.querySelector('[data-a="save"]');if(inGal)savedState(sv);
@@ -2752,7 +2768,7 @@ function clipView(blob,type,at,saved,from){const u=URL.createObjectURL(blob),ov=
   const up=()=>{if(y0===null)return;y0=null;if(dy>110)close();else if(dy>8){ov.style.transition="transform .25s cubic-bezier(.2,.8,.2,1),border-radius .25s";ov.style.transform="";ov.style.borderRadius="";setTimeout(()=>ov.style.transition="",260)}
     if(dy>8){const st=e=>{e.stopPropagation();ov.removeEventListener("click",st,true)};ov.addEventListener("click",st,true);setTimeout(()=>ov.removeEventListener("click",st,true),50)}};
   ov.addEventListener("pointerup",up);ov.addEventListener("pointercancel",up)}
-function camStop(drop){const r=CAM.rec;CAM.rec=null;if(!drop)CAM.once=false;if(r&&r.state!=="inactive"){r._drop=!!drop;if(!drop)CAM.saving=true;try{r.requestData()}catch(e){}r.stop()}}
+function camStop(drop){const r=CAM.rec;CAM.rec=null;if(!drop)CAM.once=false;if(!drop&&r&&r.state!=="inactive")try{camFly()}catch(e){}if(r&&r.state!=="inactive"){r._drop=!!drop;if(!drop)CAM.saving=true;try{r.requestData()}catch(e){}r.stop()}}
 const svgImgs={};
 function svgImg(el,col){const k=el.outerHTML+col;if(svgImgs[k])return svgImgs[k].complete&&svgImgs[k].naturalWidth?svgImgs[k]:null;
   const im=new Image();let src=el.outerHTML.replace(/currentColor/g,col);if(!/xmlns=/.test(src))src=src.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg"');
