@@ -5903,6 +5903,14 @@ function clipsClearSheet(L){const inGal=L.filter(c=>c.gal),out=L.length-inGal.le
 function natCall(plugin,method,opts){const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return Promise.reject(new Error("web"));
   const P=C.Plugins&&C.Plugins[plugin];if(P&&typeof P[method]==="function")return P[method](opts||{});
   if(typeof C.nativePromise==="function")return C.nativePromise(plugin,method,opts||{});return Promise.reject(new Error("no bridge"))}
+// Android's end-of-scroll stretch: only where something actually scrolls, like Samsung's own apps. Checked as a finger
+// goes down: if anything under it scrolls up and down, the stretch is on; otherwise (a screen that fits) it stays still.
+let OS_ON=null,OS_NO=false;
+function osTouch(e){if(OS_NO||!NATIVE||!/Android/i.test(navigator.userAgent))return;let on=false;
+  for(let el=e.target;el&&el.nodeType===1;el=el.parentElement){if(el.scrollHeight>el.clientHeight+1){const oy=getComputedStyle(el).overflowY;if(oy==="auto"||oy==="scroll"){on=true;break}}}
+  const de=document.scrollingElement;if(!on&&de&&de.scrollHeight>de.clientHeight+1)on=true;
+  if(on!==OS_ON){OS_ON=on;natCall("Overscroll","set",{on}).catch(()=>{OS_NO=true})   /* an older install without it: leave it be */}}
+addEventListener("touchstart",osTouch,{capture:true,passive:true});
 const openAppSettings=()=>natCall("NativeSettings","open",{optionAndroid:"application_details",optionIOS:"app"});
 // status bar icons that suit the screen: dark on the cream theme, light in dark mode and over the camera
 if(NATIVE){const setBars=()=>{const cam=document.body.classList.contains("camon");natCall("SystemBars","setStyle",{style:isDark()||cam?"DARK":"LIGHT"}).catch(()=>{});
