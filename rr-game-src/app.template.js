@@ -1957,7 +1957,7 @@ function onLocation(){liveNote();alertSync();if(S.game&&S.game.live)liveSync(fal
       lv.leftAt=null;delete lv.counted;delete lv.walkedOff;delete lv._asked;delete lv.away;delete lv._done;lv.near=fixT();
       {const dl=$("leftDlg");if(dl){dl.close();dl.remove()}}{const sd=$("stillDlg");if(sd){sd.close();sd.remove()}}
       stillNoteOff();if(NATIVE)natCall("LocalNotifications","cancel",{notifications:[{id:105}]}).catch(()=>{});save();track("leave_undone")}}
-  else if(g.target&&g.started&&now()<g.endsAt){
+  else if(g.target&&g.started&&now()<Math.max(g.endsAt,g.lastOrders||0)){
     const v=byId(g.target);
     if(dist(y,v)-slack<=CHECKIN_M){logArrival(false);return}
   }
