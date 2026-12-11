@@ -2523,7 +2523,7 @@ setInterval(()=>{
   else if(CAM.rec){if(spinning&&!jpDone)CAM.spun=true;
     if(!CAM.spun){if(Date.now()-CAM.t0>8000&&!document.querySelector("#v-play .reel .row")?.closest(".reel")?.matches(":active"))camStop(true)}   // touched the reel but never spun: no clip
     else{if(busy)CAM.idleAt=0;else if(!CAM.idleAt)CAM.idleAt=Date.now();
-      if((CAM.idleAt&&Date.now()-CAM.idleAt>6000)||Date.now()-CAM.t0>90000)camStop()}}
+      if((CAM.idleAt&&Date.now()-CAM.idleAt>CAM_WRAP)||Date.now()-CAM.t0>90000)camStop()}}
   camLight(!!CAM.rec&&(S.camLight==="on"||CAM.dark&&S.camLight!==false));camRecPill()},120);
 let nudgeAt=0;setInterval(()=>{if(!document.body.classList.contains("camon")||spinning||!reel||reel.busy||!$("reelBox")||document.hidden||CAM.spun||$("sheet").open||Math.abs(reel.p-reel.rest)>.01)return;
   if(!nudgeAt)nudgeAt=Date.now();if(Date.now()-nudgeAt<6500)return;nudgeAt=Date.now();
@@ -2532,9 +2532,13 @@ let nudgeAt=0;setInterval(()=>{if(!document.body.classList.contains("camon")||sp
   const f=t=>{if(R_!==reel||R_.down||spinning||!document.body.classList.contains("camon"))return;const u=Math.min(1,(t-t0)/UP),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
     R_.p=p0+.42*e;R_.redraw();if(u<1)requestAnimationFrame(f);else setTimeout(()=>{if(R_===reel&&!R_.down&&!spinning)R_.bounce()},HOLD)};requestAnimationFrame(f)},500);   // the wheel twitches now and then, so it reads as a wheel
 function camRecPill(){let p=$("camRec");document.body.classList.toggle("spinning",!!spinning);document.body.classList.toggle("recording",!!CAM.rec);document.body.classList.toggle("recspun",!!CAM.rec&&CAM.spun!==false);const on=!!CAM.rec&&CAM.spun!==false&&document.body.classList.contains("camon");
-  if(!p){if(!on)return;p=document.createElement("div");p.id="camRec";p.className="camrec";p.innerHTML='<i></i><b></b><button type="button" class="recstop" aria-label="Stop recording"><span></span></button>';document.body.appendChild(p);
+  // a camera-app shutter, bottom centre: pulses while it records, tap to stop. Once the rooftop has landed the ring fills
+  // over the last few seconds, so you can see exactly when the clip will end
+  if(!p){if(!on)return;p=document.createElement("div");p.id="camRec";p.className="camshut";
+    p.innerHTML='<span class="rt"><i></i><b></b></span><button type="button" class="recstop" aria-label="Stop recording"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="39"/><circle class="rg" cx="42" cy="42" r="39"/></svg><span></span></button>';document.body.appendChild(p);
     p.querySelector(".recstop").onclick=e=>{e.stopPropagation();if(CAM.rec){camStop(CAM.spun===false);buzz(15)}}}
-  p.classList.toggle("on",on);if(CAM.rec){const t=Math.floor((Date.now()-CAM.t0)/1000);p.querySelector("b").textContent=`${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}`}}
+  p.classList.toggle("on",on);if(CAM.rec){const t=Math.floor((Date.now()-CAM.t0)/1000);p.querySelector("b").textContent=`${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}`;
+    const f=CAM.spun&&CAM.idleAt?Math.min(1,(Date.now()-CAM.idleAt)/CAM_WRAP):0;p.style.setProperty("--f",f);p.classList.toggle("wrap",f>0)}}
 // the build-up counts: recording starts the moment a finger lands on the reel
 document.addEventListener("pointerdown",e=>{if(CAM.stream&&!CAM.rec&&e.isTrusted&&e.target.closest&&(e.target.closest("#v-play .reel")||camGrab(e.target))){camStart();CAM.spun=false}},true);
 // a swipe down the middle of the screen drives the reel
@@ -2548,6 +2552,7 @@ function flashTap(e){if(e)e.stopPropagation();const m=flashMode(),nx=m==="auto"?
   const b=$("camFlash");if(b){b.outerHTML=camFlashHTML();$("camFlash").onclick=flashTap}toast(nx==="on"?"Light on":nx===false?"Light off":"Light auto",1200)}
 function camFlashHTML(){const m=flashMode();return `<button class="camfab ontop flash ${m}" type="button" id="camFlash" aria-label="Light: ${m}">${FLASHI}${m==="auto"?"<b>A</b>":""}</button>`}
 function camLight(on){let l=$("camLight");if(!l){if(!on)return;l=document.createElement("div");l.id="camLight";document.body.appendChild(l)}l.classList.toggle("on",on)}
+const CAM_WRAP=6000;   // the clip runs on this long after everything has settled
 function camStart(){
   if(typeof MediaRecorder==="undefined"||!CAM.vid)return;
   const W=1080,H=1920,cv=document.createElement("canvas");cv.width=W;cv.height=H;CAM.cv=cv;CAM.last=[];
