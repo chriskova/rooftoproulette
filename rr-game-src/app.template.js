@@ -3370,8 +3370,8 @@ function endGame(at,quiet){
   if(fk&&live&&pr&&pr.width)requestAnimationFrame(()=>endDeal(pr,ph));else setTimeout(()=>{ding();buzz([100,60,100,60,200]);confetti()},live?0:650)
 }
 // The end of a crawl, centre stage. The screen dims and the drinks counter is lifted off the play screen: it crouches,
-// then lands heavy in the middle with a thud. It deals tonight's rooftops out one at a time: each one kicks the counter
-// back, ticks its number up, and arcs out to its place on the board, landing with a little bounce. A last punch, the
+// then lands heavy in the middle with a thud. It deals back out the rooftops it collected over the crawl, one at a time: each one kicks the counter
+// back, its count drops by one, and arcs out to its place on the board, landing with a little bounce. A last punch, the
 // counter drops away and the confetti goes. Paced so 2 rooftops still feel like a moment; tap anywhere to skip.
 function endDeal(pr0,ph){let pr=pr0;
   const tiles=[...document.querySelectorAll("#v-end .bodt")],reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -3381,7 +3381,7 @@ function endDeal(pr0,ph){let pr=pr0;
   dim.animate([{opacity:0},{opacity:1}],{duration:260,easing:"ease-out",fill:"forwards"});
   // the counter, lifted off the corner of the play screen
   const w=document.createElement("div");w.innerHTML=ph;const ct=w.firstElementChild;ct.removeAttribute("id");ct.classList.add("endctr");
-  ct.querySelectorAll(".cnudge,.cv").forEach(x=>x.remove());ct.classList.remove("nudge");const nb=ct.querySelector("b");if(nb)nb.textContent="0";   // just the glass and the count, solid
+  ct.querySelectorAll(".cnudge,.cv").forEach(x=>x.remove());ct.classList.remove("nudge");const nb=ct.querySelector("b");if(nb)nb.textContent=tiles.length;   // full: it collected them over the crawl   // just the glass and the count, solid
   Object.assign(ct.style,{left:pr.left+"px",top:pr.top+"px",height:pr.height+"px",margin:"0"});document.body.appendChild(ct);
   {const cw=ct.getBoundingClientRect().width;ct.style.left=(pr.left+(pr.width-cw)/2)+"px";pr={left:pr.left+(pr.width-cw)/2,top:pr.top,width:cw,height:pr.height}}
   const cx=innerWidth/2-(pr.left+pr.width/2),cy=Math.max(90,gr.top-pr.height*1.9)-(pr.top+pr.height/2),S2=2.1,at=(k,x=1,y=1,r=0)=>`translate(${cx}px,${cy}px) rotate(${r}deg) scale(${S2*k*x},${S2*k*y})`;
@@ -3400,14 +3400,14 @@ function endDeal(pr0,ph){let pr=pr0;
       {transform:`translate(${dx*.55}px,${dy*.55-lift}px) scale(.72) rotate(${rot}deg)`,opacity:1,offset:.42},
       {transform:`translate(0px,-6px) scale(1.05) rotate(${-rot*.15}deg)`,opacity:1,offset:.82},
       {transform:"none",opacity:1}],{duration:FD,delay:START+i*GAP,easing:"cubic-bezier(.3,.7,.3,1)",fill:"both"});
-    // out it comes: the counter kicks back, its number ticks up
-    T(()=>{shown++;if(nb)nb.textContent=shown;sfx("deal");tick(760+i*70);buzz(14);
+    // out it comes: the counter kicks back, one fewer in its hand
+    T(()=>{shown++;if(nb)nb.textContent=n-shown;sfx("deal");tick(760+i*70);buzz(14);
       ct.animate([{transform:at(1)},{transform:at(1.16,.92,1.08,i%2?4:-4),offset:.35},{transform:at(1)}],{duration:240,easing:"ease-out",fill:"forwards"})},START+i*GAP);
     // and lands on the board
     T(()=>buzz(8),START+i*GAP+FD*.82)});
   const land=START+(n-1)*GAP+FD+200;
   const finish=()=>{if(fin)return;fin=true;timers.forEach(clearTimeout);document.removeEventListener("pointerdown",finish,true);
-    tiles.forEach(t=>t.style.visibility="");fl.forEach(f=>f.remove());if(nb)nb.textContent=n;
+    tiles.forEach(t=>t.style.visibility="");fl.forEach(f=>f.remove());if(nb)nb.textContent=0;
     ct.getAnimations().forEach(a=>a.cancel());
     ct.animate([{transform:at(1),opacity:1},{transform:at(1.28),opacity:1,offset:.22},{transform:`translate(${cx}px,${cy+innerHeight*.75}px) rotate(18deg) scale(${S2*.8})`,opacity:0}],{duration:620,easing:"cubic-bezier(.55,0,.7,.2)",fill:"forwards"}).onfinish=()=>ct.remove();
     dim.animate([{opacity:1},{opacity:0}],{duration:420,delay:120,easing:"ease-in",fill:"forwards"}).onfinish=()=>dim.remove();
