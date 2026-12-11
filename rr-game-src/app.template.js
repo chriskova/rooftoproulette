@@ -2282,7 +2282,10 @@ function jackpotRun(box,R_,vel,j,done,ctx){
   const tx=camUp?0:innerWidth/2-(r.left+r.width/2),ty=camUp?0:innerHeight*.5-(r.top+r.height/2),SC=camUp?1:Math.max(1,Math.min(1.12,(innerWidth-20)/(r.width*1.03)));
   box.classList.add("lifting");requestAnimationFrame(()=>{box.classList.add("gold","jpbig");ov.classList.add("live")});
   // a title over the wheel from the first moment, so nobody wonders why this spin looks different
-  {const tt=document.createElement("div");tt.className="jpx-title";tt.innerHTML=`<span>Bonus spin</span>`;ov.appendChild(tt);if(camUp)tt.style.top=Math.round(r.bottom+14)+"px";   // camera: under the wheel, clear of the clock
+  {const tt=document.createElement("div");tt.className="jpx-title";tt.innerHTML=`<span>Bonus spin</span>`;ov.appendChild(tt);// camera: the clock steps aside and the title takes its spot at the top, then the clock comes back when the card lands
+    // (screen only: the clip keeps the clock)
+    const ck=camUp&&$("clock");if(ck&&ck.offsetParent){const cr=ck.getBoundingClientRect();tt.style.top=Math.round(cr.top+cr.height/2-20)+"px";
+      ov._ckA=ck.animate([{opacity:1},{opacity:0}],{duration:220,easing:"ease-out",fill:"forwards"});ov._ck=ck}
     tt.firstChild.animate([{opacity:0,transform:"translateY(-14px) scale(.85)"},{opacity:1,transform:"none"}],{duration:380,delay:300,easing:"cubic-bezier(.2,.9,.3,1.25)",fill:"backwards"})}
   box.animate([{transform:"translate(0,0) scale(1)"},{transform:`translate(${tx}px,${ty}px) scale(${SC})`}],{duration:900,easing:"cubic-bezier(.33,0,.15,1)",fill:"forwards"});
   ov.querySelector(".jpx-bg").animate([{opacity:0},{opacity:1}],{duration:700,easing:"cubic-bezier(.4,0,.2,1)",fill:"forwards"});   // only the dark fades in; the wheel stays solid
@@ -2290,6 +2293,7 @@ function jackpotRun(box,R_,vel,j,done,ctx){
   const T=R_.spinTo(j.t,Math.min(-40,vel||-40),info=>{
     ov.classList.add("won");confetti(ov,filming||S.lite?18:0);ctx.onLand&&ctx.onLand();
     {const tt=ov.querySelector(".jpx-title");if(tt)tt.animate([{opacity:1},{opacity:0}],{duration:200,fill:"forwards"})}   // the card says Jackpot from here
+    if(ov._ck){const ck=ov._ck;ov._ckA&&ov._ckA.cancel();ck.animate([{opacity:0},{opacity:1}],{duration:260,delay:120,easing:"ease-out",fill:"backwards"})}
     const fl=document.createElement("i");fl.className="jpx-flash";ov.appendChild(fl);fl.animate([{opacity:.9},{opacity:0}],{duration:600,easing:"ease-out",fill:"forwards"}).onfinish=()=>fl.remove();
     // the card, in the middle of the screen, built the same way as a bar’s card
     const wrap=document.createElement("div");wrap.className="jpcard-wrap";
