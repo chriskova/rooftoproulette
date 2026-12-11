@@ -4512,6 +4512,39 @@ function reviewAsk(){if(!NATIVE||G()||now()-(S.rvAt||0)<120*86400000)return;
     r.rvSeen=1;saveH();S.rvAt=now();save();track("review_prompt");PLG.InAppReview.requestReview().catch(()=>{})},4000)}
 if(NATIVE){setTimeout(reviewAsk,3000);addEventListener("visibilitychange",()=>{if(!document.hidden)reviewAsk()})}
 function rateApp(){const u=ISIOS?`https://apps.apple.com/app/id${ASID}?action=write-review`:PLAY;try{window.open(u,"_blank","noopener")}catch(e){location.href=u}}
+// Picking the Bar of the day: the banner stamps onto the tapped tile, the picker clears onto the crawl card, the rooftop
+// strip slides along to that rooftop if it's past the first few, and the banner flies down and lands on its card.
+let BOD_SEEN=null,BOD_FLY=false;
+function bodInView(smooth){const c=document.querySelector("#v-end .bstrip .isbod");if(!c)return 0;const st=c.parentElement,sl=st.scrollLeft,w=st.clientWidth;
+  if(c.offsetLeft-st.offsetLeft>=sl+8&&c.offsetLeft-st.offsetLeft+c.offsetWidth<=sl+w-8)return 0;   // already in view
+  const to=Math.max(0,Math.min(st.scrollWidth-w,c.offsetLeft-st.offsetLeft-(w-c.offsetWidth)/2));if(Math.abs(to-sl)<4)return 0;
+  if(smooth){st.style.scrollSnapType="none";st.scrollTo({left:to,behavior:"smooth"});setTimeout(()=>st.style.scrollSnapType="",700);return Math.min(520,180+Math.abs(to-sl)*.6)}
+  st.scrollLeft=to;return 0}
+function bodFly(tile,set){
+  const box=$("v-end"),reduce=matchMedia("(prefers-reduced-motion: reduce)").matches||!document.body.animate;
+  if(reduce){set();renderEnd();return}
+  if(box)box._bodGo=true;BOD_FLY=true;
+  const tr=tile.getBoundingClientRect(),f=document.createElement("span");f.className="bodtag bodfly";f.textContent="Bar of the day";document.body.appendChild(f);
+  const fw=f.offsetWidth,fh=f.offsetHeight,x0=tr.right-fw-8,y0=tr.top+10;f.style.left=x0+"px";f.style.top=y0+"px";
+  // stamp
+  f.animate([{transform:"scale(2.2) rotate(-8deg)",opacity:0},{transform:"scale(.92) rotate(5deg)",opacity:1,offset:.6},{transform:"rotate(4deg)",opacity:1}],{duration:260,easing:"cubic-bezier(.3,.7,.3,1)",fill:"forwards"});
+  tile.animate([{transform:"none"},{transform:"scale(.95)",offset:.4},{transform:"none"}],{duration:260,easing:"ease-out"});
+  setTimeout(()=>{sfx("deal");buzz(12)},150);
+  setTimeout(()=>{
+    set();renderEnd();
+    const Q=()=>{const c=document.querySelector("#v-end .isbod");return [c,c&&c.querySelector(".bodtag")]};let [card,tag]=Q();
+    if(!tag){f.remove();BOD_FLY=false;return}
+    document.body.classList.add("bodfly-on");
+    let wait=0;const cr=card.getBoundingClientRect();if(cr.bottom>innerHeight-70||cr.top<60){card.scrollIntoView({block:"center",behavior:"smooth"});wait=420}
+    wait=Math.max(wait,bodInView(true));
+    setTimeout(()=>{[card,tag]=Q();if(!tag){f.remove();BOD_FLY=false;document.body.classList.remove("bodfly-on");return}
+      bodInView(false);   // a redraw cut the slide short: finish it
+      const g=tag.getBoundingClientRect(),dx=g.left+g.width/2-(x0+fw/2),dy=g.top+g.height/2-(y0+fh/2),lift=Math.min(110,Math.abs(dy)*.35+40);
+      sfx("flip");
+      f.animate([{transform:"rotate(4deg)"},{transform:`translate(${dx*.45}px,${dy*.45-lift}px) scale(1.3) rotate(-7deg)`,offset:.45},{transform:`translate(${dx}px,${dy}px) scale(1.08) rotate(6deg)`,offset:.85},{transform:`translate(${dx}px,${dy}px) rotate(4deg)`}],{duration:620,easing:"cubic-bezier(.4,0,.25,1)",fill:"forwards"}).onfinish=()=>{
+        [card,tag]=Q();f.remove();BOD_FLY=false;document.body.classList.remove("bodfly-on");if(!tag)return;buzz([20,40,30]);sfx("clink");
+        tag.animate([{transform:"rotate(4deg) scale(1.3)"},{transform:"rotate(4deg) scale(.9)",offset:.5},{transform:"rotate(4deg)"}],{duration:300,easing:"ease-out"});
+        const th=card.querySelector(".bth")||card;th.animate([{transform:"none"},{transform:"translateY(3px) scale(.97)",offset:.35},{transform:"none"}],{duration:320,easing:"ease-out"})}},wait)},330)}
 function renderEnd(){
   const r=(DEMO_REC&&DEMO_REC.id===S.lastEnd)?DEMO_REC:(SHARED&&SHARED.id===S.lastEnd&&!H.some(x=>x.id===SHARED.id))?SHARED:H.find(x=>x.id===S.lastEnd),box=$("v-end");if(!r){SHARED=null;go("home");return}
   const isShared=r===SHARED;
@@ -4520,13 +4553,14 @@ function renderEnd(){
   const atBars=st.arrived.reduce((s,v)=>s+((v.leftAt||r.endedAt)-v.arrivedAt),0),moving=Math.max(0,st.dur-atBars);
   const still=cr&&r.autoEnded&&!r.stillAsked&&!S.game&&now()-r.endedAt<12*3600000;
   if(!r.photo&&!r.noPhoto&&r.photos&&r.photos.length){r.photo=r.photos[r.photos.length-1];saveH()}
+  {const os=box.querySelector(".bstrip");box._sl=os&&box._slId===r.id?os.scrollLeft:null;box._slId=r.id}   // a redraw of the same card keeps the strip where it was
   // just finished, 2+ bars, no pick yet: ask for bar of the day before the scorecard rolls in
   const reopen=S.bodOpen===r.id&&!r.followed;
   if(reopen||((S.rackEnd===r.id||S.bodDue===r.id)&&n>=2&&!r.barOfDay&&!r.bodDone)){
     box.innerHTML=`<div class="bodpick"><div><div class="bodhd"><div class="eyebrow">${n} rooftop${n===1?"":"s"} ${dayWord(r.startedAt)}</div><button class="txtbtn amber" type="button" id="bodSkip">${reopen?"Back":"Skip"}</button></div><h1 class="q" style="margin-top:6px">Bar of the day?</h1><p class="sub" style="margin:6px 0 0">Shows on your crawl card and your tab.</p></div>
       <div class="bodgrid" style="--rows:${Math.ceil(st.counted.length/2)}">${st.counted.map(v=>{const b=byId(v.id),cp=cardPhoto(b);return `<button type="button" class="bodt${cp.cls}${r.barOfDay===b.id?" on":""}" data-bp="${b.id}"${cp.style}><b>${esc(b.name)}</b></button>`}).join("")}</div></div>`;
     box.scrollTop=0;
-    box.querySelectorAll("[data-bp]").forEach(t=>t.onclick=()=>{r.barOfDay=t.dataset.bp;r.bodDone=true;delete S.bodOpen;delete S.bodDue;save();saveH();if(typeof liveMeta==="function")liveMeta(r);buzz(15);renderEnd()});
+    box.querySelectorAll("[data-bp]").forEach(t=>t.onclick=()=>{if(box._bodGo)return;const set=()=>{r.barOfDay=t.dataset.bp;r.bodDone=true;delete S.bodOpen;delete S.bodDue;save();saveH();if(typeof liveMeta==="function")liveMeta(r)};buzz(15);bodFly(t,set)});
     $("bodSkip").onclick=()=>{r.bodDone=true;delete S.bodOpen;delete S.bodDue;save();saveH();if(typeof liveMeta==="function")liveMeta(r);renderEnd()};
     st.counted.forEach(v=>{const b=byId(v.id);if(phMem[b.id]===undefined&&phAllowed(b.id,"play"))barPhoto(b).then(ph=>{const t=box.querySelector(`[data-bp="${b.id}"]`);if(t&&ph){t.classList.add("photo","phd");t.style.backgroundImage=`url('${ph.url}')`}})});
     return}
@@ -4557,6 +4591,8 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
     ${isShared?`<div class="row2"><button class="btn" type="button" id="addTab">${IC.tab||I.check} Add to your tab</button><button class="btn dark" type="button" id="shareBtn">${I.share} Save card</button></div>${ANDROID_WEB&&SHARED_CODE?`<button class="txtbtn amber openapp" type="button" id="openApp">Open in the app</button>`:""}`
       :`<div class="row2"><button class="btn" type="button" id="shareBtn">${I.share} Share crawl</button><button class="btn dark" type="button" id="runBack">${I.redo} Play again</button></div>${S.recapOpen===r.id?recapDeck(r)+recapSignIn(r):""}`}
     `;
+  {const ns=box.querySelector(".bstrip");if(ns&&box._sl!=null)ns.scrollLeft=box._sl}
+  if(r.barOfDay&&BOD_SEEN!==r.id){BOD_SEEN=r.id;if(!BOD_FLY)bodInView(false)}   // opening a crawl card: the strip starts on its Bar of the day
   // a rooftop nobody answered for: one centred popup at a time over the crawl card (like the rest), not a box on the card
   const ansQ=(qi,yes)=>{const v=r.visits[qi];v.counted=yes;
     const prev={};H.forEach(x=>{if(x.id!==r.id)x.visits.forEach(y=>{if(y.counted===true&&x.startedAt<r.startedAt)prev[y.id]=1})});
