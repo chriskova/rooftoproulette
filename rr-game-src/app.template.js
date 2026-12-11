@@ -2013,7 +2013,7 @@ function makeReel(el,names,o){
     if(moved&&L[0]===PH&&Math.abs(R.p-Math.round(R.p/L.length)*L.length)>4){L[0]=U[0];swapIn(0)}
     const fl=Math.floor(R.p);
     // each name keeps the same element for as long as it’s on screen, so its zoom state travels with it
-    RAD=Math.max(190,(el.clientHeight||290)*.6);
+    if(!R.hgt){R.hgt=el.clientHeight||290;if(window.ResizeObserver&&!R.ro){R.ro=new ResizeObserver(()=>{R.hgt=el.clientHeight||R.hgt});R.ro.observe(el)}}RAD=Math.max(190,R.hgt*.6);   // read once: reading layout every frame mid-spin makes the phone redo it
     for(let k=fl-6;k<=fl+6;k++){const r=rows[((k%13)+13)%13],d=k-R.p,a=Math.abs(d),n=L[mod(k)],t=r.firstChild,bo=r.lastChild;
       if(r._k!==k){r._k=k;r._in=false;[t,bo].forEach(x=>{x.style.transition="none";x.style.transform=""})}
       if(t.textContent!==n){t.textContent=n;bo.textContent=n;r.classList.toggle("long",n.length>15);r.classList.toggle("xlong",n.length>26);r.classList.toggle("ph",n===PH);t.style.scale="";if(WR.has(n))r._wr=WR.get(n);else{const wt=t.offsetWidth,wb=bo.offsetWidth;r._wr=wt&&wb?wb/wt:1;WR.set(n,r._wr)}}
@@ -2032,6 +2032,11 @@ function makeReel(el,names,o){
       const inR=a<.14&&spd<12&&!R.landing;
       if(inR!==r._in){r._in=inR;[t,bo].forEach(x=>{x.style.transition="transform .2s cubic-bezier(.3,1.5,.5,1)";x.style.transform=inR?"scale(1.12)":""})}
     }};
+  // every name's thin-to-bold width ratio, measured in one layout pass now rather than one name at a time mid-spin
+  {const meas=document.createElement("div");meas.className="row";meas.style.cssText="position:absolute;visibility:hidden;left:-9999px;top:0;transform:none";
+    const names=[...new Set(L.concat(U))].filter(n=>!WR.has(n));
+    meas.innerHTML=names.map(n=>`<span class="t">${esc(n)}</span><span class="b">${esc(n)}</span>`).join("");el.appendChild(meas);
+    const sp=meas.children;for(let i=0;i<names.length;i++){const wt=sp[2*i].offsetWidth,wb=sp[2*i+1].offsetWidth;WR.set(names[i],wt&&wb?wb/wt:1)}meas.remove()}
   draw();R.redraw=draw;
   const anim=(dur,fn,end)=>{cancelAnimationFrame(R.raf);const t0=performance.now();let tp=t0,n=0,slow=0;const f=t=>{const u=Math.min(1,(t-t0)/dur);if(t-tp>22)slow++;n++;tp=t;fn(u);draw();if(u<1)R.raf=requestAnimationFrame(f);else{if(dur>1500&&n>30)liteCheck(slow/n);end&&end()}};R.raf=requestAnimationFrame(f)};
   R.bounce=()=>{const p0=R.p,to=R.rest;R.busy=true;anim(380,u=>{const c=1.7,x=u-1;R.p=p0+(to-p0)*(1+(c+1)*x*x*x+c*x*x)},()=>{R.p=to;draw();R.busy=false;const h=el.querySelector(".hint");if(h)h.classList.remove("off")})};
@@ -2101,12 +2106,16 @@ function punchLand(el,frame,name,done){
   const HIT=170,QUAKE=0,HOLD=200,ALL=HIT+HOLD;
   // punch in: fast, with a little overshoot, then hold big while it quakes (amplitude dies away)
   const k0=Math.max(1,r0.width/(c.offsetWidth||r0.width));
-  const kf=[{transform:T(k0),offset:0,textShadow:"0 0 0 rgba(245,184,61,0)"},{transform:T(big*1.08),offset:HIT*.7/ALL,textShadow:"0 0 26px rgba(245,184,61,.9)"},{transform:T(big),offset:HIT/ALL,textShadow:"0 0 18px rgba(245,184,61,.7)"},{transform:T(big),offset:1,textShadow:"0 0 18px rgba(245,184,61,.7)"}];
+  const kf=[{transform:T(k0),offset:0},{transform:T(big*1.08),offset:HIT*.7/ALL},{transform:T(big),offset:HIT/ALL},{transform:T(big),offset:1}];
+  // the gold glow is its own copy of the name that only fades (a glow that changes size has to be repainted every frame)
+  const G_=P.cloneNode(true);G_.classList.add("pglow");G_.style.color="transparent";G_.style.textShadow="0 0 22px rgba(245,184,61,.95)";host.insertBefore(G_,P);
+  G_.animate(kf.map((k,i)=>({...k,opacity:[0,1,.78,.78][i]})),{duration:ALL,easing:"linear",fill:"forwards"});
   if(QUAKE){const n=8;for(let i=1;i<=n;i++){const d=1-i/n,amp=11*d*d+1.5*d,s=i%2?1:-1;
       kf.push({transform:T(big,s*amp*(.6+Math.random()*.4),(Math.random()-.5)*amp*.9,s*1.6*d),offset:(HIT+QUAKE*i/n)/ALL})}
     kf[kf.length-1].transform=T(big);kf[kf.length-1].textShadow="0 0 18px rgba(245,184,61,.7)"}
   P.animate(kf,{duration:ALL,easing:"linear",fill:"forwards"});
-  frame.animate([{boxShadow:"0 0 0 7px rgba(245,184,61,.28),0 0 60px rgba(245,184,61,.45)"},{boxShadow:"0 0 0 10px rgba(245,184,61,.4),0 0 90px rgba(245,184,61,.7)",offset:.25},{boxShadow:"0 0 0 7px rgba(245,184,61,.28),0 0 60px rgba(245,184,61,.45)"}],{duration:ALL,easing:"ease-out"});
+  {const fg=document.createElement("i");fg.className="fglow";frame.appendChild(fg);   // the slot's glow pulses by fading a layer, not by redrawing its shadow
+    fg.animate([{opacity:.62},{opacity:1,offset:.25},{opacity:.62}],{duration:ALL,easing:"ease-out"}).onfinish=()=>fg.remove()}
   const fx=[];
   // the room goes dark around it, and a soft bloom of light sits behind the name
   const dim=document.createElement("div");dim.className="jdim";fx.push(dim);
@@ -2120,7 +2129,7 @@ function punchLand(el,frame,name,done){
   }
   fx.forEach(x=>host.appendChild(x));setTimeout(()=>fx.forEach(x=>x.remove()),ALL+700);
   // pulled from the big name straight into the card
-  setTimeout(()=>{const nr=P.getBoundingClientRect();P.remove();done({fr,nr,fs:fs*big,name,ink:INK})},ALL+20);
+  setTimeout(()=>{const nr=P.getBoundingClientRect();P.remove();G_.remove();done({fr,nr,fs:fs*big,name,ink:INK})},ALL+20);
 }
 let revealEnd=0;
 const afterReveal=fn=>setTimeout(fn,Math.max(0,revealEnd-Date.now()));
@@ -2201,6 +2210,8 @@ function doSpin(force,vel){
     reel=makeReel($("reelBox"),gameReelNames(),{});
   }
   if(g.pick3){
+    // the winner's photo is fetched and decoded while the wheel's still turning, so the card doesn't hitch as it lands
+    try{if(pick&&pick.id)barPhoto(pick,"play").then(ph=>{if(ph&&ph.url){const im=new Image();im.src=ph.url;if(im.decode)im.decode().catch(()=>{})}}).catch(()=>{})}catch(e){}
     reel.spinTo(pick.name,vel===undefined?-(30+Math.random()*20):vel,()=>{
       const others=shuffle(P.filter(v=>v.id!==pick.id)).slice(0,2),opts=[pick,...others];g.pick3=false;spinning=false;save();
       opts.forEach(v=>barPhoto(v));

@@ -1237,10 +1237,12 @@ body.lite .jpx-glow{display:none}
 .demo{margin-top:12px;min-height:290px}
 .demo .bar{margin:0}
 .demo>#demoBox>#demoAgain{margin-top:10px;width:100%}
-.punch{position:fixed;z-index:62;pointer-events:none;transform:translate(-50%,-50%);white-space:nowrap;width:max-content;text-transform:uppercase;line-height:1;margin:0}
-.jdim{position:fixed;inset:0;z-index:57;pointer-events:none;background:radial-gradient(circle at 50% 40%,rgba(0,0,0,.25),rgba(0,0,0,.72) 70%)}
-.jbloom{position:fixed;z-index:58;pointer-events:none;width:380px;height:220px;border-radius:50%;background:radial-gradient(closest-side,rgba(245,184,61,.55),rgba(245,184,61,.18) 55%,rgba(245,184,61,0));filter:blur(8px)}
-.jring{position:fixed;z-index:59;pointer-events:none;width:200px;height:120px;border-radius:50%;border:1.5px solid rgba(255,226,150,.7)}
+.punch.pglow{z-index:61}
+.fglow{position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 10px rgba(245,184,61,.4),0 0 90px rgba(245,184,61,.7);will-change:opacity}
+.punch{position:fixed;z-index:62;pointer-events:none;will-change:transform,opacity;transform:translate(-50%,-50%);white-space:nowrap;width:max-content;text-transform:uppercase;line-height:1;margin:0}
+.jdim{position:fixed;inset:0;z-index:57;pointer-events:none;will-change:opacity;background:radial-gradient(circle at 50% 40%,rgba(0,0,0,.25),rgba(0,0,0,.72) 70%)}
+.jbloom{position:fixed;z-index:58;pointer-events:none;will-change:transform,opacity;width:380px;height:220px;border-radius:50%;background:radial-gradient(closest-side,rgba(245,184,61,.55),rgba(245,184,61,.18) 55%,rgba(245,184,61,0));filter:blur(8px)}
+.jring{position:fixed;z-index:59;pointer-events:none;will-change:transform,opacity;width:200px;height:120px;border-radius:50%;border:1.5px solid rgba(255,226,150,.7)}
 .jpx{position:fixed;inset:0;z-index:3000;overflow:hidden}
 .jpx-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(40,28,6,.6),rgba(3,4,7,.94) 62%);opacity:0}
 .jpx .jpx-glow,.jpx .jpx-streaks{opacity:0;transition:opacity .9s ease .25s}
