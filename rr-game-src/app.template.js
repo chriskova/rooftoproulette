@@ -2707,7 +2707,7 @@ function clipView(blob,type,at,saved,from){const u=URL.createObjectURL(blob),ov=
     <div class="rp-bot"><button class="rp-sv${saved?" done":""}" type="button" data-a="save"${saved?" disabled":""}><span>${saved?RPI.ok:RPI.dl}</span><b>${saved?"Saved":"Save"}</b></button><button class="rp-sh" type="button" data-a="share">${RPI.sh}Share</button></div>`;
   document.body.appendChild(ov);
   const card=ov.querySelector(".rp-card"),fit=()=>{const cs=getComputedStyle(ov),pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0,bh=ov.querySelector(".rp-bot").offsetHeight;
-    const H=innerHeight-pt-pb-bh,W=Math.min(innerWidth-16,H*9/16);card.style.width=W+"px";card.style.height=W*16/9+"px"};fit();addEventListener("resize",fit);
+    const H=innerHeight-pt-pb-bh,W=Math.min(innerWidth-16,H*9/16);card.style.width=W+"px";card.style.height=Math.min(H,W*16/9*1.12)+"px"};   /* on a tall phone the card also takes up to ~10% more height, trimming a sliver off the sides, so there is no dead space under the buttons */fit();addEventListener("resize",fit);
   const v=ov.querySelector("video"),bar=ov.querySelector(".rp-bar i"),pp=ov.querySelector(".rp-pp"),snd=ov.querySelector('[data-a="snd"]');
   // opening: it grows out of the banner you tapped
   if(from&&ov.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const sx=from.width/innerWidth,sy=from.height/innerHeight,tx=from.left+from.width/2-innerWidth/2,ty=from.top+from.height/2-innerHeight/2;
