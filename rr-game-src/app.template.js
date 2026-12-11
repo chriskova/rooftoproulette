@@ -2676,14 +2676,16 @@ function camSaved(blob,type,at,inGal){S.tips=S.tips||{};if(!S.tips.camSwipe){S.t
   sv.onclick=()=>{clearTimeout(camPopT);saveTap(sv,()=>clipSave(blob,type,at,true)).then(()=>later(5000))};
   // no Share here: you're mid-crawl. Clips are shared from the crawl card afterwards.
   let x0=null,dx=0;p.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;x0=e.clientX;dx=0});p.addEventListener("pointermove",e=>{if(x0===null)return;dx=e.clientX-x0;p.style.translate=dx+"px 0"});
-  p.addEventListener("pointerup",e=>{if(x0===null)return;x0=null;if(Math.abs(dx)>60)bye();else{p.style.translate="";if(Math.abs(dx)<8&&!e.target.closest("button")){bye();clipView(blob,type,at)}}});   // tap: watch it back
+  p.addEventListener("pointerup",e=>{if(x0===null)return;x0=null;if(Math.abs(dx)>60)bye();else{p.style.translate="";if(Math.abs(dx)<8&&!e.target.closest("button")){bye();clipView(blob,type,at,inGal||sv.classList.contains("done"))}}});   // tap: watch it back
   camPopT=setTimeout(bye,7000)}
 // one clip, full screen, straight after recording it (tap the "Clip recorded" banner): loops, with Share and Save
-function clipView(blob,type,at){const u=URL.createObjectURL(blob),ov=document.createElement("div");ov.className="mview";
-  ov.innerHTML=`<div class="mv-car"><div class="mv-s"><video src="${u}" playsinline autoplay loop controls></video></div></div><button class="shv-x mv-x" type="button" aria-label="Close">${I.x}</button><div class="mv-bar"><span class="mv-n"></span><span class="mv-acts"><button class="btn sm" type="button" data-a="share">Share</button><button class="btn sm line" type="button" data-a="save">Save</button></span></div>`;
+function clipView(blob,type,at,saved){const u=URL.createObjectURL(blob),ov=document.createElement("div");ov.className="mview";
+  ov.innerHTML=`<div class="mv-car"><div class="mv-s"><video src="${u}" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" playsinline autoplay loop disablepictureinpicture disableremoteplayback></video></div></div><button class="shv-x mv-x" type="button" aria-label="Close">${I.x}</button><div class="mv-bar"><span class="mv-n"></span><span class="mv-acts"><button class="btn sm" type="button" data-a="share">Share</button>${saved?"":`<button class="btn sm line" type="button" data-a="save">Save</button>`}</span></div>`;
   document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add("on"));
   const close=()=>{ov.querySelector("video").pause();ov.classList.remove("on");setTimeout(()=>{ov.remove();URL.revokeObjectURL(u)},220)};ov.querySelector(".mv-x").onclick=close;
-  ov.querySelector('[data-a="share"]').onclick=e=>shareTap(e.currentTarget,()=>clipShare(blob,type,at));ov.querySelector('[data-a="save"]').onclick=e=>saveTap(e.currentTarget,()=>clipSave(blob,type,at,true))}
+  ov.querySelector('[data-a="share"]').onclick=e=>shareTap(e.currentTarget,()=>clipShare(blob,type,at));const sb=ov.querySelector('[data-a="save"]');if(sb)sb.onclick=e=>saveTap(e.currentTarget,()=>clipSave(blob,type,at,true));
+  // our own player: no phone controls or big play button. It just plays; tap the video to pause or carry on
+  const v=ov.querySelector("video");v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})});v.onclick=()=>{v.paused?v.play().catch(()=>{}):v.pause()}}
 function camStop(drop){const r=CAM.rec;CAM.rec=null;if(!drop)CAM.once=false;if(r&&r.state!=="inactive"){r._drop=!!drop;if(!drop)CAM.saving=true;try{r.requestData()}catch(e){}r.stop()}}
 const svgImgs={};
 function svgImg(el,col){const k=el.outerHTML+col;if(svgImgs[k])return svgImgs[k].complete&&svgImgs[k].naturalWidth?svgImgs[k]:null;
