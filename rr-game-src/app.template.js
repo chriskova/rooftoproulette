@@ -3424,15 +3424,16 @@ function endDeal(pr0,ph){let pr=pr0;
       ct.animate([{transform:at(1)},{transform:at(1.16,.92,1.08,i%2?4:-4),offset:.35},{transform:at(1)}],{duration:240,easing:"ease-out",fill:"forwards"})},START+i*GAP);
     // and lands on the board
     T(()=>buzz(8),START+i*GAP+FD*.82)});
-  const land=START+(n-1)*GAP+FD+200;
-  const finish=()=>{if(fin)return;fin=true;timers.forEach(clearTimeout);document.removeEventListener("pointerdown",finish,true);
-    tiles.forEach(t=>t.style.visibility="");fl.forEach(f=>f.remove());if(nb)nb.style.visibility="hidden";
+  const land=START+(n-1)*GAP+260;   // the 1 falls off with the last rooftop: pop straight away, while it's still flying to its spot
+  const finish=nat=>{if(fin)return;fin=true;timers.forEach(clearTimeout);document.removeEventListener("pointerdown",finish,true);
+    const settle=()=>{tiles.forEach(t=>t.style.visibility="");fl.forEach(f=>f.remove())};if(nat===true)setTimeout(settle,FD-250);else settle();if(nb)nb.style.visibility="hidden";
     ct.getAnimations().forEach(a=>a.cancel());
-    ct.animate([{transform:at(1),opacity:1},{transform:at(1.28),opacity:1,offset:.22},{transform:`translate(${cx}px,${cy+innerHeight*.75}px) rotate(18deg) scale(${S2*.8})`,opacity:0}],{duration:620,easing:"cubic-bezier(.55,0,.7,.2)",fill:"forwards"}).onfinish=()=>ct.remove();
-    dim.animate([{opacity:1},{opacity:0}],{duration:420,delay:120,easing:"ease-in",fill:"forwards"}).onfinish=()=>dim.remove();
-    if(head){head.style.opacity="";head.animate([{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:320,delay:160,easing:"ease-out",fill:"backwards"})}
-    setTimeout(()=>{ding();buzz([80,50,160]);confetti()},130)};
-  timers.push(setTimeout(finish,land));document.addEventListener("pointerdown",finish,true)}
+    // empty now: it squeezes in, then pops into the confetti
+    ct.animate([{transform:at(1),opacity:1},{transform:at(.78,1.06,.86),opacity:1,offset:.75},{transform:at(1.5),opacity:0}],{duration:190,easing:"cubic-bezier(.5,0,.6,1)",fill:"forwards"}).onfinish=()=>ct.remove();
+    setTimeout(()=>{ding();buzz([60,40,140]);confettiBurst(hub.x,hub.y)},140);
+    dim.animate([{opacity:1},{opacity:0}],{duration:380,delay:160,easing:"ease-in",fill:"forwards"}).onfinish=()=>dim.remove();
+    if(head){head.style.opacity="";head.animate([{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:320,delay:200,easing:"ease-out",fill:"backwards"})}};
+  timers.push(setTimeout(()=>finish(true),land));document.addEventListener("pointerdown",finish,true)}
 
 
 /* ---------- play render ---------- */
@@ -3696,6 +3697,14 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
 // how the wheel actually ran here, not by the phone’s age; two slow spins in a row switch it on.
 function liteCheck(slowShare){const was=!!S.lite;S.liteHits=slowShare>.15?(S.liteHits||0)+1:0;if(S.liteHits>=1)S.lite=true;if(!!S.lite!==was){save();document.body.classList.toggle("lite",!!S.lite)}}
 document.body.classList.toggle("lite",!!S.lite);
+// Confetti bursting out of one spot (the drinks counter popping at the end of a crawl), then drifting down.
+function confettiBurst(x,y,n){if(matchMedia("(prefers-reduced-motion: reduce)").matches||!document.body.animate){confetti();return}
+  n=n||(S.lite?28:64);const cols=["#F5B83D","#F4F1EA","#4ADE80","#FFD27A"];
+  for(let i=0;i<n;i++){const p=document.createElement("i");p.className="cfb";p.style.left=x+"px";p.style.top=y+"px";p.style.background=cols[i%4];document.body.appendChild(p);
+    const a=Math.random()*Math.PI*2,sp=90+Math.random()*190,bx=Math.cos(a)*sp,by=Math.sin(a)*sp*.8-60,fall=260+Math.random()*320,dr=(Math.random()-.5)*120,r=(Math.random()*2-1)*720,d=1500+Math.random()*700;
+    p.animate([{transform:"translate(-50%,-50%) scale(.3) rotate(0deg)",opacity:1},
+      {transform:`translate(calc(-50% + ${bx}px),calc(-50% + ${by}px)) scale(1) rotate(${r*.3}deg)`,opacity:1,offset:.22},
+      {transform:`translate(calc(-50% + ${bx+dr}px),calc(-50% + ${by+fall}px)) rotate(${r}deg)`,opacity:0}],{duration:d,easing:"cubic-bezier(.15,.7,.45,1)",fill:"forwards"}).onfinish=()=>p.remove()}}
 function confetti(host,n){if(S.lite&&n==null)n=20;
   const app=host||$("app"),cols=["#F5B83D","#F4F1EA","#4ADE80","#FFD27A"];
   for(let i=0;i<(n||46);i++){const p=document.createElement("i");p.className="cf";p.style.left=(Math.random()*100)+"%";p.style.background=cols[i%4];p.style.animationDelay=(Math.random()*.25)+"s";p.style.setProperty("--x",(Math.random()*160-80)+"px");p.style.setProperty("--r",(Math.random()*720-360)+"deg");app.appendChild(p);setTimeout(()=>p.remove(),1900)}
