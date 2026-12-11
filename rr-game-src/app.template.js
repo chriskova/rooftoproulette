@@ -2704,7 +2704,7 @@ function clipView(blob,type,at,saved,from){const u=URL.createObjectURL(blob),ov=
   ov.innerHTML=`<div class="rp-card"><video src="${u}" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" playsinline autoplay loop disablepictureinpicture disableremoteplayback></video>
     <div class="rp-pp" aria-hidden="true">${RPI.play}</div>
     <div class="rp-top"><div class="rp-bar"><i></i></div><div class="rp-row"><button class="rp-ib" type="button" data-a="x" aria-label="Close">${I.x}</button><button class="rp-ib" type="button" data-a="snd" aria-label="Mute">${RPI.snd}</button></div></div></div>
-    <div class="rp-bot"><button class="rp-sv${saved?" done":""}" type="button" data-a="save"${saved?" disabled":""}><span>${saved?RPI.ok:RPI.dl}</span><b>${saved?"Saved":"Save"}</b></button><button class="rp-sh" type="button" data-a="share">${RPI.sh}Share</button></div>`;
+    <div class="rp-bot"><button class="rp-sv${saved?" done":""}" type="button" data-a="save"${saved?" disabled":""}><span>${saved?RPI.ok:RPI.dl}</span><b>${saved?"Saved":"Save"}</b></button><button class="rp-sv" type="button" data-a="share"><span>${RPI.sh}</span><b>Share</b></button></div>`;
   document.body.appendChild(ov);
   const card=ov.querySelector(".rp-card"),fit=()=>{const cs=getComputedStyle(ov),pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0,bh=ov.querySelector(".rp-bot").offsetHeight;
     const H=innerHeight-pt-pb-bh,W=Math.min(innerWidth-16,H*9/16);card.style.width=W+"px";card.style.height=Math.min(H,W*16/9*1.12)+"px"};   /* on a tall phone the card also takes up to ~10% more height, trimming a sliver off the sides, so there is no dead space under the buttons */fit();addEventListener("resize",fit);
