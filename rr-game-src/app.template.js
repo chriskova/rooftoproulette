@@ -2147,9 +2147,12 @@ function reveal(info,scope,o){o=o||{};
   const after=[];let n=o.card?null:card.nextElementSibling;while(n){after.push(n);n=n.nextElementSibling}
   const host=scope.closest("dialog")||scope.closest(".jpx,.jpdemo,.followv")||document.body;
   const box=document.createElement("div");box.className="flybox"+(card.classList.contains("phd")?" fb-dk":"");host.appendChild(box);
+  // camera: the slot starts as the see-through window on the wheel and ends exactly as the see-through card (same tint,
+  // outline fading off), so it never turns solid on the way and the card can take over without a blend
+  const camC=document.body.classList.contains("camon")&&card.classList.contains("camtgt");if(camC)box.classList.add("fb-cam");
   box.animate([
-    {left:fr.left+"px",top:fr.top+"px",width:fr.width+"px",height:fr.height+"px",borderRadius:"14px"},
-    {left:cr.left+"px",top:cr.top+"px",width:cr.width+"px",height:cr.height+"px",borderRadius:cs.borderTopLeftRadius}],{duration:D,easing:E,fill:"forwards"});
+    {left:fr.left+"px",top:fr.top+"px",width:fr.width+"px",height:fr.height+"px",borderRadius:"14px",...(camC?{backgroundColor:"rgba(11,13,18,.35)",borderColor:"rgba(245,184,61,1)"}:{})},
+    {left:cr.left+"px",top:cr.top+"px",width:cr.width+"px",height:cr.height+"px",borderRadius:cs.borderTopLeftRadius,...(camC?{backgroundColor:cs.backgroundColor,borderColor:"rgba(245,184,61,0)"}:{})}],{duration:D,easing:E,fill:"forwards"});
   const font={fontFamily:hs.fontFamily,fontWeight:hs.fontWeight,fontSize:hs.fontSize,lineHeight:hs.lineHeight,letterSpacing:hs.letterSpacing,textTransform:hs.textTransform,color:info.ink||"#F5B83D"};
   const words=h2.textContent.trim().split(/\s+/).map(w=>`<span class="fw">${esc(w)}</span>`).join(" ");
   const ghost=document.createElement("div");ghost.className="flyname";ghost.innerHTML=words;
@@ -2164,6 +2167,9 @@ function reveal(info,scope,o){o=o||{};
   card.style.opacity="0";after.forEach(k=>k.style.opacity="0");
   setTimeout(()=>{
     card.style.opacity="";   // solid straight away, underneath: the slot and name fade off the top of it, so it never goes see-through
+    if(camC){ghost.remove();box.remove();   // identical to the card by now: a straight swap (a fade would double the tint for a moment)
+      [...card.children].forEach(k=>{if(k===h2||k.contains(h2))return;k.animate([{opacity:0},{opacity:1}],{duration:220,easing:"ease-out",fill:"backwards"})});
+      after.forEach((k,i)=>{k.style.opacity="";k.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:280,delay:60+i*50,easing:"ease-out",fill:"backwards"})});return}
     ghost.animate([{opacity:1},{opacity:0}],{duration:X,fill:"forwards"}).onfinish=()=>ghost.remove();
     box.animate([{opacity:1},{opacity:0}],{duration:X,fill:"forwards"}).onfinish=()=>box.remove();
     after.forEach((k,i)=>{k.style.opacity="";k.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:280,delay:60+i*50,easing:"ease-out",fill:"backwards"})});
@@ -2276,7 +2282,7 @@ function jackpotRun(box,R_,vel,j,done,ctx){
   const tx=camUp?0:innerWidth/2-(r.left+r.width/2),ty=camUp?0:innerHeight*.5-(r.top+r.height/2),SC=camUp?1:Math.max(1,Math.min(1.12,(innerWidth-20)/(r.width*1.03)));
   box.classList.add("lifting");requestAnimationFrame(()=>{box.classList.add("gold","jpbig");ov.classList.add("live")});
   // a title over the wheel from the first moment, so nobody wonders why this spin looks different
-  {const tt=document.createElement("div");tt.className="jpx-title";tt.innerHTML=`<span>Bonus spin</span>`;ov.appendChild(tt);
+  {const tt=document.createElement("div");tt.className="jpx-title";tt.innerHTML=`<span>Bonus spin</span>`;ov.appendChild(tt);if(camUp)tt.style.top=Math.round(r.bottom+14)+"px";   // camera: under the wheel, clear of the clock
     tt.firstChild.animate([{opacity:0,transform:"translateY(-14px) scale(.85)"},{opacity:1,transform:"none"}],{duration:380,delay:300,easing:"cubic-bezier(.2,.9,.3,1.25)",fill:"backwards"})}
   box.animate([{transform:"translate(0,0) scale(1)"},{transform:`translate(${tx}px,${ty}px) scale(${SC})`}],{duration:900,easing:"cubic-bezier(.33,0,.15,1)",fill:"forwards"});
   ov.querySelector(".jpx-bg").animate([{opacity:0},{opacity:1}],{duration:700,easing:"cubic-bezier(.4,0,.2,1)",fill:"forwards"});   // only the dark fades in; the wheel stays solid

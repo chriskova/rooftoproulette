@@ -1399,7 +1399,10 @@ body.camon #v-play .reel .frame{box-shadow:0 0 0 3px rgba(245,184,61,.12)}body.c
 /* filming: a slimmer wheel (80% wide, one name above and below) so faces stay clear; the landed name keeps its size */
 body.camon #v-play .reel{width:80%;height:186px;align-self:center;margin-left:auto;margin-right:auto;-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
 body.camon #v-play .reel .row{font-size:30px}body.camon #v-play .reel .row.long{font-size:25px}body.camon #v-play .reel .row.xlong{font-size:19px}
-body.camon .jpx-bg{background:radial-gradient(ellipse at 50% 50%,rgba(40,28,6,.25),rgba(3,4,7,.5) 70%)}
+body.camon .jpx-bg{background:rgba(12,9,3,.3)}   /* camera: an even tint, no dark vignette corners or edges over the picture */
+body.camon .jpx-glow,body.camon .jpx-streaks{display:none}
+body.camon .jpx-flash{background:rgba(255,236,190,.4)}   /* a flat flash, not a circle with an edge */
+body.camon .flybox.fb-cam{background:rgba(11,13,18,.35);box-shadow:none}
 .sctr{display:flex;align-items:center;gap:14px}.sctr #clipsBtn{display:inline-flex;align-items:center;gap:5px;color:var(--text)}.sctr #clipsBtn svg{width:16px;height:16px}
 .clips{display:flex;flex-direction:column;gap:14px;margin-top:6px}
 .clip video{width:100%;max-height:52vh;border-radius:14px;background:#000;display:block}
