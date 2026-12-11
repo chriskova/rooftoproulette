@@ -235,11 +235,13 @@ const dayWord=ts=>isEve(ts)?"tonight":"today";
 
 /* ---------- time + hours ---------- */
 const TZ={Sydney:"Australia/Sydney",Brisbane:"Australia/Brisbane",Melbourne:"Australia/Melbourne",Perth:"Australia/Perth","Gold Coast":"Australia/Brisbane",Adelaide:"Australia/Adelaide"};
-function sydAt(ts,tz){
-  const p=new Intl.DateTimeFormat("en-AU",{timeZone:tz||"Australia/Sydney",weekday:"short",hour:"numeric",minute:"numeric",hour12:false}).formatToParts(new Date(ts));
-  const g=t=>p.find(x=>x.type===t).value;let h=+g("hour");if(h===24)h=0;
-  return {day:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].indexOf(g("weekday")),min:h*60+ +g("minute")};
-}
+// Building an Intl formatter is slow, and the Rooftops list, the home screen and every spin ask this for hundreds of
+// rooftops at once: one formatter per city, and each minute worked out once
+const _dtf={},_syd=new Map();
+function sydAt(ts,tz){tz=tz||"Australia/Sydney";const k=tz+"|"+Math.floor(ts/60000);let r=_syd.get(k);if(r)return r;
+  const f=_dtf[tz]||(_dtf[tz]=new Intl.DateTimeFormat("en-AU",{timeZone:tz,weekday:"short",hour:"numeric",minute:"numeric",hour12:false}));
+  const p=f.formatToParts(new Date(ts)),g=t=>p.find(x=>x.type===t).value;let h=+g("hour");if(h===24)h=0;
+  r=Object.freeze({day:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].indexOf(g("weekday")),min:h*60+ +g("minute")});if(_syd.size>2000)_syd.clear();_syd.set(k,r);return r}
 function openState(v,ts){
   if(v.tempClosed)return {open:false,opens:null,temp:true};
   // the demo is practice from home at any hour: every bar’s open while you’re playing it (browsing Rooftops still shows real hours)
@@ -2519,7 +2521,7 @@ setInterval(()=>{
   if(!CAM.stream){camRecPill();camLight(false);return}   // camera closed: the recording pill and light go with it
   const jpDone=!!document.querySelector(".jpx.won"),busy=!jpDone&&(spinning||!!document.querySelector(".jpx"));   // a jackpot’s done once its card is up (spinning stays on until it’s claimed)
   if(!CAM.rec&&spinning&&!jpDone){camStart();CAM.spun=true}
-  else if(!CAM.rec&&CAM.once&&CAM.vid&&CAM.vid.videoWidth&&CAM.vid.currentTime>0&&!CAM.vid.paused&&!document.hidden){camStart();CAM.spun=false}
+  // (no recording while you're just lining up the shot: drawing every frame is heavy. It starts the moment a finger lands on the wheel)
   else if(CAM.rec){if(spinning&&!jpDone)CAM.spun=true;
     if(!CAM.spun){if(Date.now()-CAM.t0>8000&&!document.querySelector("#v-play .reel .row")?.closest(".reel")?.matches(":active"))camStop(true)}   // touched the reel but never spun: no clip
     else{if(busy)CAM.idleAt=0;else if(!CAM.idleAt)CAM.idleAt=Date.now();
@@ -2736,6 +2738,11 @@ function camPaint(x,k,ox,oy,roots){
     x.restore()};
   roots.forEach(r=>{if(r&&r.isConnected)node(r)});
 }
+// a reel name's colour, font and height, read once per look rather than every frame (each read makes the phone
+// redo the page's layout mid-spin)
+const _camSt=new WeakMap();
+function camStyle(el){const k=el.className+"|"+(el.parentNode&&el.parentNode.className);let c=_camSt.get(el);if(c&&c.k===k)return c;
+  const cs=getComputedStyle(el);c={k,col:cs.color,font:{fw:cs.fontWeight,fs:cs.fontSize,ff:cs.fontFamily},h:el.offsetHeight};_camSt.set(el,c);return c}
 function camDraw(){
   // 9:16 for Stories: the camera fills the frame, the game is scaled to the frame’s height and centred
   const cv=CAM.cv,x=cv.getContext("2d"),W=cv.width,H=cv.height,k=Math.min(H/innerHeight,W/innerWidth),ox=(W-innerWidth*k)/2,v=CAM.vid;
@@ -2773,7 +2780,7 @@ function camDraw(){
 })}
     const fe=document.body.classList.contains("camon")&&!rb.closest(".jpx")?.3:.24,fade=y=>{const u=(y-R_.top)/R_.height;return u<fe?Math.max(0,u/fe):u>1-fe?Math.max(0,(1-u)/fe):1};
     rb.querySelectorAll(".row").forEach(row=>{const ro=parseFloat(row.style.opacity||"1");if(ro<.02||row.style.visibility==="hidden")return;[...row.children].forEach(sp=>{const a=ro*parseFloat(sp.style.opacity===""?"1":sp.style.opacity);if(a<.02)return;
-      const r=sp.getBoundingClientRect(),f=fade(r.top+r.height/2);if(f<.02)return;const col=getComputedStyle(sp).color,snap={getBoundingClientRect:()=>r,textContent:sp.textContent,offsetWidth:sp.offsetWidth,offsetHeight:sp.offsetHeight},cs=getComputedStyle(sp),font={fw:cs.fontWeight,fs:cs.fontSize,ff:cs.fontFamily};
+      const r=sp.getBoundingClientRect(),f=fade(r.top+r.height/2);if(f<.02)return;const st_=camStyle(sp),col=st_.col,snap={getBoundingClientRect:()=>r,textContent:sp.textContent,offsetHeight:st_.h||r.height},font=st_.font;
       ops.push(()=>{x.save();x.font=`${font.fw} ${font.fs} ${font.ff}`;x.globalAlpha=a*f;x.fillStyle=col;if(!jp){x.shadowColor="rgba(0,0,0,.55)";x.shadowBlur=10*k;x.shadowOffsetY=2*k}x.textBaseline="middle";x.textAlign="center";const t=snap.textContent.toUpperCase(),m=x.measureText(t).width||1;
         x.translate((r.left+r.width/2)*k,(r.top+r.height/2)*k);x.scale(k*r.width/m,k*r.height/(snap.offsetHeight||r.height));x.fillText(t,0,0);x.restore()})})});
     CAM.last=ops}
