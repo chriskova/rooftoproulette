@@ -826,7 +826,7 @@ const WILD_ART=()=>`<svg class="ia-wild" viewBox="0 0 48 48" fill="none" stroke=
 const SLIDES=[
  {art:SPIN_ART(),h:"Spin the wheel",p:"Land a random rooftop bar for your crawl.<br>No planning, no debating."},
  {art:GO_ART(),h:"Get to the rooftop",p:"Enjoy a drink."},
- {art:LOOP_ART(),h:"Spin again",p:"See how many rooftops you can visit<br>before the clock runs out."},
+ {art:LOOP_ART(),h:"Spin again",p:"When you’re done at a rooftop, spin for the next.<br>The crawl ends when the clock does."},
  {art:WILD_ART(),h:"Wildcards and bonus spins",p:"Some rooftops come with a wildcard.<br>One spin a crawl is a bonus spin."},
  {art:TOG_ART(),h:"Play together",p:"Friends follow every spin<br>from their own phones."}
 ];   // (R&R isn’t in the intro: setup offers Rest & Roulette right where you choose)
@@ -1371,7 +1371,7 @@ function renderWiz(){
   if(w.step===0){
     body.innerHTML=`<div><div class="eyebrow" style="margin-bottom:6px">New crawl</div><h1 class="q">Pick your crawl</h1></div>
       <div class="opts">
-        <button class="opt" type="button" role="radio" data-l="60" aria-checked="${!w.rr&&w.len===60}"><span class="ic">${I.pair}</span><span class="t"><b>1 hour <span class="ppl">Best for 2–3</span></b><small>A few rooftops or quicker stays.</small></span></button>
+        <button class="opt" type="button" role="radio" data-l="60" aria-checked="${!w.rr&&w.len===60}"><span class="ic">${I.pair}</span><span class="t"><b>1 hour <span class="ppl">Best for 2–3</span></b><small>Time for a few rooftops.</small></span></button>
         <button class="opt" type="button" role="radio" data-l="120" aria-checked="${!w.rr&&w.len===120}"><span class="ic">${I.group}</span><span class="t"><b>2 hours <span class="ppl">Best for 4+</span></b><small>More rooftops or longer stays.</small></span></button>
         <button class="opt optrr" type="button" role="radio" data-l="rr" aria-checked="${!!w.rr}"><span class="ic"><b class="rrwm">R<i>&amp;</i>R</b></span><span class="t"><b>Rest &amp; Roulette</b><small>Your own pace. No timer or wildcards.</small></span></button>
       </div>
@@ -1871,7 +1871,7 @@ function crPoolSheet(g){const t=now(),opn=k=>listOf(k).filter(v=>openOK(v,t)).le
       g.target=null;g.reelOpen=false;save();closeSheet();renderPlay();if(typeof liveSync==="function"&&g.live)liveSync(true).catch(()=>{})})})}
 // 1 hour or 2, before the clock starts
 function lenSheet(g){sheet(`<h3>How long?</h3><div class="opts" style="margin-top:10px">
-    <button class="opt" type="button" role="radio" data-l="60" aria-checked="${g.len===60}"><span class="ic">${I.pair}</span><span class="t"><b>1 hour <span class="ppl">Best for 2–3</span></b><small>A few rooftops or quicker stays.</small></span></button>
+    <button class="opt" type="button" role="radio" data-l="60" aria-checked="${g.len===60}"><span class="ic">${I.pair}</span><span class="t"><b>1 hour <span class="ppl">Best for 2–3</span></b><small>Time for a few rooftops.</small></span></button>
     <button class="opt" type="button" role="radio" data-l="120" aria-checked="${g.len===120}"><span class="ic">${I.group}</span><span class="t"><b>2 hours <span class="ppl">Best for 4+</span></b><small>More rooftops or longer stays.</small></span></button></div>`,
   ()=>{$("sheetBody").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{const l=+b.dataset.l;if(G()!==g||!mixPre(g)){closeSheet();return}g.len=l;S.last=Object.assign({},S.last||{},{len:l});save();closeSheet();renderPlay();if(typeof liveSync==="function"&&g.live)liveSync(true).catch(()=>{})})})}
 // Who’s coming?: the last step of setup (after the zone), so it never gets between you and the first spin.
@@ -4202,7 +4202,6 @@ function awards(r,st){
   const L=[],n=st.counted.length,nm=id=>esc(byId(id).name);
   const add=(t,why)=>L.push({t,why});
   if(st.last&&st.last.lastOrders)add("Last Orders",`Made it to ${nm(st.last.id)} after the clock ran out`);
-  if(st.last&&!st.last.lastOrders&&!r.early&&!r.missed&&r.endsAt-st.last.arrivedAt<=3*60000)add("Down to the Wire",`Into ${nm(st.last.id)} with ${mmss(r.endsAt-st.last.arrivedAt)} to spare`);
   if(r.missed&&r.missed.m!=null&&r.missed.m<=300)add("So Close",`${nm(r.missed.id)} was ${mOrKm(r.missed.m)} away at zero`);
   // (no awards for speed: nothing on the card rewards being quick at a rooftop or between them)
   if(st.longest&&st.longest.d>=1500)add("Long Haul",`${km(st.longest.d)} to ${nm(st.longest.to.id)}`);
