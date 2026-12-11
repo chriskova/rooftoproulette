@@ -3364,34 +3364,56 @@ function endGame(at,quiet){
   {const c=$("clock");if(c)c.classList.remove("cd","beat")}
   const fk=g.loHit||!early||g.finHere,pc=$("pCount"),pr=pc&&S.route==="play"&&pc.getBoundingClientRect(),ph=pc&&pc.outerHTML;   // a crawl the clock (or last orders) finished, while they're watching: the counter deals the bars out
   S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();stopWatch();closeSheet();go("end");
-  if(fk&&!document.hidden&&pr&&pr.width)requestAnimationFrame(()=>endDeal(pr,ph));else{ding();buzz([100,60,100,60,200]);confetti()}
+  // the deal only plays live, while you're watching it happen. Opening the app to a crawl that finished while you were
+  // away (it's catching up on everything at once): just the confetti, once the screen has settled
+  const live=!document.hidden&&Date.now()-resumedAt>1500&&now()-(at||now())<10000;
+  if(fk&&live&&pr&&pr.width)requestAnimationFrame(()=>endDeal(pr,ph));else setTimeout(()=>{ding();buzz([100,60,100,60,200]);confetti()},live?0:650)
 }
-// The end of a crawl, centre stage: the screen dims, the count lands big, then it clears onto the crawl card with confetti.
-function endDeal(pr,ph){
+// The end of a crawl, centre stage. The screen dims and the drinks counter is lifted off the play screen: it crouches,
+// then lands heavy in the middle with a thud. It deals tonight's rooftops out one at a time: each one kicks the counter
+// back, ticks its number up, and arcs out to its place on the board, landing with a little bounce. A last punch, the
+// counter drops away and the confetti goes. Paced so 2 rooftops still feel like a moment; tap anywhere to skip.
+function endDeal(pr0,ph){let pr=pr0;
   const tiles=[...document.querySelectorAll("#v-end .bodt")],reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(!tiles.length||reduce){ding();buzz([100,60,100,60,200]);confetti();return}   // no Bar of the day pick (1 rooftop, or already picked): just the confetti
-  const E="cubic-bezier(.3,.75,.2,1)",head=document.querySelector("#v-end .bodpick>div:first-child"),grid=tiles[0].parentElement,gr=grid.getBoundingClientRect();
+  const head=document.querySelector("#v-end .bodpick>div:first-child"),grid=tiles[0].parentElement,gr=grid.getBoundingClientRect(),n=tiles.length;
+  const dim=document.createElement("div");dim.className="enddim";document.body.appendChild(dim);
+  dim.animate([{opacity:0},{opacity:1}],{duration:260,easing:"ease-out",fill:"forwards"});
   // the counter, lifted off the corner of the play screen
   const w=document.createElement("div");w.innerHTML=ph;const ct=w.firstElementChild;ct.removeAttribute("id");ct.classList.add("endctr");
-  const nb=ct.querySelector("b");if(nb)nb.textContent=tiles.length;
-  Object.assign(ct.style,{left:pr.left+"px",top:pr.top+"px",width:pr.width+"px",height:pr.height+"px",margin:"0"});document.body.appendChild(ct);
-  const cx=innerWidth/2-(pr.left+pr.width/2),cy=gr.top-pr.height*1.6-(pr.top+pr.height/2),S2=1.9;   // centre, just above the grid
+  ct.querySelectorAll(".cnudge,.cv").forEach(x=>x.remove());ct.classList.remove("nudge");const nb=ct.querySelector("b");if(nb)nb.textContent="0";   // just the glass and the count, solid
+  Object.assign(ct.style,{left:pr.left+"px",top:pr.top+"px",height:pr.height+"px",margin:"0"});document.body.appendChild(ct);
+  {const cw=ct.getBoundingClientRect().width;ct.style.left=(pr.left+(pr.width-cw)/2)+"px";pr={left:pr.left+(pr.width-cw)/2,top:pr.top,width:cw,height:pr.height}}
+  const cx=innerWidth/2-(pr.left+pr.width/2),cy=Math.max(90,gr.top-pr.height*1.9)-(pr.top+pr.height/2),S2=2.1,at=(k,x=1,y=1,r=0)=>`translate(${cx}px,${cy}px) rotate(${r}deg) scale(${S2*k*x},${S2*k*y})`;
   const hub={x:pr.left+pr.width/2+cx,y:pr.top+pr.height/2+cy};
   tiles.forEach(t=>t.style.visibility="hidden");if(head)head.style.opacity="0";
-  ct.animate([{transform:"none"},{transform:`translate(${cx}px,${cy}px) scale(${S2*1.08})`,offset:.75},{transform:`translate(${cx}px,${cy}px) scale(${S2})`}],{duration:420,easing:E,fill:"forwards"});
-  const fl=[],T0=420,GAP=Math.max(70,Math.min(120,600/tiles.length)),FD=520;let fin=false;
+  // crouch, fly, land heavy
+  const FLY=560;
+  ct.animate([{transform:"none",offset:0},{transform:"scale(.86,1.08)",offset:.12},{transform:at(1.1,.94,1.06,-3),offset:.78},{transform:at(1,1.14,.86),offset:.88},{transform:at(1)}],{duration:FLY,easing:"cubic-bezier(.45,0,.2,1)",fill:"forwards"});
+  const fl=[];let fin=false,shown=0;const timers=[];const T=(fn,ms)=>timers.push(setTimeout(()=>{if(!fin)fn()},ms));
+  T(()=>{sfx("thud");buzz(45)},FLY*.86);
+  const START=FLY+160,GAP=Math.round(Math.max(190,Math.min(340,1400/n))),FD=640;
   tiles.forEach((t,i)=>{const r=t.getBoundingClientRect(),f=t.cloneNode(true);f.classList.add("endfly");f.removeAttribute("data-bp");
     Object.assign(f.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px",visibility:"visible"});document.body.appendChild(f);fl.push(f);
-    const dx=hub.x-(r.left+r.width/2),dy=hub.y-(r.top+r.height/2);
-    f.animate([{transform:`translate(${dx}px,${dy}px) scale(.12)`,opacity:0},{transform:`translate(${dx*.25}px,${dy*.25}px) scale(.8)`,opacity:1,offset:.45},{transform:"none",opacity:1}],{duration:FD,delay:T0+i*GAP,easing:E,fill:"both"});
-    setTimeout(()=>{if(fin)return;buzz(18);tick(900+i*90);ct.animate([{transform:`translate(${cx}px,${cy}px) scale(${S2*1.12})`},{transform:`translate(${cx}px,${cy}px) scale(${S2})`}],{duration:200,easing:"ease-out",fill:"forwards"})},T0+i*GAP)});
-  const land=T0+(tiles.length-1)*GAP+FD;
-  const finish=()=>{if(fin)return;fin=true;clearTimeout(tm);document.removeEventListener("pointerdown",finish,true);
-    tiles.forEach(t=>t.style.visibility="");fl.forEach(f=>f.remove());
-    ct.getAnimations().forEach(a=>a.cancel());ct.animate([{transform:`translate(${cx}px,${cy}px) scale(${S2})`,opacity:1},{transform:`translate(${cx}px,${cy+innerHeight*.7}px) scale(${S2*.8}) rotate(14deg)`,opacity:0}],{duration:420,easing:"cubic-bezier(.5,0,.75,0)",fill:"forwards"}).onfinish=()=>ct.remove();
-    if(head){head.style.opacity="";head.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:280,delay:120,easing:"ease-out",fill:"backwards"})}
-    ding();buzz([80,50,160]);confetti()};
-  const tm=setTimeout(finish,land);document.addEventListener("pointerdown",finish,true)}
+    const dx=hub.x-(r.left+r.width/2),dy=hub.y-(r.top+r.height/2),rot=(i%2?1:-1)*(8+Math.random()*6),lift=Math.min(90,Math.abs(dy)*.35+30);
+    f.animate([{transform:`translate(${dx}px,${dy}px) scale(.1) rotate(${rot*2}deg)`,opacity:0,offset:0},
+      {transform:`translate(${dx*.55}px,${dy*.55-lift}px) scale(.72) rotate(${rot}deg)`,opacity:1,offset:.42},
+      {transform:`translate(0px,-6px) scale(1.05) rotate(${-rot*.15}deg)`,opacity:1,offset:.82},
+      {transform:"none",opacity:1}],{duration:FD,delay:START+i*GAP,easing:"cubic-bezier(.3,.7,.3,1)",fill:"both"});
+    // out it comes: the counter kicks back, its number ticks up
+    T(()=>{shown++;if(nb)nb.textContent=shown;sfx("deal");tick(760+i*70);buzz(14);
+      ct.animate([{transform:at(1)},{transform:at(1.16,.92,1.08,i%2?4:-4),offset:.35},{transform:at(1)}],{duration:240,easing:"ease-out",fill:"forwards"})},START+i*GAP);
+    // and lands on the board
+    T(()=>buzz(8),START+i*GAP+FD*.82)});
+  const land=START+(n-1)*GAP+FD+200;
+  const finish=()=>{if(fin)return;fin=true;timers.forEach(clearTimeout);document.removeEventListener("pointerdown",finish,true);
+    tiles.forEach(t=>t.style.visibility="");fl.forEach(f=>f.remove());if(nb)nb.textContent=n;
+    ct.getAnimations().forEach(a=>a.cancel());
+    ct.animate([{transform:at(1),opacity:1},{transform:at(1.28),opacity:1,offset:.22},{transform:`translate(${cx}px,${cy+innerHeight*.75}px) rotate(18deg) scale(${S2*.8})`,opacity:0}],{duration:620,easing:"cubic-bezier(.55,0,.7,.2)",fill:"forwards"}).onfinish=()=>ct.remove();
+    dim.animate([{opacity:1},{opacity:0}],{duration:420,delay:120,easing:"ease-in",fill:"forwards"}).onfinish=()=>dim.remove();
+    if(head){head.style.opacity="";head.animate([{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:320,delay:160,easing:"ease-out",fill:"backwards"})}
+    setTimeout(()=>{ding();buzz([80,50,160]);confetti()},130)};
+  timers.push(setTimeout(finish,land));document.addEventListener("pointerdown",finish,true)}
 
 
 /* ---------- play render ---------- */
