@@ -3419,14 +3419,14 @@ function endDeal(pr0,ph){let pr=pr0;
       {transform:`translate(${dx*.55}px,${dy*.55-lift}px) scale(.72) rotate(${rot}deg)`,opacity:1,offset:.42},
       {transform:`translate(0px,-6px) scale(1.05) rotate(${-rot*.15}deg)`,opacity:1,offset:.82},
       {transform:"none",opacity:1}],{duration:FD,delay:START+i*GAP,easing:"cubic-bezier(.3,.7,.3,1)",fill:"both"});
-    // out it comes: the counter kicks back, one fewer in its hand
-    T(()=>{shown++;if(nb)nb.textContent=n-shown;sfx("deal");tick(760+i*70);buzz(14);
+    // out it comes: the counter kicks back, one fewer in its hand (never a 0)
+    T(()=>{shown++;if(nb){if(shown<n)nb.textContent=n-shown;else{nb.style.display="inline-block";nb.animate([{transform:"none",opacity:1},{transform:"translateY(-3px)",opacity:1,offset:.25},{transform:"translateY(22px) rotate(16deg)",opacity:0}],{duration:340,easing:"cubic-bezier(.5,0,.8,.3)",fill:"forwards"})}}/* the last one out: the 1 drops off, just the glass left */sfx("deal");tick(760+i*70);buzz(14);
       ct.animate([{transform:at(1)},{transform:at(1.16,.92,1.08,i%2?4:-4),offset:.35},{transform:at(1)}],{duration:240,easing:"ease-out",fill:"forwards"})},START+i*GAP);
     // and lands on the board
     T(()=>buzz(8),START+i*GAP+FD*.82)});
   const land=START+(n-1)*GAP+FD+200;
   const finish=()=>{if(fin)return;fin=true;timers.forEach(clearTimeout);document.removeEventListener("pointerdown",finish,true);
-    tiles.forEach(t=>t.style.visibility="");fl.forEach(f=>f.remove());if(nb)nb.textContent=0;
+    tiles.forEach(t=>t.style.visibility="");fl.forEach(f=>f.remove());if(nb)nb.style.visibility="hidden";
     ct.getAnimations().forEach(a=>a.cancel());
     ct.animate([{transform:at(1),opacity:1},{transform:at(1.28),opacity:1,offset:.22},{transform:`translate(${cx}px,${cy+innerHeight*.75}px) rotate(18deg) scale(${S2*.8})`,opacity:0}],{duration:620,easing:"cubic-bezier(.55,0,.7,.2)",fill:"forwards"}).onfinish=()=>ct.remove();
     dim.animate([{opacity:1},{opacity:0}],{duration:420,delay:120,easing:"ease-in",fill:"forwards"}).onfinish=()=>dim.remove();
