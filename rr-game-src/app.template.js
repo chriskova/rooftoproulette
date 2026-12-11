@@ -3381,7 +3381,7 @@ function endGame(at,quiet){
   rec.test=!!(g.test||S.test);pushH(rec);syncH();afterNote(rec);doneNote(rec);if(rec.live)liveEnded(rec);
   if(quiet){S.lastEnd=g.id;S.game=null;save();stopWatch();closeSheet();if(!g.demo){S.endBack="home";go("end")}else go("home");return}   // a crawl that wrapped while you were away: no fanfare, it opens on its crawl card (like a ride app asking for the rating next time)   // a crawl left open for hours: straight onto My Tab, no fanfare
   {const c=$("clock");if(c)c.classList.remove("cd","beat")}
-  const fk=g.loHit||!early||g.finHere,pc=$("pCount"),pr=pc&&S.route==="play"&&pc.getBoundingClientRect(),ph=pc&&pc.outerHTML;   // a crawl the clock (or last orders) finished, while they're watching: the counter deals the bars out
+  const fk=true,pc=$("pCount"),pr=pc&&S.route==="play"&&pc.getBoundingClientRect(),ph=pc&&pc.outerHTML;   // however it ended (clock, last orders or End crawl), while they're watching: the counter deals the bars out
   S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();stopWatch();closeSheet();go("end");
   // the deal only plays live, while you're watching it happen. Opening the app to a crawl that finished while you were
   // away (it's catching up on everything at once): just the confetti, once the screen has settled
