@@ -1945,7 +1945,7 @@ body.lite .jpx-glow{display:none}
 .jpx-streaks i{position:absolute;bottom:-140px;width:2px;border-radius:2px;background:linear-gradient(rgba(255,226,160,0),rgba(255,226,160,.9));animation:jstreak .7s linear infinite}
 @keyframes jstreak{to{transform:translateY(-120vh)}}
 .jpx.won .jpx-streaks{opacity:0;transition:opacity .5s}
-.reel.jpbig{box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(245,184,61,.55),0 0 100px rgba(245,184,61,.35);transform-origin:50% 50%}
+.reel.jpbig{background:transparent!important;border-color:transparent!important;box-shadow:none!important;transform-origin:50% 50%}   /* bonus spin: no panel behind the names (the faded box showed see-through corners and edges); just the names and the lit window over the glow */
 .jpx-sub{position:absolute;left:24px;right:24px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;opacity:0;transform:translateY(12px);transition:opacity .35s,transform .45s cubic-bezier(.2,1.3,.4,1)}
 .jpx-sub.show{opacity:1;transform:none}
 .jpx-sub b{font-family:var(--display);font-weight:800;font-size:34px;letter-spacing:.06em;text-transform:uppercase;color:#F5B83D;text-shadow:0 0 22px rgba(245,184,61,.6)}
@@ -2763,7 +2763,8 @@ html,body{overflow-x:hidden;max-width:100%}
   html:not(.dark) body:not(.camon) .scov .tri.s6 small,html:not(.dark) body:not(.camon) .scov .tri small{color:var(--muted);opacity:1}
   html:not(.dark) body:not(.camon) .jpx-bg{background:radial-gradient(ellipse at 50% 50%,rgba(255,232,180,.92),rgba(251,247,240,.97) 62%)}
   html:not(.dark) body:not(.camon) .jdim{background:radial-gradient(circle at 50% 40%,rgba(251,247,240,.15),rgba(251,247,240,.85) 70%)}
-  html:not(.dark) body:not(.camon) .reel.jpbig{box-shadow:0 24px 60px rgba(120,80,10,.22),0 0 0 1px rgba(245,184,61,.6),0 0 90px rgba(245,184,61,.35)}
+  html:not(.dark) body:not(.camon) .reel.gold .row .b{color:var(--amber-display)}
+  html:not(.dark) body:not(.camon) .reel.jpbig .frame{background:rgba(255,255,255,.75)}
   html:not(.dark) body:not(.camon) .jpx-sub b{color:#C98A10;text-shadow:0 0 18px rgba(245,184,61,.45)}
   html:not(.dark) body:not(.camon) .jpx-streaks i{background:linear-gradient(rgba(245,184,61,0),rgba(245,184,61,.75))}
   html:not(.dark) body:not(.camon) .bar.jpcard{background:linear-gradient(170deg,#FFFFFF,#FBF1DD 75%);color:var(--text);box-shadow:inset 0 0 0 1.5px rgba(245,184,61,.6),0 24px 60px rgba(120,80,10,.2),0 0 60px rgba(245,184,61,.25)}

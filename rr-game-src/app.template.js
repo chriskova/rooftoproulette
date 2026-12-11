@@ -2163,7 +2163,7 @@ function reveal(info,scope,o){o=o||{};
     sp.animate([{transform:`translate(${sx-f_.left}px,${sy-f_.top}px) scale(${sc})`},{transform:"none"}],{duration:D,easing:E,fill:"forwards"})});
   card.style.opacity="0";after.forEach(k=>k.style.opacity="0");
   setTimeout(()=>{
-    card.style.opacity="";card.animate([{opacity:0},{opacity:1}],{duration:X,easing:"ease-out"});
+    card.style.opacity="";   // solid straight away, underneath: the slot and name fade off the top of it, so it never goes see-through
     ghost.animate([{opacity:1},{opacity:0}],{duration:X,fill:"forwards"}).onfinish=()=>ghost.remove();
     box.animate([{opacity:1},{opacity:0}],{duration:X,fill:"forwards"}).onfinish=()=>box.remove();
     after.forEach((k,i)=>{k.style.opacity="";k.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:280,delay:60+i*50,easing:"ease-out",fill:"backwards"})});
@@ -2610,7 +2610,7 @@ function camPrep(now){
   const mt=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm"].find(m=>MediaRecorder.isTypeSupported(m))||"";
   let rec;try{rec=new MediaRecorder(out,mt?{mimeType:mt,videoBitsPerSecond:12e6,audioBitsPerSecond:160000}:{})}catch(e){return}
   const parts=[],gid=G().id;rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
-  rec.onstop=async()=>{setTimeout(()=>{CAM.saving=false},400);if(mix){try{OUT(a).disconnect(mix.g);mix.g.disconnect();OUTJ(a).disconnect(mix.j);mix.j.disconnect()}catch(e){}try{mix.m&&mix.m.disconnect()}catch(e){}}if(rec._drop)return;let type=rec.mimeType||mt||"video/webm",blob=new Blob(parts,{type});if(blob.size<2000)return;
+  rec.onstop=async()=>{setTimeout(()=>{CAM.saving=false},400);if(!rec._drop&&CAM.flyUntil>Date.now())await new Promise(r_=>setTimeout(r_,CAM.flyUntil-Date.now()));if(mix){try{OUT(a).disconnect(mix.g);mix.g.disconnect();OUTJ(a).disconnect(mix.j);mix.j.disconnect()}catch(e){}try{mix.m&&mix.m.disconnect()}catch(e){}}if(rec._drop)return;let type=rec.mimeType||mt||"video/webm",blob=new Blob(parts,{type});if(blob.size<2000)return;
     if(/mp4/.test(type)){try{const flat=mp4Flat(await blob.arrayBuffer());if(flat){blob=new Blob([flat],{type:"video/mp4"});type="video/mp4"}}catch(e){console.warn("clip: couldn’t flatten",e)}}   // proper length in the gallery and on Instagram
     const at=Date.now();const auto=NATIVE&&S.clipAuto!==false?nativeSaveVideo(blob,clipFile(blob,type,at).name).then(()=>true).catch(e=>{console.warn(e);toast("Clip kept in the app. Couldn’t save it to your gallery.",4000);return false}):Promise.resolve(false);
     if(NATIVE&&!(S.clipAuto!==false))nativeFile(blob,clipFile(blob,type,at).name).catch(()=>{});
@@ -2731,10 +2731,12 @@ function camFly(){const cv=CAM.cv;if(!cv||!cv.width)return;
   // finish unseen behind the stall, so the clip just vanished.
   const f=big;f.className="camfly";document.body.appendChild(f);th.style.opacity="0";
   const fin=()=>{th.style.opacity="";f.remove()};
-  const go_=()=>{const to2=th.getBoundingClientRect(),W=innerWidth,H=innerHeight,sx=to2.width/W,sy=to2.height/H,tx=to2.left+to2.width/2-W/2,ty=to2.top+to2.height/2-H/2;
-    const a=f.animate([{transform:"none",borderRadius:"0px"},{transform:"scale(.97)",borderRadius:"18px",offset:.18},{transform:`translate(${tx}px,${ty}px) scale(${sx},${sy})`,borderRadius:`${9/Math.min(sx,sy)}px`}],{duration:460,easing:"cubic-bezier(.45,0,.2,1)",fill:"forwards"});
-    a.onfinish=fin;setTimeout(()=>{if(f.isConnected)fin()},1400)};
-  setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(go_)),260)}   // once the banner has slid up
+  CAM.flyUntil=Date.now()+1100;   // the clip's processed (heavy) after it lands, so nothing stalls it mid-flight
+  const go_=()=>{const W=innerWidth,H=innerHeight,sx=to.width/W,sy=to.height/H,tx=to.left+to.width/2-W/2,ty=to.top+to.height/2-H/2;
+    const a=f.animate([{transform:"none",borderRadius:"0px"},{transform:`translate(${tx}px,${ty}px) scale(${sx},${sy})`,borderRadius:`${9/Math.min(sx,sy)}px`}],{duration:400,easing:"cubic-bezier(.25,.7,.25,1)",fill:"forwards"});
+    a.onfinish=fin;setTimeout(()=>{if(f.isConnected)fin()},1300)};
+  // close the camera now (rather than on the next check) so its redraw is over before the shrink starts
+  setTimeout(()=>{try{camSync()}catch(e){}requestAnimationFrame(()=>requestAnimationFrame(go_))},0)}
 function camSaved(blob,type,at,inGal){S.tips=S.tips||{};if(!S.tips.camSwipe){S.tips.camSwipe=1;save()}let p=$("camPop");const pre=p&&p.classList.contains("pre");if(p&&!pre){clearTimeout(camPopT);p.remove()}
   if(!pre){p=document.createElement("div");p.id="camPop"}p.className=pre?"campop on":"campop";const u=URL.createObjectURL(blob);
   p.innerHTML=`<video poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" src="${u}" muted playsinline autoplay loop></video><span class="cpt"><b>Clip recorded</b><small>On your crawl card</small></span><button type="button" data-a="save" class="pri">Save</button>`;
@@ -2772,8 +2774,12 @@ function clipView(blob,type,at,saved,from){const u=URL.createObjectURL(blob),ov=
   let raf=0,closing=false;const tick=()=>{if(v.duration)bar.style.transform=`scaleX(${Math.min(1,v.currentTime/v.duration)})`;raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);
   const setPaused=p_=>{ov.classList.toggle("paused",p_)};v.onplay=()=>setPaused(false);v.onpause=()=>{if(!closing)setPaused(true)};
   v.play().catch(()=>{v.muted=true;snd.innerHTML=RPI.mute;v.play().catch(()=>setPaused(true))});
-  const close=()=>{if(closing)return;closing=true;cancelAnimationFrame(raf);removeEventListener("resize",fit);v.pause();const done=()=>{ov.remove();URL.revokeObjectURL(u)};
-    if(ov.animate){const a=ov.animate([{opacity:1,transform:ov.style.transform||"none"},{opacity:0,transform:(ov.style.transform||"")+" scale(.96)"}],{duration:200,easing:"ease-in",fill:"forwards"});a.onfinish=done}else done()};
+  const close=swipe=>{if(closing)return;closing=true;cancelAnimationFrame(raf);removeEventListener("resize",fit);const done=()=>{v.pause();ov.remove();URL.revokeObjectURL(u)};
+    if(!ov.animate)return done();const cur=ov.style.transform||"none";let a;
+    // swiped down: it carries on down and right off the bottom of the screen (keeps playing as it goes, like a story)
+    if(swipe===true){const k=Math.max(0,Math.min(.12,dy/2500));a=ov.animate([{transform:cur,borderRadius:ov.style.borderRadius||"0px"},{transform:`translateY(${innerHeight+40}px) scale(${1-k})`,borderRadius:"28px"}],{duration:Math.max(170,Math.min(300,(innerHeight-dy)*.45)),easing:"cubic-bezier(.3,.1,.6,1)",fill:"forwards"})}
+    else{v.pause();a=ov.animate([{opacity:1,transform:cur},{opacity:0,transform:cur==="none"?"scale(.97)":cur+" scale(.97)"}],{duration:150,easing:"ease-in",fill:"forwards"})}
+    a.onfinish=done};
   ov._close=close;
   ov.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b){if(v.paused)v.play().catch(()=>{});else v.pause();return}
     const a=b.dataset.a;if(a==="x")close();
@@ -2784,7 +2790,7 @@ function clipView(blob,type,at,saved,from){const u=URL.createObjectURL(blob),ov=
   // swipe down to close, like a story
   let y0=null,dy=0;ov.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;y0=e.clientY;dy=0});
   ov.addEventListener("pointermove",e=>{if(y0===null)return;dy=Math.max(0,e.clientY-y0);if(dy>8){ov.style.transform=`translateY(${dy}px) scale(${1-Math.min(.12,dy/2500)})`;ov.style.borderRadius=Math.min(28,dy/6)+"px"}});
-  const up=()=>{if(y0===null)return;y0=null;if(dy>110)close();else if(dy>8){ov.style.transition="transform .25s cubic-bezier(.2,.8,.2,1),border-radius .25s";ov.style.transform="";ov.style.borderRadius="";setTimeout(()=>ov.style.transition="",260)}
+  const up=()=>{if(y0===null)return;y0=null;if(dy>110)close(true);else if(dy>8){ov.style.transition="transform .25s cubic-bezier(.2,.8,.2,1),border-radius .25s";ov.style.transform="";ov.style.borderRadius="";setTimeout(()=>ov.style.transition="",260)}
     if(dy>8){const st=e=>{e.stopPropagation();ov.removeEventListener("click",st,true)};ov.addEventListener("click",st,true);setTimeout(()=>ov.removeEventListener("click",st,true),50)}};
   ov.addEventListener("pointerup",up);ov.addEventListener("pointercancel",up)}
 function camStop(drop){const r=CAM.rec;CAM.rec=null;if(!drop)CAM.once=false;if(!drop&&r&&r.state!=="inactive")try{camFly()}catch(e){}if(r&&r.state!=="inactive"){r._drop=!!drop;if(!drop)CAM.saving=true;try{r.requestData()}catch(e){}r.stop()}}
