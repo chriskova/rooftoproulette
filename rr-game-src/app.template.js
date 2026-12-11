@@ -2538,19 +2538,20 @@ function camSync(asked){
       // Android’s web view sometimes hands over a stuck picture the first time (often right after the permission prompt).
       // If the picture hasn’t started moving in 2.5 s, drop it and open the camera again, once, the same as closing and reopening it.
       const t0=v.currentTime;setTimeout(()=>{if(CAM.stream!==st||CAM.retried)return;if(v.videoWidth&&v.currentTime>t0+.2&&!v.paused)return;
-        CAM.retried=true;if(CAM.rec)camStop(true);st.getTracks().forEach(t=>t.stop());CAM.stream=null;v.srcObject=null;v.classList.remove("on");camSync()},2500);
+        CAM.retried=true;camUnprep();if(CAM.rec)camStop(true);st.getTracks().forEach(t=>t.stop());CAM.stream=null;v.srcObject=null;v.classList.remove("on");camSync()},2500);
     }).catch(e=>{CAM.busy=false;CAM.once=false;if(S.route==="play"&&!spinning)renderPlay();toast(e&&e.name==="NotAllowedError"?(NATIVE?"Camera’s off for Rooftop Roulette. Allow it in your phone’s settings.":"Camera blocked. Allow it in Chrome’s site settings."):"Couldn’t start the camera.",4000)});
   }
   // the camera layout goes up the moment it’s asked for, before the picture arrives, so the plain wheel never flashes up
   if(CAM.once&&spot&&S.route==="play"&&!document.body.classList.contains("camon")){document.body.classList.add("camon");if(!spinning)fitPlay()}
   if(!CAM.once&&!CAM.rec&&!CAM.stream&&!CAM.busy&&document.body.classList.contains("camon")){document.body.classList.remove("camon");if(S.route==="play"&&!spinning){renderPlay();fitPlay()}}
-  if(!want&&CAM.stream&&(!CAM.once||document.hidden||S.route!=="play")){if(CAM.rec)camStop(CAM.spun===false);CAM.stream.getTracks().forEach(t=>t.stop());CAM.stream=null;CAM.retried=false;const v=$("camVid");if(v){v.srcObject=null;v.remove()}document.body.classList.remove("camon");if(S.route==="play"){if(!spinning)renderPlay();fitPlay()}}
+  if(!want&&CAM.stream&&(!CAM.once||document.hidden||S.route!=="play")){camUnprep();if(CAM.rec)camStop(CAM.spun===false);CAM.stream.getTracks().forEach(t=>t.stop());CAM.stream=null;CAM.retried=false;const v=$("camVid");if(v){v.srcObject=null;v.remove()}document.body.classList.remove("camon");if(S.route==="play"){if(!spinning)renderPlay();fitPlay()}}
 }
 document.addEventListener("visibilitychange",()=>camSync());
 setInterval(()=>{
   {const g=G(),spot=!!g&&!g.ended&&(spinning||!g.target&&(!atVisit()||g.reelOpen));if(CAM.once&&!CAM.rec&&!spinning&&g&&!spot&&!($("sheet")&&$("sheet").open)&&Date.now()-(CAM.onceAt||0)>1500)CAM.once=false}   // backed out (closed the re-spin or drink question): no camera next time
   camSync();
-  if(!CAM.stream){camRecPill();camLight(false);return}   // camera closed: the recording pill and light go with it
+  if(!CAM.stream){if(CAM.prep)camUnprep();camRecPill();camLight(false);return}
+  if(!CAM.rec&&!CAM.prep&&!spinning&&CAM.vid&&CAM.vid.videoWidth&&CAM.vid.currentTime>.3)camPrep();   // camera closed: the recording pill and light go with it
   const jpDone=!!document.querySelector(".jpx.won"),busy=!jpDone&&(spinning||!!document.querySelector(".jpx"));   // a jackpot’s done once its card is up (spinning stays on until it’s claimed)
   if(!CAM.rec&&spinning&&!jpDone){camStart();CAM.spun=true}
   // (no recording while you're just lining up the shot: drawing every frame is heavy. It starts the moment a finger lands on the wheel)
@@ -2587,8 +2588,17 @@ function flashTap(e){if(e)e.stopPropagation();const m=flashMode(),nx=m==="auto"?
 function camFlashHTML(){const m=flashMode();return `<button class="camfab ontop flash ${m}" type="button" id="camFlash" aria-label="Light: ${m}">${FLASHI}${m==="auto"?"<b>A</b>":""}</button>`}
 function camLight(on){let l=$("camLight");if(!l){if(!on)return;l=document.createElement("div");l.id="camLight";document.body.appendChild(l)}l.classList.toggle("on",on)}
 const CAM_WRAP=6000;   // the clip runs on this long after everything has settled
+// The recorder is built and warmed up as soon as the camera's picture is moving, then paused. Building it (and the phone's
+// video encoder spinning up) is heavy, and doing it the moment a finger lands on the wheel made the start of the spin stutter.
+// A finger on the wheel now just resumes it.
 function camStart(){
-  if(typeof MediaRecorder==="undefined"||!CAM.vid)return;
+  const r=CAM.prep;CAM.prep=null;
+  if(r&&r.state==="paused"){try{r.resume()}catch(e){}if(r.state==="recording"){r._go();return}}
+  if(r){r._drop=true;try{r.stop()}catch(e){}}
+  const n=camPrep(true);if(n)n._go()}
+function camUnprep(){const r=CAM.prep;CAM.prep=null;if(r&&r.state!=="inactive"){r._drop=true;try{r.stop()}catch(e){}}}
+function camPrep(now){
+  if(typeof MediaRecorder==="undefined"||!CAM.vid||!CAM.stream)return null;
   const W=1080,H=1920,cv=document.createElement("canvas");cv.width=W;cv.height=H;CAM.cv=cv;CAM.last=[];
   // is it dark? (judged once, before the light comes on)
   try{const t=document.createElement("canvas");t.width=t.height=24;const tx=t.getContext("2d",{willReadFrequently:true});tx.drawImage(CAM.vid,0,0,24,24);const d=tx.getImageData(0,0,24,24).data;let L=0;for(let i=0;i<d.length;i+=4)L+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];CAM.dark=L/(d.length/4)<70}catch(e){CAM.dark=false}
@@ -2606,9 +2616,12 @@ function camStart(){
     if(NATIVE&&!(S.clipAuto!==false))nativeFile(blob,clipFile(blob,type,at).name).catch(()=>{});
     track("clip_recorded",{seconds:Math.round((Date.now()-CAM.t0)/1000),gallery:NATIVE&&S.clipAuto!==false});
     clipPut({id:"c"+at,game:gid,at,type,blob}).then(()=>auto).then(inGal=>{if(inGal)clipPut({id:"c"+at,game:gid,at,type,blob,gal:true}).catch(()=>{});const g_=G();if(g_&&g_.id===gid){g_.clipN=(g_.clipN||0)+1;save()}camSaved(blob,type,at,inGal)}).catch(()=>toast("Couldn’t save the clip. Phone storage might be full.",4000))};
-  CAM.rec=rec;CAM.t0=Date.now();CAM.idleAt=0;rec.start(1000);
   let next=0;const FR=1000/30,frame=()=>{camDraw();if(vtrack&&vtrack.requestFrame)vtrack.requestFrame()};
-  const loop=t=>{if(CAM.rec!==rec)return;if(!next)next=t;if(t>=next-6){frame();next+=FR;if(t-next>FR*2)next=t+FR}requestAnimationFrame(loop)};frame();requestAnimationFrame(loop);   // 30fps on a fixed beat, so playback doesn’t stutter
+  const loop=t=>{if(CAM.rec!==rec)return;if(!next)next=t;if(t>=next-6){frame();next+=FR;if(t-next>FR*2)next=t+FR}requestAnimationFrame(loop)};
+  rec._go=()=>{CAM.rec=rec;CAM.t0=Date.now();CAM.idleAt=0;next=0;requestAnimationFrame(loop)};   // 30fps on a fixed beat, so playback doesn’t stutter
+  try{rec.start(1000)}catch(e){return null}frame();
+  if(!now){CAM.prep=rec;setTimeout(()=>{if(CAM.prep===rec&&rec.state==="recording")try{rec.pause()}catch(e){}},120)}   // one frame in, so the encoder's awake, then wait
+  return rec
 }
 /* Chrome records fragmented MP4 with no duration in the header: galleries and Instagram read it as a few seconds.
    This rewrites it as a plain MP4 (one moov up front with full sample tables, then the media). */
@@ -2704,6 +2717,7 @@ let camPopT=null;
 // the corner), and the banner's thumbnail takes over once the clip's saved. Tapping the banner grows it back out.
 function camFly(){const cv=CAM.cv;if(!cv||!cv.width)return;
   const sm=document.createElement("canvas");sm.width=216;sm.height=384;try{sm.getContext("2d").drawImage(cv,0,0,216,384)}catch(e){return}
+  const big=document.createElement("canvas");big.width=540;big.height=960;try{big.getContext("2d").drawImage(cv,0,0,540,960)}catch(e){}   // sharp enough to hold full screen
   let p=$("camPop");if(p){clearTimeout(camPopT);p.remove()}
   p=document.createElement("div");p.id="camPop";p.className="campop pre";
   p.innerHTML=`<img alt="" src="${sm.toDataURL("image/jpeg",.7)}"><span class="cpt"><b>Clip recorded</b><small>Saving…</small></span>`;document.body.appendChild(p);
@@ -2712,10 +2726,15 @@ function camFly(){const cv=CAM.cv;if(!cv||!cv.width)return;
   requestAnimationFrame(()=>p.classList.add("on"));
   clearTimeout(camPopT);camPopT=setTimeout(()=>{if(p.isConnected&&p.classList.contains("pre")){p.classList.remove("on");setTimeout(()=>p.remove(),250)}},8000);   // the save never came back (too short, or storage full): don't leave "Saving…" up
   if(matchMedia("(prefers-reduced-motion: reduce)").matches||!document.body.animate)return;
-  const f=document.createElement("canvas");f.width=216;f.height=384;f.getContext("2d").drawImage(sm,0,0);f.className="camfly";document.body.appendChild(f);th.style.opacity="0";
-  const W=innerWidth,H=innerHeight,sx=to.width/W,sy=to.height/H,tx=to.left+to.width/2-W/2,ty=to.top+to.height/2-H/2;
-  const a=f.animate([{transform:"none",borderRadius:"0px"},{transform:`translate(${tx}px,${ty}px) scale(${sx},${sy})`,borderRadius:`${9/Math.min(sx,sy)}px`}],{duration:380,easing:"cubic-bezier(.4,0,.2,1)",fill:"forwards"});
-  a.onfinish=()=>{th.style.opacity="";f.remove()};setTimeout(()=>{if(f.isConnected){th.style.opacity="";f.remove()}},900)}
+  // the last frame goes up full screen straight away and holds there while the camera closes and the play screen redraws
+  // (that can take a moment on a phone), then it shrinks into the banner. Starting the shrink before the redraw let it
+  // finish unseen behind the stall, so the clip just vanished.
+  const f=big;f.className="camfly";document.body.appendChild(f);th.style.opacity="0";
+  const fin=()=>{th.style.opacity="";f.remove()};
+  const go_=()=>{const to2=th.getBoundingClientRect(),W=innerWidth,H=innerHeight,sx=to2.width/W,sy=to2.height/H,tx=to2.left+to2.width/2-W/2,ty=to2.top+to2.height/2-H/2;
+    const a=f.animate([{transform:"none",borderRadius:"0px"},{transform:"scale(.97)",borderRadius:"18px",offset:.18},{transform:`translate(${tx}px,${ty}px) scale(${sx},${sy})`,borderRadius:`${9/Math.min(sx,sy)}px`}],{duration:460,easing:"cubic-bezier(.45,0,.2,1)",fill:"forwards"});
+    a.onfinish=fin;setTimeout(()=>{if(f.isConnected)fin()},1400)};
+  setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(go_)),260)}   // once the banner has slid up
 function camSaved(blob,type,at,inGal){S.tips=S.tips||{};if(!S.tips.camSwipe){S.tips.camSwipe=1;save()}let p=$("camPop");const pre=p&&p.classList.contains("pre");if(p&&!pre){clearTimeout(camPopT);p.remove()}
   if(!pre){p=document.createElement("div");p.id="camPop"}p.className=pre?"campop on":"campop";const u=URL.createObjectURL(blob);
   p.innerHTML=`<video poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" src="${u}" muted playsinline autoplay loop></video><span class="cpt"><b>Clip recorded</b><small>On your crawl card</small></span><button type="button" data-a="save" class="pri">Save</button>`;
