@@ -4418,7 +4418,7 @@ function renderEnd(){
     box.scrollTop=0;
     box.querySelectorAll("[data-bp]").forEach(t=>t.onclick=()=>{r.barOfDay=t.dataset.bp;r.bodDone=true;delete S.bodOpen;delete S.bodDue;save();saveH();if(typeof liveMeta==="function")liveMeta(r);buzz(15);renderEnd()});
     $("bodSkip").onclick=()=>{r.bodDone=true;delete S.bodOpen;delete S.bodDue;save();saveH();if(typeof liveMeta==="function")liveMeta(r);renderEnd()};
-    st.counted.forEach(v=>{const b=byId(v.id);if(phMem[b.id]===undefined&&phAllowed(b.id,"play"))barPhoto(b).then(ph=>{const t=box.querySelector(`[data-bp="${b.id}"]`);if(t&&ph){t.classList.add("photo");t.style.backgroundImage=`url('${ph.url}')`}})});
+    st.counted.forEach(v=>{const b=byId(v.id);if(phMem[b.id]===undefined&&phAllowed(b.id,"play"))barPhoto(b).then(ph=>{const t=box.querySelector(`[data-bp="${b.id}"]`);if(t&&ph){t.classList.add("photo","phd");t.style.backgroundImage=`url('${ph.url}')`}})});
     return}
   box.innerHTML=`
     ${still?`<div class="still"><b>Still going?</b><span>Your crawl wrapped at 3 hours and it’s saved. Still out? Pick up where you left off.</span><div class="row2"><button class="btn sm" type="button" id="stY">Keep going</button><button class="btn sm dark" type="button" id="stN">That’s a wrap</button></div></div>`:""}
@@ -4470,7 +4470,7 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
   if(r.followed){const c=$("scPh")&&$("scPh").querySelector("[data-chg]");if(c)c.remove()}   // the host’s photo: shown, not changed here
   if(!isShared&&!r.demo)clipList(r.id).then(L=>{const ph=$("scPh");if(L.length&&ph&&document.contains(ph)){ph.insertAdjacentHTML("beforeend",`<i class="phclips">▶ ${L.length}</i>`);if(!r.photo)ph.onclick=()=>mediaView(r)}}).catch(()=>{});
   box.querySelectorAll("[data-ph]").forEach(t=>{const b=byId(t.dataset.ph);if(!b||t.style.backgroundImage)return;if(phMem[b.id]===undefined&&!phAllowed(b.id,"play"))return;
-    (phMem[b.id]!==undefined?Promise.resolve(phMem[b.id]):barPhoto(b)).then(ph=>{if(ph){t.style.backgroundImage=`url('${ph.url}')`;t.classList.add("photo")}}).catch(()=>{})});
+    (phMem[b.id]!==undefined?Promise.resolve(phMem[b.id]):barPhoto(b)).then(ph=>{if(ph){t.style.backgroundImage=`url('${ph.url}')`;t.classList.add("photo","phd")}}).catch(()=>{})});
   if($("scar2")){const car=$("scar2"),ds=[...box.querySelectorAll("#scdots2 [data-p]")];let cur=0;
     car.addEventListener("scroll",()=>{const i=Math.round(car.scrollLeft/car.clientWidth);if(i!==cur){cur=i;ds.forEach((d,j)=>d.setAttribute("aria-pressed",j===i))}},{passive:true});
     ds.forEach((d,i)=>d.onclick=()=>car.scrollTo({left:i*car.clientWidth,behavior:"smooth"}))}
@@ -5609,7 +5609,7 @@ function staySheet(r,v,lbl,val,back){
     if($("syBack"))$("syBack").onclick=back.fn;
     $("syBar").onclick=()=>barSheet(b,null,{back:()=>staySheet(r,v,lbl,val,back),backTxt:lbl});
     $("syOpen").onclick=()=>openCrawl(r.id,()=>staySheet(r,v,lbl,val,back));
-    if(!cp.cls&&phMem[b.id]===undefined&&phAllowed(b.id,"play"))barPhoto(b).then(ph=>{const e=$("syBar");if(e&&ph){e.classList.add("photo");e.style.backgroundImage=`url('${ph.url}')`}}).catch(()=>{})});
+    if(!cp.cls&&phMem[b.id]===undefined&&phAllowed(b.id,"play"))barPhoto(b).then(ph=>{const e=$("syBar");if(e&&ph){e.classList.add("photo","phd");e.classList.remove("blank");e.style.backgroundImage=`url('${ph.url}')`}}).catch(()=>{})});
 }
 
 /* ---------- settings (the gear) ---------- */
