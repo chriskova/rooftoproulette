@@ -3735,7 +3735,7 @@ const WIC={glass:'<path d="M5 4h14l-7 8z"/><path d="M12 12v7M8 20h8"/>',two:'<pa
  person:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>',
  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',blind:'<path d="M3 10c2.5 3 5.5 4.5 9 4.5s6.5-1.5 9-4.5"/><path d="M6 13.5 4.5 16M12 14.5V17M18 13.5l1.5 2.5"/>',shirt:'<path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/>'};
 const WNAME={"Bartender’s choice for the whole group.":["Bartender’s call","glass"],"Order something from the bar you’ve never tried.":["First timers","star"],"Order something from the bar (or menu) you haven’t tried.":["First timers","star"],"Ask the bartender what nobody orders. Everyone has it.":["Off menu","menu"],"Everyone orders the same thing.":["Matching","two"],
- "One of you closes your eyes and points at the back bar. Everyone orders something with that bottle.":["Blind point","blind"],"Pick the drink for the person on your left.":["Pass it left","left"],"Order the drink with the strangest name on the menu.":["Weirdest name","menu"],"Knockout rock-paper-scissors. Last one standing picks everyone’s drink.":["Knockout","hand"],"Rock-paper-scissors. Loser picks the next round.":["Rock paper","hand"],
+ "One of you closes your eyes and points at the menu. Everyone orders what it lands on.":["Blind point","blind"],"Pick the drink for the person on your left.":["Pass it left","left"],"Order the drink with the strangest name on the menu.":["Weirdest name","menu"],"Knockout rock-paper-scissors. Last one standing picks everyone’s drink.":["Knockout","hand"],"Rock-paper-scissors. Loser picks the next round.":["Rock paper","hand"],
  "Whoever’s phone is on the lowest battery picks the drinks.":["Low battery","batt"],"Find out what a table nearby is celebrating, and toast them.":["Party crash","party"],"Everyone orders the opposite of what they had at the last rooftop.":["Encore","repeat"],
  "Cheapest thing on the menu. No exceptions.":["Cheapskate","coin"],"Ask a stranger to pick your round.":["Stranger’s pick","person"],"Order the rooftop’s signature drink.":["House special","coupe"],
  "Nobody can order the same thing as anyone else in the group.":["No doubles","two"],"Order whatever the bartender just made for the last person. The whole group.":["Copycat","copy"],"Order whatever the bartender just made for the last person.":["Copycat","copy"],"Whoever’s wearing the most black picks the round.":["Most black","shirt"]};
@@ -3746,7 +3746,7 @@ const WILDS=[
  "Bartender’s choice for the whole group.",
  "Order something from the bar you’ve never tried.",
  "Ask the bartender what nobody orders. Everyone has it.",
- "One of you closes your eyes and points at the back bar. Everyone orders something with that bottle.",
+ "One of you closes your eyes and points at the menu. Everyone orders what it lands on.",
  "Order the drink with the strangest name on the menu.",
  "Knockout rock-paper-scissors. Last one standing picks everyone’s drink.",
  "Whoever’s phone is on the lowest battery picks the drinks.",
@@ -3869,7 +3869,7 @@ function wildBox(g,w,cls,o){return `<div class="wild${cls||""}" data-t="${esc(w.
 // Test mode keeps its own wildcard record (played cards, deck order, recent cards, jackpot) so test crawls never touch the real ones
 const WK=k=>S.test?"t"+k:k;
 // Reworded cards: the old wording still counts as played under the new one
-const WREN={"One of you closes your eyes and points at the back bar. Everyone orders something with that bottle.":"One of you closes your eyes and points at the menu. Everyone orders what it lands on.","Everyone orders something with the spirit it lands on.":"Everyone orders the fanciest, fruitiest, most classic or weirdest drink they can find.","Everyone orders something served in that glass.":"Everyone orders a drink with a one-word, two-word or three-word name.","Spin for a mixer. Everyone orders something with it.":"Spin for a garnish. Everyone orders something with it.","Order something from the bar (or menu) you haven’t tried.":"Order something from the bar you’ve never tried.",
+const WREN={"One of you closes your eyes and points at the back bar. Everyone orders something with that\xa0bottle.":"One of you closes your eyes and points at the menu. Everyone orders what it lands\xa0on.","Everyone orders something with the spirit it lands on.":"Everyone orders the fanciest, fruitiest, most classic or weirdest drink they can find.","Everyone orders something served in that glass.":"Everyone orders a drink with a one-word, two-word or three-word name.","Spin for a mixer. Everyone orders something with it.":"Spin for a garnish. Everyone orders something with it.","Order something from the bar (or menu) you haven’t tried.":"Order something from the bar you’ve never tried.",
  "Order whatever the bartender just made for the last person. The whole group.":"Order whatever the bartender just made for the last person."};
 const WP=()=>{const m=S[WK("wplayed")]||(S[WK("wplayed")]={});for(const o in WREN)if(m[o]){if(!m[WREN[o]])m[WREN[o]]=m[o];delete m[o]}return m};
 const markPlayed=t=>{if(!t||ALLW.indexOf(t)<0)return;WP()[t]=1};
