@@ -2676,8 +2676,14 @@ function camSaved(blob,type,at,inGal){S.tips=S.tips||{};if(!S.tips.camSwipe){S.t
   sv.onclick=()=>{clearTimeout(camPopT);saveTap(sv,()=>clipSave(blob,type,at,true)).then(()=>later(5000))};
   // no Share here: you're mid-crawl. Clips are shared from the crawl card afterwards.
   let x0=null,dx=0;p.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;x0=e.clientX;dx=0});p.addEventListener("pointermove",e=>{if(x0===null)return;dx=e.clientX-x0;p.style.translate=dx+"px 0"});
-  p.addEventListener("pointerup",()=>{if(x0===null)return;x0=null;if(Math.abs(dx)>60)bye();else p.style.translate=""});
+  p.addEventListener("pointerup",e=>{if(x0===null)return;x0=null;if(Math.abs(dx)>60)bye();else{p.style.translate="";if(Math.abs(dx)<8&&!e.target.closest("button")){bye();clipView(blob,type,at)}}});   // tap: watch it back
   camPopT=setTimeout(bye,7000)}
+// one clip, full screen, straight after recording it (tap the "Clip recorded" banner): loops, with Share and Save
+function clipView(blob,type,at){const u=URL.createObjectURL(blob),ov=document.createElement("div");ov.className="mview";
+  ov.innerHTML=`<div class="mv-car"><div class="mv-s"><video src="${u}" playsinline autoplay loop controls></video></div></div><button class="shv-x mv-x" type="button" aria-label="Close">${I.x}</button><div class="mv-bar"><span class="mv-n"></span><span class="mv-acts"><button class="btn sm" type="button" data-a="share">Share</button><button class="btn sm line" type="button" data-a="save">Save</button></span></div>`;
+  document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add("on"));
+  const close=()=>{ov.querySelector("video").pause();ov.classList.remove("on");setTimeout(()=>{ov.remove();URL.revokeObjectURL(u)},220)};ov.querySelector(".mv-x").onclick=close;
+  ov.querySelector('[data-a="share"]').onclick=e=>shareTap(e.currentTarget,()=>clipShare(blob,type,at));ov.querySelector('[data-a="save"]').onclick=e=>saveTap(e.currentTarget,()=>clipSave(blob,type,at,true))}
 function camStop(drop){const r=CAM.rec;CAM.rec=null;if(!drop)CAM.once=false;if(r&&r.state!=="inactive"){r._drop=!!drop;if(!drop)CAM.saving=true;try{r.requestData()}catch(e){}r.stop()}}
 const svgImgs={};
 function svgImg(el,col){const k=el.outerHTML+col;if(svgImgs[k])return svgImgs[k].complete&&svgImgs[k].naturalWidth?svgImgs[k]:null;
@@ -3463,7 +3469,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
       jpOn=!!(jd&&(jat&&jat.id===v.id?jvs.indexOf(jat)===g.jp.leg:g.jp.leg===jvs.length&&(g.targetAt||0)>=g.jp.at));
     if(document.body.classList.contains("camon")){const ph=phMem[v.id];
       st.innerHTML=ask+`<div class="camtgt tapmaps" data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${ph&&ph.url?`<img class="ct-ph" src="${ph.url}" alt="">`:""}<div class="ct-t"><span class="eyebrow">Next rooftop</span><b class="ct-n">${esc(v.name)}</b><div class="ct-f"><span>${travelHTML(y,v).replace(/<\/svg>\s*/,"</svg><i>")}</i></span><span>${I.pin}<i>${mOrKm(dm)}</i></span></div></div>${wild(v.id)}</div>
-      <div class="camacts">${g.demo?"":`<a class="btn sm dir" href="${esc(dirURL(v))}" target="_blank" rel="noopener">${I.nav} Directions</a>`}<button class="btn sm line" type="button" id="skipBtn">${I.redo} Spin again</button></div>`;{const cn=st.querySelector(".ct-n");if(cn)fitLine(cn,15)}
+      `;{const cn=st.querySelector(".ct-n");if(cn)fitLine(cn,15)}
 }
     else{const lo=!!(g.lastOrders&&!CR(g)),loStamp=lo&&loNew;if(loStamp)loNew=false;st.innerHTML=banner+ask+`<div class="bar tgt tapmaps${cp.cls}${animateId===v.id?" anim":""}"${cp.style} data-gm="${esc(gmapsURL(v))}" role="link" tabindex="0">${cp.cr}${jpOn?`<button type="button" class="fv-jtag" id="hostJp">${jpIcon(jd.k)}Bonus · ${esc(jd.t)}</button>`:""}<span class="eyebrow">${lo?"Last rooftop":"Next rooftop"}${lo?`<span class="lotag${loStamp?" stamp":""}">+${loMin(g)} min</span>`:nw?`<span class="newpill"${cp.cls?"":' style="background:rgba(36,24,3,.15);color:var(--amber-ink)"'}>New to you</span>`:""}</span><h2>${esc(v.name)}</h2>${v.fact?`<div class="wi">${esc(v.fact)}</div>`:""}
       <div class="facts"><span>${travelHTML(y,v)}</span><span>${I.pin} ${mOrKm(dm)}</span>${o.open?`<span>${I.clock} til ${clock12(o.closeAt)}</span>`:""}</div>
