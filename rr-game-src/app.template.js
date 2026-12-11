@@ -2689,16 +2689,45 @@ function camSaved(blob,type,at,inGal){S.tips=S.tips||{};if(!S.tips.camSwipe){S.t
   sv.onclick=()=>{clearTimeout(camPopT);saveTap(sv,()=>clipSave(blob,type,at,true)).then(()=>later(5000))};
   // no Share here: you're mid-crawl. Clips are shared from the crawl card afterwards.
   let x0=null,dx=0;p.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;x0=e.clientX;dx=0});p.addEventListener("pointermove",e=>{if(x0===null)return;dx=e.clientX-x0;p.style.translate=dx+"px 0"});
-  p.addEventListener("pointerup",e=>{if(x0===null)return;x0=null;if(Math.abs(dx)>60)bye();else{p.style.translate="";if(Math.abs(dx)<8&&!e.target.closest("button")){bye();clipView(blob,type,at,inGal||sv.classList.contains("done"))}}});   // tap: watch it back
+  p.addEventListener("pointerup",e=>{if(x0===null)return;x0=null;if(Math.abs(dx)>60)bye();else{p.style.translate="";if(Math.abs(dx)<8&&!e.target.closest("button")){const rc=p.getBoundingClientRect();bye();clipView(blob,type,at,inGal||sv.classList.contains("done"),rc)}}});   // tap: watch it back
   camPopT=setTimeout(bye,7000)}
-// one clip, full screen, straight after recording it (tap the "Clip recorded" banner): loops, with Share and Save
-function clipView(blob,type,at,saved){const u=URL.createObjectURL(blob),ov=document.createElement("div");ov.className="mview";
-  ov.innerHTML=`<div class="mv-car"><div class="mv-s"><video src="${u}" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" playsinline autoplay loop disablepictureinpicture disableremoteplayback></video></div></div><button class="shv-x mv-x" type="button" aria-label="Close">${I.x}</button><div class="mv-bar"><span class="mv-n"></span><span class="mv-acts"><button class="btn sm" type="button" data-a="share">Share</button>${saved?"":`<button class="btn sm line" type="button" data-a="save">Save</button>`}</span></div>`;
-  document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add("on"));
-  const close=()=>{ov.querySelector("video").pause();ov.classList.remove("on");setTimeout(()=>{ov.remove();URL.revokeObjectURL(u)},220)};ov.querySelector(".mv-x").onclick=close;
-  ov.querySelector('[data-a="share"]').onclick=e=>shareTap(e.currentTarget,()=>clipShare(blob,type,at));const sb=ov.querySelector('[data-a="save"]');if(sb)sb.onclick=e=>saveTap(e.currentTarget,()=>clipSave(blob,type,at,true));
-  // our own player: no phone controls or big play button. It just plays; tap the video to pause or carry on
-  const v=ov.querySelector("video");v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})});v.onclick=()=>{v.paused?v.play().catch(()=>{}):v.pause()}}
+// one clip, full screen, straight after recording it (tap the "Clip recorded" banner). Laid out like a story preview
+// (Snapchat, Instagram): it loops, ✕ top left, sound top right, a progress bar across the top, tap anywhere to pause,
+// Save bottom left (a tick once it's in the gallery), Share bottom right. Swipe down or Back closes it.
+const RPI={play:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
+  snd:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+  mute:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5m0-5-5 5"/></svg>',
+  dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>',
+  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  sh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5m0 0L7.5 8M12 3.5 16.5 8"/><path d="M6 11H5v9h14v-9h-1"/></svg>'};
+function clipView(blob,type,at,saved,from){const u=URL.createObjectURL(blob),ov=document.createElement("div");ov.className="rpv";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Clip");
+  ov.innerHTML=`<video src="${u}" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" playsinline autoplay loop disablepictureinpicture disableremoteplayback></video>
+    <div class="rp-pp" aria-hidden="true">${RPI.play}</div>
+    <div class="rp-top"><div class="rp-bar"><i></i></div><div class="rp-row"><button class="rp-ib" type="button" data-a="x" aria-label="Close">${I.x}</button><button class="rp-ib" type="button" data-a="snd" aria-label="Mute">${RPI.snd}</button></div></div>
+    <div class="rp-bot"><button class="rp-sv${saved?" done":""}" type="button" data-a="save"${saved?" disabled":""}><span>${saved?RPI.ok:RPI.dl}</span><b>${saved?"Saved":"Save"}</b></button><button class="rp-sh" type="button" data-a="share">${RPI.sh}Share</button></div>`;
+  document.body.appendChild(ov);const v=ov.querySelector("video"),bar=ov.querySelector(".rp-bar i"),pp=ov.querySelector(".rp-pp"),snd=ov.querySelector('[data-a="snd"]');
+  // opening: it grows out of the banner you tapped
+  if(from&&ov.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const sx=from.width/innerWidth,sy=from.height/innerHeight,tx=from.left+from.width/2-innerWidth/2,ty=from.top+from.height/2-innerHeight/2;
+    ov.animate([{transform:`translate(${tx}px,${ty}px) scale(${sx},${sy})`,borderRadius:"22px",opacity:.4},{transform:"none",borderRadius:"0px",opacity:1}],{duration:300,easing:"cubic-bezier(.2,.8,.2,1)"})}
+  else if(ov.animate)ov.animate([{opacity:0},{opacity:1}],{duration:180});
+  let raf=0,closing=false;const tick=()=>{if(v.duration)bar.style.transform=`scaleX(${Math.min(1,v.currentTime/v.duration)})`;raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);
+  const setPaused=p_=>{ov.classList.toggle("paused",p_)};v.onplay=()=>setPaused(false);v.onpause=()=>{if(!closing)setPaused(true)};
+  v.play().catch(()=>{v.muted=true;snd.innerHTML=RPI.mute;v.play().catch(()=>setPaused(true))});
+  const close=()=>{if(closing)return;closing=true;cancelAnimationFrame(raf);v.pause();const done=()=>{ov.remove();URL.revokeObjectURL(u)};
+    if(ov.animate){const a=ov.animate([{opacity:1,transform:ov.style.transform||"none"},{opacity:0,transform:(ov.style.transform||"")+" scale(.96)"}],{duration:200,easing:"ease-in",fill:"forwards"});a.onfinish=done}else done()};
+  ov._close=close;
+  ov.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b){if(v.paused)v.play().catch(()=>{});else v.pause();return}
+    const a=b.dataset.a;if(a==="x")close();
+    else if(a==="snd"){v.muted=!v.muted;snd.innerHTML=v.muted?RPI.mute:RPI.snd;snd.setAttribute("aria-label",v.muted?"Unmute":"Mute")}
+    else if(a==="share")shareTap(b,()=>clipShare(blob,type,at));
+    else if(a==="save"&&!b.disabled){b.disabled=true;b.querySelector("b").textContent="Saving…";buzz(10);
+      Promise.resolve().then(()=>clipSave(blob,type,at,true)).then(ok=>{if(!ov.isConnected)return;if(ok!==false){b.classList.add("done");b.querySelector("span").innerHTML=RPI.ok;b.querySelector("b").textContent="Saved"}else{b.disabled=false;b.querySelector("b").textContent="Save"}},()=>{b.disabled=false;b.querySelector("b").textContent="Save"})}});
+  // swipe down to close, like a story
+  let y0=null,dy=0;ov.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;y0=e.clientY;dy=0});
+  ov.addEventListener("pointermove",e=>{if(y0===null)return;dy=Math.max(0,e.clientY-y0);if(dy>8){ov.style.transform=`translateY(${dy}px) scale(${1-Math.min(.12,dy/2500)})`;ov.style.borderRadius=Math.min(28,dy/6)+"px"}});
+  const up=()=>{if(y0===null)return;y0=null;if(dy>110)close();else if(dy>8){ov.style.transition="transform .25s cubic-bezier(.2,.8,.2,1),border-radius .25s";ov.style.transform="";ov.style.borderRadius="";setTimeout(()=>ov.style.transition="",260)}
+    if(dy>8){const st=e=>{e.stopPropagation();ov.removeEventListener("click",st,true)};ov.addEventListener("click",st,true);setTimeout(()=>ov.removeEventListener("click",st,true),50)}};
+  ov.addEventListener("pointerup",up);ov.addEventListener("pointercancel",up)}
 function camStop(drop){const r=CAM.rec;CAM.rec=null;if(!drop)CAM.once=false;if(r&&r.state!=="inactive"){r._drop=!!drop;if(!drop)CAM.saving=true;try{r.requestData()}catch(e){}r.stop()}}
 const svgImgs={};
 function svgImg(el,col){const k=el.outerHTML+col;if(svgImgs[k])return svgImgs[k].complete&&svgImgs[k].naturalWidth?svgImgs[k]:null;
@@ -5683,6 +5712,7 @@ function closeSettings(now_){const pg=$("setPage");if(!pg)return;pg.classList.re
 /* Back: the phone’s back gesture or button (and the browser’s back) steps back one screen instead of closing the app.
    Order: a page over the app, then a panel, then the screen’s own back button, then home. At home it leaves. */
 function appBack(){
+  {const rp=document.querySelector(".rpv");if(rp&&rp._close){rp._close();return true}}
   {const bz=$("busyDlg");if(bz&&bz.open)return true;if($("sheet")._lock&&$("sheet").open)return true}
   {const dl=[...document.querySelectorAll("dialog.askdlg[open]")].pop();if(dl){if(!dl.querySelector("button:disabled"))dl.close();return true}}
   {const cp=$("cpop");if(cp&&cp.open){cpClose();return true}}
