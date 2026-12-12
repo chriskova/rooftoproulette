@@ -961,6 +961,7 @@ html.dark #wcPage.dkpage .wp-sw.sgrp{background:color-mix(in srgb,var(--dkc) 18%
 .trow .btn{width:auto;flex:1;min-width:30%}
 .sheet select{width:100%;background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+@media (hover:none) and (pointer:coarse){:focus-visible,.strow.tgl:focus-visible .sw,.dk-sw:focus-visible .sw{outline:none!important}}   /* touchscreens: iPhone draws keyboard focus boxes when the app moves focus (sheets, pop-ups); keep them for keyboards only */
 @media (prefers-reduced-motion:reduce){.flip,.bar,.pin.big,dialog.sheet[open]{animation:none}}
 
 /* v4 additions */
