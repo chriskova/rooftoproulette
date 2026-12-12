@@ -349,7 +349,7 @@ setTimeout(()=>{try{tickOff()}catch(e){}},0);   // tidy lists from before this r
 // rooftops too far from the rest for a timed game (fewer than 5 rooftops within 2 km)
 const FAR=new Set(VENUES.filter(v=>VENUES.filter(u=>dist(u,v)<=2000).length<5).map(v=>v.id));
 // Timed game: "skip" only leaves out bars you’ve been to in a past game (your own Been list doesn’t count here).
-function playable(list,newOnly){const c=collectedMap();return list.filter(v=>!FAR.has(v.id)&&(!newOnly||!c[v.id]))}   // Timed game: Pass doesn’t apply, you get 3 vetoes instead
+function playable(list,newOnly){const c=collectedMap();return list.filter(v=>!FAR.has(v.id)&&(!newOnly||isNew(v.id,c)))}   // skip visited: crawled before OR added to Visited by hand (same as R&R)   // Timed game: Pass doesn’t apply, you get 3 vetoes instead
 const inCircle=(c,r)=>VENUES.filter(v=>dist(c,v)<=r*1000);
 const openIn=(c,r,t,newOnly)=>playable(inCircle(c,r),newOnly).filter(v=>openOK(v,t||now()));
 function nextOpen(list,t){ // earliest opening time later today among closed bars
@@ -1424,7 +1424,7 @@ function renderWiz(){
       sug.classList.toggle("off",mode!=="warn"||sug.classList.contains("off"));   // the Go to pill only while the note’s up; back to the open count once rooftops are open
       if(!sug.classList.contains("off"))$("rrNB").hidden=true;
       // Skip visited: always on the panel, greyed when none of the open rooftops here are ones you’ve been to
-      {const c=collectedMap(),bl=playable(inCircle(z,z.r),false).filter(v=>c[v.id]);
+      {const c=collectedMap(),bl=playable(inCircle(z,z.r),false).filter(v=>!isNew(v.id,c));
         const ch=$("zSkipC"),bop=bl.filter(v=>openOK(v,now())).sort((x,y)=>dist(z,x)-dist(z,y)),bo=bop.length;ch.hidden=false;ch.setAttribute("aria-pressed",String(!!w.newOnly));
         ch.classList.toggle("dis",!bo);ch.setAttribute("aria-disabled",String(!bo));
         // the visited rooftops by name, in yellow: tap the words to see them all (no spoiler: you’ve been)
