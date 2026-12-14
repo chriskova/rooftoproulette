@@ -4503,7 +4503,7 @@ function fitEnd(){const box=$("v-end"),el=$("endMap");if(!box||!el||box.hidden)r
   const room=()=>{const br=box.getBoundingClientRect(),pb=parseFloat(getComputedStyle(box).paddingBottom)||0,kids=[...box.children].filter(k=>k.offsetParent),last=kids.length?Math.max(...kids.map(k=>k.getBoundingClientRect().bottom)):br.top;return Math.floor(br.top+box.clientHeight-pb-last+box.scrollTop)};
   let h=200+room();if(h<170){box.classList.add("tight");el.style.height="200px";h=200+room()}
   for(let k=0;k<4;k++){h=Math.max(110,Math.min(460,h));el.style.height=h+"px";const d=room();if(Math.abs(d)<2)break;h+=d}
-  el.style.height=Math.max(110,Math.min(460,h))+"px";
+  el.style.height=Math.max(110,Math.min(460,h-3))+"px";   // a few px short of exact: a fractional phone screen can otherwise leave it scrollable by a pixel or two
   // the title font can land after the first fit: fit again once it’s in, so the title never runs under the photo
   if(!fitEnd._f&&document.fonts&&document.fonts.status!=="loaded"){fitEnd._f=1;document.fonts.ready.then(()=>{fitEnd._f=0;if(S.route==="end")fitEnd()})}if(eMap){const m=eMap;m.resize&&m.resize();m._fit&&setTimeout(()=>{if(eMap===m&&document.contains(el)&&!box.hidden)try{m._fit()}catch(e){}},60)}}
 addEventListener("resize",()=>{if(S.route==="end")fitEnd()});
@@ -5912,8 +5912,8 @@ function natCall(plugin,method,opts){const C=window.Capacitor;if(!C||!C.isNative
 // goes down: if anything under it scrolls up and down, the stretch is on; otherwise (a screen that fits) it stays still.
 let OS_ON=null,OS_NO=false;
 function osTouch(e){if(OS_NO||!NATIVE||!/Android/i.test(navigator.userAgent))return;let on=false;
-  for(let el=e.target;el&&el.nodeType===1;el=el.parentElement){if(el.scrollHeight>el.clientHeight+1){const oy=getComputedStyle(el).overflowY;if(oy==="auto"||oy==="scroll"){on=true;break}}}
-  const de=document.scrollingElement;if(!on&&de&&de.scrollHeight>de.clientHeight+1)on=true;
+  for(let el=e.target;el&&el.nodeType===1;el=el.parentElement){if(el.scrollHeight>el.clientHeight+4){const oy=getComputedStyle(el).overflowY;if(oy==="auto"||oy==="scroll"){on=true;break}}}
+  const de=document.scrollingElement;if(!on&&de&&de.scrollHeight>de.clientHeight+4)on=true;
   if(on!==OS_ON){OS_ON=on;natCall("Overscroll","set",{on}).catch(()=>{OS_NO=true})   /* an older install without it: leave it be */}}
 addEventListener("touchstart",osTouch,{capture:true,passive:true});
 const openAppSettings=()=>natCall("NativeSettings","open",{optionAndroid:"application_details",optionIOS:"app"});
