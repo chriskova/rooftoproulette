@@ -843,7 +843,9 @@ html.dark #wcPage.dkpage .wp-sw.sgrp{background:color-mix(in srgb,var(--dkc) 18%
 
 .sc-top{gap:6px}.sc-top .scttl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;letter-spacing:.08em}
 .scback{appearance:none;flex:none;background:none;border:0;padding:4px;margin-left:-6px;color:var(--text);display:grid;place-items:center;cursor:pointer}.scback svg{width:22px;height:22px}
-.phclips{position:absolute;right:3px;bottom:3px;font-style:normal;font-size:11px;font-weight:800;background:rgba(11,13,18,.78);color:#fff;border-radius:6px;padding:1px 4px;pointer-events:none}
+.phclips{position:absolute;right:3px;bottom:3px;font-style:normal;font-size:11px;font-weight:800;background:rgba(11,13,18,.78);color:#fff;border-radius:6px;padding:1px 4px;pointer-events:auto;cursor:pointer}
+.phclips::before{content:"";position:absolute;inset:-6px}   /* a bigger target on a small badge */
+.scph.none .phclips{top:3px;bottom:auto}   /* no photo yet: badge up top, clear of "Add photo" */
 .schead .scph,.sctop .scph{position:relative}
 .mview{position:fixed;inset:0;z-index:2700;background:#000;opacity:0;transition:opacity .2s;display:flex;flex-direction:column}.mview.on{opacity:1}
 .mv-car{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.mv-car::-webkit-scrollbar{display:none}

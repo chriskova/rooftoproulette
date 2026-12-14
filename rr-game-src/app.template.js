@@ -4640,9 +4640,9 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
     else if(k==="quick")staySheet(r,by(1),l,v);else if(k==="long")staySheet(r,by(-1),l,v);
     else if(k==="dist"||k==="time")crawlStatSheet(k,r.id,l)});
   if(r.followed&&!r.photo){$("scPh").remove()}   // a friend’s crawl: their photos stay on their phone, and the photo’s theirs to pick
-  else $("scPh").onclick=e=>r.photo&&!e.target.closest("[data-chg]")?mediaView(r):r.followed?null:photoSheet(r,renderEnd);
+  else $("scPh").onclick=e=>e.target.closest("[data-clips]")||(r.photo&&!e.target.closest("[data-chg]"))?mediaView(r):r.followed?null:photoSheet(r,renderEnd);   // the ▶ clips badge opens the clips; with no photo the slot still adds one
   if(r.followed){const c=$("scPh")&&$("scPh").querySelector("[data-chg]");if(c)c.remove()}   // the host’s photo: shown, not changed here
-  if(!isShared&&!r.demo)clipList(r.id).then(L=>{const ph=$("scPh");if(L.length&&ph&&document.contains(ph)){ph.insertAdjacentHTML("beforeend",`<i class="phclips">▶ ${L.length}</i>`);if(!r.photo)ph.onclick=()=>mediaView(r)}}).catch(()=>{});
+  if(!isShared&&!r.demo)clipList(r.id).then(L=>{const ph=$("scPh");if(L.length&&ph&&document.contains(ph)){ph.insertAdjacentHTML("beforeend",`<i class="phclips" data-clips="1" role="button" aria-label="Watch ${L.length===1?"the clip":L.length+" clips"}">▶ ${L.length}</i>`)}}).catch(()=>{});
   box.querySelectorAll("[data-ph]").forEach(t=>{const b=byId(t.dataset.ph);if(!b||t.style.backgroundImage)return;if(phMem[b.id]===undefined&&!phAllowed(b.id,"play"))return;
     (phMem[b.id]!==undefined?Promise.resolve(phMem[b.id]):barPhoto(b)).then(ph=>{if(ph){t.style.backgroundImage=`url('${ph.url}')`;t.classList.add("photo","phd")}}).catch(()=>{})});
   if($("scar2")){const car=$("scar2"),ds=[...box.querySelectorAll("#scdots2 [data-p]")];let cur=0;
