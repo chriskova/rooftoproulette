@@ -4350,8 +4350,8 @@ function stats(r){
   for(let i=1;i<pts.length;i++){const d=dist(pts[i-1],pts[i])*1.3;total+=d;legs.push({to:arrived[i],d})}
   const longest=legs.slice().sort((a,b)=>b.d-a.d)[0];let quick=null;
   for(let i=1;i<arrived.length;i++){const p=arrived[i-1];if(p.leftAt!=null){const dt=arrived[i].arrivedAt-p.leftAt;if(dt>=0&&(!quick||dt<quick.ms))quick={ms:dt,from:p.id,to:arrived[i].id}}}
-  // what the crawl card and its shares list: rooftops that counted, plus ones you couldn't get into. A rooftop that didn't count
-  // (left too soon, or you said not to count it) isn't part of the crawl, so it isn't shown (still walked, so distance keeps it)
+  // what the share cards list: rooftops that counted, plus ones you couldn't get into. The crawl card itself keeps every rooftop
+  // (a "Didn't count" one is part of the night's story); a share shows only the crawl
   const shown=arrived.filter(v=>v.counted!==false||v.cant);
   return {arrived,shown,counted,total,longest,quick,dur:(r.endedAt||r.endsAt)-(arrived.length?arrived[0].arrivedAt:r.startedAt),last:arrived[arrived.length-1]};
 }
@@ -4476,7 +4476,7 @@ async function bigMap(r,st){
   m=await makeMap("bigMap",{greedy:true,noMe:true});if(!m)return;
   const {stops:pts,trail:tr}=crawlPath(r,st);
   if(!r.noLoc&&pts.length>1){if(tr.length>1)m.route(tr);else m.route(pts,true)}   // the walk when it was recorded; otherwise dotted straight lines between rooftops
-  st.shown.forEach((v,i)=>{const b=byId(v.id);m.num(b,i+1,v.counted!==true,b.name)});
+  st.arrived.forEach((v,i)=>{const b=byId(v.id);m.num(b,i+1,v.counted!==true,b.name)});
   const all=pts.concat(tr);if(!all.length&&r.center)all.push(r.center);setTimeout(()=>m.fitPts(all,17,{top:80,left:30,right:30,bottom:40}),80);
 }
 // Test mode: no GPS trail from a real walk, so draw one. A real walking route from Google when it’s available,
@@ -4578,7 +4578,7 @@ function renderEnd(){
   const isShared=r===SHARED;
   const cr=r.mode==="cruise",st=stats(r),n=st.counted.length,lenTxt=cr?"R&amp;R":r.len===60?"1 hour":"2 hours",aw=awardsFor(r,st);
   const pending=r.followed?[]:r.visits.map((v,i)=>({v,i})).filter(o=>o.v.counted===null);   // a followed crawl: the host answers these, not you
-  const atBars=st.shown.reduce((s,v)=>s+((v.leftAt||r.endedAt)-v.arrivedAt),0),moving=Math.max(0,st.dur-atBars);
+  const atBars=st.arrived.reduce((s,v)=>s+((v.leftAt||r.endedAt)-v.arrivedAt),0),moving=Math.max(0,st.dur-atBars);
   const still=cr&&r.autoEnded&&!r.stillAsked&&!S.game&&now()-r.endedAt<12*3600000;
   if(!r.photo&&!r.noPhoto&&r.photos&&r.photos.length){r.photo=r.photos[r.photos.length-1];saveH()}
   {const os=box.querySelector(".bstrip");box._sl=os&&box._slId===r.id?os.scrollLeft:null;box._slId=r.id}   // a redraw of the same card keeps the strip where it was
@@ -4596,14 +4596,14 @@ function renderEnd(){
     ${still?`<div class="still"><b>Still going?</b><span>Your crawl wrapped at 3 hours and it’s saved. Still out? Pick up where you left off.</span><div class="row2"><button class="btn sm" type="button" id="stY">Keep going</button><button class="btn sm dark" type="button" id="stN">That’s a wrap</button></div></div>`:""}
     <div class="sc">
       <div class="sc-top">${S.endBack==="play"&&!isShared?`<button class="scback" type="button" id="doneBtn" aria-label="Close">${I.x}</button>`:`<button class="scback" type="button" id="doneBtn" aria-label="Back">${I.back}</button>`}<span class="eyebrow scttl">${cr?"R&amp;R":LEN(r.len)} · ${dateTxt(rt(r,r.startedAt))}</span><span class="sctr">${crewHTML(r)}<button class="scmore" type="button" id="scMore" aria-label="Crawl options">${I.more}</button></span></div>
-      ${(()=>{const stays=st.shown.filter(v=>v.leftAt&&!v.lastOrders).map(v=>v.leftAt-v.arrivedAt),lng=stays.length?Math.max(...stays):0;
+      ${(()=>{const stays=st.arrived.filter(v=>v.leftAt&&!v.lastOrders).map(v=>v.leftAt-v.arrivedAt),lng=stays.length?Math.max(...stays):0;
         const K=r.noLoc?[[n,n===1?"Rooftop":"Rooftops"],[hmm(st.dur),"Total time"]]:cr?[[n,n===1?"Rooftop":"Rooftops"],[km(st.total),"Distance",st.arrived.length>1&&"dist"],[hmm(st.dur),"Total time"]]:[[n,n===1?"Rooftop":"Rooftops"],[km(st.total),"Distance",st.arrived.length>1&&"dist"],[hmm(moving),"Travel time"]];
         const M=r.noLoc?[]:cr?[[hmm(atBars),"Rooftop time",st.arrived.length&&"time"],[lng?hmm(lng):"—","Longest stay",lng&&"long"],[stays.length?hmm(stays.reduce((a,b)=>a+b,0)/stays.length):"—","Average stay"]]
           :[[hmm(atBars),"Rooftop time",st.arrived.length&&"time"],[stays.length?hmm(stays.reduce((a,b)=>a+b,0)/stays.length):"—","Average stay"],[st.longest?mOrKm(st.longest.d):"—","Longest leg",st.longest&&"leg"]];
         const meta=`${cr?`${I.pin} ${esc(placeOf(r))}`:`${I.pin} ${esc(placeOf(r))} · ${kmTxt(r.radius)}`}${r.jp&&!cr?`<span class="jpmini">${jpIcon(r.jp.k)} ${(JACKPOTS.find(x=>x.k===r.jp.k)||{t:""}).t}</span>`:""}`;
         return `<div class="schead"><div class="sct"><button class="scname${r.title&&!cr?"":" add"}" type="button" id="scName">${r.title?(cr?`${IC.edit} Rename`:esc(r.title)+` <span aria-hidden="true">${IC.edit}</span>`):"+ Name this crawl"}</button><div class="aw-t">${aw[0].plain?esc(aw[0].t):aw[0].t}</div>${aw[0].why?`<div class="aw-w">${aw[0].why}</div>`:""}<div class="scmeta">${meta}</div></div>
           <button class="scph${r.photo?"":" none"}" type="button" id="scPh" aria-label="${r.photo?"Change photo":"Add photo"}">${r.photo?`<img src="${r.photo}" alt=""><span class="scph-chg" data-chg="1">${I.camera}Change</span>`:`${I.camera}<small>Add photo</small>`}</button></div>
-${(()=>{const SV=window.SUMV||"b",arr=st.shown;
+${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
           const row=(v,i,k)=>{const b=byId(v.id),stay=v.leftAt?(v.leftAt-v.arrivedAt):(r.endedAt-v.arrivedAt),bod=r.barOfDay===v.id,tm=v.cant?"No entry":v.lastOrders?"Last orders":v.counted===false?"Didn’t count":r.noLoc?"":hmm(Math.max(0,stay)),cp=cardPhoto(b);
             if(k==="strip")return `<div class="bcard${v.counted===true?"":" x"}${bod?" isbod":""}" ${bod?'data-bodopen="1"':`data-bar="${b.id}"`} role="button" tabindex="0"><span class="bth${cp.cls}" data-ph="${b.id}"${cp.style}><i>${i+1}</i></span><span class="nm">${esc(b.name)}</span><span class="tm">${tm}</span>${bod?'<span class="bodtag">Bar of the day</span>':""}</div>`;
             return `<div class="brow${v.counted===true?"":" x"}${bod?" isbod":""}"${bod?' data-bodopen="1" role="button"':""}><span class="bth${cp.cls}" data-ph="${b.id}"${cp.style}></span><i>${i+1}</i><span class="nmw"><span class="nmx"><span class="nm">${esc(b.name)}</span>${bod?'<span class="bodtag">Bar of the day</span>':""}</span><span class="tm">${tm}</span></span></div>`};
@@ -4632,10 +4632,10 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.shown;
     setTimeout(()=>{if(d.isConnected&&S.route==="end")d.showModal();else d.remove()},350)}
   box.querySelectorAll("[data-bodopen]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(r.followed){const t=b.querySelector("[data-ph]"),v=t&&byId(t.dataset.ph);if(v)barSheet(v,r);return}S.bodOpen=r.id;renderEnd()});
   box.querySelectorAll("[data-bar]").forEach(c=>c.onclick=()=>{const v=byId(c.dataset.bar);if(v)barSheet(v,r)});
-  if(!isShared&&!r.demo)box.querySelectorAll(".bcard,.brow").forEach((c,i)=>{const vis=st.shown[i];if(vis)longPress(c,()=>removeAsk(r,vis,false))});
+  if(!isShared&&!r.demo)box.querySelectorAll(".bcard,.brow").forEach((c,i)=>{const vis=st.arrived[i];if(vis)longPress(c,()=>removeAsk(r,vis,false))});
   // the stats on the map open what they’re about: the leg, the stop, the breakdown
   box.querySelectorAll("[data-st]").forEach(t=>t.onclick=e=>{e.stopPropagation();const k=t.dataset.st,l=t.dataset.sl,v=t.dataset.sv;
-    const stays=st.shown.filter(x=>x.leftAt&&!x.lastOrders),by=f=>stays.slice().sort((a,b)=>f*((a.leftAt-a.arrivedAt)-(b.leftAt-b.arrivedAt)))[0];
+    const stays=st.arrived.filter(x=>x.leftAt&&!x.lastOrders),by=f=>stays.slice().sort((a,b)=>f*((a.leftAt-a.arrivedAt)-(b.leftAt-b.arrivedAt)))[0];
     if(k==="leg"){const j=st.arrived.indexOf(st.longest.to);if(j>0)legSheet(r,st.arrived[j-1].id,st.longest.to.id,l,v)}
     else if(k==="quick")staySheet(r,by(1),l,v);else if(k==="long")staySheet(r,by(-1),l,v);
     else if(k==="dist"||k==="time")crawlStatSheet(k,r.id,l)});
@@ -4676,7 +4676,7 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.shown;
     const el=$("endMap"),m=await makeMap("endMap",{noMe:true,locked:true});if(!m||!document.contains(el))return;eMap=m;
     const {stops:pts,trail:tr}=crawlPath(r,st);
     if(!r.noLoc&&pts.length>1){if(tr.length>1)m.route(tr);else m.route(pts,true)}   // the walk when it was recorded; otherwise dotted straight lines between rooftops
-    st.shown.forEach((v,i)=>{const b=byId(v.id);m.num(b,i+1,v.counted!==true,b.name)});
+    st.arrived.forEach((v,i)=>{const b=byId(v.id);m.num(b,i+1,v.counted!==true,b.name)});
     // leave room under the route for the stats laid over the bottom of the map
     const all=pts.concat(tr).filter(Boolean);if(!all.length&&r.center)all.push(r.center);
     m._fit=()=>{if(eMap!==m||!document.contains(el))return;const ov=box.querySelector(".scmap .scov"),h=el.offsetHeight,ob=ov&&getComputedStyle(ov).position==="absolute"?Math.round(ov.offsetHeight*.55):24,pad=h-ob-20>70?{top:20,left:26,right:26,bottom:ob}:{top:10,left:20,right:20,bottom:Math.max(10,h-80)};m.fitPts(all,17,pad)};m._fit();
@@ -5706,7 +5706,7 @@ function crawlStatSheet(kind,id,rec,lv){
     let rows,vis="";
     if(isD){rows=st.arrived.slice(1).map((v,i)=>{const a=byId(st.arrived[i].id),b_=byId(v.id),d=dist(a,b_)*1.3;
         return `<div class="srow">${nm(i+1,v)}${th(b_)}<span class="t"><small>From ${esc(a.name)}</small><b>${esc(b_.name)}</b></span><span class="d">${mOrKm(d)}</span></div>`}).join("")||`<div class="srow"><span class="t"><b>Just the one rooftop, no walking yet</b></span></div>`}
-    else rows=st.shown.map((v,i)=>{const b_=byId(v.id);
+    else rows=st.arrived.map((v,i)=>{const b_=byId(v.id);
         return `<div class="srow${v.counted===true?"":" x"}">${nm(i,v)}${th(b_)}<span class="t"><b>${esc(b_.name)}</b>${v.counted===true?"":"<small>Didn’t count</small>"}</span><span class="d${long===v?" amb":""}">${r.noLoc?"":hmm(stay(v))}</span></div>`}).join("");
     if(isD||isB)vis=`<div class="lgmap csmap"><div id="csMap"></div></div>`;
     else if(st.counted.length){const tot_=st.counted.reduce((s_,v)=>s_+stay(v),0)||1;
@@ -5719,7 +5719,7 @@ function crawlStatSheet(kind,id,rec,lv){
       const m=await makeMap("csMap",{noMe:true,locked:true});if(!m||!$("csMap"))return;
       const {stops:pts,trail:tr}=crawlPath(r,st);
       if(!r.noLoc&&pts.length>1){if(tr.length>1)m.route(tr);else m.route(pts,true)}
-      st.shown.forEach((v,i)=>{const b_=byId(v.id);if(b_)m.num(b_,i+1,v.counted!==true,b_.name)});
+      st.arrived.forEach((v,i)=>{const b_=byId(v.id);if(b_)m.num(b_,i+1,v.counted!==true,b_.name)});
       const all=pts.concat(tr);if(!all.length&&r.center)all.push(r.center);setTimeout(()=>m.fitPts(all,17,{top:36,left:36,right:36,bottom:36}),80)});
     return}
   const tot=N.reduce((s,x)=>s+val(x),0);
