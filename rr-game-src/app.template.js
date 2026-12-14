@@ -5431,7 +5431,7 @@ function lsPage(k){const c=collectedMap(),T={want:"Hit list",fav:"Favourites",be
   let pg=$("lsPage");if(!pg){pg=document.createElement("div");pg.id="lsPage";pg.className="setpage";document.body.appendChild(pg);try{history.pushState({lsPage:1},"")}catch(e){}requestAnimationFrame(()=>requestAnimationFrame(()=>pg.classList.add("on")))}
   if($("sheet").open)closeSheet();
   pg.innerHTML=`<div class="sphead"><button class="spback" type="button" id="lpBack" aria-label="Back">${I.back}</button><b>${T}</b></div><div class="spbody">
-    <div class="lshero${fan?"":" plain"}">${fan?`<div class="lsmos" id="lsMos"></div>`:""}<div class="lsht"><div class="eyebrow" id="lpCity"></div><h3 class="sptitle">${T}</h3><small id="lsN"></small>${k==="want"||k==="fav"?`<button class="lsspin" type="button" id="lsSpin">${I.dice||""}Spin this list</button>`:""}</div></div><p class="lsdesc">${{want:"Rooftops you want to try",fav:"Rooftops you’ve been to and loved",been:"Your crawls add rooftops here. Add any you’ve been to outside the app.",nfu:"Rooftops left out of R&amp;R. Timed crawls aren’t affected."}[k]}</p>
+    <div class="lshero${fan?"":" plain"}">${fan?`<div class="lsmos" id="lsMos"></div>`:""}<div class="lsht"><div class="eyebrow" id="lpCity"></div><h3 class="sptitle">${T}</h3><small id="lsN"></small>${k==="want"||k==="fav"?`<button class="lsspin" type="button" id="lsSpin">${I.dice||""}Spin this list</button>`:""}</div></div><p class="lsdesc">${{want:"Rooftops you want to try",fav:"Rooftops you’ve been to and loved",been:"Every rooftop you’ve been to",nfu:"Rooftops left out of R&amp;R. Timed crawls aren’t affected."}[k]}</p>
     <div class="lsalso" id="lpAlso"></div><div id="lpItems"></div></div>`;
   lgTitle(pg);pageAbove(pg);
   $("lpBack").onclick=()=>{try{if(history.state&&history.state.lsPage)history.back();else closeLs()}catch(e){closeLs()}};
@@ -5445,7 +5445,7 @@ function lsPage(k){const c=collectedMap(),T={want:"Hit list",fav:"Favourites",be
     const mine=VENUES.filter(v=>cityOf(v)===city&&has(v.id)).sort((a,b)=>(openOK(b,t_)?1:0)-(openOK(a,t_)?1:0)||(so==="az"?a.name.localeCompare(b.name):so==="recent"?when(b)-when(a):dk(a)-dk(b))||a.name.localeCompare(b.name)),n=mine.length;
     const SO=[["near","Nearest"],["az","A–Z"],["recent",k==="been"?"Recently visited":"Recently added"]];
     $("lpCity").textContent=city;
-    $("lsN").textContent=n?`${n} rooftop${n===1?"":"s"}`:{want:"Add rooftops you want to try",fav:"Add rooftops you love",been:"Crawls add rooftops here",nfu:"Rooftops you leave out of R&R"}[k];
+    $("lsN").textContent=n?`${n} rooftop${n===1?"":"s"}`:{want:"Add rooftops you want to try",fav:"Add rooftops you love",been:"Add rooftops you’ve been to",nfu:"Rooftops you leave out of R&R"}[k];
     if($("lsSpin"))$("lsSpin").hidden=n<2;
     if(fan){const four=[...mine].sort((a,b)=>(phMem[b.id]?1:0)-(phMem[a.id]?1:0)).slice(0,3),mos=$("lsMos");mos.className="lsmos fan f"+four.length+(n?"":" none");
       mos.innerHTML=n?four.map(v=>{const ph=phMem[v.id];return `<i data-mp="${v.id}"${ph?` style="background-image:url('${ph.url}')"`:""}>${ph?"":esc(v.name.replace(/^the\s+/i,"")[0]||"")}</i>`}).reverse().join(""):`<i>${k==="want"?HEART:k==="been"?TICK:HRT}</i>`;
@@ -5453,7 +5453,8 @@ function lsPage(k){const c=collectedMap(),T={want:"Hit list",fav:"Favourites",be
     const also=CITIES.map(x=>({x,n:VENUES.filter(v=>cityOf(v)===x.name&&has(v.id)).length})).filter(o=>o.x.name!==city&&o.n);
     $("lpAlso").innerHTML=also.length?`Also saved: ${also.map(o=>`<button type="button" data-cy="${o.x.name}">${o.x.name} ${o.n} ›</button>`).join(" ")}`:"";
     $("lpAlso").querySelectorAll("[data-cy]").forEach(b=>b.onclick=()=>{city=b.dataset.cy;paint()});
-    const subM=v=>{const o=openState(v,t_);return `${esc(v.area)} · <span class="op${o.open?" on":""}">${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>`};
+    // Visited rows: when you last crawled it, or that you added it yourself (opening hours are a tap away on its card)
+    const subM=v=>{if(k==="been")return `${esc(v.area)} · ${lastV[v.id]?dateTxt(lastV[v.id]):"Added by you"}`;const o=openState(v,t_);return `${esc(v.area)} · <span class="op${o.open?" on":""}">${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>`};
     $("lpItems").innerHTML=n?`<div class="lstools"><button class="lsrow lsaddrow" type="button" id="lsAdd"><span class="pl">${I.plus}</span><span class="t"><b>Add rooftops</b></span></button><label class="lssort"><span>${SO.find(o=>o[0]===so)[1]}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><select id="lsSort" aria-label="Sort">${SO.map(o=>`<option value="${o[0]}"${o[0]===so?" selected":""}>${o[1]}</option>`).join("")}</select></label></div>`
       +`<div class="card list lscard">${mine.map(v=>`<div class="lsrow lsmine${openOK(v,t_)?" on":" shut"}" role="button" tabindex="0" data-m="${v.id}"${k==="been"&&c[v.id]&&!S.been[v.id]?' data-fixed="1"':""}>${vthumb(v)}<span class="t"><b>${esc(v.name)}${rowMarks(v,null,!!(c[v.id]||S.been[v.id]))}</b><small>${subM(v)}</small></span><span class="d">${y&&dk(v)<50000?mOrKm(dk(v)):""}</span><button class="rmdots" type="button" data-mm="${v.id}" aria-label="More for ${esc(v.name)}">${DOTS}</button></div>`).join("")}</div>`
       :`<button class="btn lsaddbig" type="button" id="lsAdd">${I.plus} Add rooftops</button>`;
@@ -5580,7 +5581,7 @@ function renderHist(){
     ${typeof tabSignIn==="function"?tabSignIn():""}
     <div class="grid2 hstats">
       <button class="stat tap" type="button" id="hCrawls"><small>Crawls <span class="chev">›</span></small><b>${games}</b><em>${thisMonth?thisMonth+" this month":"Last: "+dateTxt(rt(H[0],H[0].startedAt))}</em></button>
-      <button class="stat tap" type="button" id="hVisits"><small>Rooftops visited <span class="chev">›</span></small><b>${uniq}</b><em>Avg ${+(bars/games).toFixed(1)} a crawl</em></button>
+      <button class="stat tap" type="button" id="hVisits"><small>Rooftops crawled <span class="chev">›</span></small><b>${uniq}</b><em>Avg ${+(bars/games).toFixed(1)} a crawl</em></button>
       <button class="stat tap" type="button" id="hDist"><small>Distance <span class="chev">›</span></small><b>${TI.some(Boolean)?km(dist_):"—"}</b><em>${TI.some(Boolean)?"Avg "+km(dist_/tracked)+" a crawl":"Needs location"}</em></button>
       <button class="stat tap" type="button" id="hTime"><small>Time at rooftops <span class="chev">›</span></small><b>${tv.length?hmm(atBars):"—"}</b><em>${tv.length?"Avg "+hmm(atBars/tv.length)+" a rooftop":"Needs location"}</em></button>
     </div>
@@ -5646,7 +5647,7 @@ function deleteCrawl(r){const i=H.findIndex(x=>x.id===r.id);if(i<0)return;
 // then the list. The top stays put; only the list scrolls. Buttons sit fixed at the bottom.
 const ssHead=(lbl,big,sub)=>`<div class="eyebrow">${lbl}</div><h3 class="lgv">${big}</h3>${sub?`<p class="note vsum">${sub}</p>`:""}`;
 const ssx=(head,list,foot)=>`<div class="ssx"><div class="ssx-h">${head}</div>${list?`<div class="ssx-l">${list}</div>`:""}${foot?`<div class="ssx-f">${foot}</div>`:""}</div>`;
-// The four My Tab stats (Crawls, Rooftops visited, Distance, Time at rooftops) are full pages that slide in from the side,
+// The four My Tab stats (Crawls, Rooftops crawled, Distance, Time at rooftops) are full pages that slide in from the side,
 // like Wildcards and the saved lists. Anything you tap on one stacks on top (a crawl’s numbers, a rooftop’s card),
 // and back always goes one step back: from a crawl card to the sheet or page you opened it from, then to My Tab.
 function visitsSheet(){statSheet("visits")}
@@ -5654,9 +5655,10 @@ function crawlsSheet(){statSheet("crawls")}
 function statData(kind){const yr=String(new Date(now()).getFullYear());let m=null;
   const mon=t=>{const mm=monthTxt(t),[mo,y]=mm.split(" "),h=mm!==m?`<div class="grouphd">${mo}${y!==yr?" "+y:""}</div>`:"";m=mm;return h};
   if(kind==="visits"){const vs=allVisits(),uniq=new Set(vs.map(x=>x.b.id)).size;
-    return {title:"Rooftops visited",big:uniq,sub:`${vs.length} visit${vs.length===1?"":"s"} in total`,
-      list:vs.map(x=>mon(x.t)+`<button class="vrow" type="button" data-b="${x.b.id}">${vthumb(x.b)}<span class="t"><b>${esc(x.b.name)}${S.fav[x.b.id]?` <i class="fv">${HRTF}</i>`:""}</b><small>${dateTxt(x.t)} · ${clock12(sydAt(x.t).min)} · ${x.r.mode==="cruise"?"R&amp;R":LEN(x.r.len)}</small></span><span class="chev vch">›</span></button>`).join(""),
-      bind(pg){pg.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{const v=byId(x.dataset.b),sc=stScroll();if(v){barSheet(v,null,{back:()=>statSheet("visits",{scroll:sc,swap:true})});sheetSwap()}})}}}
+    return {title:"Rooftops crawled",big:uniq,sub:`${vs.length} visit${vs.length===1?"":"s"} in total`,
+      // only rooftops from crawls; the Visited list (crawled + added by hand) is one tap away for anyone who came here to add one
+      list:`<p class="sthint">From your crawls · <button type="button" class="stlk" id="stVis">See Visited list ›</button></p>`+vs.map(x=>mon(x.t)+`<button class="vrow" type="button" data-b="${x.b.id}">${vthumb(x.b)}<span class="t"><b>${esc(x.b.name)}${S.fav[x.b.id]?` <i class="fv">${HRTF}</i>`:""}</b><small>${dateTxt(x.t)} · ${clock12(sydAt(x.t).min)} · ${x.r.mode==="cruise"?"R&amp;R":LEN(x.r.len)}</small></span><span class="chev vch">›</span></button>`).join(""),
+      bind(pg){const sv=pg.querySelector("#stVis");if(sv)sv.onclick=()=>lsPage("been");pg.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{const v=byId(x.dataset.b),sc=stScroll();if(v){barSheet(v,null,{back:()=>statSheet("visits",{scroll:sc,swap:true})});sheetSwap()}})}}}
   if(kind==="crawls"){const N=H.map(stats);
     const where=r=>(r.areas&&r.areas[0])||"";   // every row shows where it was, same parts in the same place
     const DOT3='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg>';
