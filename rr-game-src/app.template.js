@@ -4350,7 +4350,10 @@ function stats(r){
   for(let i=1;i<pts.length;i++){const d=dist(pts[i-1],pts[i])*1.3;total+=d;legs.push({to:arrived[i],d})}
   const longest=legs.slice().sort((a,b)=>b.d-a.d)[0];let quick=null;
   for(let i=1;i<arrived.length;i++){const p=arrived[i-1];if(p.leftAt!=null){const dt=arrived[i].arrivedAt-p.leftAt;if(dt>=0&&(!quick||dt<quick.ms))quick={ms:dt,from:p.id,to:arrived[i].id}}}
-  return {arrived,counted,total,longest,quick,dur:(r.endedAt||r.endsAt)-(arrived.length?arrived[0].arrivedAt:r.startedAt),last:arrived[arrived.length-1]};
+  // what the crawl card and its shares list: rooftops that counted, plus ones you couldn't get into. A rooftop that didn't count
+  // (left too soon, or you said not to count it) isn't part of the crawl, so it isn't shown (still walked, so distance keeps it)
+  const shown=arrived.filter(v=>v.counted!==false||v.cant);
+  return {arrived,shown,counted,total,longest,quick,dur:(r.endedAt||r.endsAt)-(arrived.length?arrived[0].arrivedAt:r.startedAt),last:arrived[arrived.length-1]};
 }
 
 
@@ -4473,7 +4476,7 @@ async function bigMap(r,st){
   m=await makeMap("bigMap",{greedy:true,noMe:true});if(!m)return;
   const {stops:pts,trail:tr}=crawlPath(r,st);
   if(!r.noLoc&&pts.length>1){if(tr.length>1)m.route(tr);else m.route(pts,true)}   // the walk when it was recorded; otherwise dotted straight lines between rooftops
-  st.arrived.forEach((v,i)=>{const b=byId(v.id);m.num(b,i+1,v.counted!==true,b.name)});
+  st.shown.forEach((v,i)=>{const b=byId(v.id);m.num(b,i+1,v.counted!==true,b.name)});
   const all=pts.concat(tr);if(!all.length&&r.center)all.push(r.center);setTimeout(()=>m.fitPts(all,17,{top:80,left:30,right:30,bottom:40}),80);
 }
 // Test mode: no GPS trail from a real walk, so draw one. A real walking route from Google when it’s available,
@@ -4575,7 +4578,7 @@ function renderEnd(){
   const isShared=r===SHARED;
   const cr=r.mode==="cruise",st=stats(r),n=st.counted.length,lenTxt=cr?"R&amp;R":r.len===60?"1 hour":"2 hours",aw=awardsFor(r,st);
   const pending=r.followed?[]:r.visits.map((v,i)=>({v,i})).filter(o=>o.v.counted===null);   // a followed crawl: the host answers these, not you
-  const atBars=st.arrived.reduce((s,v)=>s+((v.leftAt||r.endedAt)-v.arrivedAt),0),moving=Math.max(0,st.dur-atBars);
+  const atBars=st.shown.reduce((s,v)=>s+((v.leftAt||r.endedAt)-v.arrivedAt),0),moving=Math.max(0,st.dur-atBars);
   const still=cr&&r.autoEnded&&!r.stillAsked&&!S.game&&now()-r.endedAt<12*3600000;
   if(!r.photo&&!r.noPhoto&&r.photos&&r.photos.length){r.photo=r.photos[r.photos.length-1];saveH()}
   {const os=box.querySelector(".bstrip");box._sl=os&&box._slId===r.id?os.scrollLeft:null;box._slId=r.id}   // a redraw of the same card keeps the strip where it was
@@ -4593,14 +4596,14 @@ function renderEnd(){
     ${still?`<div class="still"><b>Still going?</b><span>Your crawl wrapped at 3 hours and it’s saved. Still out? Pick up where you left off.</span><div class="row2"><button class="btn sm" type="button" id="stY">Keep going</button><button class="btn sm dark" type="button" id="stN">That’s a wrap</button></div></div>`:""}
     <div class="sc">
       <div class="sc-top">${S.endBack==="play"&&!isShared?`<button class="scback" type="button" id="doneBtn" aria-label="Close">${I.x}</button>`:`<button class="scback" type="button" id="doneBtn" aria-label="Back">${I.back}</button>`}<span class="eyebrow scttl">${cr?"R&amp;R":LEN(r.len)} · ${dateTxt(rt(r,r.startedAt))}</span><span class="sctr">${crewHTML(r)}<button class="scmore" type="button" id="scMore" aria-label="Crawl options">${I.more}</button></span></div>
-      ${(()=>{const stays=st.arrived.filter(v=>v.leftAt&&!v.lastOrders).map(v=>v.leftAt-v.arrivedAt),lng=stays.length?Math.max(...stays):0;
+      ${(()=>{const stays=st.shown.filter(v=>v.leftAt&&!v.lastOrders).map(v=>v.leftAt-v.arrivedAt),lng=stays.length?Math.max(...stays):0;
         const K=r.noLoc?[[n,n===1?"Rooftop":"Rooftops"],[hmm(st.dur),"Total time"]]:cr?[[n,n===1?"Rooftop":"Rooftops"],[km(st.total),"Distance",st.arrived.length>1&&"dist"],[hmm(st.dur),"Total time"]]:[[n,n===1?"Rooftop":"Rooftops"],[km(st.total),"Distance",st.arrived.length>1&&"dist"],[hmm(moving),"Travel time"]];
         const M=r.noLoc?[]:cr?[[hmm(atBars),"Rooftop time",st.arrived.length&&"time"],[lng?hmm(lng):"—","Longest stay",lng&&"long"],[stays.length?hmm(stays.reduce((a,b)=>a+b,0)/stays.length):"—","Average stay"]]
           :[[hmm(atBars),"Rooftop time",st.arrived.length&&"time"],[stays.length?hmm(stays.reduce((a,b)=>a+b,0)/stays.length):"—","Average stay"],[st.longest?mOrKm(st.longest.d):"—","Longest leg",st.longest&&"leg"]];
         const meta=`${cr?`${I.pin} ${esc(placeOf(r))}`:`${I.pin} ${esc(placeOf(r))} · ${kmTxt(r.radius)}`}${r.jp&&!cr?`<span class="jpmini">${jpIcon(r.jp.k)} ${(JACKPOTS.find(x=>x.k===r.jp.k)||{t:""}).t}</span>`:""}`;
         return `<div class="schead"><div class="sct"><button class="scname${r.title&&!cr?"":" add"}" type="button" id="scName">${r.title?(cr?`${IC.edit} Rename`:esc(r.title)+` <span aria-hidden="true">${IC.edit}</span>`):"+ Name this crawl"}</button><div class="aw-t">${aw[0].plain?esc(aw[0].t):aw[0].t}</div>${aw[0].why?`<div class="aw-w">${aw[0].why}</div>`:""}<div class="scmeta">${meta}</div></div>
           <button class="scph${r.photo?"":" none"}" type="button" id="scPh" aria-label="${r.photo?"Change photo":"Add photo"}">${r.photo?`<img src="${r.photo}" alt=""><span class="scph-chg" data-chg="1">${I.camera}Change</span>`:`${I.camera}<small>Add photo</small>`}</button></div>
-${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
+${(()=>{const SV=window.SUMV||"b",arr=st.shown;
           const row=(v,i,k)=>{const b=byId(v.id),stay=v.leftAt?(v.leftAt-v.arrivedAt):(r.endedAt-v.arrivedAt),bod=r.barOfDay===v.id,tm=v.cant?"No entry":v.lastOrders?"Last orders":v.counted===false?"Didn’t count":r.noLoc?"":hmm(Math.max(0,stay)),cp=cardPhoto(b);
             if(k==="strip")return `<div class="bcard${v.counted===true?"":" x"}${bod?" isbod":""}" ${bod?'data-bodopen="1"':`data-bar="${b.id}"`} role="button" tabindex="0"><span class="bth${cp.cls}" data-ph="${b.id}"${cp.style}><i>${i+1}</i></span><span class="nm">${esc(b.name)}</span><span class="tm">${tm}</span>${bod?'<span class="bodtag">Bar of the day</span>':""}</div>`;
             return `<div class="brow${v.counted===true?"":" x"}${bod?" isbod":""}"${bod?' data-bodopen="1" role="button"':""}><span class="bth${cp.cls}" data-ph="${b.id}"${cp.style}></span><i>${i+1}</i><span class="nmw"><span class="nmx"><span class="nm">${esc(b.name)}</span>${bod?'<span class="bodtag">Bar of the day</span>':""}</span><span class="tm">${tm}</span></span></div>`};
@@ -4629,10 +4632,10 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
     setTimeout(()=>{if(d.isConnected&&S.route==="end")d.showModal();else d.remove()},350)}
   box.querySelectorAll("[data-bodopen]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(r.followed){const t=b.querySelector("[data-ph]"),v=t&&byId(t.dataset.ph);if(v)barSheet(v,r);return}S.bodOpen=r.id;renderEnd()});
   box.querySelectorAll("[data-bar]").forEach(c=>c.onclick=()=>{const v=byId(c.dataset.bar);if(v)barSheet(v,r)});
-  if(!isShared&&!r.demo)box.querySelectorAll(".bcard,.brow").forEach((c,i)=>{const vis=st.arrived[i];if(vis)longPress(c,()=>removeAsk(r,vis,false))});
+  if(!isShared&&!r.demo)box.querySelectorAll(".bcard,.brow").forEach((c,i)=>{const vis=st.shown[i];if(vis)longPress(c,()=>removeAsk(r,vis,false))});
   // the stats on the map open what they’re about: the leg, the stop, the breakdown
   box.querySelectorAll("[data-st]").forEach(t=>t.onclick=e=>{e.stopPropagation();const k=t.dataset.st,l=t.dataset.sl,v=t.dataset.sv;
-    const stays=st.arrived.filter(x=>x.leftAt&&!x.lastOrders),by=f=>stays.slice().sort((a,b)=>f*((a.leftAt-a.arrivedAt)-(b.leftAt-b.arrivedAt)))[0];
+    const stays=st.shown.filter(x=>x.leftAt&&!x.lastOrders),by=f=>stays.slice().sort((a,b)=>f*((a.leftAt-a.arrivedAt)-(b.leftAt-b.arrivedAt)))[0];
     if(k==="leg"){const j=st.arrived.indexOf(st.longest.to);if(j>0)legSheet(r,st.arrived[j-1].id,st.longest.to.id,l,v)}
     else if(k==="quick")staySheet(r,by(1),l,v);else if(k==="long")staySheet(r,by(-1),l,v);
     else if(k==="dist"||k==="time")crawlStatSheet(k,r.id,l)});
@@ -4673,7 +4676,7 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
     const el=$("endMap"),m=await makeMap("endMap",{noMe:true,locked:true});if(!m||!document.contains(el))return;eMap=m;
     const {stops:pts,trail:tr}=crawlPath(r,st);
     if(!r.noLoc&&pts.length>1){if(tr.length>1)m.route(tr);else m.route(pts,true)}   // the walk when it was recorded; otherwise dotted straight lines between rooftops
-    st.arrived.forEach((v,i)=>{const b=byId(v.id);m.num(b,i+1,v.counted!==true,b.name)});
+    st.shown.forEach((v,i)=>{const b=byId(v.id);m.num(b,i+1,v.counted!==true,b.name)});
     // leave room under the route for the stats laid over the bottom of the map
     const all=pts.concat(tr).filter(Boolean);if(!all.length&&r.center)all.push(r.center);
     m._fit=()=>{if(eMap!==m||!document.contains(el))return;const ov=box.querySelector(".scmap .scov"),h=el.offsetHeight,ob=ov&&getComputedStyle(ov).position==="absolute"?Math.round(ov.offsetHeight*.55):24,pad=h-ob-20>70?{top:20,left:26,right:26,bottom:ob}:{top:10,left:20,right:20,bottom:Math.max(10,h-80)};m.fitPts(all,17,pad)};m._fit();
@@ -4700,7 +4703,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
   x.fillStyle=BG;x.fillRect(0,0,W,Hh);x._day=look==="map2"?!dayCrawl(r):dayCrawl(r);   // daytime crawls (sunrise to sunset where the crawl was) get the light map with warm fades; night crawls the dark one
   // hero
   // where the Rundown’s title will land, so the map above it can reach down to meet it
-  const L4=Math.min(8,st.arrived.length),LT=RV==="plain"?Math.max(760,1700-(L4-1)*96):Math.max(1180,1700-(L4-1)*78),T4=LT-265,RMH=LT-10;
+  const L4=Math.min(8,st.shown.length),LT=RV==="plain"?Math.max(760,1700-(L4-1)*96):Math.max(1180,1700-(L4-1)*78),T4=LT-265,RMH=LT-10;
   const HH=full?Hh:rund?(RV==="map"?RMH:Hh):mapc?(x._day?Hh:1800):1160;   // a daytime map runs the full card, under a light warm fade
   if(rund){   // rundown: a photo or the map up top, the night listed underneath (or plain)
     if(RV==="photo"&&r.photo){const img=await loadImg(r.photo);const s2=Math.max(W/img.width,HH/img.height);x.save();x.beginPath();x.rect(0,0,W,HH);x.clip();x.drawImage(img,(W-img.width*s2)/2,(HH-img.height*s2)/2,img.width*s2,img.height*s2);x.restore()}
@@ -4740,7 +4743,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
     const[sx,sy]=P(stops[0]);x.fillStyle=INK;x.beginPath();x.arc(sx,sy,T.r*.5,0,7);x.fill();
     // each bar is a little cocktail glass standing on its spot, numbered in the bowl
     // bars close together share one glass ("5,6") so pins never pile on top of each other
-    const r0=T.r*1.05,grp=[];st.arrived.forEach((v,i)=>{const q=P(byId(v.id)),g=grp.find(g=>Math.hypot(g.X-q[0],g.Y-q[1])<r0*2.9);if(g){g.n.push(i+1);g.ok=g.ok||v.counted===true}else grp.push({X:q[0],Y:q[1],n:[i+1],ok:v.counted===true})});
+    const r0=T.r*1.05,grp=[];st.shown.forEach((v,i)=>{const q=P(byId(v.id)),g=grp.find(g=>Math.hypot(g.X-q[0],g.Y-q[1])<r0*2.9);if(g){g.n.push(i+1);g.ok=g.ok||v.counted===true}else grp.push({X:q[0],Y:q[1],n:[i+1],ok:v.counted===true})});
     x._lbl=grp.map(G=>{const rr=r0*1.1;return[G.X-rr*1.3,G.Y-rr*2.6,G.X+rr*1.3,G.Y+rr*1.3]});
     grp.forEach(G=>{const X=G.X,Y=G.Y,lab=G.n.length>2?G.n[0]+"–"+G.n[G.n.length-1]:G.n.join(","),r=r0*(lab.length>2?1.25:1),c=G.ok?AMB:"#6B7280";
       x.lineJoin="round";x.lineCap="round";x.strokeStyle=BG;x.lineWidth=T.w*2.2;
@@ -4748,7 +4751,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
       x.beginPath();x.moveTo(X,Y-r*.8);x.lineTo(X,Y);x.moveTo(X-r*.65,Y);x.lineTo(X+r*.65,Y);x.stroke();glass();x.stroke();
       x.shadowColor="transparent";x.strokeStyle=c;x.lineWidth=T.w*.9;x.beginPath();x.moveTo(X,Y-r*.8);x.lineTo(X,Y);x.moveTo(X-r*.65,Y);x.lineTo(X+r*.65,Y);x.stroke();
       glass();x.fillStyle=c;x.fill();x.fillStyle=BG;x.font=`800 ${T.f*(lab.length>2?.78:.92)}px ${U}`;x.textAlign="center";x.fillText(lab,X,Y-r*1.72);x.textAlign="left";
-      if(mapc){const vs=G.n.map(k=>st.arrived[k-1]),b0=byId(vs[0].id),nm=b0.name.replace(/ (Hotel|Rooftop)$/,"")+(vs.length>1?` +${vs.length-1}`:""),stay=vs.reduce((a,v)=>a+(v.leftAt?(v.leftAt-v.arrivedAt):0),0);
+      if(mapc){const vs=G.n.map(k=>st.shown[k-1]),b0=byId(vs[0].id),nm=b0.name.replace(/ (Hotel|Rooftop)$/,"")+(vs.length>1?` +${vs.length-1}`:""),stay=vs.reduce((a,v)=>a+(v.leftAt?(v.leftAt-v.arrivedAt):0),0);
         x.font=`700 27px ${U}`;const nn=fit(nm,300),lw3=Math.max(x.measureText(nn).width,90);const placed=x._lbl||(x._lbl=[]);
         const tryAt=(rt,dy)=>{const lx=rt?X+r*1.5+8:X-r*1.5-8,bx=rt?lx:lx-lw3,by=Y-r*1.5-26+dy;if(bx<20||bx+lw3>W-20)return null;const box=[bx,by,bx+lw3,by+56];
           return placed.some(q=>!(box[2]<q[0]||box[0]>q[2]||box[3]<q[1]||box[1]>q[3]))?null:{lx,dy,box,rt}};
@@ -4765,7 +4768,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
   const ICP={roof:"M4 4h16l1.5 5h-19z M2.5 9a2.4 2.4 0 0 0 4.8 0 2.4 2.4 0 0 0 4.7 0 2.4 2.4 0 0 0 4.7 0 2.4 2.4 0 0 0 4.8 0 M4 11.5V20h16v-8.5 M9.5 20v-5h5v5",route:"M6 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M18 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16",
     glass:"M5 4h14l-7 8z M12 12v7 M8 20h8",cheers:"M2.8 6.2l6.6-1.8 1.4 7.6a3.3 3.3 0 0 1-6.4 1.7z M7 13.6l1.4 5.6 M5.6 20l5.2-1.4 M21.2 6.2l-6.6-1.8-1.4 7.6a3.3 3.3 0 0 0 6.4 1.7z M17 13.6l-1.4 5.6 M18.4 20l-5.2-1.4",walk:"M14 6.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M9.5 21l2.5-7 3 3v4 M8 12l2.5-3.5 4 1.5 2 3.5 M12 14l-1.5-5",bolt:"M13 2L4 14h7l-1 8 9-12h-7z",
     span:"M3 12h18 M7 8l-4 4 4 4 M17 8l4 4-4 4",moon:"M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",sun:"M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4",hour:"M7 3h10 M7 21h10 M8 3c0 5 8 5 8 9s-8 4-8 9 M16 3c0 5-8 5-8 9s8 4 8 9",clock:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2"};
-  const stays=st.arrived.filter(v=>v.leftAt).map(v=>v.leftAt-v.arrivedAt),atBars=st.arrived.reduce((a,v)=>a+((v.leftAt||r.endedAt)-v.arrivedAt),0),moving=Math.max(0,st.dur-atBars),lng=stays.length?Math.max(...stays):0;
+  const stays=st.shown.filter(v=>v.leftAt).map(v=>v.leftAt-v.arrivedAt),atBars=st.shown.reduce((a,v)=>a+((v.leftAt||r.endedAt)-v.arrivedAt),0),moving=Math.max(0,st.dur-atBars),lng=stays.length?Math.max(...stays):0;
   const SCH=window.STORY_SCHEME||"d",NS=window.STORY_NUMS||"dim";
   const stat=(v,l,ic,X,Y,sz)=>{x.font=`800 ${sz}px ${D}`;
     if(SCH==="a"){x.fillStyle=AMB;x.fillText(fit(String(v),300),X,Y)}
@@ -4840,7 +4843,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
     NLs([[km(st.total),"Distance","route"],[hmm(moving),"Travel time","walk"],[st.longest?mOrKm(st.longest.d):"—","Longest leg","span"]]).forEach(([v,l,ic],i)=>stat(v,l,ic,64+i*320,1690,64));
     foot();return new Promise(res=>(r.demo&&practiceMark(x,W,Hh),c.toBlob(res,"image/png")))}
   if(rund){   // the rundown: every bar and the time there, on the photo (softened) or plain
-    const list=st.arrived.slice(0,8),n4=list.length,listTop=RV==="plain"?Math.max(760,1700-(n4-1)*96):Math.max(1180,1700-(n4-1)*78),gap4=n4>1?Math.min(RV==="plain"?96:78,(1700-listTop)/(n4-1)):0;
+    const list=st.shown.slice(0,8),n4=list.length,listTop=RV==="plain"?Math.max(760,1700-(n4-1)*96):Math.max(1180,1700-(n4-1)*78),gap4=n4>1?Math.min(RV==="plain"?96:78,(1700-listTop)/(n4-1)):0;
     x.font=`800 76px ${D}`;let f4=76;const t4=aw[0].t.toUpperCase();while(x.measureText(t4).width>W-128&&f4>44){f4-=4;x.font=`800 ${f4}px ${D}`}
     const top4=listTop-265;
     if(RV==="photo"&&r.photo){const f0=top4-170,g5=x.createLinearGradient(0,f0,0,Hh);g5.addColorStop(0,"rgba(11,13,18,0)");g5.addColorStop(Math.min(.9,180/(Hh-f0)),"rgba(11,13,18,.5)");g5.addColorStop(Math.min(.95,(listTop-50-f0)/(Hh-f0)),"rgba(11,13,18,.8)");g5.addColorStop(1,"rgba(11,13,18,.93)");x.fillStyle=g5;x.fillRect(0,f0,W,Hh-f0)}
@@ -4876,7 +4879,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
   const SIC=r.noLoc?["glass","clock"]:cr?["glass","route",isEve(r.startedAt)?"moon":"sun","clock","hour","span"]:["glass","route","walk","clock","hour","span"];
   S6.forEach(([v,l],i)=>stat(v,l,SIC[i],64+(i%3)*320,1205+Math.floor(i/3)*118,68));
   // bars, two columns, with time at each
-  const list=st.arrived.slice(0,8),rows=Math.max(3,Math.ceil(list.length/2)),gap=rows>3?62:72,cw=(W-128-40)/2;
+  const list=st.shown.slice(0,8),rows=Math.max(3,Math.ceil(list.length/2)),gap=rows>3?62:72,cw=(W-128-40)/2;
   list.forEach((v,i)=>{const col=Math.floor(i/rows),row=i%rows,X=64+col*(cw+40),Y=1445+row*gap,ok=v.counted===true,b=byId(v.id),bod=r.barOfDay===v.id;
     if(NS==="amber"){x.fillStyle=ok?AMB:"#4B5263";x.beginPath();x.arc(X+20,Y-9,20,0,7);x.fill();x.fillStyle=BG}
     else if(NS==="ring"){x.strokeStyle=ok?"rgba(244,241,234,.45)":"rgba(107,114,128,.6)";x.lineWidth=2;x.beginPath();x.arc(X+20,Y-9,18,0,7);x.stroke();x.fillStyle=ok?INK:"#6B7280"}
@@ -4888,7 +4891,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
     x.font=`650 28px ${U}`;x.fillStyle=SCH==="b"?(ok?AMB:"#6B7280"):SCH==="d"?(ok?INK:"#6B7280"):(bod?AMB:ok?INK:"#6B7280");const nm=fit(b.name,cw-56-tw-18);x.fillText(nm,X+54,Y);
     if(bod){const ex=X+54+x.measureText(nm).width;x.save();x.font=`800 15px ${U}`;x.letterSpacing="1.6px";const t="BAR OF THE DAY",w=x.measureText(t).width+16;x.translate(Math.min(ex-24,X+cw-w),Y-40);x.rotate(5*Math.PI/180);
       x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=10;x.shadowOffsetY=3;x.fillStyle=AMB;roundRect(x,0,-17,w,27,7);x.fill();x.shadowColor="transparent";x.fillStyle=BG;x.fillText(t,8,2);x.restore()}});
-  if(st.arrived.length>8){x.fillStyle=MUT;x.font=`600 24px ${U}`;x.fillText(`+${st.arrived.length-8} more`,64,1445+rows*gap)}
+  if(st.shown.length>8){x.fillStyle=MUT;x.font=`600 24px ${U}`;x.fillText(`+${st.shown.length-8} more`,64,1445+rows*gap)}
   foot();
   return new Promise(res=>(r.demo&&practiceMark(x,W,Hh),c.toBlob(res,"image/png")));
 }
@@ -5053,7 +5056,7 @@ function drawRoute(x,r,st,bx,by,bw,bh){
   x.fillStyle="#2A303D";VENUES.forEach(v=>{const [X,Y]=P(v);if(X>bx&&X<bx+bw&&Y>by&&Y<by+bh){x.beginPath();x.arc(X,Y,7,0,7);x.fill()}});
   const path=()=>{x.beginPath();pts.forEach((p,i)=>{const [X,Y]=P(p);i?x.lineTo(X,Y):x.moveTo(X,Y)})};
   x.lineCap="round";x.lineJoin="round";x.strokeStyle="#0B0D12";x.lineWidth=22;path();x.stroke();x.strokeStyle="#F5B83D";x.lineWidth=12;path();x.stroke();
-    st.arrived.forEach((v,i)=>{const [X,Y]=P(byId(v.id));x.fillStyle=v.counted===true?"#F5B83D":"#6B7280";x.beginPath();x.arc(X,Y,20,0,7);x.fill();x.strokeStyle="#0B0D12";x.lineWidth=5;x.stroke();x.fillStyle="#241803";x.font='800 22px system-ui,Arial';x.textAlign="center";x.fillText(String(i+1),X,Y+8);x.textAlign="left"});
+    st.shown.forEach((v,i)=>{const [X,Y]=P(byId(v.id));x.fillStyle=v.counted===true?"#F5B83D":"#6B7280";x.beginPath();x.arc(X,Y,20,0,7);x.fill();x.strokeStyle="#0B0D12";x.lineWidth=5;x.stroke();x.fillStyle="#241803";x.font='800 22px system-ui,Arial';x.textAlign="center";x.fillText(String(i+1),X,Y+8);x.textAlign="left"});
 }
 const GAL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>';
 // Full-size photos and clips from one crawl, swipe between them.
@@ -5703,7 +5706,7 @@ function crawlStatSheet(kind,id,rec,lv){
     let rows,vis="";
     if(isD){rows=st.arrived.slice(1).map((v,i)=>{const a=byId(st.arrived[i].id),b_=byId(v.id),d=dist(a,b_)*1.3;
         return `<div class="srow">${nm(i+1,v)}${th(b_)}<span class="t"><small>From ${esc(a.name)}</small><b>${esc(b_.name)}</b></span><span class="d">${mOrKm(d)}</span></div>`}).join("")||`<div class="srow"><span class="t"><b>Just the one rooftop, no walking yet</b></span></div>`}
-    else rows=st.arrived.map((v,i)=>{const b_=byId(v.id);
+    else rows=st.shown.map((v,i)=>{const b_=byId(v.id);
         return `<div class="srow${v.counted===true?"":" x"}">${nm(i,v)}${th(b_)}<span class="t"><b>${esc(b_.name)}</b>${v.counted===true?"":"<small>Didn’t count</small>"}</span><span class="d${long===v?" amb":""}">${r.noLoc?"":hmm(stay(v))}</span></div>`}).join("");
     if(isD||isB)vis=`<div class="lgmap csmap"><div id="csMap"></div></div>`;
     else if(st.counted.length){const tot_=st.counted.reduce((s_,v)=>s_+stay(v),0)||1;
@@ -5716,7 +5719,7 @@ function crawlStatSheet(kind,id,rec,lv){
       const m=await makeMap("csMap",{noMe:true,locked:true});if(!m||!$("csMap"))return;
       const {stops:pts,trail:tr}=crawlPath(r,st);
       if(!r.noLoc&&pts.length>1){if(tr.length>1)m.route(tr);else m.route(pts,true)}
-      st.arrived.forEach((v,i)=>{const b_=byId(v.id);if(b_)m.num(b_,i+1,v.counted!==true,b_.name)});
+      st.shown.forEach((v,i)=>{const b_=byId(v.id);if(b_)m.num(b_,i+1,v.counted!==true,b_.name)});
       const all=pts.concat(tr);if(!all.length&&r.center)all.push(r.center);setTimeout(()=>m.fitPts(all,17,{top:36,left:36,right:36,bottom:36}),80)});
     return}
   const tot=N.reduce((s,x)=>s+val(x),0);
