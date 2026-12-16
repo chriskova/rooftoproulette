@@ -3244,7 +3244,7 @@ function sheetFree(){const d=$("sheet");d._hmax=0;d.style.minHeight=""}
   addEventListener("resize",()=>{if(!d.open)return;sheetFree();requestAnimationFrame(sheetHold)})})();
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});$("sheet").addEventListener("cancel",e=>{if($("sheet")._lock)e.preventDefault()});
 (()=>{const d=$("sheet");let y0=null,dy=0;
-  d.addEventListener("touchstart",e=>{const sl=e.target.closest&&e.target.closest(".ssx-l");if(d.scrollTop>0||(sl&&sl.scrollTop>0)||e.target.closest&&e.target.closest(".rrmap,.rrslide,.map,input")){y0=null;return}y0=e.touches[0].clientY;dy=0;d.style.transition="none"},{passive:true});
+  d.addEventListener("touchstart",e=>{const sl=e.target.closest&&e.target.closest(".ssx-l");if(d.scrollTop>0||(sl&&sl.scrollTop>0)||e.target.closest&&e.target.closest(".rrmap,.rrslide,.map,input,#toast")){y0=null;return}y0=e.touches[0].clientY;dy=0;d.style.transition="none"},{passive:true});
   d.addEventListener("touchmove",e=>{if(y0===null)return;const raw=e.touches[0].clientY-y0;if(d._dock&&d.classList.contains("peek")){dy=raw;return}dy=Math.max(0,raw);if(dy>0)d.style.transform=`translateY(${dy}px)`},{passive:true});
   d.addEventListener("touchend",()=>{if(y0===null)return;if(d._dock&&d.classList.contains("peek")){if(dy<-24)sheetUnpeek();y0=null;return}d.style.transition="transform .2s ease";if(dy>90){if(d._dock){d.style.transition="";sheetPeek();y0=null;return}d.style.transform="translateY(100%)";setTimeout(()=>{closeSheet();d.style.transform="";d.style.transition=""},180)}else d.style.transform="";y0=null});
 })();
@@ -6294,7 +6294,7 @@ if(!BUNDLED&&"serviceWorker" in navigator&&location.protocol==="https:"){const h
    iPhone rubber-bands inside lists on its own, so it's left alone there. */
 (()=>{if(/iPhone|iPad|iPod/.test(navigator.userAgent)||!("ontouchstart" in window))return;
   // game screens (intro, setup, the crawl, the wheel) never stretch; maps and the wheel handle their own drags
-  const SKIP=".leaflet-container,.rrmap,.map,canvas,input,textarea,select,[data-noos],#reelBox,#reelBack,#v-intro,#v-ob,#v-home,#v-wiz,#v-perm,#v-play,#v-quick";
+  const SKIP="#toast,.leaflet-container,.rrmap,.map,canvas,input,textarea,select,[data-noos],#reelBox,#reelBack,#v-intro,#v-ob,#v-home,#v-wiz,#v-perm,#v-play,#v-quick";
   // pages and lists that stretch even when everything fits, like the phone's settings
   const SHORT=".view,.spbody,#sheet,.fv-body";
   const MAX=.08,K=300;   // up to 8% stretch, harder to pull the further it goes, like Android's

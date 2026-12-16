@@ -36,6 +36,7 @@ function fbBackend(){return new Promise((res,rej)=>{
           try{return F.initializeFirestore(app,F.persistentLocalCache?{localCache:F.persistentLocalCache()}:{})}catch(e){console.warn("firestore cache",e);return F.initializeFirestore(app,{})}})();
     const d=p=>F.doc(db,...p.split("/")),c=p=>F.collection(db,...p.split("/"));
     const linkOrIn=async(cred,P,name)=>{const u=auth.currentUser;let r;
+      if(!u)return F.signInWithCredential(auth,cred);   /* no guest account on the phone right now: just sign in */
       try{r=await F.linkWithCredential(u,cred)}
       catch(e){if(e.code==="auth/credential-already-in-use"||e.code==="auth/email-already-in-use")return F.signInWithCredential(auth,P.credentialFromError(e)||cred);throw e}
       if(!r.user.displayName){const pd=(r.user.providerData||[])[0]||{},n=name||pd.displayName,o={};if(n)o.displayName=n;if(pd.photoURL)o.photoURL=pd.photoURL;
