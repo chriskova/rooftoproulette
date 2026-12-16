@@ -3906,7 +3906,9 @@ const WREN={"One of you closes your eyes and points at the back bar. Everyone or
 /* Every card your crawls logged counts as played, so the record can't drop to 0 while the crawls are on your tab
    (the record itself is only on the phone and backed up with your lists; the crawls are what's sure to be there) */
 let wpKey="";const wpFromCrawls=()=>{if(S.test||typeof H==="undefined"||!H)return;const k=H.length+":"+(H[0]&&H[0].id);if(k===wpKey)return;wpKey=k;
-  const m=S.wplayed||(S.wplayed={}),add=t=>{if(t&&WREN[t])t=WREN[t];if(t&&ALLW.indexOf(t)>=0)m[t]=1};
+  /* matched loosely: card wording has been edited since (renamed cards, and plain spaces swapped for non-breaking ones) */
+  const nz=x=>String(x).replace(/[\s\u00a0]+/g," ").trim().toLowerCase(),by={};ALLW.forEach(t=>by[nz(t)]=t);for(const o in WREN)if(!by[nz(o)])by[nz(o)]=WREN[o];
+  const m=S.wplayed||(S.wplayed={}),add=t=>{const c=t&&by[nz(t)];if(c&&ALLW.indexOf(c)>=0)m[c]=1};
   H.filter(r=>!r.test&&!r.demo&&!r.shared).forEach(r=>{(r.wlog||[]).forEach(e=>add(e&&e.t||e));add(r.lastWild)})};
 const WP=()=>{wpFromCrawls();const m=S[WK("wplayed")]||(S[WK("wplayed")]={});for(const o in WREN)if(m[o]){if(!m[WREN[o]])m[WREN[o]]=m[o];delete m[o]}return m};
 const markPlayed=t=>{if(!t||ALLW.indexOf(t)<0)return;WP()[t]=1};
