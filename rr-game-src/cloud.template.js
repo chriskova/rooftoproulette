@@ -22,12 +22,13 @@ try{if(localStorage.getItem(OWN_KEY)===null)localStorage.setItem(OWN_KEY,(ME&&ME
 const tabOwner=()=>{try{return localStorage.getItem(OWN_KEY)||""}catch(e){return ""}};
 
 // Is this account's sign-in still saved on the phone (Firebase keeps it in IndexedDB, or localStorage as a fallback)?
+// true or false, or null when the phone's storage couldn't be read (then it's treated as still there).
 function authStored(uid){const inLS=()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^firebase:authUser:/.test(k)&&(JSON.parse(localStorage.getItem(k))||{}).uid===uid)return true}}catch(e){}return false};
-  return new Promise(res=>{const t=setTimeout(()=>res(inLS()),1500);try{const q=indexedDB.open("firebaseLocalStorageDb");
-    q.onupgradeneeded=()=>{try{q.transaction.abort()}catch(e){}};q.onerror=q.onblocked=()=>{clearTimeout(t);res(inLS())};
+  return new Promise(res=>{const t=setTimeout(()=>res(inLS()||null),1500),no=()=>{clearTimeout(t);res(inLS()||null)};try{const q=indexedDB.open("firebaseLocalStorageDb");
+    let fresh=false;q.onupgradeneeded=()=>{fresh=true;try{q.transaction.abort()}catch(e){}};q.onblocked=no;q.onerror=()=>{if(!fresh)return no();clearTimeout(t);res(inLS())};   /* no Firebase storage on the phone at all: nothing saved */
     q.onsuccess=()=>{const db=q.result;try{const g=db.transaction("firebaseLocalStorage","readonly").objectStore("firebaseLocalStorage").getAll();
-      g.onsuccess=()=>{clearTimeout(t);db.close();res((g.result||[]).some(r=>r&&r.value&&r.value.uid===uid)||inLS())};g.onerror=()=>{clearTimeout(t);db.close();res(inLS())}}
-      catch(e){clearTimeout(t);db.close();res(inLS())}}}catch(e){clearTimeout(t);res(inLS())}})}
+      g.onsuccess=()=>{clearTimeout(t);db.close();res((g.result||[]).some(r=>r&&r.value&&r.value.uid===uid)||inLS())};g.onerror=()=>{db.close();no()}}
+      catch(e){db.close();no()}}}catch(e){no()}})}
 // ----- backend: Firebase -----
 function fbBackend(){return new Promise((res,rej)=>{
   const go_=()=>{try{const F=window.RRFB,app=F.initializeApp(FB_CFG);
@@ -50,9 +51,17 @@ function fbBackend(){return new Promise((res,rej)=>{
       onUser:cb=>F.onAuthStateChanged(auth,u=>{if(u){try{sessionStorage.removeItem("rr-auth-retry")}catch(e){}cb(meOf(u));return}
         const was=meCached(),anon=()=>F.signInAnonymously(auth).catch(e=>console.warn("anon",e));
         if(!was||signingOut)return anon();
+        // Signed in on this phone, but Firebase came back with nobody. You're only ever signed out by Sign out (or uninstalling):
         authStored(was.uid).then(st=>{let tried=0;try{tried=+sessionStorage.getItem("rr-auth-retry")||0}catch(e){}
           track("auth_missing",{stored:st,retry:tried});
-          if(st&&tried<2){try{sessionStorage.setItem("rr-auth-retry",String(tried+1))}catch(e){}setTimeout(()=>location.reload(),tried?1200:300);return}
+          if(st!==false){
+            // the sign-in is still saved (or the phone's storage couldn't be checked): Firebase just couldn't read it this time,
+            // usually the page reloading for an update. Read it again; never start a guest account over the top of it.
+            if(tried<2){try{sessionStorage.setItem("rr-auth-retry",String(tried+1))}catch(e){}setTimeout(()=>location.reload(),tried?1200:300);return}
+            cb(was);return}   // still unreadable: carry on as you, and the next launch reads it again
+          // the account itself is gone (deleted or shut off from elsewhere): signed out for real, so the tab goes away with it,
+          // exactly like Sign out, and comes back if that account signs in again
+          if(tabOwner()===was.uid)tabPutAway(was.uid);toast("You’ve been signed out. Sign in to get your crawls back.",4500);
           anon()})}),
       // linking Google, Apple or email onto this phone’s guest account keeps the same user, so Firebase sends no sign-in event: read it back
       now:()=>auth.currentUser?meOf(auth.currentUser):null,
@@ -384,7 +393,7 @@ function deleteAccountSheet(){
     $("daN").onclick=closeConfirm;$("daY").onclick=async()=>{const y=$("daY"),n=$("daN");if(y.disabled)return;y.disabled=true;n.disabled=true;y.innerHTML=`<span class="bspin" aria-hidden="true"></span>Deleting…`;const B=await cloud(),uid=ME.uid;
       try{const L=await B.list(`users/${uid}/crawls`);for(const x of L)await B.del(`users/${uid}/crawls/${x._id}`);
         try{for(const x of await B.list(`users/${uid}/invites`))await B.del(`users/${uid}/invites/${x._id}`)}catch(e){}
-        await B.del(`users/${uid}`);if(ME.via==="apple"&&B.revokeApple&&RR_CONFIG.appleRevoke)try{await B.revokeApple()}catch(e){console.warn("apple revoke",e)}await B.deleteMe();tabWipe(uid);localStorage.removeItem("rr-synced");forgetPulled();try{localStorage.setItem(OWN_KEY,"")}catch(e){}closeConfirm();closeAcct();toast("Account deleted",3000);track("account_deleted")}
+        await B.del(`users/${uid}`);if(ME.via==="apple"&&B.revokeApple&&RR_CONFIG.appleRevoke)try{await B.revokeApple()}catch(e){console.warn("apple revoke",e)}signingOut=true;try{await B.deleteMe()}finally{setTimeout(()=>{signingOut=false},4000)}tabWipe(uid);localStorage.removeItem("rr-synced");forgetPulled();try{localStorage.setItem(OWN_KEY,"")}catch(e){}closeConfirm();closeAcct();toast("Account deleted",3000);track("account_deleted")}
       catch(e){console.warn(e);if(/recent-login/.test(e.code||"")){closeConfirm();toast("Sign in again, then delete",3500);await signIn("delete",ME.via==="apple"?"apple":"google")}else{toast("Couldn’t delete account. Try again.",3000);y.disabled=false;n.disabled=false;y.textContent="Delete"}}}})}
 
 // A deleted account takes everything of its own off the phone (crawls, their clips and photos, lists, picture),
