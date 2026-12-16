@@ -4108,6 +4108,10 @@ function wFace(t){const ic=WMETA[t]?WMETA[t].ic:(WNAME[t]||["Wildcard","star"])[
 const wNm=t=>WMETA[t]?WMETA[t].n:(WNAME[t]||["Wildcard"])[0];
 // Every time a card came up on a crawl, with the rooftop and day. Crawls log each card; older ones only kept their last card,
 // placed at the rooftop it was dealt for.
+// the wildcards dealt at one rooftop on one crawl, oldest first. Older crawls only kept their last card and where it was dealt.
+function wildsAt(r,barId){if(!r)return [];const log=(r.wlog||[]).filter(e=>e&&typeof e==="object");
+  if(log.length)return log.filter(e=>e.id===barId&&e.t).map(e=>({t:WREN[e.t]||e.t,res:e.res||[]}));
+  return r.lastWild&&r.wild&&r.wild.id===barId?[{t:WREN[r.lastWild]||r.lastWild,res:r.wild.res||[]}]:[]}
 function wWhere(t){const out=[],L=H.slice(),g=S.game;if(g&&!g.demo&&!g.follow)L.unshift(g);
   L.forEach(r=>{const log=(r.wlog||[]).filter(e=>e&&typeof e==="object");
     if(log.length){log.forEach(e=>{if(e.t===t)out.push({id:e.id,at:e.at||r.startedAt,res:e.res})});return}
@@ -4645,8 +4649,8 @@ function renderEnd(){
           <button class="scph${r.photo?"":" none"}" type="button" id="scPh" aria-label="${r.photo?"Change photo":"Add photo"}">${r.photo?`<img src="${r.photo}" alt=""><span class="scph-chg" data-chg="1">${I.camera}Change</span>`:`${I.camera}<small>Add photo</small>`}</button></div>
 ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
           const row=(v,i,k)=>{const b=byId(v.id),stay=v.leftAt?(v.leftAt-v.arrivedAt):(r.endedAt-v.arrivedAt),bod=r.barOfDay===v.id,tm=v.cant?"No entry":v.lastOrders?"Last orders":v.counted===false?"Didn’t count":r.noLoc?"":hmm(Math.max(0,stay)),cp=cardPhoto(b);
-            if(k==="strip")return `<div class="bcard${v.counted===true?"":" x"}${bod?" isbod":""}" ${bod?'data-bodopen="1"':`data-bar="${b.id}"`} role="button" tabindex="0"><span class="bth${cp.cls}" data-ph="${b.id}"${cp.style}><i>${i+1}</i></span><span class="nm">${esc(b.name)}</span><span class="tm">${tm}</span>${bod?'<span class="bodtag">Bar of the day</span>':""}</div>`;
-            return `<div class="brow${v.counted===true?"":" x"}${bod?" isbod":""}"${bod?' data-bodopen="1" role="button"':""}><span class="bth${cp.cls}" data-ph="${b.id}"${cp.style}></span><i>${i+1}</i><span class="nmw"><span class="nmx"><span class="nm">${esc(b.name)}</span>${bod?'<span class="bodtag">Bar of the day</span>':""}</span><span class="tm">${tm}</span></span></div>`};
+            if(k==="strip")return `<div class="bcard${v.counted===true?"":" x"}${bod?" isbod":""}" ${bod?'data-bodopen="1"':`data-bar="${b.id}"`} role="button" tabindex="0"><span class="bth${cp.cls}" data-ph="${b.id}"${cp.style}><i>${i+1}</i>${wildsAt(r,v.id).length?`<b class="wcb" aria-label="Wildcard played here">${CARDSI}</b>`:""}</span><span class="nm">${esc(b.name)}</span><span class="tm">${tm}</span>${bod?'<span class="bodtag">Bar of the day</span>':""}</div>`;
+            return `<div class="brow${v.counted===true?"":" x"}${bod?" isbod":""}"${bod?' data-bodopen="1" role="button"':""}><span class="bth${cp.cls}" data-ph="${b.id}"${cp.style}>${wildsAt(r,v.id).length?`<b class="wcb" aria-label="Wildcard played here">${CARDSI}</b>`:""}</span><i>${i+1}</i><span class="nmw"><span class="nmx"><span class="nm">${esc(b.name)}</span>${bod?'<span class="bodtag">Bar of the day</span>':""}</span><span class="tm">${tm}</span></span></div>`};
           const pick=n>=2&&!r.barOfDay&&!r.followed?`<button class="bodbtn" type="button" data-bodopen="1">${I.trophy} Pick your bar of the day</button>`
             :r.followed&&r.bodWait&&!r.barOfDay?`<div class="bodwait"><span class="fv-dots"><i></i><i></i><i></i></span>${esc(r.followed)} is picking the bar of the day</div>`:"";
           const mapblk=`        <div class="scmap wide"><div id="endMap"></div><button class="scexp" type="button" id="scExp" aria-label="Open the map">${I.expand||'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>'}</button>
@@ -5451,11 +5455,14 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
   (dock?(h,b)=>placeShow(h,b,opt.peek?"peek":"open"):sheet)(`${dock?`<div class="bphead"><b>${esc(v.name)}</b><small>${esc(v.area)} · ${stTxt(o)}</small></div>`:""}${opt.back?`<div class="sslv"><button class="ssbk" type="button" id="bsBack" aria-label="Back">${I.back}</button></div>`:""}<div class="bswrap">${sheetCard(v,bf)}<div class="cardacts">${been_&&!S.want[v.id]?"":`<button class="favbtn bm" type="button" id="bsWant" aria-pressed="${!!S.want[v.id]}" aria-label="Hit list">${HEART}</button>`}<button class="favbtn" type="button" id="bsFav" aria-pressed="${!!S.fav[v.id]}" aria-label="Favourite">${HRT}${HRTF}</button></div>${night?"":`<button class="favbtn bsmore" type="button" id="bsMore" aria-label="More">${DOTS}</button>`}</div>
     ${S.route==="bars"&&!night&&(S.barsView!=="map"||bSearching||$("lsPage"))?`<button class="btn sm line bsmap" type="button" id="bsMap">${I.pin} View on map</button>`:""}
     ${opt.visit?`<p class="note bsvisit">${opt.visit}</p>`:""}
+    ${(()=>{const W=night?wildsAt(night,v.id):[];if(!W.length)return "";
+      return `<div class="sgh bswh">${W.length>1?"Wildcards here":"Wildcard here"}</div><div class="sgrp bswc">${W.map((w,k)=>{const m=WMETA[w.t],res=(w.res||[]).filter(Boolean);
+        return `<button class="strow" type="button" data-wc="${k}"><span class="dk-ic">${wFace(w.t)}</span><span class="t"><b>${esc(wNm(w.t))}</b><small>${res.length?"Landed on “"+esc(m&&m.multi?res.join(", "):res[res.length-1])+"”":esc(m?(m.lead?m.t:wLead(m)):w.t)}</small></span><i class="chev">›</i></button>`}).join("")}</div>`})()}
     ${opt.lite&&visitsOf(v.id).length<=1?"":visitsHTML(v)}
     ${night&&!night.followed&&night.barOfDay!==v.id&&night.visits.some(x=>x.id===v.id&&x.counted===true)&&night.visits.filter(x=>x.counted===true).length>=2?`<div class="acts"><button class="btn" type="button" id="mkBod">${I.trophy} Make this bar of the day</button></div>`:""}
     <button class="txtbtn reportbtn" type="button" id="rpBar">Wrong hours or info? <span>Let us know</span></button>`,()=>{
     if($("bsMap"))$("bsMap").onclick=()=>showOnMap(v);
-    $("rpBar").onclick=()=>{track("report_change");const sub=encodeURIComponent(`${v.name}: info update`),body=encodeURIComponent(`Bar: ${v.name} (${v.id})\nWhat’s changed:\n\n`);location.href=`mailto:hello@rooftoproulette.com?subject=${sub}&body=${body}`};bindSheetCard(v,bf);bindVisits();
+    $("rpBar").onclick=()=>{track("report_change");const sub=encodeURIComponent(`${v.name}: info update`),body=encodeURIComponent(`Bar: ${v.name} (${v.id})\nWhat’s changed:\n\n`);location.href=`mailto:hello@rooftoproulette.com?subject=${sub}&body=${body}`};bindSheetCard(v,bf);bindVisits();if(night){const W=wildsAt(night,v.id);document.querySelectorAll("#sheetBody [data-wc]").forEach(b=>b.onclick=()=>{const w=W[+b.dataset.wc];if(w)cardPop(w.t,{res:w.res})})}
     if($("mkBod"))$("mkBod").onclick=()=>{night.barOfDay=v.id;night.bodDone=true;saveH();if(typeof liveMeta==="function")liveMeta(night);buzz(15);closeSheet();if(S.route==="end")renderEnd()};
     if($("tgBeen"))$("tgBeen").onclick=()=>{if(S.been[v.id])delete S.been[v.id];else{S.been[v.id]=Date.now();delete S.want[v.id]}save();barSheet(v);if(S.route==="bars")renderBars()};
     if($("bsBack")){$("bsBack").onclick=opt.back;$("sheet")._back=opt.back}
