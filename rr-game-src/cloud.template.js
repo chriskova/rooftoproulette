@@ -32,7 +32,9 @@ function authStored(uid){const inLS=()=>{try{for(let i=0;i<localStorage.length;i
 // ----- backend: Firebase -----
 function fbBackend(){return new Promise((res,rej)=>{
   const go_=()=>{try{const F=window.RRFB,app=F.initializeApp(FB_CFG);
-    const auth=F.initializeAuth(app,{persistence:[F.indexedDBLocalPersistence,F.browserLocalPersistence]}),db=(()=>{// keep a copy of the database on the phone (Firestore bills a reconnect within 30 min as a resume, not a fresh query); fall back to memory if the phone’s storage can’t hold it
+    /* sign-in kept in localStorage first: Android clears a page's IndexedDB when the phone runs low on space, not localStorage.
+       A sign-in already saved in IndexedDB is found there and moved across. */
+    const auth=F.initializeAuth(app,{persistence:[F.browserLocalPersistence,F.indexedDBLocalPersistence]}),db=(()=>{// keep a copy of the database on the phone (Firestore bills a reconnect within 30 min as a resume, not a fresh query); fall back to memory if the phone’s storage can’t hold it
           try{return F.initializeFirestore(app,F.persistentLocalCache?{localCache:F.persistentLocalCache()}:{})}catch(e){console.warn("firestore cache",e);return F.initializeFirestore(app,{})}})();
     const d=p=>F.doc(db,...p.split("/")),c=p=>F.collection(db,...p.split("/"));
     const linkOrIn=async(cred,P,name)=>{const u=auth.currentUser;let r;

@@ -2917,11 +2917,39 @@ function camDraw(){
 const clipDB=()=>new Promise((res,rej)=>{const q=indexedDB.open("rr-clips",2);
   q.onupgradeneeded=()=>{const db=q.result,st=db.objectStoreNames.contains("clips")?q.transaction.objectStore("clips"):db.createObjectStore("clips",{keyPath:"id"});if(!st.indexNames.contains("game"))st.createIndex("game","game")};
   q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
-const clipPut=o=>clipDB().then(db=>new Promise((res,rej)=>{const t=db.transaction("clips","readwrite");t.objectStore("clips").put(o);t.oncomplete=res;t.onerror=()=>rej(t.error)}));
-const clipAll=()=>clipDB().then(db=>new Promise(res=>{const q=db.transaction("clips").objectStore("clips").getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])})).catch(()=>[]);
+const idbPut=o=>clipDB().then(db=>new Promise((res,rej)=>{const t=db.transaction("clips","readwrite");t.objectStore("clips").put(o);t.oncomplete=res;t.onerror=()=>rej(t.error)}));
+const idbAll=()=>clipDB().then(db=>new Promise(res=>{const q=db.transaction("clips").objectStore("clips").getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])})).catch(()=>[]);
 const mbTxt=b=>b<1e6?Math.max(1,Math.round(b/1e3))+" KB":b<1e9?(b/1e6).toFixed(b<1e7?1:0)+" MB":(b/1e9).toFixed(1)+" GB";
-const clipList=gid=>clipDB().then(db=>new Promise(res=>{const st=db.transaction("clips").objectStore("clips");const q=st.indexNames.contains("game")?st.index("game").getAll(gid):st.getAll();q.onsuccess=()=>res(q.result.filter(c=>c.game===gid).sort((a,b)=>a.at-b.at));q.onerror=()=>res([])})).catch(()=>[]);
-const clipDel=id=>clipDB().then(db=>new Promise(res=>{const t=db.transaction("clips","readwrite");t.objectStore("clips").delete(id);t.oncomplete=res;t.onerror=res}));
+const idbList=gid=>clipDB().then(db=>new Promise(res=>{const st=db.transaction("clips").objectStore("clips");const q=st.indexNames.contains("game")?st.index("game").getAll(gid):st.getAll();q.onsuccess=()=>res(q.result.filter(c=>c.game===gid).sort((a,b)=>a.at-b.at));q.onerror=()=>res([])})).catch(()=>[]);
+const idbDel=id=>clipDB().then(db=>new Promise(res=>{const t=db.transaction("clips","readwrite");t.objectStore("clips").delete(id);t.oncomplete=res;t.onerror=res}));
+/* In the app, clips are files in the app's own folder, listed in localStorage. Android clears a web page's IndexedDB on its
+   own when the phone runs low on space (that's how clips vanished in Dec 2026); the app's files and localStorage it leaves
+   alone, so they only go if the app is uninstalled. The website keeps using IndexedDB. */
+const CLIX="rr-clipidx",clipNat=()=>NATIVE&&!!(CAPX.Plugins&&CAPX.Plugins.Filesystem||typeof CAPX.nativePromise==="function");
+const cxRead=()=>{try{return JSON.parse(localStorage.getItem(CLIX)||"{}")||{}}catch(e){return {}}},cxWrite=o=>{try{localStorage.setItem(CLIX,JSON.stringify(o))}catch(e){console.warn("clip index",e)}};
+const cxPath=c=>`clips/${c.id}.${/mp4/.test(c.type||"")?"mp4":"webm"}`;
+const cxStored=new WeakSet();   // blobs already in a file (just written, or read back from one): a re-save only updates the listing
+async function cxWriteFile(path,blob){const FS=PLG.Filesystem,tmp=path+".part",CH=3*1024*1024;   // in 3 MB pieces (a multiple of 3, so each piece is whole base64)
+  try{await FS.deleteFile({path:tmp,directory:"DATA"})}catch(e){}
+  for(let o=0;o<blob.size||o===0;o+=CH){const data=await b64of(blob.slice(o,o+CH));
+    if(o===0)await FS.writeFile({path:tmp,data,directory:"DATA",recursive:true});else await FS.appendFile({path:tmp,data,directory:"DATA"});if(!blob.size)break}
+  try{await FS.deleteFile({path,directory:"DATA"})}catch(e){}
+  await FS.rename({from:tmp,to:path,directory:"DATA",toDirectory:"DATA"})}
+async function cxBlob(c){const FS=PLG.Filesystem,path=cxPath(c);let b=null;
+  try{const {uri}=await FS.getUri({path,directory:"DATA"});const r=await fetch(CAPX.convertFileSrc(uri));if(r.ok)b=await r.blob()}catch(e){}
+  if(!b||!b.size){const r=await FS.readFile({path,directory:"DATA"});const bin=atob(r.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);b=new Blob([u])}
+  b=new Blob([b],{type:c.type||"video/mp4"});cxStored.add(b);return b}
+let cxQ=Promise.resolve();   /* one write at a time, so two saves of the same clip never write the same file at once */
+const clipPut=o=>{if(!clipNat())return idbPut(o);const run=cxQ.then(async()=>{const m={id:o.id,game:o.game,at:o.at,type:o.type,gal:!!o.gal,size:o.blob?o.blob.size:(cxRead()[o.id]||{}).size||0};
+  if(o.blob&&!cxStored.has(o.blob)){await cxWriteFile(cxPath(o),o.blob);cxStored.add(o.blob)}
+  const ix=cxRead();ix[o.id]=Object.assign(ix[o.id]||{},m);cxWrite(ix)});cxQ=run.catch(()=>{});return run};
+const clipAll=()=>{if(!clipNat())return idbAll();return Promise.resolve(Object.values(cxRead()).map(c=>Object.assign({},c,{blob:{size:c.size||0}})))};   // the storage page only needs sizes
+const clipList=gid=>{if(!clipNat())return idbList(gid);
+  return Promise.all(Object.values(cxRead()).filter(c=>c.game===gid).sort((a,b)=>a.at-b.at).map(c=>cxBlob(c).then(blob=>Object.assign({},c,{blob}),()=>null))).then(L=>L.filter(Boolean)).catch(()=>[])};
+const clipDel=id=>{if(!clipNat())return idbDel(id);const ix=cxRead(),c=ix[id];delete ix[id];cxWrite(ix);
+  return c?PLG.Filesystem.deleteFile({path:cxPath(c),directory:"DATA"}).catch(()=>{}):Promise.resolve()};
+// clips from before: moved out of IndexedDB into files, once
+function clipMigrate(){if(!clipNat())return;idbAll().then(async L=>{for(const c of L){if(!c||!c.blob)continue;try{await clipPut(c);await idbDel(c.id)}catch(e){console.warn("clip move",e);return}}}).catch(()=>{})}
 /* in the native app the browser’s share and download don’t exist: use the phone’s own share sheet and gallery */
 const CAPX=window.Capacitor,NATIVE=!!(CAPX&&CAPX.isNativePlatform&&CAPX.isNativePlatform());
 // iPhone safety net: if the phone doesn't report its notch / home bar to the page, fill in the known sizes for its
@@ -4029,6 +4057,7 @@ async function buyPack(id){const P=await rcInit();if(!P)throw new Error("store")
 async function restorePacks(){busyOn("Restoring purchases…");const P=await rcInit();if(!P){busyOff();toast("Couldn’t reach the store. Try again soon.",2400);return}
   try{const {customerInfo}=await P.restorePurchases();rcApply(customerInfo);busyOff();const n=PACKS.filter(p=>packOwned(p.id)).length;toast(n?`Restored ${n} deck${n===1?"":"s"}`:"No decks to restore",2200)}catch(e){busyOff();toast("Couldn’t reach the store. Try again soon.",2400)}}
 if(NATIVE)setTimeout(()=>rcInit(),2500);
+setTimeout(clipMigrate,4000);try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}   /* ask the phone not to clear the app's storage to free up space */
 // ---------- The deck ----------
 // Cards you haven’t had yet come first, across crawls. With more than one deck on, the decks take turns in a random order
 // (every round deals each deck once, shuffled), so they’re dealt evenly and at random. A deck that’s run out of new cards
@@ -5071,12 +5100,12 @@ const GAL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 async function mediaView(r,start){
   let clips=[];try{clips=await clipList(r.id)}catch(e){}
   const items=(r.photos||[]).map(p=>({k:"p",src:p})).concat(clips.map(c=>({k:"c",c,src:URL.createObjectURL(c.blob)})));if(!items.length){photoSheet(r,renderEnd);return}
-  let cur=Math.max(0,start!=null?start:items.findIndex(x=>x.k==="p"&&x.src===r.photo)),muted=false,closing=false,raf=0,hideT=0;
+  let cur=Math.min(items.length-1,Math.max(0,start!=null?start:items.findIndex(x=>x.k==="p"&&x.src===r.photo))),muted=false,closing=false,raf=0,hideT=0;
   const mine=!r.followed,ov=document.createElement("div");ov.className="rpv mvg";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Photos and clips");
   const slide=x=>`<div class="mvx-s">${x.k==="p"?`<img src="${x.src}" alt="" draggable="false">`:`<video src="${x.src}" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" playsinline loop preload="metadata" disablepictureinpicture disableremoteplayback></video>`}</div>`;
   ov.innerHTML=`<div class="mvx-car">${items.map(slide).join("")}</div>
     <button class="mvg-pp" type="button" data-a="pp" aria-label="Pause" hidden></button>
-    <div class="mvg-top"><button class="rp-ib" type="button" data-a="x" aria-label="Back">${I.back}</button><span class="mvg-n" aria-live="polite"></span><span class="mvx-r"><button class="rp-ib" type="button" data-a="snd" aria-label="Mute" hidden>${RPI.snd}</button>${mine?`<button class="rp-ib" type="button" data-a="add" aria-label="Add photo">${RPI.plus}</button>`:""}</span></div>
+    <div class="mvg-top"><button class="rp-ib" type="button" data-a="x" aria-label="Back">${I.back}</button><span class="mvg-n" aria-live="polite"></span><span class="mvx-r"><button class="rp-ib" type="button" data-a="snd" aria-label="Mute" hidden>${RPI.snd}</button>${mine?`<button class="rp-ib" type="button" data-a="add" aria-label="Add photos or clips">${RPI.plus}</button>`:""}</span></div>
     <div class="mvg-bot"><div class="mvg-prog" hidden><i></i></div><div class="mvg-acts"></div></div>`;
   document.body.appendChild(ov);
   const car=ov.querySelector(".mvx-car"),acts=ov.querySelector(".mvg-acts"),num=ov.querySelector(".mvg-n"),pp=ov.querySelector(".mvg-pp"),prog=ov.querySelector(".mvg-prog"),bar=prog.querySelector("i"),snd=ov.querySelector('[data-a="snd"]');
@@ -5115,7 +5144,7 @@ async function mediaView(r,start){
     if(a==="x")close();
     else if(a==="pp"){const v=vid(cur);if(v){if(v.paused)v.play().catch(()=>{});else v.pause();setTimeout(()=>{ppIcon();ui(true)},30)}}
     else if(a==="snd"){muted=!muted;const v=vid(cur);if(v)v.muted=muted;snd.innerHTML=muted?RPI.mute:RPI.snd;snd.setAttribute("aria-label",muted?"Unmute":"Mute")}
-    else if(a==="add"){close();photoSheet(r,renderEnd)}
+    else if(a==="add"){close();mediaAdd(r)}
     else if(a==="share")shareTap(b,()=>x.k==="c"?clipShare(x.c.blob,x.c.type,x.c.at):fetch(x.src).then(z=>z.blob()).then(bl=>clipShareImg(bl)));
     else if(a==="save"&&!b.disabled){b.disabled=true;b.querySelector("b").textContent="Saving…";buzz(10);
       Promise.resolve().then(()=>x.k==="c"?clipSave(x.c.blob,x.c.type,x.c.at,true):photoSave(x.src)).then(ok=>{if(!ov.isConnected)return;
@@ -5161,6 +5190,19 @@ function photoSave(src){return fetch(src).then(x=>x.blob()).then(b=>{const name=
   if(NATIVE)return nativeSavePhoto(b,name).then(()=>{toast("Saved to your gallery",2500);return true});
   const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();return true})
   .catch(e=>{console.warn(e);toast("Couldn’t save to your gallery. Try again.",4000);return false})}
+/* + in the photos & clips viewer: a new photo, or photos and videos from the gallery (clips saved to the gallery during a
+   crawl can be put back on it this way). Added clips are already in the gallery, so they count as saved. */
+function mediaAdd(r){
+  sheet(`<h3>Add to this crawl</h3><div class="acts"><button class="btn" type="button" id="maCam">${I.camera} Take a photo</button><button class="btn dark" type="button" id="maGal">${GAL} Choose from gallery</button></div>`,()=>{
+    const done=n=>{closeSheet();if(S.route==="end")renderEnd();if(n){toast(n===1?"Added to your crawl":`${n} added to your crawl`,2200);mediaView(r,1e6)}};
+    const addPhoto=f=>shrink(f,1000).then(d=>{(r.photos=r.photos||[]).push(d);if(r.photos.length>3)r.photos.shift();if(!r.photo||!r.photos.includes(r.photo)){r.photo=d;delete r.noPhoto}});
+    $("maCam").onclick=()=>pickPhoto(f=>{if(NATIVE&&S.clipAuto!==false)nativeSavePhoto(f,`rooftop-roulette-${Date.now()}.jpg`).catch(e=>console.warn("photo to gallery",e));addPhoto(f).then(()=>{saveH();done(1)})},true);
+    $("maGal").onclick=()=>{let i=document.getElementById("pickMx");if(!i){i=document.createElement("input");i.type="file";i.accept="image/*,video/*";i.multiple=true;i.id="pickMx";i.style.display="none";document.body.appendChild(i)}
+      i.value="";i.onchange=async()=>{const F=[...(i.files||[])];if(!F.length)return;const b=$("maGal");if(b){b.disabled=true;b.textContent="Adding…"}
+        let n=0,big=0;for(const [k,f] of F.entries()){try{
+          if(/^video\//.test(f.type)){if(f.size>400e6){big++;continue}const at=f.lastModified||Date.now();await clipPut({id:"c"+Date.now()+"-"+k,game:r.id,at,type:f.type||"video/mp4",blob:f,gal:true});n++}
+          else{await addPhoto(f);n++}}catch(e){console.warn("add media",e)}}
+        try{saveH()}catch(e){}if(big)toast(big===1?"That video’s too long. Pick a shorter one.":`${big} videos were too long`,3500);done(n)};i.click()}})}
 function photoSheet(r,after){
   const ph=r.photos||[];
   sheet(`<h3>Photo for your crawl card</h3><p class="note">The group, the view, whatever’s in your glass.</p>
