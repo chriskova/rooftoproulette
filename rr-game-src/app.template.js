@@ -3903,12 +3903,17 @@ const WK=k=>S.test?"t"+k:k;
 // Reworded cards: the old wording still counts as played under the new one
 const WREN={"One of you closes your eyes and points at the back bar. Everyone orders something with that\xa0bottle.":"One of you closes your eyes and points at the menu. Everyone orders what it lands\xa0on.","Everyone orders something with the spirit it lands on.":"Everyone orders the fanciest, fruitiest, most classic or weirdest drink they can find.","Everyone orders something served in that glass.":"Everyone orders a drink with a one-word, two-word or three-word name.","Spin for a mixer. Everyone orders something with it.":"Spin for a garnish. Everyone orders something with it.","Order something from the bar (or menu) you haven’t tried.":"Order something from the bar you’ve never tried.",
  "Order whatever the bartender just made for the last person. The whole group.":"Order whatever the bartender just made for the last person."};
+/* more card wording changed since: old text → the card as it reads now (from the history of the deck), so crawls logged under the old wording still count */
+Object.assign(WREN,{"At the rooftop, spin for what everyone orders.": "Spin for what everyone orders.", "Once the drinks land, spin: left, right or keep.": "Spin for left, right or keep. Swap once the drinks land.", "One of you closes your eyes and points at the back bar. Everyone orders something with that\u00a0bottle.": "One of you closes your eyes and points at the menu. Everyone orders what it lands\u00a0on.", "Pick something none of you have tried, straight off the back shelf or menu.": "Order something from the bar you\u2019ve never\u00a0tried.", "Order something none of you have tried before.": "Order something from the bar you\u2019ve never\u00a0tried."});
 /* Every card your crawls logged counts as played, so the record can't drop to 0 while the crawls are on your tab
    (the record itself is only on the phone and backed up with your lists; the crawls are what's sure to be there) */
+/* a logged card's text as the card reads now, matched loosely: card wording has been edited since (renamed cards, and plain
+   spaces swapped for non-breaking ones) */
+let wcBy=null;const wNz=x=>String(x).replace(/[\s\u00a0]+/g," ").trim().toLowerCase();
+const wCanon=t=>{if(!wcBy){wcBy={};ALLW.forEach(x=>wcBy[wNz(x)]=x);for(const o in WREN)if(!wcBy[wNz(o)])wcBy[wNz(o)]=WREN[o]}return wcBy[wNz(t)]||t};
 let wpKey="";const wpFromCrawls=()=>{if(S.test||typeof H==="undefined"||!H)return;const k=H.length+":"+(H[0]&&H[0].id);if(k===wpKey)return;wpKey=k;
   /* matched loosely: card wording has been edited since (renamed cards, and plain spaces swapped for non-breaking ones) */
-  const nz=x=>String(x).replace(/[\s\u00a0]+/g," ").trim().toLowerCase(),by={};ALLW.forEach(t=>by[nz(t)]=t);for(const o in WREN)if(!by[nz(o)])by[nz(o)]=WREN[o];
-  const m=S.wplayed||(S.wplayed={}),add=t=>{const c=t&&by[nz(t)];if(c&&ALLW.indexOf(c)>=0)m[c]=1};
+  const m=S.wplayed||(S.wplayed={}),add=t=>{const c=t&&wCanon(t);if(c&&ALLW.indexOf(c)>=0)m[c]=1};
   H.filter(r=>!r.test&&!r.demo&&!r.shared).forEach(r=>{(r.wlog||[]).forEach(e=>add(e&&e.t||e));add(r.lastWild)})};
 const WP=()=>{wpFromCrawls();const m=S[WK("wplayed")]||(S[WK("wplayed")]={});for(const o in WREN)if(m[o]){if(!m[WREN[o]])m[WREN[o]]=m[o];delete m[o]}return m};
 const markPlayed=t=>{if(!t||ALLW.indexOf(t)<0)return;WP()[t]=1};
@@ -4112,8 +4117,8 @@ const wNm=t=>WMETA[t]?WMETA[t].n:(WNAME[t]||["Wildcard"])[0];
 // placed at the rooftop it was dealt for.
 // the wildcards dealt at one rooftop on one crawl, oldest first. Older crawls only kept their last card and where it was dealt.
 function wildsAt(r,barId){if(!r)return [];const log=(r.wlog||[]).filter(e=>e&&typeof e==="object");
-  if(log.length)return log.filter(e=>e.id===barId&&e.t).map(e=>({t:WREN[e.t]||e.t,res:e.res||[]}));
-  return r.lastWild&&r.wild&&r.wild.id===barId?[{t:WREN[r.lastWild]||r.lastWild,res:r.wild.res||[]}]:[]}
+  if(log.length)return log.filter(e=>e.id===barId&&e.t).map(e=>({t:wCanon(e.t),res:e.res||[]}));
+  return r.lastWild&&r.wild&&r.wild.id===barId?[{t:wCanon(r.lastWild),res:r.wild.res||[]}]:[]}
 function wWhere(t){const out=[],L=H.slice(),g=S.game;if(g&&!g.demo&&!g.follow)L.unshift(g);
   L.forEach(r=>{const log=(r.wlog||[]).filter(e=>e&&typeof e==="object");
     if(log.length){log.forEach(e=>{if(e.t===t)out.push({id:e.id,at:e.at||r.startedAt,res:e.res})});return}
