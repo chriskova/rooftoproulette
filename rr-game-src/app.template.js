@@ -5073,14 +5073,19 @@ async function mediaView(r,start){
   const items=(r.photos||[]).map(p=>({k:"p",src:p})).concat(clips.map(c=>({k:"c",c,src:URL.createObjectURL(c.blob)})));if(!items.length){photoSheet(r,renderEnd);return}
   let cur=Math.max(0,start!=null?start:items.findIndex(x=>x.k==="p"&&x.src===r.photo)),muted=false,closing=false,raf=0;
   const mine=!r.followed,ov=document.createElement("div");ov.className="rpv mvx";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Photos and clips");
-  const slide=x=>`<div class="mvx-s">${x.k==="p"?`<img src="${x.src}" alt="">`:`<video src="${x.src}" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" playsinline loop preload="metadata" disablepictureinpicture disableremoteplayback></video>`}</div>`;
+  const slide=x=>`<div class="mvx-s">${x.k==="p"?`<img class="mvx-bg" src="${x.src}" alt="" aria-hidden="true"><img src="${x.src}" alt="">`:`<video src="${x.src}" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" playsinline loop preload="metadata" disablepictureinpicture disableremoteplayback></video>`}</div>`;
   ov.innerHTML=`<div class="rp-card"><div class="mvx-car">${items.map(slide).join("")}</div><div class="rp-pp" aria-hidden="true">${RPI.play}</div>
     <div class="rp-top"><div class="mvx-segs">${items.map(()=>`<div class="rp-bar"><i></i></div>`).join("")}</div><div class="rp-row"><button class="rp-ib" type="button" data-a="x" aria-label="Close">${I.x}</button><span class="mvx-r"><button class="rp-ib" type="button" data-a="snd" aria-label="Mute" hidden>${RPI.snd}</button>${mine?`<button class="rp-ib" type="button" data-a="add" aria-label="Add photo">${RPI.plus}</button>`:""}</span></div></div></div>
     <div class="rp-bot"></div>`;
   document.body.appendChild(ov);
   const card=ov.querySelector(".rp-card"),car=ov.querySelector(".mvx-car"),bot=ov.querySelector(".rp-bot"),segs=[...ov.querySelectorAll(".mvx-segs i")],snd=ov.querySelector('[data-a="snd"]');
-  const fit=()=>{const cs=getComputedStyle(ov),pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0,bh=bot.offsetHeight||76;
-    const H=innerHeight-pt-pb-bh,W=Math.min(innerWidth-16,H*9/16);card.style.width=W+"px";bot.style.width=W+"px";card.style.height=Math.min(H,W*16/9*1.12)+"px";car.scrollLeft=cur*car.clientWidth};
+  // sized from what's actually on screen (the phone's own text size makes the labels taller), and again once laid out
+  const fit=()=>{const cs=getComputedStyle(ov),pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0,bh=Math.max(bot.offsetHeight,76);
+    const H=innerHeight-pt-pb-bh-4,W=Math.min(innerWidth-16,H*9/16);card.style.width=W+"px";bot.style.width=W+"px";card.style.height=Math.min(H,W*16/9*1.12)+"px";
+    // whatever's left over (status bar, gesture bar, bigger text): take it off the card so nothing slips under either
+    const over=Math.max(0,pt-card.offsetTop)+Math.max(0,bot.offsetTop+bot.offsetHeight-(ov.clientHeight-pb));   // layout sizes: unaffected by the opening zoom
+    if(over>0.5){const h2=card.offsetHeight-over*2-2,w2=Math.min(W,h2/(16/9));card.style.height=h2+"px";card.style.width=w2+"px";bot.style.width=w2+"px"}
+    car.scrollLeft=cur*car.clientWidth};
   if(ov.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches)ov.animate([{opacity:0,transform:"scale(.97)"},{opacity:1,transform:"none"}],{duration:200,easing:"ease-out"});
   const vid=i=>car.children[i]&&car.children[i].querySelector("video");
   const tick=()=>{segs.forEach((b,i)=>{let f=i<cur?1:i>cur?0:1;if(i===cur){const v=vid(i);if(v)f=v.duration?Math.min(1,v.currentTime/v.duration):0}b.style.transform=`scaleX(${f})`});raf=requestAnimationFrame(tick)};
@@ -5122,7 +5127,7 @@ async function mediaView(r,start){
     if(vert){dy=Math.max(0,ddy);ov.style.transform=`translateY(${dy}px) scale(${1-Math.min(.08,dy/3000)})`;ov.style.borderRadius=Math.min(28,dy/6)+"px"}});
   const end=()=>{if(y0==null)return;y0=null;if(vert&&dy>110){close();return}if(vert&&ov.animate){const a=ov.animate([{transform:ov.style.transform},{transform:"none"}],{duration:180,easing:"ease-out"});a.onfinish=()=>{ov.style.transform="";ov.style.borderRadius=""}}};
   ov.addEventListener("pointerup",end);ov.addEventListener("pointercancel",end);
-  paint();fit();addEventListener("resize",fit);raf=requestAnimationFrame(tick)}   // buttons first, so the card is sized around them
+  paint();fit();requestAnimationFrame(fit);if(document.fonts)document.fonts.ready.then(()=>{if(ov.isConnected)fit()});addEventListener("resize",fit);raf=requestAnimationFrame(tick)}   // buttons first, so the card is sized around them
 // a crawl photo out through the phone's share sheet
 function clipShareImg(blob){const name=`rooftop-roulette-photo-${Date.now()}.jpg`;if(NATIVE)return new Promise(open=>{nativeShare(blob,name,"Rooftop Roulette",null,open).catch(e=>{console.warn(e);open();if(!/cancel/i.test(errOf(e)))toast("Couldn’t share the photo. Try again.",4000)})});
   const f=new File([blob],name,{type:blob.type||"image/jpeg"});if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});return photoSave(URL.createObjectURL(blob))}

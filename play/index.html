@@ -1187,7 +1187,8 @@ html.dark .lojpx .jpx-bg{background:rgba(0,0,0,.5)!important}
 .mvx .rp-card{background:#000}
 .mvx-car{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}.mvx-car::-webkit-scrollbar{display:none}
 .mvx-s{flex:0 0 100%;height:100%;scroll-snap-align:center;position:relative;display:grid;place-items:center}
-.mvx-s img{width:100%;height:100%;object-fit:contain;display:block}
+.mvx-s img{position:relative;width:100%;height:100%;object-fit:contain;display:block}
+.mvx-s img.mvx-bg{position:absolute;inset:-8%;width:116%;height:116%;object-fit:cover;filter:blur(28px) brightness(.55) saturate(1.2)}
 .mvx-s video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .mvx-segs{display:flex;gap:4px;margin:0 4px 8px}.mvx-segs .rp-bar{flex:1;margin:0}
 .mvx-r{display:flex;gap:8px}
