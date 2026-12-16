@@ -2769,6 +2769,8 @@ const RPI={play:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
   mute:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5m0-5-5 5"/></svg>',
   dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>',
   ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  cov:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="m3.5 16 5-5 4 4 2.5-2.5 5.5 5.5"/></svg>',
   sh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5m0 0L7.5 8M12 3.5 16.5 8"/><path d="M6 11H5v9h14v-9h-1"/></svg>'};
 function clipView(blob,type,at,saved,from){const u=URL.createObjectURL(blob),ov=document.createElement("div");ov.className="rpv";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Clip");
   ov.innerHTML=`<div class="rp-card"><video src="${u}" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" playsinline autoplay loop disablepictureinpicture disableremoteplayback></video>
@@ -5063,32 +5065,67 @@ function drawRoute(x,r,st,bx,by,bw,bh){
     st.shown.forEach((v,i)=>{const [X,Y]=P(byId(v.id));x.fillStyle=v.counted===true?"#F5B83D":"#6B7280";x.beginPath();x.arc(X,Y,20,0,7);x.fill();x.strokeStyle="#0B0D12";x.lineWidth=5;x.stroke();x.fillStyle="#241803";x.font='800 22px system-ui,Arial';x.textAlign="center";x.fillText(String(i+1),X,Y+8);x.textAlign="left"});
 }
 const GAL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>';
-// Full-size photos and clips from one crawl, swipe between them.
+// Full-size photos and clips from one crawl, swipe between them. Same look as the clip replay mid-crawl (a rounded card,
+// story bars across the top, round buttons underneath), the same buttons for a photo and a clip, and Add up top for
+// the crawl as a whole (like adding to an album), not tied to whichever item is showing.
 async function mediaView(r,start){
   let clips=[];try{clips=await clipList(r.id)}catch(e){}
   const items=(r.photos||[]).map(p=>({k:"p",src:p})).concat(clips.map(c=>({k:"c",c,src:URL.createObjectURL(c.blob)})));if(!items.length){photoSheet(r,renderEnd);return}
-  let cur=Math.max(0,start!=null?start:items.findIndex(x=>x.k==="p"&&x.src===r.photo));
-  const ov=document.createElement("div");ov.className="mview";
-  ov.innerHTML=`<div class="mv-car">${items.map(x=>`<div class="mv-s">${x.k==="p"?`<img src="${x.src}" alt="">`:`<video poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" src="${x.src}#t=0.1" controls playsinline preload="metadata"></video>`}</div>`).join("")}</div>
-    <button class="shv-x mv-x" type="button" aria-label="Close">${I.x}</button><div class="mv-bar"><span class="mv-n"></span><span class="mv-acts"></span></div>`;
-  document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add("on"));
-  const car=ov.querySelector(".mv-car"),acts=ov.querySelector(".mv-acts");
-  const close=()=>{ov.querySelectorAll("video").forEach(v=>v.pause());ov.classList.remove("on");setTimeout(()=>{items.forEach(x=>{if(x.k==="c")URL.revokeObjectURL(x.src)});ov.remove()},220)};
-  ov.querySelector(".mv-x").onclick=close;
-  const paint=()=>{const x=items[cur];ov.querySelector(".mv-n").textContent=`${cur+1} / ${items.length}`;
-    acts.innerHTML=x.k==="p"?(r.followed?"":(r.photo===x.src?`<span class="mv-on">On your crawl card</span>`:`<button class="btn sm" type="button" data-a="use">Use on crawl card</button>`))+`<button class="btn sm dark" type="button" data-a="psave">Save</button>`+(r.followed?"":`<button class="btn sm line" type="button" data-a="add">Add photo</button>`)+`<button class="mv-del" type="button" data-a="del" aria-label="Remove photo">${IC.bin}</button>`:r.followed?""
-      :`<button class="btn sm" type="button" data-a="share">Share</button><button class="btn sm line" type="button" data-a="save">Save</button>`;
-    acts.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a;
-      if(a==="use"){r.photo=x.src;delete r.noPhoto;saveH();paint();if(S.route==="end")renderEnd()}
-      else if(a==="add"){close();photoSheet(r,renderEnd)}
-      else if(a==="psave")saveTap(b,()=>photoSave(x.src));
-      else if(a==="del")askDlg("Remove photo?","Any copy in your gallery stays there.","Remove","Cancel",()=>{   // off this crawl only; the cover moves to the newest photo left, or the map
-        const pi=(r.photos||[]).indexOf(x.src);if(pi>=0)r.photos.splice(pi,1);if(r.photo===x.src)r.photo=r.photos.length?r.photos[r.photos.length-1]:null;saveH();
-        items.splice(cur,1);car.children[cur].remove();if(S.route==="end")renderEnd();toast("Photo removed",2000);
-        if(!items.length){close();return}cur=Math.min(cur,items.length-1);car.scrollLeft=cur*car.clientWidth;paint()})
-      else if(a==="share")shareTap(b,()=>clipShare(x.c.blob,x.c.type,x.c.at));else if(a==="save")saveTap(b,()=>clipSave(x.c.blob,x.c.type,x.c.at,true))})};
-  car.addEventListener("scroll",()=>{const i=Math.round(car.scrollLeft/car.clientWidth);if(i!==cur){cur=i;ov.querySelectorAll("video").forEach(v=>v.pause());paint()}},{passive:true});
-  requestAnimationFrame(()=>{car.scrollLeft=cur*car.clientWidth;paint()})}
+  let cur=Math.max(0,start!=null?start:items.findIndex(x=>x.k==="p"&&x.src===r.photo)),muted=false,closing=false,raf=0;
+  const mine=!r.followed,ov=document.createElement("div");ov.className="rpv mvx";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Photos and clips");
+  const slide=x=>`<div class="mvx-s">${x.k==="p"?`<img src="${x.src}" alt="">`:`<video src="${x.src}" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" playsinline loop preload="metadata" disablepictureinpicture disableremoteplayback></video>`}</div>`;
+  ov.innerHTML=`<div class="rp-card"><div class="mvx-car">${items.map(slide).join("")}</div><div class="rp-pp" aria-hidden="true">${RPI.play}</div>
+    <div class="rp-top"><div class="mvx-segs">${items.map(()=>`<div class="rp-bar"><i></i></div>`).join("")}</div><div class="rp-row"><button class="rp-ib" type="button" data-a="x" aria-label="Close">${I.x}</button><span class="mvx-r"><button class="rp-ib" type="button" data-a="snd" aria-label="Mute" hidden>${RPI.snd}</button>${mine?`<button class="rp-ib" type="button" data-a="add" aria-label="Add photo">${RPI.plus}</button>`:""}</span></div></div></div>
+    <div class="rp-bot"></div>`;
+  document.body.appendChild(ov);
+  const card=ov.querySelector(".rp-card"),car=ov.querySelector(".mvx-car"),bot=ov.querySelector(".rp-bot"),segs=[...ov.querySelectorAll(".mvx-segs i")],snd=ov.querySelector('[data-a="snd"]');
+  const fit=()=>{const cs=getComputedStyle(ov),pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0,bh=bot.offsetHeight||76;
+    const H=innerHeight-pt-pb-bh,W=Math.min(innerWidth-16,H*9/16);card.style.width=W+"px";bot.style.width=W+"px";card.style.height=Math.min(H,W*16/9*1.12)+"px";car.scrollLeft=cur*car.clientWidth};
+  if(ov.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches)ov.animate([{opacity:0,transform:"scale(.97)"},{opacity:1,transform:"none"}],{duration:200,easing:"ease-out"});
+  const vid=i=>car.children[i]&&car.children[i].querySelector("video");
+  const tick=()=>{segs.forEach((b,i)=>{let f=i<cur?1:i>cur?0:1;if(i===cur){const v=vid(i);if(v)f=v.duration?Math.min(1,v.currentTime/v.duration):0}b.style.transform=`scaleX(${f})`});raf=requestAnimationFrame(tick)};
+  const btn=(a,icon,label,extra="")=>`<button class="rp-sv mvx-b" type="button" data-a="${a}"${extra}><span>${icon}</span><b>${label}</b></button>`;
+  const paint=()=>{const x=items[cur];ov.classList.remove("paused");
+    car.querySelectorAll("video").forEach((v,i)=>{if(v!==vid(cur))v.pause()});const v=vid(cur);snd.hidden=!v;
+    if(v){v.muted=muted;v.currentTime=0;v.play().catch(()=>{v.muted=muted=true;snd.innerHTML=RPI.mute;v.play().catch(()=>ov.classList.add("paused"))})}
+    const gal=x.k==="c"&&x.c.gal,cover=x.k==="p"&&r.photo===x.src;
+    bot.innerHTML=!mine?btn("save",RPI.dl,"Save")+btn("share",RPI.sh,"Share")
+      :btn("save",gal?RPI.ok:RPI.dl,gal?"Saved":"Save",gal?" disabled":"")+btn("share",RPI.sh,"Share")
+       +(x.k==="p"?btn("cover",cover?RPI.ok:RPI.cov,cover?"Cover":"Set as cover",cover?" disabled":""):"")
+       +btn("del",IC.bin,"Remove");
+    bot.querySelectorAll(".mvx-b[disabled]").forEach(b=>b.classList.add("done"))};
+  const close=()=>{if(closing)return;closing=true;cancelAnimationFrame(raf);removeEventListener("resize",fit);car.querySelectorAll("video").forEach(v=>v.pause());
+    const done=()=>{ov.remove();items.forEach(x=>{if(x.k==="c")URL.revokeObjectURL(x.src)})};
+    if(!ov.animate)return done();const a=ov.animate([{opacity:1,transform:ov.style.transform||"none"},{opacity:0,transform:(ov.style.transform||"")+" scale(.97)"}],{duration:160,easing:"ease-in",fill:"forwards"});a.onfinish=done};
+  ov._close=close;
+  const removeCur=()=>{const x=items[cur];items.splice(cur,1);car.children[cur].remove();segs.splice(cur,1)[0].parentElement.remove();
+    if(S.route==="end")renderEnd();if(!items.length){close();return}cur=Math.min(cur,items.length-1);car.scrollLeft=cur*car.clientWidth;paint()};
+  ov.addEventListener("click",e=>{const b=e.target.closest("[data-a]");
+    if(!b){const v=vid(cur);if(v&&!e.target.closest(".rp-bot")){if(v.paused){v.play().catch(()=>{});ov.classList.remove("paused")}else{v.pause();ov.classList.add("paused")}}return}
+    const a=b.dataset.a,x=items[cur];
+    if(a==="x")close();
+    else if(a==="snd"){muted=!muted;const v=vid(cur);if(v)v.muted=muted;snd.innerHTML=muted?RPI.mute:RPI.snd;snd.setAttribute("aria-label",muted?"Unmute":"Mute")}
+    else if(a==="add"){close();photoSheet(r,renderEnd)}
+    else if(a==="share")shareTap(b,()=>x.k==="c"?clipShare(x.c.blob,x.c.type,x.c.at):fetch(x.src).then(z=>z.blob()).then(bl=>clipShareImg(bl)));
+    else if(a==="save"&&!b.disabled){b.disabled=true;b.querySelector("b").textContent="Saving…";buzz(10);
+      Promise.resolve().then(()=>x.k==="c"?clipSave(x.c.blob,x.c.type,x.c.at,true):photoSave(x.src)).then(ok=>{if(!ov.isConnected)return;
+        if(ok!==false){if(x.k==="c"){x.c.gal=true;clipPut(Object.assign({},x.c,{gal:true})).catch(()=>{})}b.classList.add("done");b.querySelector("span").innerHTML=RPI.ok;b.querySelector("b").textContent="Saved"}
+        else{b.disabled=false;b.querySelector("b").textContent="Save"}},()=>{b.disabled=false;b.querySelector("b").textContent="Save"})}
+    else if(a==="cover"){r.photo=x.src;delete r.noPhoto;saveH();buzz(10);paint();if(S.route==="end")renderEnd();toast("Set as your crawl card photo",2000)}
+    else if(a==="del"){if(x.k==="p")askDlg("Remove photo?","Any copy in your gallery stays there.","Remove","Cancel",()=>{   // off this crawl only; the cover moves to the newest photo left, or the map
+        const pi=(r.photos||[]).indexOf(x.src);if(pi>=0)r.photos.splice(pi,1);if(r.photo===x.src)r.photo=r.photos.length?r.photos[r.photos.length-1]:null;saveH();toast("Photo removed",2000);removeCur()});
+      else askDlg("Remove clip?",x.c.gal?"The copy in your gallery stays there.":"It isn’t in your gallery, so it can’t be recovered.","Remove","Cancel",()=>{clipDel(x.c.id).then(()=>{URL.revokeObjectURL(x.src);toast("Clip removed",2000);removeCur()})})}});
+  car.addEventListener("scroll",()=>{const i=Math.round(car.scrollLeft/car.clientWidth);if(i!==cur&&i>=0&&i<items.length){cur=i;paint()}},{passive:true});
+  // swipe down to close, like a story (sideways swipes go to the next photo or clip)
+  let y0=null,x0=0,dy=0,vert=null;ov.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;y0=e.clientY;x0=e.clientX;dy=0;vert=null});
+  ov.addEventListener("pointermove",e=>{if(y0==null)return;const ddx=e.clientX-x0,ddy=e.clientY-y0;if(vert==null&&Math.hypot(ddx,ddy)>10)vert=Math.abs(ddy)>Math.abs(ddx)*1.2&&ddy>0;
+    if(vert){dy=Math.max(0,ddy);ov.style.transform=`translateY(${dy}px) scale(${1-Math.min(.08,dy/3000)})`;ov.style.borderRadius=Math.min(28,dy/6)+"px"}});
+  const end=()=>{if(y0==null)return;y0=null;if(vert&&dy>110){close();return}if(vert&&ov.animate){const a=ov.animate([{transform:ov.style.transform},{transform:"none"}],{duration:180,easing:"ease-out"});a.onfinish=()=>{ov.style.transform="";ov.style.borderRadius=""}}};
+  ov.addEventListener("pointerup",end);ov.addEventListener("pointercancel",end);
+  paint();fit();addEventListener("resize",fit);raf=requestAnimationFrame(tick)}   // buttons first, so the card is sized around them
+// a crawl photo out through the phone's share sheet
+function clipShareImg(blob){const name=`rooftop-roulette-photo-${Date.now()}.jpg`;if(NATIVE)return new Promise(open=>{nativeShare(blob,name,"Rooftop Roulette",null,open).catch(e=>{console.warn(e);open();if(!/cancel/i.test(errOf(e)))toast("Couldn’t share the photo. Try again.",4000)})});
+  const f=new File([blob],name,{type:blob.type||"image/jpeg"});if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});return photoSave(URL.createObjectURL(blob))}
 /* a crawl photo kept in the app, saved back out to the phone's gallery (or downloaded on the web) */
 function photoSave(src){return fetch(src).then(x=>x.blob()).then(b=>{const name=`rooftop-roulette-photo-${Date.now()}.jpg`;
   if(NATIVE)return nativeSavePhoto(b,name).then(()=>{toast("Saved to your gallery",2500);return true});
