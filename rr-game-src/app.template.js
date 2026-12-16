@@ -2764,7 +2764,7 @@ function camSaved(blob,type,at,inGal){S.tips=S.tips||{};if(!S.tips.camSwipe){S.t
 // one clip, full screen, straight after recording it (tap the "Clip recorded" banner). Laid out like a story preview
 // (Snapchat, Instagram): it loops, ✕ top left, sound top right, a progress bar across the top, tap anywhere to pause,
 // Save bottom left (a tick once it's in the gallery), Share bottom right. Swipe down or Back closes it.
-const RPI={play:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
+const RPI={play:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>',pause:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>',
   snd:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
   mute:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5m0-5-5 5"/></svg>',
   dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>',
@@ -5065,50 +5065,55 @@ function drawRoute(x,r,st,bx,by,bw,bh){
     st.shown.forEach((v,i)=>{const [X,Y]=P(byId(v.id));x.fillStyle=v.counted===true?"#F5B83D":"#6B7280";x.beginPath();x.arc(X,Y,20,0,7);x.fill();x.strokeStyle="#0B0D12";x.lineWidth=5;x.stroke();x.fillStyle="#241803";x.font='800 22px system-ui,Arial';x.textAlign="center";x.fillText(String(i+1),X,Y+8);x.textAlign="left"});
 }
 const GAL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>';
-// Full-size photos and clips from one crawl, swipe between them. Same look as the clip replay mid-crawl (a rounded card,
-// story bars across the top, round buttons underneath), the same buttons for a photo and a clip, and Add up top for
-// the crawl as a whole (like adding to an album), not tied to whichever item is showing.
+/* Full-screen gallery for one crawl's photos and clips, laid out like the phone's own gallery (Samsung Gallery, Google Photos):
+   edge to edge on black, Back and "2 of 5" up top with Add for the crawl as a whole, the actions along the bottom.
+   Tap to hide or show the controls, pinch or double-tap a photo to zoom, swipe sideways between items, swipe down to close. */
 async function mediaView(r,start){
   let clips=[];try{clips=await clipList(r.id)}catch(e){}
   const items=(r.photos||[]).map(p=>({k:"p",src:p})).concat(clips.map(c=>({k:"c",c,src:URL.createObjectURL(c.blob)})));if(!items.length){photoSheet(r,renderEnd);return}
-  let cur=Math.max(0,start!=null?start:items.findIndex(x=>x.k==="p"&&x.src===r.photo)),muted=false,closing=false,raf=0;
-  const mine=!r.followed,ov=document.createElement("div");ov.className="rpv mvx";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Photos and clips");
-  const slide=x=>`<div class="mvx-s">${x.k==="p"?`<img class="mvx-bg" src="${x.src}" alt="" aria-hidden="true"><img src="${x.src}" alt="">`:`<video src="${x.src}" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" playsinline loop preload="metadata" disablepictureinpicture disableremoteplayback></video>`}</div>`;
-  ov.innerHTML=`<div class="rp-card"><div class="mvx-car">${items.map(slide).join("")}</div><div class="rp-pp" aria-hidden="true">${RPI.play}</div>
-    <div class="rp-top"><div class="mvx-segs">${items.map(()=>`<div class="rp-bar"><i></i></div>`).join("")}</div><div class="rp-row"><button class="rp-ib" type="button" data-a="x" aria-label="Close">${I.x}</button><span class="mvx-r"><button class="rp-ib" type="button" data-a="snd" aria-label="Mute" hidden>${RPI.snd}</button>${mine?`<button class="rp-ib" type="button" data-a="add" aria-label="Add photo">${RPI.plus}</button>`:""}</span></div></div></div>
-    <div class="rp-bot"></div>`;
+  let cur=Math.max(0,start!=null?start:items.findIndex(x=>x.k==="p"&&x.src===r.photo)),muted=false,closing=false,raf=0,hideT=0;
+  const mine=!r.followed,ov=document.createElement("div");ov.className="rpv mvg";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Photos and clips");
+  const slide=x=>`<div class="mvx-s">${x.k==="p"?`<img src="${x.src}" alt="" draggable="false">`:`<video src="${x.src}" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" playsinline loop preload="metadata" disablepictureinpicture disableremoteplayback></video>`}</div>`;
+  ov.innerHTML=`<div class="mvx-car">${items.map(slide).join("")}</div>
+    <button class="mvg-pp" type="button" data-a="pp" aria-label="Pause" hidden></button>
+    <div class="mvg-top"><button class="rp-ib" type="button" data-a="x" aria-label="Back">${I.back}</button><span class="mvg-n" aria-live="polite"></span><span class="mvx-r"><button class="rp-ib" type="button" data-a="snd" aria-label="Mute" hidden>${RPI.snd}</button>${mine?`<button class="rp-ib" type="button" data-a="add" aria-label="Add photo">${RPI.plus}</button>`:""}</span></div>
+    <div class="mvg-bot"><div class="mvg-prog" hidden><i></i></div><div class="mvg-acts"></div></div>`;
   document.body.appendChild(ov);
-  const card=ov.querySelector(".rp-card"),car=ov.querySelector(".mvx-car"),bot=ov.querySelector(".rp-bot"),segs=[...ov.querySelectorAll(".mvx-segs i")],snd=ov.querySelector('[data-a="snd"]');
-  // sized from what's actually on screen (the phone's own text size makes the labels taller), and again once laid out
-  const fit=()=>{const cs=getComputedStyle(ov),pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0,bh=Math.max(bot.offsetHeight,76);
-    const H=innerHeight-pt-pb-bh-4,W=Math.min(innerWidth-16,H*9/16);card.style.width=W+"px";bot.style.width=W+"px";card.style.height=Math.min(H,W*16/9*1.12)+"px";
-    // whatever's left over (status bar, gesture bar, bigger text): take it off the card so nothing slips under either
-    const over=Math.max(0,pt-card.offsetTop)+Math.max(0,bot.offsetTop+bot.offsetHeight-(ov.clientHeight-pb));   // layout sizes: unaffected by the opening zoom
-    if(over>0.5){const h2=card.offsetHeight-over*2-2,w2=Math.min(W,h2/(16/9));card.style.height=h2+"px";card.style.width=w2+"px";bot.style.width=w2+"px"}
-    car.scrollLeft=cur*car.clientWidth};
-  if(ov.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches)ov.animate([{opacity:0,transform:"scale(.97)"},{opacity:1,transform:"none"}],{duration:200,easing:"ease-out"});
-  const vid=i=>car.children[i]&&car.children[i].querySelector("video");
-  const tick=()=>{segs.forEach((b,i)=>{let f=i<cur?1:i>cur?0:1;if(i===cur){const v=vid(i);if(v)f=v.duration?Math.min(1,v.currentTime/v.duration):0}b.style.transform=`scaleX(${f})`});raf=requestAnimationFrame(tick)};
+  const car=ov.querySelector(".mvx-car"),acts=ov.querySelector(".mvg-acts"),num=ov.querySelector(".mvg-n"),pp=ov.querySelector(".mvg-pp"),prog=ov.querySelector(".mvg-prog"),bar=prog.querySelector("i"),snd=ov.querySelector('[data-a="snd"]');
+  const toStart=()=>{car.scrollLeft=cur*car.clientWidth};
+  if(ov.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches)ov.animate([{opacity:0},{opacity:1}],{duration:200,easing:"ease-out"});
+  const vid=i=>car.children[i]&&car.children[i].querySelector("video"),img=i=>car.children[i]&&car.children[i].querySelector("img");
+  const tick=()=>{const v=vid(cur);if(v&&v.duration)bar.style.transform=`scaleX(${Math.min(1,v.currentTime/v.duration)})`;raf=requestAnimationFrame(tick)};
+  // controls: tap shows or hides them; a playing clip tucks them away after a few seconds, like a video player
+  const ui=on=>{clearTimeout(hideT);ov.classList.toggle("hid",!on);const v=vid(cur);if(on&&v&&!v.paused)hideT=setTimeout(()=>ui(false),3000)};
+  const ppIcon=()=>{const v=vid(cur);pp.hidden=!v;if(!v)return;pp.innerHTML=v.paused?RPI.play:RPI.pause;pp.classList.toggle("pl",v.paused);pp.setAttribute("aria-label",v.paused?"Play":"Pause")};
+  /* zoom, photos only */
+  let z={s:1,x:0,y:0};const zApply=(anim)=>{const m=img(cur);if(!m)return;m.style.transition=anim?"transform .22s ease-out":"none";m.style.transform=z.s===1?"":`translate(${z.x}px,${z.y}px) scale(${z.s})`;ov.classList.toggle("zoom",z.s>1.01)};
+  const zClamp=()=>{const m=img(cur);if(!m)return;const W=car.clientWidth,H=car.clientHeight,nr=(m.naturalWidth||1)/(m.naturalHeight||1),cw=Math.min(W,H*nr),ch=Math.min(H,W/nr);
+    const mx=Math.max(0,(cw*z.s-W)/2),my=Math.max(0,(ch*z.s-H)/2);z.x=Math.max(-mx,Math.min(mx,z.x));z.y=Math.max(-my,Math.min(my,z.y))};
+  const zReset=anim=>{z={s:1,x:0,y:0};zApply(anim)};
   const btn=(a,icon,label,extra="")=>`<button class="rp-sv mvx-b" type="button" data-a="${a}"${extra}><span>${icon}</span><b>${label}</b></button>`;
-  const paint=()=>{const x=items[cur];ov.classList.remove("paused");
-    car.querySelectorAll("video").forEach((v,i)=>{if(v!==vid(cur))v.pause()});const v=vid(cur);snd.hidden=!v;
-    if(v){v.muted=muted;v.currentTime=0;v.play().catch(()=>{v.muted=muted=true;snd.innerHTML=RPI.mute;v.play().catch(()=>ov.classList.add("paused"))})}
+  const paint=()=>{const x=items[cur];ov.querySelectorAll(".mvx-s img").forEach(m=>{m.style.transform="";m.style.transition=""});z={s:1,x:0,y:0};ov.classList.remove("zoom");
+    num.textContent=items.length>1?`${cur+1} of ${items.length}`:"";
+    car.querySelectorAll("video").forEach(v=>{if(v!==vid(cur))v.pause()});const v=vid(cur);snd.hidden=!v;prog.hidden=!v;bar.style.transform="scaleX(0)";
+    if(v){v.muted=muted;v.currentTime=0;v.play().then(()=>{ppIcon();ui(!ov.classList.contains("hid"))}).catch(()=>{v.muted=muted=true;snd.innerHTML=RPI.mute;v.play().then(ppIcon).catch(ppIcon)})}
+    ppIcon();
     const gal=x.k==="c"&&x.c.gal,cover=x.k==="p"&&r.photo===x.src;
-    bot.innerHTML=!mine?btn("save",RPI.dl,"Save")+btn("share",RPI.sh,"Share")
+    acts.innerHTML=!mine?btn("save",RPI.dl,"Save")+btn("share",RPI.sh,"Share")
       :btn("save",gal?RPI.ok:RPI.dl,gal?"Saved":"Save",gal?" disabled":"")+btn("share",RPI.sh,"Share")
        +(x.k==="p"?btn("cover",cover?RPI.ok:RPI.cov,cover?"Cover":"Set as cover",cover?" disabled":""):"")
        +btn("del",IC.bin,"Remove");
-    bot.querySelectorAll(".mvx-b[disabled]").forEach(b=>b.classList.add("done"))};
-  const close=()=>{if(closing)return;closing=true;cancelAnimationFrame(raf);removeEventListener("resize",fit);car.querySelectorAll("video").forEach(v=>v.pause());
+    acts.querySelectorAll(".mvx-b[disabled]").forEach(b=>b.classList.add("done"))};
+  const close=()=>{if(closing)return;closing=true;cancelAnimationFrame(raf);clearTimeout(hideT);removeEventListener("resize",toStart);car.querySelectorAll("video").forEach(v=>v.pause());
     const done=()=>{ov.remove();items.forEach(x=>{if(x.k==="c")URL.revokeObjectURL(x.src)})};
     if(!ov.animate)return done();const a=ov.animate([{opacity:1,transform:ov.style.transform||"none"},{opacity:0,transform:(ov.style.transform||"")+" scale(.97)"}],{duration:160,easing:"ease-in",fill:"forwards"});a.onfinish=done};
   ov._close=close;
-  const removeCur=()=>{const x=items[cur];items.splice(cur,1);car.children[cur].remove();segs.splice(cur,1)[0].parentElement.remove();
-    if(S.route==="end")renderEnd();if(!items.length){close();return}cur=Math.min(cur,items.length-1);car.scrollLeft=cur*car.clientWidth;paint()};
-  ov.addEventListener("click",e=>{const b=e.target.closest("[data-a]");
-    if(!b){const v=vid(cur);if(v&&!e.target.closest(".rp-bot")){if(v.paused){v.play().catch(()=>{});ov.classList.remove("paused")}else{v.pause();ov.classList.add("paused")}}return}
-    const a=b.dataset.a,x=items[cur];
+  const removeCur=()=>{items.splice(cur,1);car.children[cur].remove();
+    if(S.route==="end")renderEnd();if(!items.length){close();return}cur=Math.min(cur,items.length-1);toStart();paint()};
+  ov.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;
+    const a=b.dataset.a,x=items[cur];ui(true);
     if(a==="x")close();
+    else if(a==="pp"){const v=vid(cur);if(v){if(v.paused)v.play().catch(()=>{});else v.pause();setTimeout(()=>{ppIcon();ui(true)},30)}}
     else if(a==="snd"){muted=!muted;const v=vid(cur);if(v)v.muted=muted;snd.innerHTML=muted?RPI.mute:RPI.snd;snd.setAttribute("aria-label",muted?"Unmute":"Mute")}
     else if(a==="add"){close();photoSheet(r,renderEnd)}
     else if(a==="share")shareTap(b,()=>x.k==="c"?clipShare(x.c.blob,x.c.type,x.c.at):fetch(x.src).then(z=>z.blob()).then(bl=>clipShareImg(bl)));
@@ -5117,17 +5122,37 @@ async function mediaView(r,start){
         if(ok!==false){if(x.k==="c"){x.c.gal=true;clipPut(Object.assign({},x.c,{gal:true})).catch(()=>{})}b.classList.add("done");b.querySelector("span").innerHTML=RPI.ok;b.querySelector("b").textContent="Saved"}
         else{b.disabled=false;b.querySelector("b").textContent="Save"}},()=>{b.disabled=false;b.querySelector("b").textContent="Save"})}
     else if(a==="cover"){r.photo=x.src;delete r.noPhoto;saveH();buzz(10);paint();if(S.route==="end")renderEnd();toast("Set as your crawl card photo",2000)}
-    else if(a==="del"){if(x.k==="p")askDlg("Remove photo?","Any copy in your gallery stays there.","Remove","Cancel",()=>{   // off this crawl only; the cover moves to the newest photo left, or the map
+    else if(a==="del"){if(x.k==="p")askDlg("Remove photo?","Any copy in your gallery stays there.","Remove","Cancel",()=>{   /* off this crawl only; the cover moves to the newest photo left, or the map */
         const pi=(r.photos||[]).indexOf(x.src);if(pi>=0)r.photos.splice(pi,1);if(r.photo===x.src)r.photo=r.photos.length?r.photos[r.photos.length-1]:null;saveH();toast("Photo removed",2000);removeCur()});
       else askDlg("Remove clip?",x.c.gal?"The copy in your gallery stays there.":"It isn’t in your gallery, so it can’t be recovered.","Remove","Cancel",()=>{clipDel(x.c.id).then(()=>{URL.revokeObjectURL(x.src);toast("Clip removed",2000);removeCur()})})}});
   car.addEventListener("scroll",()=>{const i=Math.round(car.scrollLeft/car.clientWidth);if(i!==cur&&i>=0&&i<items.length){cur=i;paint()}},{passive:true});
-  // swipe down to close, like a story (sideways swipes go to the next photo or clip)
-  let y0=null,x0=0,dy=0,vert=null;ov.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;y0=e.clientY;x0=e.clientX;dy=0;vert=null});
-  ov.addEventListener("pointermove",e=>{if(y0==null)return;const ddx=e.clientX-x0,ddy=e.clientY-y0;if(vert==null&&Math.hypot(ddx,ddy)>10)vert=Math.abs(ddy)>Math.abs(ddx)*1.2&&ddy>0;
-    if(vert){dy=Math.max(0,ddy);ov.style.transform=`translateY(${dy}px) scale(${1-Math.min(.08,dy/3000)})`;ov.style.borderRadius=Math.min(28,dy/6)+"px"}});
-  const end=()=>{if(y0==null)return;y0=null;if(vert&&dy>110){close();return}if(vert&&ov.animate){const a=ov.animate([{transform:ov.style.transform},{transform:"none"}],{duration:180,easing:"ease-out"});a.onfinish=()=>{ov.style.transform="";ov.style.borderRadius=""}}};
-  ov.addEventListener("pointerup",end);ov.addEventListener("pointercancel",end);
-  paint();fit();requestAnimationFrame(fit);if(document.fonts)document.fonts.ready.then(()=>{if(ov.isConnected)fit()});addEventListener("resize",fit);raf=requestAnimationFrame(tick)}   // buttons first, so the card is sized around them
+  // seek a clip from its progress line
+  prog.addEventListener("click",e=>{const v=vid(cur);if(!v||!v.duration)return;const R=prog.getBoundingClientRect();v.currentTime=Math.max(0,Math.min(1,(e.clientX-R.left)/R.width))*v.duration;ui(true)});
+  /* gestures: one finger taps (show/hide, double-tap zoom), pans a zoomed photo or pulls down to close; two fingers pinch */
+  const pts=new Map();let g=null,lastTap=0,tapT=0;
+  const mid=()=>{const a=[...pts.values()];return {x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}};
+  const rel=(X,Y)=>{const R=car.getBoundingClientRect();return {x:X-R.left-R.width/2,y:Y-R.top-R.height/2}};
+  ov.addEventListener("pointerdown",e=>{if(e.target.closest("button,.mvg-prog"))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===2&&items[cur].k==="p"){const m=mid();g={pinch:1,d0:m.d,s0:z.s,x0:z.x,y0:z.y,m0:rel(m.x,m.y)};ov.style.transform="";return}
+    if(pts.size===1)g={x0:e.clientX,y0:e.clientY,t:Date.now(),zx:z.x,zy:z.y,dy:0,vert:null,moved:false}});
+  ov.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId)||!g)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(g.pinch){if(pts.size<2)return;const m=mid(),c=rel(m.x,m.y);const s=Math.max(1,Math.min(4,g.s0*m.d/g.d0));
+      z.x=c.x-(g.m0.x-g.x0)*(s/g.s0);z.y=c.y-(g.m0.y-g.y0)*(s/g.s0);z.s=s;zClamp();zApply(false);return}
+    const dx=e.clientX-g.x0,dy=e.clientY-g.y0;if(Math.hypot(dx,dy)>10)g.moved=true;
+    if(z.s>1.01){z.x=g.zx+dx;z.y=g.zy+dy;zClamp();zApply(false);return}
+    if(g.vert==null&&g.moved)g.vert=Math.abs(dy)>Math.abs(dx)*1.2&&dy>0;
+    if(g.vert){g.dy=Math.max(0,dy);ov.style.transform=`translateY(${g.dy}px) scale(${1-Math.min(.08,g.dy/3000)})`;ov.style.background=`rgba(0,0,0,${1-Math.min(.6,g.dy/500)})`}});
+  const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(!g)return;
+    if(g.pinch){if(pts.size===0){if(z.s<1.05)zReset(true);g=null}else{const p=[...pts.values()][0];g={x0:p.x,y0:p.y,t:0,zx:z.x,zy:z.y,dy:0,vert:false,moved:true}}return}
+    const G0=g;g=null;
+    if(G0.vert){if(G0.dy>110&&e.type==="pointerup"){close();return}if(ov.animate){const a=ov.animate([{transform:ov.style.transform},{transform:"none"}],{duration:180,easing:"ease-out"});a.onfinish=()=>{ov.style.transform=""}}else ov.style.transform="";ov.style.background="";return}
+    if(e.type!=="pointerup"||G0.moved||Date.now()-G0.t>350)return;
+    // a tap: wait a moment in case it's the first of a double-tap (zoom on photos)
+    const t=Date.now(),isP=items[cur].k==="p";
+    if(isP&&t-lastTap<300){clearTimeout(tapT);lastTap=0;if(z.s>1.01)zReset(true);else{const c=rel(e.clientX,e.clientY);z.s=2.5;z.x=-c.x*1.5;z.y=-c.y*1.5;zClamp();zApply(true)}return}
+    lastTap=t;clearTimeout(tapT);tapT=setTimeout(()=>ui(ov.classList.contains("hid")),isP?260:0)};
+  ov.addEventListener("pointerup",up);ov.addEventListener("pointercancel",up);
+  paint();toStart();requestAnimationFrame(toStart);addEventListener("resize",toStart);raf=requestAnimationFrame(tick)}
 // a crawl photo out through the phone's share sheet
 function clipShareImg(blob){const name=`rooftop-roulette-photo-${Date.now()}.jpg`;if(NATIVE)return new Promise(open=>{nativeShare(blob,name,"Rooftop Roulette",null,open).catch(e=>{console.warn(e);open();if(!/cancel/i.test(errOf(e)))toast("Couldn’t share the photo. Try again.",4000)})});
   const f=new File([blob],name,{type:blob.type||"image/jpeg"});if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});return photoSave(URL.createObjectURL(blob))}
