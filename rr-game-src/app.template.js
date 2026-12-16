@@ -2562,13 +2562,14 @@ setInterval(()=>{
   camSync();
   if(!CAM.stream){if(CAM.prep)camUnprep();camRecPill();camLight(false);return}
   if(!CAM.rec&&!CAM.prep&&!spinning&&CAM.vid&&CAM.vid.videoWidth&&CAM.vid.currentTime>.3)camPrep();   // camera closed: the recording pill and light go with it
-  const jpDone=!!document.querySelector(".jpx.won"),busy=!jpDone&&(spinning||!!document.querySelector(".jpx"));   // a jackpot’s done once its card is up (spinning stays on until it’s claimed)
+  const jpOn=!!document.querySelector(".jpx"),jpDone=!!document.querySelector(".jpx.won"),busy=spinning||jpOn;   // a bonus spin keeps the clip going: its card, then the spin for the rooftop after it, are one clip
+  if(jpOn&&CAM.rec)CAM.jp=CAM.jpWait=true;else if(spinning&&CAM.jpWait)CAM.jpWait=false;   // extra time to read the bonus card and spin again; normal wrap once the rooftop spin is going
   if(!CAM.rec&&spinning&&!jpDone){camStart();CAM.spun=true}
   // (no recording while you're just lining up the shot: drawing every frame is heavy. It starts the moment a finger lands on the wheel)
   else if(CAM.rec){if(spinning&&!jpDone)CAM.spun=true;
     if(!CAM.spun){if(Date.now()-CAM.t0>8000&&!document.querySelector("#v-play .reel .row")?.closest(".reel")?.matches(":active"))camStop(true)}   // touched the reel but never spun: no clip
     else{if(busy)CAM.idleAt=0;else if(!CAM.idleAt)CAM.idleAt=Date.now();
-      if((CAM.idleAt&&Date.now()-CAM.idleAt>CAM_WRAP)||Date.now()-CAM.t0>90000)camStop()}}
+      if((CAM.idleAt&&Date.now()-CAM.idleAt>(CAM.jpWait?CAM_WRAP*2:CAM_WRAP))||Date.now()-CAM.t0>(CAM.jp?180000:90000))camStop()}}
   camLight(!!CAM.rec&&(S.camLight==="on"||CAM.dark&&S.camLight!==false));camRecPill()},120);
 let nudgeAt=0;setInterval(()=>{if(!document.body.classList.contains("camon")||spinning||!reel||reel.busy||!$("reelBox")||document.hidden||CAM.spun||$("sheet").open||Math.abs(reel.p-reel.rest)>.01)return;
   if(!nudgeAt)nudgeAt=Date.now();if(Date.now()-nudgeAt<6500)return;nudgeAt=Date.now();
@@ -2621,14 +2622,15 @@ function camPrep(now){
   let rec;try{rec=new MediaRecorder(out,mt?{mimeType:mt,videoBitsPerSecond:12e6,audioBitsPerSecond:160000}:{})}catch(e){return}
   const parts=[],gid=G().id;rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
   rec.onstop=async()=>{setTimeout(()=>{CAM.saving=false},400);if(!rec._drop&&CAM.flyUntil>Date.now())await new Promise(r_=>setTimeout(r_,CAM.flyUntil-Date.now()));if(mix){try{OUT(a).disconnect(mix.g);mix.g.disconnect();OUTJ(a).disconnect(mix.j);mix.j.disconnect()}catch(e){}try{mix.m&&mix.m.disconnect()}catch(e){}}if(rec._drop)return;let type=rec.mimeType||mt||"video/webm",blob=new Blob(parts,{type});if(blob.size<2000)return;
+    const at=Date.now(),first=clipPut({id:"c"+at,game:gid,at,type,blob}).catch(()=>{});   // on the crawl straight away: if the phone puts the app away mid-save (Directions opens Maps), the clip's already kept
     if(/mp4/.test(type)){try{const flat=mp4Flat(await blob.arrayBuffer());if(flat){blob=new Blob([flat],{type:"video/mp4"});type="video/mp4"}}catch(e){console.warn("clip: couldn’t flatten",e)}}   // proper length in the gallery and on Instagram
-    const at=Date.now();const auto=NATIVE&&S.clipAuto!==false?nativeSaveVideo(blob,clipFile(blob,type,at).name).then(()=>true).catch(e=>{console.warn(e);toast("Clip kept in the app. Couldn’t save it to your gallery.",4000);return false}):Promise.resolve(false);
+    await first;const auto=NATIVE&&S.clipAuto!==false?nativeSaveVideo(blob,clipFile(blob,type,at).name).then(()=>true).catch(e=>{console.warn(e);toast("Clip kept in the app. Couldn’t save it to your gallery.",4000);return false}):Promise.resolve(false);
     if(NATIVE&&!(S.clipAuto!==false))nativeFile(blob,clipFile(blob,type,at).name).catch(()=>{});
     track("clip_recorded",{seconds:Math.round((Date.now()-CAM.t0)/1000),gallery:NATIVE&&S.clipAuto!==false});
     clipPut({id:"c"+at,game:gid,at,type,blob}).then(()=>auto).then(inGal=>{if(inGal)clipPut({id:"c"+at,game:gid,at,type,blob,gal:true}).catch(()=>{});const g_=G();if(g_&&g_.id===gid){g_.clipN=(g_.clipN||0)+1;save()}camSaved(blob,type,at,inGal)}).catch(()=>toast("Couldn’t save the clip. Phone storage might be full.",4000))};
   let next=0;const FR=1000/30,frame=()=>{camDraw();if(vtrack&&vtrack.requestFrame)vtrack.requestFrame()};
   const loop=t=>{if(CAM.rec!==rec)return;if(!next)next=t;if(t>=next-6){frame();next+=FR;if(t-next>FR*2)next=t+FR}requestAnimationFrame(loop)};
-  rec._go=()=>{CAM.rec=rec;CAM.t0=Date.now();CAM.idleAt=0;next=0;requestAnimationFrame(loop)};   // 30fps on a fixed beat, so playback doesn’t stutter
+  rec._go=()=>{CAM.rec=rec;CAM.t0=Date.now();CAM.idleAt=0;CAM.jp=CAM.jpWait=false;next=0;requestAnimationFrame(loop)};   // 30fps on a fixed beat, so playback doesn’t stutter
   try{rec.start(1000)}catch(e){return null}frame();
   if(!now){CAM.prep=rec;setTimeout(()=>{if(CAM.prep===rec&&rec.state==="recording")try{rec.pause()}catch(e){}},120)}   // one frame in, so the encoder's awake, then wait
   return rec
@@ -3395,7 +3397,7 @@ function endGame(at,quiet){
   rec.newIds=rec.visits.filter(v=>v.counted===true&&!prevCol[v.id]).map(v=>v.id);
   if(g.demo){DEMO_REC=rec;track("demo_end",{bars:rec.visits.filter(v=>v.counted===true).length});S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();closeSheet();ding();go("end");confetti();return}
   rec.test=!!(g.test||S.test);pushH(rec);syncH();afterNote(rec);doneNote(rec);if(rec.live)liveEnded(rec);
-  if(quiet){S.lastEnd=g.id;S.game=null;save();stopWatch();closeSheet();if(!g.demo){S.endBack="home";go("end")}else go("home");return}   // a crawl that wrapped while you were away: no fanfare, it opens on its crawl card (like a ride app asking for the rating next time)   // a crawl left open for hours: straight onto My Tab, no fanfare
+  if(quiet){S.lastEnd=g.id;S.bodDue=g.id;S.game=null;save();stopWatch();closeSheet();if(!g.demo){S.endBack="home";go("end")}else go("home");return}   // a crawl that wrapped while you were away: no fanfare, it opens on its crawl card (like a ride app asking for the rating next time)   // a crawl left open for hours: straight onto My Tab, no fanfare
   {const c=$("clock");if(c)c.classList.remove("cd","beat")}
   const fk=true,pc=$("pCount"),pr=pc&&S.route==="play"&&pc.getBoundingClientRect(),ph=pc&&pc.outerHTML;   // however it ended (clock, last orders or End crawl), while they're watching: the counter deals the bars out
   S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();stopWatch();closeSheet();go("end");
@@ -6177,7 +6179,7 @@ const QUIET_END_MS=3*3600000;
 function endDue(g){if(!g.started)return null;if(CR(g)){const lf=leftNoSpin(g);if(lf&&awayOK(g))return now()-lf>=RR_LEFT_END?lf:null;return now()-lastAct(g)>=RR_STALE?idleEnd(g):null}return now()>=g.endsAt?g.endsAt:null}
 function staleEnd(){const g=G();if(!g||g.demo)return false;
   // a crawl that ended but never cleared (older versions could trip as the app opened): put it on My Tab if it isn’t already, and land home
-  if(g.ended){if(!H.some(r=>r.id===g.id)){const rec=JSON.parse(JSON.stringify(g));rec.test=!!(g.test||S.test);pushH(rec)}S.lastEnd=g.id;S.game=null;save();stopWatch();S.endBack="home";go("end");return true}
+  if(g.ended){if(!H.some(r=>r.id===g.id)){const rec=JSON.parse(JSON.stringify(g));rec.test=!!(g.test||S.test);pushH(rec)}S.lastEnd=g.id;S.bodDue=g.id;S.game=null;save();stopWatch();S.endBack="home";go("end");return true}
   if(CR(g)&&atVisit()&&fixPending())return false;   // the phone's about to say when they left
   const due=endDue(g);if(due==null||(!CR(g)&&now()-due<QUIET_END_MS))return false;
   track("crawl_quiet_end",{mode:CR(g)?"rr":"rush",hours:Math.round((now()-due)/3600000)});if(CR(g))g.autoEnded=true;endGame(due,true);return true}
