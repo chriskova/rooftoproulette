@@ -3903,7 +3903,12 @@ const WK=k=>S.test?"t"+k:k;
 // Reworded cards: the old wording still counts as played under the new one
 const WREN={"One of you closes your eyes and points at the back bar. Everyone orders something with that\xa0bottle.":"One of you closes your eyes and points at the menu. Everyone orders what it lands\xa0on.","Everyone orders something with the spirit it lands on.":"Everyone orders the fanciest, fruitiest, most classic or weirdest drink they can find.","Everyone orders something served in that glass.":"Everyone orders a drink with a one-word, two-word or three-word name.","Spin for a mixer. Everyone orders something with it.":"Spin for a garnish. Everyone orders something with it.","Order something from the bar (or menu) you haven’t tried.":"Order something from the bar you’ve never tried.",
  "Order whatever the bartender just made for the last person. The whole group.":"Order whatever the bartender just made for the last person."};
-const WP=()=>{const m=S[WK("wplayed")]||(S[WK("wplayed")]={});for(const o in WREN)if(m[o]){if(!m[WREN[o]])m[WREN[o]]=m[o];delete m[o]}return m};
+/* Every card your crawls logged counts as played, so the record can't drop to 0 while the crawls are on your tab
+   (the record itself is only on the phone and backed up with your lists; the crawls are what's sure to be there) */
+let wpKey="";const wpFromCrawls=()=>{if(S.test||typeof H==="undefined"||!H)return;const k=H.length+":"+(H[0]&&H[0].id);if(k===wpKey)return;wpKey=k;
+  const m=S.wplayed||(S.wplayed={}),add=t=>{if(t&&WREN[t])t=WREN[t];if(t&&ALLW.indexOf(t)>=0)m[t]=1};
+  H.filter(r=>!r.test&&!r.demo&&!r.shared).forEach(r=>{(r.wlog||[]).forEach(e=>add(e&&e.t||e));add(r.lastWild)})};
+const WP=()=>{wpFromCrawls();const m=S[WK("wplayed")]||(S[WK("wplayed")]={});for(const o in WREN)if(m[o]){if(!m[WREN[o]])m[WREN[o]]=m[o];delete m[o]}return m};
 const markPlayed=t=>{if(!t||ALLW.indexOf(t)<0)return;WP()[t]=1};
 // the wheel for a spin card. trial: a preview from the pack sheet, nothing is kept
 // mine: a follower spinning for their own drink, handed the result

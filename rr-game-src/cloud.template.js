@@ -456,7 +456,7 @@ function fitPic(d){if(!d||d.length<380000)return Promise.resolve(d);return new P
   for(let k=0;k<6&&out.length>=380000;k++){const c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",q);s*=.85;q=Math.max(.5,q-.05)}
   res(out.length<380000?out:null)};img.onerror=()=>res(null);img.src=d})}
 // lists (been, not for us, hit list, favourites) and crawl names live on your account too
-const PREF_KEYS=["been","nfu","want","fav","names","gone"];
+const PREF_KEYS=["been","nfu","want","fav","names","gone","wplayed"];   /* wplayed: which wildcards you've played, backed up and kept with your account like the lists */
 const prefsNow=()=>{const o={};PREF_KEYS.forEach(k=>{if(S[k]&&typeof S[k]==="object")o[k]=S[k]});return JSON.stringify(o)};
 let tabT=null,prefsSent=null;
 function tabSyncSoon(){if(!signedIn())return;clearTimeout(tabT);tabT=setTimeout(tabPush,2500)}
