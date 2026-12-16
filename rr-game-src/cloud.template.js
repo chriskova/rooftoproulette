@@ -21,6 +21,13 @@ const OWN_KEY="rr-tab-owner",STASH_KEY="rr-tab:";
 try{if(localStorage.getItem(OWN_KEY)===null)localStorage.setItem(OWN_KEY,(ME&&ME.uid)||"")}catch(e){}
 const tabOwner=()=>{try{return localStorage.getItem(OWN_KEY)||""}catch(e){return ""}};
 
+// Is this account's sign-in still saved on the phone (Firebase keeps it in IndexedDB, or localStorage as a fallback)?
+function authStored(uid){const inLS=()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^firebase:authUser:/.test(k)&&(JSON.parse(localStorage.getItem(k))||{}).uid===uid)return true}}catch(e){}return false};
+  return new Promise(res=>{const t=setTimeout(()=>res(inLS()),1500);try{const q=indexedDB.open("firebaseLocalStorageDb");
+    q.onupgradeneeded=()=>{try{q.transaction.abort()}catch(e){}};q.onerror=q.onblocked=()=>{clearTimeout(t);res(inLS())};
+    q.onsuccess=()=>{const db=q.result;try{const g=db.transaction("firebaseLocalStorage","readonly").objectStore("firebaseLocalStorage").getAll();
+      g.onsuccess=()=>{clearTimeout(t);db.close();res((g.result||[]).some(r=>r&&r.value&&r.value.uid===uid)||inLS())};g.onerror=()=>{clearTimeout(t);db.close();res(inLS())}}
+      catch(e){clearTimeout(t);db.close();res(inLS())}}}catch(e){clearTimeout(t);res(inLS())}})}
 // ----- backend: Firebase -----
 function fbBackend(){return new Promise((res,rej)=>{
   const go_=()=>{try{const F=window.RRFB,app=F.initializeApp(FB_CFG);
@@ -37,7 +44,16 @@ function fbBackend(){return new Promise((res,rej)=>{
     const meOf=u=>{const pd=(u.providerData||[]).find(x=>x&&(x.displayName||x.email))||{};
       return {uid:u.uid,anon:u.isAnonymous,name:u.displayName||pd.displayName||"",photo:u.photoURL||pd.photoURL||"",email:u.email||pd.email||"",via:(pd.providerId||"").replace(".com",""),verified:!!u.emailVerified}};
     res({
-      onUser:cb=>F.onAuthStateChanged(auth,u=>{if(!u){F.signInAnonymously(auth).catch(e=>console.warn("anon",e));return}cb(meOf(u))}),
+      /* No user: normally a guest account starts. But if this phone was signed in, and the sign-in is still sitting in the phone's
+         storage, Firebase just couldn't read it this time (the page reloading for an update while the old one was still writing
+         it). A guest account would overwrite it and sign you out, so reload once and read it again instead. */
+      onUser:cb=>F.onAuthStateChanged(auth,u=>{if(u){try{sessionStorage.removeItem("rr-auth-retry")}catch(e){}cb(meOf(u));return}
+        const was=meCached(),anon=()=>F.signInAnonymously(auth).catch(e=>console.warn("anon",e));
+        if(!was||signingOut)return anon();
+        authStored(was.uid).then(st=>{let tried=0;try{tried=+sessionStorage.getItem("rr-auth-retry")||0}catch(e){}
+          track("auth_missing",{stored:st,retry:tried});
+          if(st&&tried<2){try{sessionStorage.setItem("rr-auth-retry",String(tried+1))}catch(e){}setTimeout(()=>location.reload(),tried?1200:300);return}
+          anon()})}),
       // linking Google, Apple or email onto this phone’s guest account keeps the same user, so Firebase sends no sign-in event: read it back
       now:()=>auth.currentUser?meOf(auth.currentUser):null,
       current:async()=>{const u=auth.currentUser;if(!u)return null;try{await u.reload()}catch(e){}return auth.currentUser?meOf(auth.currentUser):null},
