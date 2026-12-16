@@ -4365,8 +4365,10 @@ const NOLOC_AW=["Trust the Wheel","Change of Scenery","Bounced","Top Floor","Gro
 const DAYN=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const plainTitle=r=>{const a=sydAt(r.startedAt||r.endedAt||Date.now(),TZ[r.city||"Sydney"]),h=a.min/60;
   return {t:`${DAYN[a.day]} ${h<5?"night":h<11?"morning":h<14?"lunch":h<17?"afternoon":h<21?"evening":"night"} crawl`,why:"",plain:true}};
-const awardsFor=(r,st)=>{if(r.mode==="cruise")return [r.title?{t:r.title,why:"",plain:true}:plainTitle(r)];
-  const L=awards(r,st);if(!r.noLoc)return L;const k=L.filter(a=>NOLOC_AW.includes(a.t));return k.length?k:[plainTitle(r)]};
+// A crawl you've named goes by its name: the "Saturday afternoon crawl" placeholder only stands in until then (named:true = the big title IS the name)
+const awardsFor=(r,st)=>{if(r.mode==="cruise")return [r.title?{t:r.title,why:"",plain:true,named:true}:plainTitle(r)];
+  let L=awards(r,st);if(r.noLoc){const k=L.filter(a=>NOLOC_AW.includes(a.t));L=k.length?k:[plainTitle(r)]}
+  return r.title&&L[0]&&L[0].plain?[{t:r.title,why:"",plain:true,named:true}]:L};
 // where a crawl was, for the card: a Hit list (or anywhere) crawl just shows the city
 const placeOf=r=>{const a=r.areas[r.areas.length-1]||"";return a==="Hit list"||a==="Anywhere"||!a?(r.city||"Sydney"):a==="you"?"Near you":a};
 function awards(r,st){
@@ -4603,7 +4605,7 @@ function renderEnd(){
         const M=r.noLoc?[]:cr?[[hmm(atBars),"Rooftop time",st.arrived.length&&"time"],[lng?hmm(lng):"—","Longest stay",lng&&"long"],[stays.length?hmm(stays.reduce((a,b)=>a+b,0)/stays.length):"—","Average stay"]]
           :[[hmm(atBars),"Rooftop time",st.arrived.length&&"time"],[stays.length?hmm(stays.reduce((a,b)=>a+b,0)/stays.length):"—","Average stay"],[st.longest?mOrKm(st.longest.d):"—","Longest leg",st.longest&&"leg"]];
         const meta=`${cr?`${I.pin} ${esc(placeOf(r))}`:`${I.pin} ${esc(placeOf(r))} · ${kmTxt(r.radius)}`}${r.jp&&!cr?`<span class="jpmini">${jpIcon(r.jp.k)} ${(JACKPOTS.find(x=>x.k===r.jp.k)||{t:""}).t}</span>`:""}`;
-        return `<div class="schead"><div class="sct"><button class="scname${r.title&&!cr?"":" add"}" type="button" id="scName">${r.title?(cr?`${IC.edit} Rename`:esc(r.title)+` <span aria-hidden="true">${IC.edit}</span>`):"+ Name this crawl"}</button><div class="aw-t">${aw[0].plain?esc(aw[0].t):aw[0].t}</div>${aw[0].why?`<div class="aw-w">${aw[0].why}</div>`:""}<div class="scmeta">${meta}</div></div>
+        return `<div class="schead"><div class="sct"><button class="scname${r.title&&!(cr||aw[0].named)?"":" add"}" type="button" id="scName">${r.title?(cr||aw[0].named?`${IC.edit} Rename`:esc(r.title)+` <span aria-hidden="true">${IC.edit}</span>`):"+ Name this crawl"}</button><div class="aw-t">${aw[0].plain?esc(aw[0].t):aw[0].t}</div>${aw[0].why?`<div class="aw-w">${aw[0].why}</div>`:""}<div class="scmeta">${meta}</div></div>
           <button class="scph${r.photo?"":" none"}" type="button" id="scPh" aria-label="${r.photo?"Change photo":"Add photo"}">${r.photo?`<img src="${r.photo}" alt=""><span class="scph-chg" data-chg="1">${I.camera}Change</span>`:`${I.camera}<small>Add photo</small>`}</button></div>
 ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
           const row=(v,i,k)=>{const b=byId(v.id),stay=v.leftAt?(v.leftAt-v.arrivedAt):(r.endedAt-v.arrivedAt),bod=r.barOfDay===v.id,tm=v.cant?"No entry":v.lastOrders?"Last orders":v.counted===false?"Didn’t count":r.noLoc?"":hmm(Math.max(0,stay)),cp=cardPhoto(b);
@@ -4788,7 +4790,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
   // where and when, with a pin, sitting just above the title
   const WV=window.WHERE_VAR||"foot";
   // the crawl’s own name, if they gave it one: small amber caps, a little clear of the headline (R&R already uses it as the headline)
-  const where=Y=>{if(r.title&&!cr){x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=10;let fz=32;x.font=`800 ${fz}px ${U}`;x.letterSpacing="2.4px";const t=r.title.toUpperCase();while(x.measureText(t).width>W-128&&fz>22){fz-=2;x.font=`800 ${fz}px ${U}`}
+  const where=Y=>{if(r.title&&!cr&&!aw[0].named){x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=10;let fz=32;x.font=`800 ${fz}px ${U}`;x.letterSpacing="2.4px";const t=r.title.toUpperCase();while(x.measureText(t).width>W-128&&fz>22){fz-=2;x.font=`800 ${fz}px ${U}`}
       x.fillStyle=AMB;x.fillText(t,64,Y);x.letterSpacing="0px";x.restore();return}
     if(WV!=="top")return;x.save();x.shadowColor="transparent";const t=[placeOf(r),dateTxt(rt(r,r.startedAt))].filter(Boolean).join(" · ").toUpperCase();
     x.save();x.translate(64,Y-25);x.scale(28/24,28/24);x.fillStyle=AMB;x.fill(new Path2D("M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"));x.fillStyle="rgba(11,13,18,.9)";x.beginPath();x.arc(12,10,2.6,0,7);x.fill();x.restore();
