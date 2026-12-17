@@ -7636,7 +7636,8 @@
    ]
   ],
   "pid": "ChIJsQogFSRo1moR2h7D4KpX3TM",
-  "city": "Melbourne"
+  "city": "Melbourne",
+  "photo": "bar-photos/mel-osborne-rooftop.webp"
  },
  {
   "id": "mel-rufio",
@@ -10982,7 +10983,8 @@
      1410
     ]
    ]
-  ]
+  ],
+  "photo": "bar-photos/adl-the-unley.webp"
  },
  {
   "id": "adl-henley-house",
