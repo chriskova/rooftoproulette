@@ -1870,7 +1870,9 @@
    ]
   ],
   "pid": "ChIJr6_ybjyvEmsR6Wh4-D7iuJ4",
-  "vibe": "Feels like LA"
+  "vibe": "Feels like LA",
+  "photo": "bar-photos/monica-rooftop.webp",
+  "credit": "Steven Woodburn"
  },
  {
   "id": "royal-hotel",
@@ -7094,7 +7096,9 @@
    ]
   ],
   "pid": "ChIJ3br785JC1moR963nGxdKAcA",
-  "city": "Melbourne"
+  "city": "Melbourne",
+  "photo": "bar-photos/mel-corner-hotel.webp",
+  "credit": "Simon Fazio"
  },
  {
   "id": "mel-union-house",
