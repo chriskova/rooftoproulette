@@ -7,6 +7,19 @@ fs.rmSync(OUT,{recursive:true,force:true});fs.mkdirSync(path.join(OUT,"play"),{r
 fs.copyFileSync(path.join(ROOT,"play","index.html"),path.join(OUT,"play","index.html"));
 for(const f of ["browser-config.js","rooftop-app.js","manifest.webmanifest","venues.json"])fs.copyFileSync(path.join(ROOT,f),path.join(OUT,f));
 for(const d of ["icons","fonts","vendor"])fs.cpSync(path.join(ROOT,d),path.join(OUT,d),{recursive:true});
+// iPhone builds (RR_IOS=1, set by the iOS workflows) carry their own wording from ios-copy.json: "tour" instead of
+// "crawl", "rooftop" instead of "bar", and no 18+ safety sheet. Android, RR Dev and the website keep the original text.
+// Every phrase on the list must still be in the game, so a reworded line in the template fails the build instead of
+// quietly slipping back to the old wording on iPhone.
+if(process.env.RR_IOS==="1"){
+  const pairs=JSON.parse(fs.readFileSync(path.join(__dirname,"ios-copy.json"),"utf8")).sort((a,b)=>b[0].length-a[0].length);
+  const files=[path.join(OUT,"rooftop-app.js"),path.join(OUT,"play","index.html")],txt=files.map(f=>fs.readFileSync(f,"utf8"));
+  const missing=[];
+  for(const [a,b] of pairs){let hit=0;for(let i=0;i<txt.length;i++){const n=txt[i].split(a).length-1;if(n){hit+=n;txt[i]=txt[i].split(a).join(b)}}if(!hit)missing.push(a)}
+  if(missing.length){console.error("ios-copy.json phrases no longer in the game:\n  "+missing.join("\n  "));process.exit(1)}
+  files.forEach((f,i)=>fs.writeFileSync(f,txt[i]));
+  console.log("iPhone wording applied ("+pairs.length+" phrases)");
+}
 // The app opens www/index.html: hand straight over to the game, keeping any link details.
 // The target must name the file. Inside the app, Capacitor answers any address without a file extension
 // (like "play/") with the root index.html, so "play/" would loop back here forever and the app never opens.

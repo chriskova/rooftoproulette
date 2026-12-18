@@ -38,6 +38,8 @@ jobs:
       - name: Copy the web app into the iOS project
         if: env.HAS_KEYS == 'true'
         working-directory: app
+        env:
+          RR_IOS: "1"   # iPhone wording (ios-copy.json) and no 18+ sheet; Android keeps the original
         run: |
           npm ci && npm run sync -- ios
       - name: Add the Live Activity extension to the project

@@ -1,0 +1,594 @@
+[
+[
+"function safetySheet(next){",
+"function safetySheet(next){S.safeOK=Date.now();save();next();return;"
+],
+[
+"Try out a crawl from wherever you are.",
+"Try it out from wherever you are."
+],
+[
+"Practice crawls won’t go on your",
+"Practice tours won’t go on your"
+],
+[
+"This ends your current crawl and starts a Sydney practice crawl.",
+"This ends your current tour and starts a Sydney practice tour."
+],
+[
+"practice crawl",
+"practice tour"
+],
+[
+"Practice crawl",
+"Practice tour"
+],
+[
+"Re-spins cost time on a real crawl.",
+"Re-spins cost time on a real tour."
+],
+[
+"Start a new crawl",
+"Start spinning"
+],
+[
+"Start the crawl",
+"Start spinning"
+],
+[
+"? Start a crawl here.",
+"? Start spinning here."
+],
+[
+">New crawl<",
+">New tour<"
+],
+[
+"Pick your crawl",
+"Pick your tour"
+],
+[
+"Change it to plan a crawl somewhere else.",
+"Change it to spin somewhere else."
+],
+[
+"Crawl at your own pace.",
+"Spin at your own pace."
+],
+[
+"Land a random rooftop bar for your crawl.",
+"Land a rooftop near you."
+],
+[
+"The crawl ends when the clock does.",
+"It ends when the clock does."
+],
+[
+"One spin a crawl is a bonus spin.",
+"One spin a tour is a bonus spin."
+],
+[
+"Once a crawl, you get a bonus spin.",
+"Once a tour, you get a bonus spin."
+],
+[
+"Move your zone once a crawl.",
+"Move your zone once a tour."
+],
+[
+"You can move it once mid-crawl.",
+"You can move it once along the way."
+],
+[
+"Nothing to tap mid-crawl.",
+"Nothing to tap along the way."
+],
+[
+"You get one move per crawl.",
+"You get one move per tour."
+],
+[
+"\"Used this crawl\":\"Once per crawl\"",
+"\"Used this tour\":\"Once per tour\""
+],
+[
+"You’ve moved your zone this crawl.",
+"You’ve moved your zone this tour."
+],
+[
+"Join a friend’s crawl",
+"Join a friend"
+],
+[
+"You’ve got a crawl going",
+"You’ve got a tour going"
+],
+[
+"Your ${CR(g)?\"R&amp;R crawl\":\"crawl\"} is still on.",
+"Your ${CR(g)?\"R&amp;R\":\"tour\"} is still on."
+],
+[
+"You’re responsible for your own safety on a crawl.",
+"You’re responsible for your own safety on a tour."
+],
+[
+"Removed from this crawl",
+"Removed from this tour"
+],
+[
+"Remove from this crawl",
+"Remove from this tour"
+],
+[
+"to remove them from this crawl.",
+"to remove them from this tour."
+],
+[
+"or your crawl ends at ",
+"or it ends at "
+],
+[
+"is on your crawl.",
+"is on your tour."
+],
+[
+"Still crawling?",
+"Still out?"
+],
+[
+"End the crawl?",
+"End the tour?"
+],
+[
+"End the crawl",
+"End the tour"
+],
+[
+"Cancel the crawl?",
+"Cancel the tour?"
+],
+[
+"\"End crawl\"",
+"\"End tour\""
+],
+[
+"\"Cancel crawl\"",
+"\"Cancel tour\""
+],
+[
+">End crawl<",
+">End tour<"
+],
+[
+"I’m here · end crawl",
+"I’m here · end tour"
+],
+[
+"Crawl ends on arrival",
+"Ends on arrival"
+],
+[
+"Your spins from this crawl.",
+"Your spins from this tour."
+],
+[
+"\" from this crawl\"",
+"\" from this tour\""
+],
+[
+"Drop this crawl · Not saved",
+"Drop this tour · Not saved"
+],
+[
+"Your crawl map",
+"Your tour map"
+],
+[
+"aria-label=\"Crawl map\"",
+"aria-label=\"Tour map\""
+],
+[
+"aria-label=\"Back to your crawl\"",
+"aria-label=\"Back to your tour\""
+],
+[
+">Your crawl<",
+">Your tour<"
+],
+[
+"\"Your crawl\"",
+"\"Your tour\""
+],
+[
+"'s crawl`",
+"'s tour`"
+],
+[
+"'s crawl\"",
+"'s tour\""
+],
+[
+"'s crawl<",
+"'s tour<"
+],
+[
+"Play a real crawl to discover this one.",
+"Go on a real tour to discover this one."
+],
+[
+"Play in crawls",
+"Play in tours"
+],
+[
+"The classic challenges every crawl starts with.",
+"The classic challenges every tour starts with."
+],
+[
+"The classics every crawl starts with",
+"The classics every tour starts with"
+],
+[
+"On this crawl",
+"On this tour"
+],
+[
+"Your crawl wrapped at 3 hours",
+"Your tour wrapped at 3 hours"
+],
+[
+"LEN(g.len)+\" crawl\"",
+"LEN(g.len)+\" tour\""
+],
+[
+"crawl card",
+"recap card"
+],
+[
+"Crawl card",
+"Recap card"
+],
+[
+"your crawl stats.",
+"your stats."
+],
+[
+"the stats from your crawl.",
+"your stats."
+],
+[
+"That crawl link didn’t work",
+"That link didn’t work"
+],
+[
+"Keep your crawls, photos",
+"Keep your tours, photos"
+],
+[
+"Save your crawls",
+"Save your tours"
+],
+[
+"Name this crawl",
+"Name this tour"
+],
+[
+"No route or timings for this crawl.",
+"No route or timings for this tour."
+],
+[
+"Adds the crawl to their tab",
+"Adds the tour to their tab"
+],
+[
+"Add the crawl to your tab",
+"Add the tour to your tab"
+],
+[
+"Added to your crawl",
+"Added to your tour"
+],
+[
+"added to your crawl",
+"added to your tour"
+],
+[
+"Add to this crawl",
+"Add to this tour"
+],
+[
+"Crawl options",
+"Tour options"
+],
+[
+"Crawl deleted",
+"Tour deleted"
+],
+[
+"Delete crawl",
+"Delete tour"
+],
+[
+"Share crawl",
+"Share tour"
+],
+[
+"See the whole crawl",
+"See the whole tour"
+],
+[
+"It comes off this crawl and your stats.",
+"It comes off this tour and your stats."
+],
+[
+"Remove from crawl",
+"Remove from tour"
+],
+[
+"Finish or end your crawl first.",
+"Finish or end your tour first."
+],
+[
+"\"night\"} crawl`",
+"\"night\"} tour`"
+],
+[
+"Crawls add these automatically.",
+"Tours add these automatically."
+],
+[
+"Visited on a crawl",
+"Visited on a tour"
+],
+[
+"Rooftops from your crawls stay on Visited",
+"Rooftops from your tours stay on Visited"
+],
+[
+"Timed crawls aren’t affected.",
+"Timed tours aren’t affected."
+],
+[
+"Rooftops in one crawl",
+"Rooftops in one tour"
+],
+[
+"Furthest crawl",
+"Furthest tour"
+],
+[
+"No crawls yet",
+"No tours yet"
+],
+[
+"Finish a crawl and it goes on your",
+"Finish a tour and it goes on your"
+],
+[
+"<small>Crawls <span",
+"<small>Tours <span"
+],
+[
+"{title:\"Crawls\"",
+"{title:\"Tours\""
+],
+[
+"Rooftops crawled",
+"Rooftops landed"
+],
+[
+"} a crawl</em>",
+"} a tour</em>"
+],
+[
+" a crawl\"",
+" a tour\""
+],
+[
+"))} a crawl`",
+"))} a tour`"
+],
+[
+"} crawl${N.length===1?\"\":\"s\"}",
+"} tour${N.length===1?\"\":\"s\"}"
+],
+[
+"LEN(x.r.len)} crawl</small>",
+"LEN(x.r.len)} tour</small>"
+],
+[
+"From your crawls ·",
+"From your tours ·"
+],
+[
+"Crawl complete",
+"Tour complete"
+],
+[
+"name:\"Crawl alerts\"",
+"name:\"Tour alerts\""
+],
+[
+"during a crawl\"",
+"during a tour\""
+],
+[
+"\"After a crawl\"",
+"\"After a tour\""
+],
+[
+"backgroundTitle:\"Active crawl\"",
+"backgroundTitle:\"Active tour\""
+],
+[
+"Test crawl in progress.",
+"Test tour in progress."
+],
+[
+"Test crawls won’t go on your tab",
+"Test tours won’t go on your tab"
+],
+[
+"Clear test crawls",
+"Clear test tours"
+],
+[
+" test crawl${",
+" test tour${"
+],
+[
+"Move to real crawls",
+"Move to real tours"
+],
+[
+"Move to test crawls",
+"Move to test tours"
+],
+[
+"} crawls</span>",
+"} tours</span>"
+],
+[
+">Live crawls<",
+">Live tours<"
+],
+[
+"Finish the live crawl first",
+"Finish the live tour first"
+],
+[
+"} ends the crawl`",
+"} ends the tour`"
+],
+[
+">End of crawl<",
+">End of tour<"
+],
+[
+"Test crawls stay off real tabs.",
+"Test tours stay off real tabs."
+],
+[
+" rooftop bars",
+" rooftops"
+],
+[
+"If it’s a rooftop bar, it’s not on Rooftop Roulette yet.",
+"If it’s a rooftop, it’s not on Rooftop Roulette yet."
+],
+[
+"Search to add a bar",
+"Search to add a rooftop"
+],
+[
+"A rooftop bar crawl game for",
+"Rooftops to discover in"
+],
+[
+"${added} crawl${added===1?\"\":\"s\"} back on your",
+"${added} tour${added===1?\"\":\"s\"} back on your"
+],
+[
+"Following ${hn}'s crawl ·",
+"Following ${hn}'s tour ·"
+],
+[
+"Take over the crawl",
+"Take over the tour"
+],
+[
+"So friends know whose crawl it is.",
+"So friends know whose tour it is."
+],
+[
+"Finish your own crawl first",
+"Finish your own tour first"
+],
+[
+"This crawl won’t go on your tab.",
+"This tour won’t go on your tab."
+],
+[
+"{lbl:\"Crawl over\"",
+"{lbl:\"Tour over\""
+],
+[
+"invited you to a live crawl",
+"invited you to a live tour"
+],
+[
+"their phone tracks the crawl.",
+"their phone tracks the tour."
+],
+[
+"spins and tracks the crawl.",
+"spins and tracks the tour."
+],
+[
+">See the crawl<",
+">See the tour<"
+],
+[
+"share crawls live",
+"share tours live"
+],
+[
+"} joined the crawl`",
+"} joined the tour`"
+],
+[
+"That was a test crawl, so",
+"That was a test tour, so"
+],
+[
+":\"Live crawl\";",
+":\"Live tour\";"
+],
+[
+"Sign in to get your crawls back.",
+"Sign in to get your tours back."
+],
+[
+"} called off the crawl`",
+"} called off the tour`"
+],
+[
+">Back to your crawl<",
+">Back to your tour<"
+],
+[
+"Who’s on this crawl.",
+"Who’s on this tour."
+],
+[
+">Crawled with before<",
+">From past tours<"
+],
+[
+"Share your crawl live",
+"Share your tour live"
+],
+[
+"Follow our crawl on Rooftop Roulette:",
+"Follow our tour on Rooftop Roulette:"
+],
+[
+"wants to hand you the crawl.",
+"wants to hand you the tour."
+],
+[
+"That crawl’s not live any more",
+"That tour’s not live any more"
+],
+[
+"Live crawls need the latest app",
+"Live tours need the latest app"
+],
+[
+"${r(\"Crawls\",1)}",
+"${r(\"Tours\",1)}"
+],
+[
+"'s crawl: ${plural(",
+"'s tour: ${plural("
+]
+]
