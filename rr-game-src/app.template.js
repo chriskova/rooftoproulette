@@ -5025,10 +5025,10 @@ const SI={group:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
   messages:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><circle cx="8.5" cy="12" r=".6" fill="currentColor"/><circle cx="12" cy="12" r=".6" fill="currentColor"/><circle cx="15.5" cy="12" r=".6" fill="currentColor"/></svg>',
   save:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
   more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg>'};
-async function shareStory(r){track("share_open",{has_photo:!!r.photo});
+async function shareStory(r,o={}){track("share_open",{has_photo:!!r.photo});
   const ov=document.createElement("div");ov.className="sharev";document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add("on"));
   let urls=[],looks=[],blobs=[],cur=0,clips=[],gen=0;
-  const close=()=>{gen++;ov.classList.remove("on");ov.querySelectorAll("video").forEach(v=>v.pause());setTimeout(()=>{ov.remove();urls.forEach(u=>u&&URL.revokeObjectURL(u))},250)};
+  const close=()=>{gen++;ov.classList.remove("on");ov.querySelectorAll("video").forEach(v=>v.pause());setTimeout(()=>{ov.remove();urls.forEach(u=>u&&URL.revokeObjectURL(u));if(o.onClose)o.onClose()},250)};
   const linkP=r.shared||r.demo?Promise.resolve(null):crawlLink(r);   // a practice crawl never goes out as a link someone could add to their tab
   const addPhoto=()=>photoSheet(r,()=>build(0));
   const copyText=async t=>{const ok=await (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(()=>true,()=>false):Promise.resolve(false));if(ok)return true;
@@ -5751,7 +5751,8 @@ function crawlMenu(r){const n=stats(r).counted.length,isT=!!r.test;
 // holding a crawl in a list: a small menu by the row, over the list, instead of a sheet that replaces it
 function crawlMini(r,row){const sc=stScroll(),again=()=>{if($("sheet").open)statSheet("crawls",{scroll:sc,swap:true})};
   clipList(r.id).catch(()=>[]).then(L=>{if(!row.isConnected)return;const np=(r.photos||[]).length;
-    rowMenu(row,[...(np+L.length?[{icon:I.camera,label:"Photos &amp; clips",act:()=>{closeSheet();mediaView(r)}}]:[]),
+    rowMenu(row,[...(r.demo?[]:[{icon:I.share,label:"Share crawl",act:()=>{closeSheet();shareStory(r,{onClose:()=>statSheet("crawls",{scroll:sc})})}}]),
+      ...(np+L.length?[{icon:I.camera,label:"Photos &amp; clips",act:()=>{closeSheet();mediaView(r)}}]:[]),
       ...(r.followed?[]:[{icon:IC.edit,label:r.title?"Rename":"Name this crawl",act:()=>nameCrawl(r)}]),
       {icon:IC.swap,label:r.test?"Move to real crawls":"Move to test crawls",act:()=>{moveCrawl(r);again();const u=document.querySelector(".tundo");if(u)u.addEventListener("click",()=>setTimeout(again,0))}},
       {icon:IC.bin,label:"Delete crawl",red:true,act:()=>{deleteCrawl(r);again();const u=document.querySelector(".tundo");if(u)u.addEventListener("click",()=>setTimeout(again,0))}}])})}
