@@ -104,7 +104,7 @@ function fbBackend(){return new Promise((res,rej)=>{
       // only docs written since a point in server time ("u" is stamped by the server, so phone clocks don’t matter)
       listSince:async(p,ms)=>(await F.getDocs(F.query(c(p),F.where("u",">",new Date(ms))))).docs.map(x=>Object.assign({_id:x.id},x.data())),
       ts:()=>F.serverTimestamp(),
-      watch:(p,cb)=>F.onSnapshot(d(p),s=>cb(s.exists()?s.data():null),e=>console.warn("watch",e)),
+      watch:(p,cb)=>F.onSnapshot(d(p),{includeMetadataChanges:true},s=>cb(s.exists()?s.data():null,!!(s.metadata&&s.metadata.fromCache)),e=>console.warn("watch",e)),
       watchList:(p,cb)=>F.onSnapshot(c(p),s=>cb(s.docs.map(x=>Object.assign({_id:x.id},x.data()))),e=>console.warn("watchList",e)),
       tx:(p,fn)=>F.runTransaction(db,async t=>{const r=d(p),s=await t.get(r),v=fn(s.exists()?s.data():null);if(v===undefined)return false;t.set(r,v);return true})})}catch(e){rej(e)}};
   if(window.RRFB)return go_();
@@ -622,9 +622,29 @@ function hostArm(g){if(!NATIVE||!g||!g.live)return;if(g.ended){if(armLive){armLi
 
 // everyone in a live crawl watches its doc
 async function liveAttach(){const id=(S.game&&S.game.live)||S.follow;if(!id)return;const B=await cloud();if(liveUnsub&&liveUnsub._id===id)return;if(liveUnsub)liveUnsub();
-  const un=B.watch(`live/${id}`,d=>{if(liveUnsub!==un)return;liveDoc=d?Object.assign(d,{_id:id}):d;onLive(id,d)});liveUnsub=un;liveUnsub._id=id}   // a late update from a crawl you've left never lands (each doc knows its crawl)
+  const un=B.watch(`live/${id}`,(d,fc)=>{if(liveUnsub!==un)return;if(!fc)liveFreshAt=Date.now();liveDoc=d?Object.assign(d,{_id:id,_cache:!!fc}):d;onLive(id,d)});liveUnsub=un;liveUnsub._id=id}
+/* Trust "the host's gone quiet" only from the crawl as it is now. Opening the app first shows the copy saved on the
+   phone (and a phone that's been asleep is still holding the last thing it heard), where the host's last check-in is
+   however old the copy is: that made the host look disconnected, and offered followers the crawl, every time they
+   opened the app. So until the live copy's in (or 15 s after waking, whichever's first), the host counts as there. */
+let liveFreshAt=0,liveWakeAt=Date.now();
+const liveTrust=d=>!(d&&d._cache)&&!(liveWakeAt>liveFreshAt&&Date.now()-liveWakeAt<15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){liveWakeAt=Date.now();setTimeout(()=>{if(typeof paintFollow==="function"&&S.follow)try{paintFollow()}catch(e){}},15500)}});
+/* A follower's phone: nothing kept the app running with it closed, so Android froze it the moment it left the screen
+   and the crawl (and its notification) only caught up when it was opened again. While following, it runs the same
+   background tracking the host's phone does, purely to stay awake (its locations aren't used). Only if location's
+   already allowed: a follower never gets asked for it just for this. */
+let fvBg=null;
+function fvKeep(on){const BG=NATIVE?bgGeo():null;if(!BG)return;
+  if(on){if(fvBg!==null||(S.game&&!S.game.ended))return;fvBg="pending";
+    Promise.resolve().then(()=>BG.addWatcher({backgroundTitle:"Following a crawl",backgroundMessage:"Keeping the crawl up to date",requestPermissions:false,stale:true,distanceFilter:1000},()=>{}))
+      .then(id=>{if(fvBg==="pending"){fvBg=id;try{localStorage.setItem("rr_fbgw",id)}catch(e){}}else BG.removeWatcher({id}).catch(()=>{})}).catch(()=>{fvBg=null})}
+  else{if(fvBg&&fvBg!=="pending")BG.removeWatcher({id:fvBg}).catch(()=>{});fvBg=null;try{localStorage.removeItem("rr_fbgw")}catch(e){}}}
+// one left over from before the page reloaded: let go of it (it's started again straight away if still following)
+try{const o=localStorage.getItem("rr_fbgw");if(o&&NATIVE){localStorage.removeItem("rr_fbgw");const BG=bgGeo();if(BG)BG.removeWatcher({id:o}).catch(()=>{})}}catch(e){}   // a late update from a crawl you've left never lands (each doc knows its crawl)
 function liveDetach(){if(liveUnsub)liveUnsub();liveUnsub=null;liveDoc=null}
 function onLive(id,d){
+  if(S.follow===id&&!(S.game&&S.game.live===id))fvKeep(!!d&&!d.ended);
   if(!d){if(S.follow===id){S.follow=null;save();closeFollow();if(fvNote){fvNote="";natCall("CrawlNotify","clear").catch(()=>{})}toast("That crawl’s not live any more",3000)}return}
   const me=ME&&ME.uid,g=G();
   if(g&&g.live===id&&d.host!==me){   // the spin was handed over or taken: this phone becomes a follower
@@ -863,7 +883,7 @@ let fmPing=0;
 // it), so it counts as connected. Three missed check-ins (flat, off, no signal) and it can be taken over.
 const AWAY_DEAD=45000;
 const QUIET_MS=20000;   // a check-in’s overdue: probably flat, but give it until AWAY_DEAD before anyone can take over
-function hostReach(d){if(d&&!d.ended&&d.away){const q=Date.now()-(d.beat||0);return q>AWAY_DEAD?"gone":q>QUIET_MS?"quiet":"ok"}return hostReach0(d)}
+function hostReach(d){if(d&&!d.ended&&!liveTrust(d))return "ok";if(d&&!d.ended&&d.away){const q=Date.now()-(d.beat||0);return q>AWAY_DEAD?"gone":q>QUIET_MS?"quiet":"ok"}return hostReach0(d)}
 const quietLeft=d=>Math.max(1,Math.ceil((AWAY_DEAD-(Date.now()-(d.beat||0)))/1000));
 // the native nudge: the host’s "still here", and an answer to anyone who asked
 window.__rrBeat=async()=>{try{if(typeof liveNote==="function")liveNote()}catch(e){}   // keeps "12 min here" current with the phone locked
@@ -906,11 +926,11 @@ function paintTabsFv(){document.querySelectorAll("#tabs button").forEach(b=>b.se
 // minimise: the follow screen drops into the bar above the tabs, the same as leaving your own crawl
 function minFollow(to){const p=fvPrev;fvMinDrop=!p;closeFollow();go(p?"play":to||"home")}
 let fvMinDrop=false;
-function closeFollow(){clearInterval(fvT);fvPrev=false;document.body.classList.remove("fvon");setTimeout(paintTabsFv,0);if(fv){const el=fv;el.classList.remove("on");setTimeout(()=>el.remove(),220)}fv=null;fvMap=null;if(S.follow&&!(liveDoc&&!liveDoc.ended)){S.follow=null;save();liveDetach()}}
+function closeFollow(){clearInterval(fvT);if(!S.follow||!(liveDoc&&!liveDoc.ended))fvKeep(false);fvPrev=false;document.body.classList.remove("fvon");setTimeout(paintTabsFv,0);if(fv){const el=fv;el.classList.remove("on");setTimeout(()=>el.remove(),220)}fv=null;fvMap=null;if(S.follow&&!(liveDoc&&!liveDoc.ended)){S.follow=null;save();liveDetach()}}
 function leaveFollow(){const lid=S.follow,me=ME&&ME.uid;
   // off the crawl's list too, so the host's phone stops showing them as following
   if(lid&&me)cloud().then(B=>B.tx&&B.tx(`live/${lid}`,d=>{if(!d||d.ended||!d.members||!d.members[me]||d.host===me)return undefined;const m=Object.assign({},d.members);delete m[me];return Object.assign({},d,{members:m})})).catch(e=>console.warn("leave",e));
-  S.follow=null;save();liveDetach();closeFollow();if(fvNote){fvNote="";natCall("CrawlNotify","clear").catch(()=>{})}}
+  S.follow=null;save();liveDetach();closeFollow();fvKeep(false);if(fvNote){fvNote="";natCall("CrawlNotify","clear").catch(()=>{})}}
 let fvSig="",fvCardSig="",fvCnt=null,fvFly=false;
 // The bar card, the same one the person spinning sees: photo, name, wildcard, time there or directions
 // the host’s wheel is going: their spin started after the bar they last landed on, in the last 30 seconds (60 for a jackpot)
@@ -1009,7 +1029,7 @@ function paintFollow(){if(!fv)return;const d=liveDoc;if(!d){$("fvSub").textConte
   const c=fvClockTxt(d,g,t),L=fvLabel(d,g,t);set($("fvClock"),"textContent",!d.ended&&!g.started&&!cr?mmss((g.len||60)*60000):c.clock);set($("fvSub"),"textContent",L.lbl);set($("fvClockW"),"className","clock"+L.cls);
   const tb=$("fvBar");set(tb,"hidden",!!(cr||!g.started||d.ended));set(tb,"className","tbar"+L.cls);{const bi=$("fvBarI"),w=Math.round(L.pct*10)/10+"%";if(bi._w!==w){bi._w=w;bi.style.width=w}}
   fvCard(d,g,t);fvListPaint(d,g,t);
-  const stale=!d.ended&&Date.now()-(d.beat||0)>STALE_MS,   // before the clock’s started too: a phone can die before the first spin   // real time: a host fast-forwarding in test mode isn’t 'gone quiet'
+  const stale=!d.ended&&liveTrust(d)&&Date.now()-(d.beat||0)>STALE_MS,   // before the clock’s started too: a phone can die before the first spin   // real time: a host fast-forwarding in test mode isn’t 'gone quiet'
   act=$("fvAct");
   {const al=$("fvAlert"),hr=!fvPrev&&!d.ended?hostReach(d):"ok",h=hr==="gone"?`<div class="t"><b>${esc(fvHost(d))} isn’t connected</b></div><button class="btn sm" type="button" id="fvTake">Take over</button>`
       :hr==="quiet"?`<div class="t"><b>No signal from ${esc(fvHost(d))}</b><small>Take over in ${quietLeft(d)}s</small></div><button class="btn sm wait" type="button" id="fvTake">Take over</button>`:"";
