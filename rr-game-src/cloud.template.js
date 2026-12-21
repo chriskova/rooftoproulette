@@ -648,7 +648,9 @@ function onLive(id,d){
   if(!d){if(S.follow===id){S.follow=null;save();closeFollow();if(fvNote){fvNote="";natCall("CrawlNotify","clear").catch(()=>{})}toast("That crawl’s not live any more",3000)}return}
   const me=ME&&ME.uid,g=G();
   if(g&&g.live===id&&d.host!==me){   // the spin was handed over or taken: this phone becomes a follower
-    if(fv&&fvPrev)closeFollow();g.handedOff=true;S.game=null;S.follow=id;save();stopWatch();closeSheet();toast(`${esc(crawlWho(d,d.host,d.hostName)||"Someone else")} has the spin now`,3500);go("home");openFollow();return}
+    if(fv&&fvPrev)closeFollow();handStash(g);g.handedOff=true;S.game=null;S.follow=id;save();stopWatch();closeSheet();
+    if(d.ended){followEnded(d);return}
+    toast(`${esc(crawlWho(d,d.host,d.hostName)||"Someone else")} has the spin now`,3500);go("home");openFollow();return}
   if(S.follow===id&&d.host===me&&!d.ended){takeSpin(d);return}   // handed to this phone
   if(S.follow===id&&d.kicked&&me&&d.kicked[me]){leaveFollow();toast(`You’ve been removed from ${d.hostName?esc(crawlWho(d,d.host,d.hostName))+"'s":"this"} crawl`,3500);go("home");return}
   if(S.follow===id&&d.cancelled){S.follow=null;save();if(fv)closeFollow();toast(`${esc(crawlWho(d,d.host,d.hostName)||"The host")} called off the crawl`,3500);go("home");return}
@@ -876,7 +878,8 @@ function followNote(d,g,t){if(!NATIVE||fvPrev)return;
   noteSetup();notifEnsure("f"+S.follow,true);
   const cr=g.mode==="cruise",vs=(g.visits||[]).filter(v=>v.arrivedAt!=null),at=vs.find(v=>!v.leftAt),tgt=g.target&&byId(g.target),who=d.hostName?crawlWho(d,d.host,d.hostName)+"'s crawl":"Live crawl";
   const hn=fvHost(d),nx=tgt&&(!at||tgt.id!==at.id)?tgt:null,spin=fvSpinning(g,t);
-  const o={follower:true,title:spin?`${hn} is spinning`:nx?(at?`Up next: ${nx.name}`:`Heading to ${nx.name}`):at?`At ${byId(at.id).name}`:`${hn} spins next`,text:`Following ${hn}'s crawl`};
+  const tn=g.turn&&Date.now()-g.turn.at<TURN_MS?g.turn:null,mine=tn&&ME&&tn.u===ME.uid;
+  const o={follower:true,title:mine?"Your spin":tn?`${tn.n} is spinning`:spin?`${hn} is spinning`:nx?(at?`Up next: ${nx.name}`:`Heading to ${nx.name}`):at?`At ${byId(at.id).name}`:`${hn} spins next`,text:`Following ${hn}'s crawl`};
   const fz=g.frz&&t<g.frz.until;
   if(!cr&&fz&&g.frz.start)o.text=`Following ${hn}'s crawl · clock starts at the first rooftop`;
   else if(!cr&&!fz){o.endsAt=Math.round(g.endsAt-(d.off||0));o.startAt=Math.round(g.startedAt-(d.off||0));o.max=1000;o.progress=Math.round(1000*Math.max(0,g.endsAt-t)/Math.max(1,g.endsAt-g.startedAt))}
@@ -1056,13 +1059,14 @@ function takeOverSheet(){const who=esc(fvHost(liveDoc)),away=hostReach(liveDoc)=
     $("toN").onclick=closeSheet;$("toY").onclick=()=>{closeSheet();takeOver()}})}
 async function takeOver(){const id=S.follow,B=await cloud();let ok=false;
   // a locked phone gone quiet: the crawl’s rules also want an unanswered "are you there?", so send one and give it a moment
-  if(liveDoc&&liveDoc.away){toast("Taking over…",3000);await pingHost();await new Promise(r=>setTimeout(r,2800))}
+  {const myP=((liveDoc&&liveDoc.members||{})[ME.uid]||{}).ping||0,pend=!!myP&&((liveDoc.pongs||{})[ME.uid]!==myP);
+    if(!pend||Date.now()-myP<2600){toast("Taking over…",3000);if(!pend)await pingHost();await new Promise(r=>setTimeout(r,2800))}}
   try{ok=await B.tx(`live/${id}`,d=>{if(!d||d.ended||!["gone","away"].includes(hostReach(d)))return undefined;const m=Object.assign({},d.members||{}),me=m[ME.uid];delete m[ME.uid];let gg={};try{gg=JSON.parse(d.g)}catch(e){}
     m[d.host]={n:d.hostName||"",j:(me&&me.j)||Date.now(),b:0,was:1,p:d.hostPic||""};
-    return Object.assign({},d,{host:ME.uid,hostName:crawlName(),hostPic:myPic(),beat:Date.now(),prevHost:d.host,members:m})})}catch(e){console.warn(e)}
-  if(!ok){toast("Someone else got there first",2500);return}track("live_takeover")}
+    return Object.assign({},d,{host:ME.uid,hostName:crawlName(),beat:Date.now(),prevHost:d.host,members:m})})}catch(e){console.warn(e)}   // (the face follows once it's ours: the take-over itself may only change who has it)
+  if(!ok){toast("Someone else got there first",2500);return}track("live_takeover");B.set(`live/${id}`,{hostPic:myPic()||""},true).catch(()=>{})}
 function takeSpin(d){let g;try{g=JSON.parse(d.g)}catch(e){return}
-  const id=S.follow;closeFollow();S.follow=null;g.live=id;g.id=g.id||("g"+Date.now());g.test=!!S.test;if(S.test)S.ff=d.off||0;
+  const id=S.follow;closeFollow();S.follow=null;delete g.turn;delete g.turnBy;g.live=id;g.id=g.id||("g"+Date.now());g.test=!!S.test;if(S.test)S.ff=d.off||0;
   S.game=g;save();liveLastSig=liveSig(g);startWatch();buzz(30);go("play");toast("You’ve got the spin",2500);liveSync(true)}
 // host hands the spin to a follower
 function giveSpinSheet(){const d=liveDoc,ms=Object.entries((d&&d.members)||{}).filter(([u])=>u!==(d&&d.host));
@@ -1108,14 +1112,14 @@ function passTurn(u){const g=G(),d=liveDoc;if(!g||!d||spinning||g.ended)return;c
   const NM=nameMap(turnPeople(d).map(([x,mm])=>[x,mm.n]));
   g.turn={u,n:NM[u]||nFirst(m.n)||"Friend",at:Date.now(),pool:P.map(v=>v.id),jp:jpNext(g)?1:0};save();renderPlay();liveSync(true);track("guest_spin_pass");
   clearTimeout(turnT);turnT=setTimeout(()=>turnEnd(g.turn&&g.turn.at,"late"),TURN_MS)}
-function turnEnd(at,why){const g=G();clearTimeout(turnT);if(!g||!g.turn||(at&&g.turn.at!==at))return;const n=g.turn.n;delete g.turn;save();if(S.route==="play"&&!spinning)renderPlay();liveSync(true);
+function turnEnd(at,why){const g=G();clearTimeout(turnT);if(!g||!g.turn||(at&&g.turn.at!==at))return;
+  if(why==="late"&&liveDoc){const x=(liveDoc.members||{})[g.turn.u];if(x&&x.gs&&x.gs.at===g.turn.at){turnMerge(g,liveDoc);return}}   // the phone was asleep: their spin's already inconst n=g.turn.n;delete g.turn;save();if(S.route==="play"&&!spinning)renderPlay();liveSync(true);
   if(why==="late")toast(`${esc(n)} didn’t spin.<br>The spin’s back with you.`,3500);else if(why==="no")toast(`${esc(n)} said not now`,3000);else if(why==="left")toast(`${esc(n)} stopped following.<br>The spin’s back with you.`,3500)}
 function turnBack(){const g=G();if(g&&g.turn)turnEnd(g.turn.at,"back")}
 // the host's phone: the guest's spin has come in
 function turnMerge(g,d){const t=g.turn;if(!t)return;const x=(d.members||{})[t.u];
   if(!x){turnEnd(t.at,"left");return}
-  if(Date.now()-t.at>TURN_MS+30000){turnEnd(t.at,"late");return}
-  const r=x.gs;if(!r||r.at!==t.at||spinning)return;
+  const r=x.gs;if(!r||r.at!==t.at||spinning){if(!r||r.at!==t.at)if(Date.now()-t.at>TURN_MS+30000)turnEnd(t.at,"late");return}   // spun in time counts even if this phone was locked and only hears it now
   if(r.no){turnEnd(t.at,"no");return}
   clearTimeout(turnT);g.turnBy=t.u;delete g.turn;save();
   if(S.route!=="play")go("play");
@@ -1157,7 +1161,7 @@ function offerAsk(d){const o=d.offer,me=ME&&ME.uid;if(!o||o.to!==me||o.at===offe
   buzz([30,60,30]);sheet(`<h3>Take the spin?</h3><p class="note">${who} wants to hand you the crawl. You’ll spin and keep the clock.</p>
     <div class="acts"><button class="btn" type="button" id="ofY">Take the spin</button><button class="btn dark" type="button" id="ofN">Not now</button></div>`,()=>{
     $("ofY").onclick=()=>{ans("acc");closeSheet();toast("Taking the spin…",2500)};$("ofN").onclick=()=>{ans("dec");closeSheet()}})}
-async function giveSpinTo(u){const d=liveDoc,m=d&&d.members&&d.members[u],g=G();if(!g||!m)return;await liveSync(true);const B=await cloud();
+async function giveSpinTo(u){const d=liveDoc,m=d&&d.members&&d.members[u],g=G();if(!g||!m)return;if(g.turn){delete g.turn;clearTimeout(turnT);save()}await liveSync(true);const B=await cloud();
   // the whole crawl written in one go (a merge would leave the new host listed as following too)
   try{const ok=await B.tx(`live/${g.live}`,dd=>{if(!dd||dd.host!==ME.uid)return undefined;const members=Object.assign({},dd.members);delete members[u];members[ME.uid]={n:crawlName(),j:g.startedAt||Date.now(),b:0,was:1,p:myPic()};
       const o=Object.assign({},dd,{host:u,hostName:m.n||"",hostPic:m.p||"",members,beat:Date.now(),away:0});delete o.offer;return o});
@@ -1166,7 +1170,8 @@ async function giveSpinTo(u){const d=liveDoc,m=d&&d.members&&d.members[u],g=G();
 // called off before the clock started: followers go home, nothing’s saved
 async function liveCancel(id){try{const B=await cloud();await B.set(`live/${id}`,{ended:true,cancelled:true,beat:Date.now()},true)}catch(e){console.warn(e)}}
 async function liveEnded(rec){if(!rec.live||!CLP){liveDetach();return}rec.liveId=rec.live;delete rec.live;
-  try{const B=await cloud();const j=JSON.stringify(Object.assign(JSON.parse(recForCloud(rec)),{trail:[],startPos:null}));await B.set(`live/${rec.liveId}`,{ended:true,rec:j,beat:Date.now(),g:gameForCloud(Object.assign({},rec,{ended:true}))},true);saveH();
+  try{const B=await cloud();const cur=await B.get(`live/${rec.liveId}`).catch(()=>null);
+    if(cur&&ME&&cur.host!==ME.uid){lostCrawl(rec,cur);return}const j=JSON.stringify(Object.assign(JSON.parse(recForCloud(rec)),{trail:[],startPos:null}));await B.set(`live/${rec.liveId}`,{ended:true,rec:j,beat:Date.now(),g:gameForCloud(Object.assign({},rec,{ended:true}))},true);saveH();
     matesFrom(liveDoc)}catch(e){console.warn("live end",e)}
   liveDetach()}
 // after the crawl: the host’s name and bar of the day reach everyone who followed (only the host sets them)
@@ -1209,12 +1214,32 @@ async function followMetaPull(){if(!cloudOn()||Date.now()-metaAt<60000)return;
   if(ch){saveH();if(S.route==="end"||S.route==="hist")render()}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(H.some(r=>r.followed&&r.bodWait))metaAt=0;followMetaPull()}});
 setTimeout(()=>{try{followMetaPull()}catch(e){}},2500);   // opening the app fresh (it was fully closed) checks too
+// This phone ended a crawl someone else had taken over: its own copy only goes up to when it lost the crawl, so it's
+// dropped and the real one (from whoever has it now) lands instead, with this phone's photos and clips
+function lostCrawl(rec,d){const id=rec.liveId,i=H.findIndex(r=>r.id===rec.id);if(i>=0){H.splice(i,1);saveH()}
+  handStash(Object.assign({},rec,{live:id}));if(S.lastEnd===rec.id){delete S.lastEnd;delete S.rackEnd;delete S.bodDue}
+  S.follow=id;save();liveDetach();
+  if(d.ended){go("home");liveAttach();return}   // its watch brings followEnded straight in
+  go("home");liveAttach().then(()=>openFollow()).catch(()=>{});toast(`${esc(crawlWho(d,d.host,d.hostName)||"Someone else")} has the crawl now`,3500)}
+// Photos taken and clips filmed on this phone while it had the crawl stay with it: kept aside when the crawl moves to
+// another phone, and put back on this phone's copy when it ends
+function handStash(g){if(!g||!g.live)return;S.handed=S.handed||{};const o=S.handed[g.live]||{gids:[],photos:[]};if(!o.gids.includes(g.id))o.gids.push(g.id);
+  o.photos=(o.photos||[]).concat(g.photos||[]).slice(-3);o.at=Date.now();S.handed[g.live]=o;Object.keys(S.handed).forEach(k=>{if(Date.now()-(S.handed[k].at||0)>7*864e5)delete S.handed[k]})}
+function clipMove(from,to){return clipList(from).then(L=>Promise.all(L.map(c=>clipPut(Object.assign({},c,{game:to},clipNat()?{blob:undefined}:{})))).then(()=>L.length)).catch(()=>0)}
+function handBack(r,id){const o=S.handed&&S.handed[id];if(!o)return;
+  if(o.photos&&o.photos.length){r.photos=o.photos.slice(-3);if(r.ownMeta&&!r.photo)r.photo=o.photos[o.photos.length-1]}   // the starter's crawl card gets their photo; anyone else's photos stay with their copy
+  Promise.all(o.gids.map(gid=>clipMove(gid,r.id))).then(()=>{if(S.route==="end")render()});delete S.handed[id];save()}
 // a crawl you started that ended on someone else's phone: it's yours, not one you followed
 function ownCrawl(r,d){delete r.followed;r.ownMeta=true;r.bodWait=false;if(!r.barOfDay)r.bodDone=false;
+  // clips filmed before it moved phones (from before this was kept track of): any left without a crawl from that time
+  clipAll().then(L=>{const ids=new Set(H.map(x=>x.id).concat(S.game?[S.game.id]:[])),lo=(r.startedAt||0)-6e5,hi=(r.endedAt||Date.now())+6e5,gids=[...new Set(L.filter(c=>!ids.has(c.game)&&c.at>=lo&&c.at<=hi).map(c=>c.game))];
+    return Promise.all(gids.map(gid=>clipMove(gid,r.id)))}).catch(()=>{});
   const cw={};Object.entries(r.crew||{}).forEach(([u,m])=>{if(u!==ME.uid)cw[u]=Object.assign({},m,{host:0})});r.crew=cw}
 // the one who ended a crawl someone else started: the starter names it and picks bar of the day
 function liveStandIn(rec){const d=liveDoc;if(!d||!ME||!rec.live)return;const o=ownerInfo(d);if(!o.u||o.u===ME.uid)return;
-  rec.followed=ownerName(d);rec.bodDone=true;if(rec.visits.filter(v=>v.counted===true).length>=2)rec.bodWait=true;
+  rec.followed=ownerName(d);rec.bodDone=true;
+  rec.visits.forEach(v=>{if(v.counted==null&&v.arrivedAt!=null)v.counted=!!v.leftAt&&v.leftAt-v.arrivedAt>=DWELL_MIN*60000||!v.leftAt});
+  if(rec.visits.filter(v=>v.counted!==false).length>=2)rec.bodWait=true;
   const cw={};Object.entries(rec.crew||{}).forEach(([u,m])=>{if(u!==ME.uid)cw[u]=Object.assign({},m,{host:u===o.u?1:0})});if(!cw[o.u])cw[o.u]={n:o.n,p:o.p,host:1};rec.crew=cw;
   setTimeout(()=>metaWatch(rec.live||rec.liveId),3000)}
 function followEnded(d){if(!d.rec)return;const id=S.follow;if(S.gone&&S.gone["f"+id]){S.follow=null;save();return}if(H.some(r=>r.liveId===id))return;
@@ -1231,7 +1256,7 @@ function followEnded(d){if(!d.rec)return;const id=S.follow;if(S.gone&&S.gone["f"
   let gT={};try{gT=JSON.parse(d.g)}catch(e){}if(gT.test&&!S.test){leaveFollow();closeSheet();toast("That was a test crawl, so it’s not on your tab",3500);go("home");return}   // a test crawl stays out of a real tab
   {const cw={},o=ownerInfo(d);if(o.u&&o.u!==ME.uid)cw[o.u]={n:o.n,p:o.p,host:1};if(d.host&&d.host!==ME.uid&&!cw[d.host])cw[d.host]={n:d.hostName||"",p:d.hostPic||""};
     Object.entries(r.crew||Object.fromEntries(Object.entries(d.members||{}).map(([u,m])=>[u,{n:m.n||"",p:m.p||""}]))).forEach(([u,m])=>{if(u!==ME.uid&&!cw[u])cw[u]=Object.assign({},m,{host:0})});r.crew=cw}
-  pushH(r);syncH();matesFrom(d);track("live_landed",{bars:r.visits.length});afterNote(r);metaWatch(id);
+  handBack(r,id);pushH(r);syncH();matesFrom(d);track("live_landed",{bars:r.visits.length});afterNote(r);metaWatch(id);
   // followers get the same ending as the host: straight onto the summary, with the stats racking up. No sign-in ask here
   // (they’re out, a few drinks in); the day-after card and My Tab ask instead.
   if(fvPrev)return;leaveFollow();closeSheet();S.lastEnd=r.id;S.rackEnd=r.id;SHARED=null;
