@@ -2196,13 +2196,18 @@ function gameReelNames(){const g=G(),P=spinPool().pool.map(v=>v.name);if(P.lengt
 // Owed one (first real crawl, or the last timed crawl ended without a jackpot): bar 2 is possible too.
 function jpOwed(){const L=H.filter(r=>r.mode!=="cruise"&&!r.shared&&!r.demo).sort((a,b)=>(b.startedAt||0)-(a.startedAt||0));return !L.length||!L[0].jp}
 function jpPlan(g){const lo=jpOwed()?2:3,hi=g.len===60?4:5;return lo+Math.floor(Math.random()*(hi-lo+1))}
-function doSpin(force,vel){
+// the next spin is the bonus spin (same rule doSpin uses)
+function jpNext(g){if(g.demo||CR(g)||g.jp)return false;if(g.jpAt==null)g.jpAt=jpPlan(g);const n=g.visits.length+1,late=g.len!==60&&n>=4&&remaining()<45*60000;return (n>=g.jpAt||late)&&!!spinPool().pool.length}
+// gid: a friend spun this one on their phone (a live crawl's guest spin): it lands where theirs did
+function doSpin(force,vel,gid){
   const g=G();if(spinning||!g||g.ended)return;ac();
+  if(g.turn&&gid===undefined&&typeof turnAway==="function"&&turnAway(g)){buzz(15);toast(`It’s ${esc(g.turn.n||"their")}’s spin`,2200);return false}
   const a0=atVisit();
   if(a0&&force!==true&&a0._ans===undefined&&now()-a0.arrivedAt<ASKW()){askDrink(a0,()=>doSpin(true,vel));return false}
   const firstSpin=!g.started;
   if(!g.started){track("crawl_start",{demo:!!g.demo,mode:CR(g)?"rr":"rush",length_min:CR(g)?null:g.len,radius_km:g.radius||null,city:g.city||S.city||null,camera:!!(typeof CAM!=="undefined"&&CAM.once)});prewarmAudio();const t=now();g.started=true;g.startedAt=t;g.ff0=S.test?(S.ff||0):0;g.endsAt=t+g.len*60000;if(CR(g))g.autoAt=t+RR_AUTO;const y=you();if(y)g.startPos={lat:y.lat,lng:y.lng}}
   g.actAt=now();stillNoteOff();const a=atVisit();if(a){a.dep=now();if(a._ans!==undefined)a._inCount=a._ans}
+  if(g.live){const by=g.turnBy||(typeof ME!=="undefined"&&ME&&ME.uid)||"me";g.spunBy=g.spunBy||{};g.spunBy[by]=(g.spunBy[by]||0)+1;delete g.turnBy;delete g.turn}
   endTripFreeze(g);
   // The clock starts when you reach your first bar, wherever you spin from (in the zone or across town). Capped at 45 min.
   if(firstSpin&&!g.demo&&!CR(g)&&!g.frz){startFreeze(g,45*60000,true);g.frz.until=g.endsAt-g.len*60000;g.frz.zone=true;g.frz.start=true}
@@ -2212,7 +2217,7 @@ function doSpin(force,vel){
     if((n>=g.jpAt||late)&&spinPool().pool.length){jackpotSpin(vel);return}}
   const {pool:P}=spinPool();
   if(!P.length){save();renderPlay();if(CR(g))noneLeft();else openMove(true);return false}
-  const pick=P[Math.floor(Math.random()*P.length)],from=fromPoint();barPhoto(pick);
+  const pick=(gid&&P.find(v=>v.id===gid))||P[Math.floor(Math.random()*P.length)],from=fromPoint();barPhoto(pick);
   g.spinAt=now();spinning=true;seen("spin");if(vel!==undefined){S.tips.swipe=1}g.finalBanner=false;renderPlay();save();   // spinAt: followers see the wheel going
   if(!reel||!$("reelBox")||!document.contains($("reelBox"))){
     $("stage").innerHTML=`<div class="ready">${mixlineHTML(g)}<div id="reelBox"></div><div class="poolnum"><b>${P.length}</b> rooftop${P.length===1?"":"s"} in the mix</div></div>`;
@@ -3027,7 +3032,10 @@ function fitPlay(){
     // free space = the bottom of the usable area minus the bottom of the last thing on screen
     const vr=v.getBoundingClientRect(),pb=parseFloat(getComputedStyle(v).paddingBottom)||0,limit=vr.top+v.clientHeight-pb;
     const last=Math.max(...[...v.querySelectorAll("#stage>:not(.ready),#stage .ready>*")].map(x=>x.getBoundingClientRect().bottom));
-    const h=Math.round(Math.max(230,Math.min(760,rb.offsetHeight+(limit-last)-14)));rb.style.height=h+"px";if(reel&&reel.redraw)reel.redraw()}
+    // with the who's-spinning row on a short phone: the row goes compact and the wheel can go a little shorter
+    const ws=$("whoSpin"),wsOn=!!(ws&&!ws.hidden);if(ws)ws.classList.remove("tight");let room=rb.offsetHeight+(limit-last)-14;
+    if(wsOn&&room<230){ws.classList.add("tight");const l2=Math.max(...[...v.querySelectorAll("#stage>:not(.ready),#stage .ready>*")].map(x=>x.getBoundingClientRect().bottom));room=rb.offsetHeight+(limit-l2)-14}
+    const h=Math.round(Math.max(wsOn?170:230,Math.min(760,room)));rb.style.height=h+"px";if(reel&&reel.redraw)reel.redraw()}
   const card=$("stage").querySelector(".bar.photo");if(!card)return;card.style.minHeight="";
   const over=v.scrollHeight-v.clientHeight;if(over>0)card.style.minHeight=Math.max(0,card.offsetHeight-over)+"px";
 }
@@ -3426,7 +3434,7 @@ function endGame(at,quiet){
   const prevCol={};H.forEach(r=>r.visits.forEach(v=>{if(v.counted===true)prevCol[v.id]=1}));
   rec.newIds=rec.visits.filter(v=>v.counted===true&&!prevCol[v.id]).map(v=>v.id);
   if(g.demo){DEMO_REC=rec;track("demo_end",{bars:rec.visits.filter(v=>v.counted===true).length});S.lastEnd=g.id;S.rackEnd=g.id;S.bodDue=g.id;S.game=null;save();closeSheet();ding();go("end");confetti();return}
-  rec.test=!!(g.test||S.test);pushH(rec);syncH();afterNote(rec);doneNote(rec);if(rec.live)liveEnded(rec);
+  rec.test=!!(g.test||S.test);if(rec.live&&typeof liveStandIn==="function")liveStandIn(rec);pushH(rec);syncH();afterNote(rec);doneNote(rec);if(rec.live)liveEnded(rec);
   if(quiet){S.lastEnd=g.id;S.bodDue=g.id;S.game=null;save();stopWatch();closeSheet();if(!g.demo){S.endBack="home";go("end")}else go("home");return}   // a crawl that wrapped while you were away: no fanfare, it opens on its crawl card (like a ride app asking for the rating next time)   // a crawl left open for hours: straight onto My Tab, no fanfare
   {const c=$("clock");if(c)c.classList.remove("cd","beat")}
   const fk=true,pc=$("pCount"),pr=pc&&S.route==="play"&&pc.getBoundingClientRect(),ph=pc&&pc.outerHTML;   // however it ended (clock, last orders or End crawl), while they're watching: the counter deals the bars out
@@ -3677,7 +3685,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
     const bp=basePool(),pool=bp.length,nm=k=>bp.length?bp[(k+bp.length*3)%bp.length].name:"";
     st.innerHTML=banner+ask+`<div class="ready">
       ${g.started&&!CR(g)?"":mixlineHTML(g)}
-      <div id="reelBox"></div>${g.started||CAM.once?"":mixInvBig(g)}<button class="camfab ontop${CAM.once?" x":""}" type="button" id="camBtn" aria-label="${CAM.once?"Close camera":"Film this spin"}">${CAM.once?I.x:I.camera}</button>${CAM.once&&S.film!==false?camFlashHTML():""}<div class="camswipe" id="camSwipe">${S.tips&&S.tips.camSwipe?"":`<span><i class="recdot"></i>Swipe down to spin and record</span>`}</div>
+      <div id="reelBox"></div>${g.started||CAM.once?"":mixInvBig(g)}${g.live&&g.started&&!CAM.once?`<div class="whospin" id="whoSpin" hidden></div>`:""}<button class="camfab ontop${CAM.once?" x":""}" type="button" id="camBtn" aria-label="${CAM.once?"Close camera":"Film this spin"}">${CAM.once?I.x:I.camera}</button>${CAM.once&&S.film!==false?camFlashHTML():""}<div class="camswipe" id="camSwipe">${S.tips&&S.tips.camSwipe?"":`<span><i class="recdot"></i>Swipe down to spin and record</span>`}</div>
       ${g.started&&!CR(g)&&!g.demo&&!g.voluntaryUsed&&pool>3?`<button class="txtbtn adjz" type="button" id="adjZone">${I.move} Move zone</button>`:""}
       ${pool<=3&&g.started?`<div class="poolnum low">Only <b>${pool}</b> ${CR(g)?"open nearby":"left in your zone"}${!CR(g)&&!g.demo&&(!g.voluntaryUsed||pool<2)?` <button class="txtbtn poolmove" type="button" id="poolMove">Move zone</button>`:""}</div>`:""}
 
@@ -3691,6 +3699,7 @@ function renderPlay0(){if(typeof paintPeople==="function")try{paintPeople()}catc
   if($("poolMove"))$("poolMove").onclick=()=>openMove(basePool().length<2);
   if($("adjZone"))$("adjZone").onclick=()=>openMove(basePool().length<2);
   st.querySelectorAll("#camBtn").forEach(b=>{if(S.film===false||!b.classList.contains("ontop"))b.remove()});
+  if($("whoSpin")&&typeof paintWho==="function")paintWho();
   if($("homeDemo"))$("homeDemo").onclick=()=>sheet('<h3>Switch to a practice crawl?</h3><p class="note">This ends your current crawl and starts a Sydney practice crawl.</p><div class="acts"><button class="btn" id="confirmDemo">Start practice crawl</button><button class="btn dark" id="keepCrawl">Keep playing</button></div>',()=>{
     $("keepCrawl").onclick=closeSheet;$("confirmDemo").onclick=()=>{if(G()!==g||g.visits.length){closeSheet();return}closeSheet();stopWatch();S.game=null;startDemo()}
   });

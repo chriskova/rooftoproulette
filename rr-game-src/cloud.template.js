@@ -522,13 +522,13 @@ const isHost=()=>!!(liveDoc&&ME&&liveDoc.host===ME.uid);
 
 async function startLive(){const g=G();if(!g)return startLivePre();if(g.live)return g.live;const B=await cloud();
   const id=liveId(),me=ME.uid;g.live=id;save();
-  await B.set(`live/${id}`,{host:me,hostName:crawlName(),hostPic:myPic(),g:gameForCloud(g),beat:Date.now(),upd:Date.now(),members:{},ended:false,v:1});
+  await B.set(`live/${id}`,{host:me,hostName:crawlName(),hostPic:myPic(),owner:me,g:gameForCloud(g),beat:Date.now(),upd:Date.now(),members:{},ended:false,v:1});
   liveLastSig=liveSig(g);liveLastPut=Date.now();track("live_start");liveAttach();if(S.test)startWatch();return id}
 // invited before the crawl starts: the follow link works straight away and shows "Not started" until the first spin
 async function startLivePre(){const w=S.wiz||S.quick,rr=!S.wiz;if(!w||!w.z)return null;if(w.live)return w.live;const B=await cloud();
   const id=liveId();w.live=id;save();
   const pre={mode:rr?"cruise":"rush",len:rr?null:w.len,started:false,visits:[],center:{lat:w.z.lat,lng:w.z.lng},radius:rr?(w.z.r||null):(w.radius||w.z.r),city:S.city};
-  await B.set(`live/${id}`,{host:ME.uid,hostName:crawlName(),hostPic:myPic(),g:JSON.stringify(pre),beat:Date.now(),upd:Date.now(),members:{},ended:false,v:1});
+  await B.set(`live/${id}`,{host:ME.uid,hostName:crawlName(),hostPic:myPic(),owner:ME.uid,g:JSON.stringify(pre),beat:Date.now(),upd:Date.now(),members:{},ended:false,v:1});
   track("live_start",{pre:true});return id}
 async function liveInvite(){
   if(!signedIn()){track("live_invite_gate");signInSheet("Friends don’t need an account to follow.","live","Sign in to share live");return}
@@ -653,8 +653,8 @@ function onLive(id,d){
   if(S.follow===id&&d.kicked&&me&&d.kicked[me]){leaveFollow();toast(`You’ve been removed from ${d.hostName?esc(crawlWho(d,d.host,d.hostName))+"'s":"this"} crawl`,3500);go("home");return}
   if(S.follow===id&&d.cancelled){S.follow=null;save();if(fv)closeFollow();toast(`${esc(crawlWho(d,d.host,d.hostName)||"The host")} called off the crawl`,3500);go("home");return}
   if(S.follow===id||(g&&g.live===id))joinCheck(d,id,memFresh(d,id));
-  if(S.follow===id){if(d.ended)followEnded(d);else offerAsk(d);paintFollow();if(!fv){let gg={};try{gg=JSON.parse(d.g)}catch(e){}followNote(d,gg,Date.now()+(d.off||0))}}
-  if(g&&g.live===id){paintMembers(d,id);if(d.host===me){offerWatch(d);wMerge(g,d)}if(d.host===me){const P=hostPongs(d);if(P)cloud().then(B=>B.set(`live/${id}`,{pongs:P,beat:Date.now()},true)).catch(()=>{})}}}
+  if(S.follow===id){if(d.ended)followEnded(d);else{offerAsk(d);guestTurn(d)}paintFollow();if(!fv){let gg={};try{gg=JSON.parse(d.g)}catch(e){}followNote(d,gg,Date.now()+(d.off||0))}}
+  if(g&&g.live===id){paintMembers(d,id);if(d.host===me){offerWatch(d);wMerge(g,d);turnMerge(g,d)}if(d.host===me){const P=hostPongs(d);if(P)cloud().then(B=>B.set(`live/${id}`,{pongs:P,beat:Date.now()},true)).catch(()=>{})}}}
 // Your spin on a live crawl: each follower spins on their own phone and writes it to their member entry; the host’s
 // phone adds it to the card with their name. The host’s own wheel stays open for anyone not following.
 function wMerge(g,d){const w=g.wild,m=w&&WMETA[w.text];if(!m||!m.multi||d.ended)return;const k=wKey(w);let ch=false;w.fu=w.fu||{};
@@ -713,6 +713,14 @@ const avHTML=(u,m,cls)=>{const n=(m&&m.n)||"";return m&&m.p?`<span class="pv ${c
   :`<span class="pv ${cls||""}" data-u="${esc(u)}" style="background:${avCol(u)}">${esc((nFirst(n)||"?")[0].toUpperCase())}</span>`};
 // everyone on it, the host first
 const crawlPeople=d=>d?[[d.host,{n:d.hostName,p:d.hostPic,host:1}]].concat(Object.entries(d.members||{}).filter(([u])=>u!==d.host).sort((a,b)=>(a[1].j||0)-(b[1].j||0))):[];
+// Whose crawl it is never changes: whoever started it names it, picks bar of the day and the photo, even when someone
+// else ends up spinning or the crawl was handed over. Older crawls (no owner saved): the one who handed it over at the start.
+function ownerOf(d){if(!d)return null;if(d.owner)return d.owner;let st=null;try{st=JSON.parse(d.g).startedAt}catch(e){}
+  const w=Object.entries(d.members||{}).find(([u,m])=>m&&m.was&&st&&m.j===st);return w?w[0]:d.host}
+function ownerInfo(d){const o=ownerOf(d);if(!o)return {u:null,n:"",p:""};if(o===d.host)return {u:o,n:d.hostName||"",p:d.hostPic||""};const m=(d.members||{})[o]||{};return {u:o,n:m.n||"",p:m.p||""}}
+const ownerName=d=>{const o=ownerInfo(d);return crawlWho(d,o.u,o.n)||"Friend"};
+// the name, bar of the day and photo: on the crawl itself while the owner has the spin, in the owner's own entry otherwise
+function metaOf(d){const o=ownerOf(d);if(o&&o!==d.host){const x=(d.members||{})[o];return (x&&x.meta)||{}}return d}
 // up to three overlapping faces, then +N; never yourself
 function paintPile(el,d,withHost,pop,cap){if(!el||!d)return;const me=ME&&ME.uid,L=crawlPeople(d).filter(([u,m])=>u!==me&&(withHost||!m.host)&&!joinHold.has(u)),c=cap||3,show=c===1&&L.length>1?[]:L.slice(0,L.length>c?Math.max(1,c-1):c),more=L.length-show.length;   // up to `cap` circles, the last one +N when there are more
   const h=show.map(([u,m])=>avHTML(u,m,(m.host?"host ":"")+(pop&&pop.has(u)?"pop":"")+(pileGhost&&pileGhost.has(u)?" ghost":""))).join("")+(more>0?`<span class="pv more">${show.length?"+":""}${more}</span>`:"")
@@ -1066,6 +1074,72 @@ function giveOneSheet(u){const m=liveDoc&&liveDoc.members&&liveDoc.members[u];if
     ()=>{$("goN").onclick=()=>personSheet(u);$("goY").onclick=()=>offerSpin(u)})}
 // the offer: their phone asks them; it’s only handed over once they say yes (30 seconds, or Cancel)
 const OFFER_MS=30000;let offerT=0;
+/* Guest spins. The crawl stays on the host's phone (clock, tracking, the ending, the crawl card); only the spin moves.
+   At each rooftop the host's wheel shows who's on the crawl: tap a face to pass them the next spin, or Shuffle to let it
+   land on someone (at random among whoever's spun least, so everyone gets a go before anyone gets two). Their phone gets
+   the wheel with the host's rooftops in play; where it lands goes back to the host's phone, which carries on as if it
+   had spun it. Not spun within a minute (or "Not now"): the spin's back with the host. */
+const TURN_MS=60000;let turnT=0;
+const turnAway=g=>!!(g&&g.turn&&ME&&g.turn.u!==ME.uid&&Date.now()-g.turn.at<TURN_MS+5000);
+const SHUFI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h4v4M4 20 20 4M20 16v4h-4M15 15l5 5M4 4l5 5"/></svg>';
+function turnPeople(d){return crawlPeople(d).filter(([u])=>!joinHold.has(u))}
+function paintWho(){const el=$("whoSpin"),g=G();if(!el)return;const d=liveDoc,me=ME&&ME.uid,rdy=el.closest(".ready");
+  const L=g&&g.live&&g.started&&d&&!d.ended&&isHost()&&!spinning?turnPeople(d):[];
+  if(L.length<2){const was=!el.hidden;el.hidden=true;el.innerHTML="";el._h="";if(rdy)rdy.classList.remove("turnaway");if(was)fitPlay();return}
+  el.hidden=false;const t=turnAway(g)?g.turn:null,NM=nameMap(L.map(([u,m])=>[u,m.n]));if(rdy)rdy.classList.toggle("turnaway",!!t);
+  let h;if(t){const m=(L.find(([u])=>u===t.u)||[])[1]||{n:t.n};
+    h=`<div class="ws-wait">${avHTML(t.u,m)}<b>${esc(NM[t.u]||t.n||"Friend")} is spinning</b><button class="txtbtn amber" type="button" id="wsBack">Take the spin</button></div>`}
+  else h=`<div class="eyebrow">Who’s spinning</div><div class="ws-row">${L.map(([u,m])=>`<button type="button" class="ws-p${u===me?" on":""}" data-wsu="${esc(u)}">${avHTML(u,m)}<span>${u===me?"You":esc(NM[u]||"Friend")}</span></button>`).join("")}<button type="button" class="ws-p ws-shuf" id="wsShuf"><span class="pv">${SHUFI}</span><span>Shuffle</span></button></div>`;
+  if(el._h===h)return;const fresh=!el._h;el._h=h;el.innerHTML=h;if(fresh)fitPlay();
+  if($("wsBack"))$("wsBack").onclick=()=>turnBack();
+  el.querySelectorAll("[data-wsu]").forEach(b=>b.onclick=()=>{if(el._busy)return;const u=b.dataset.wsu;if(u===me){buzz(10);return}passTurn(u)});
+  if($("wsShuf"))$("wsShuf").onclick=()=>shuffleTurn()}
+// Shuffle: the faces light up in turn, slowing, and stop on whoever's spun least (random among ties)
+function shuffleTurn(){const g=G(),d=liveDoc,me=ME&&ME.uid,el=$("whoSpin");if(!g||!d||!el||el._busy||spinning)return;
+  const L=turnPeople(d).map(([u])=>u),c=g.spunBy||{},lo=Math.min(...L.map(u=>c[u]||0)),pool=L.filter(u=>(c[u]||0)===lo),win=pool[Math.floor(Math.random()*pool.length)];
+  const bs=[...el.querySelectorAll("[data-wsu]")],n=bs.length,wi=bs.findIndex(b=>b.dataset.wsu===win);if(!n||wi<0)return;
+  const steps=Math.max(2,Math.ceil(10/n))*n+wi;let i=0,wait=55;el._busy=true;el.classList.add("shuffling");
+  const tick=()=>{if(!$("whoSpin")||G()!==g){return}bs.forEach(b=>b.classList.remove("on"));const b=bs[i%n];b.classList.add("on");buzz(6);
+    if(i>=steps){b.classList.add("won");buzz(25);setTimeout(()=>{el._busy=false;el.classList.remove("shuffling");if(win!==me)passTurn(win);else{el._h="";paintWho()}},650);return}
+    i++;wait*=1.11;setTimeout(tick,wait)};tick()}
+function passTurn(u){const g=G(),d=liveDoc;if(!g||!d||spinning||g.ended)return;const m=(d.members||{})[u];if(!m)return;
+  const a0=atVisit();if(a0&&a0._ans===undefined&&now()-a0.arrivedAt<ASKW()){askDrink(a0,()=>passTurn(u));return}   // same question the wheel asks first
+  const P=spinPool().pool;if(!P.length){if(CR(g))noneLeft();else openMove(true);return}
+  const NM=nameMap(turnPeople(d).map(([x,mm])=>[x,mm.n]));
+  g.turn={u,n:NM[u]||nFirst(m.n)||"Friend",at:Date.now(),pool:P.map(v=>v.id),jp:jpNext(g)?1:0};save();renderPlay();liveSync(true);track("guest_spin_pass");
+  clearTimeout(turnT);turnT=setTimeout(()=>turnEnd(g.turn&&g.turn.at,"late"),TURN_MS)}
+function turnEnd(at,why){const g=G();clearTimeout(turnT);if(!g||!g.turn||(at&&g.turn.at!==at))return;const n=g.turn.n;delete g.turn;save();if(S.route==="play"&&!spinning)renderPlay();liveSync(true);
+  if(why==="late")toast(`${esc(n)} didn’t spin.<br>The spin’s back with you.`,3500);else if(why==="no")toast(`${esc(n)} said not now`,3000);else if(why==="left")toast(`${esc(n)} stopped following.<br>The spin’s back with you.`,3500)}
+function turnBack(){const g=G();if(g&&g.turn)turnEnd(g.turn.at,"back")}
+// the host's phone: the guest's spin has come in
+function turnMerge(g,d){const t=g.turn;if(!t)return;const x=(d.members||{})[t.u];
+  if(!x){turnEnd(t.at,"left");return}
+  if(Date.now()-t.at>TURN_MS+30000){turnEnd(t.at,"late");return}
+  const r=x.gs;if(!r||r.at!==t.at||spinning)return;
+  if(r.no){turnEnd(t.at,"no");return}
+  clearTimeout(turnT);g.turnBy=t.u;delete g.turn;save();
+  if(S.route!=="play")go("play");
+  setTimeout(()=>{if(G()!==g)return;if(doSpin(true,r.vel,r.id||undefined)===false){delete g.turnBy;save()}},60)}
+// the guest's phone: a wheel of the host's rooftops; it lands, the host's phone carries on from there
+let guestSeen=0;const guestDone={};
+function guestTurn(d){const me=ME&&ME.uid,g=fvGame(d),t=g.turn;
+  if(guestSeen&&(!t||t.at!==guestSeen)){const open=$("sheet").open&&$("gsReel");if(open&&!guestDone[guestSeen])closeSheet();guestSeen=0}   // taken back or it timed out
+  if(!t||!me)return;
+  if(t.u!==me){if(fvTurnSeen!==t.at){fvTurnSeen=t.at;toast(`${esc(t.n||"Someone")} is spinning`,2500)}return}
+  if(guestSeen===t.at||guestDone[t.at]||Date.now()-t.at>TURN_MS+30000)return;guestSeen=t.at;
+  const id=S.follow,host=esc(fvHost(d)),names=(t.pool||[]).map(i=>byId(i)).filter(Boolean),ans=gs=>cloud().then(B=>B.set(`live/${id}`,{members:{[me]:Object.assign({},(liveDoc&&liveDoc.members||{})[me],{gs:Object.assign({at:t.at},gs)})}},true)).catch(e=>console.warn(e));
+  if(!names.length)return;buzz([30,60,30]);
+  sheet(`<h3>Your spin</h3><p class="note">${host} passed you the spin.</p><div class="demo wsdemo"><div id="wsBox"><div id="gsReel" class="demoreel"></div></div></div>
+    <div class="acts"><button class="btn dark" type="button" id="gsNo">Not now</button></div>`,()=>{
+    const box=$("wsBox");box.addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});
+    const pool=names.length>=6?names:names.concat(names,names).slice(0,Math.max(6,names.length));
+    const R_=makeReel($("gsReel"),pool.map(v=>v.name),{hint:true,onRelease:vel=>{if(R_.busy||guestDone[t.at])return false;go_(vel)}});
+    $("gsNo").onclick=()=>{guestDone[t.at]=1;ans({no:1});closeSheet()};
+    const go_=vel=>{guestDone[t.at]=1;const nb=$("gsNo");if(nb)nb.disabled=true;vel=vel===undefined?-(30+Math.random()*20):vel;
+      if(t.jp){ans({vel});closeSheet();toast(`Bonus spin.<br>Watch ${host}’s phone.`,4000);return}
+      const pick=names[Math.floor(Math.random()*names.length)];ans({id:pick.id,vel});
+      R_.spinTo(pick.name,vel,()=>{buzz(25);setTimeout(()=>{if($("gsReel"))closeSheet()},1400)})}})}
+let fvTurnSeen=0;
 async function offerSpin(u){const d=liveDoc,g=G(),m=d&&d.members&&d.members[u];if(!g||!m)return;const at=Date.now(),who=esc(crawlWho(d,u,m.n)||"Friend");
   try{const B=await cloud();await B.set(`live/${g.live}`,{offer:{to:u,at}},true)}catch(e){toast("Couldn’t reach them. Check your signal.",3000);return}
   sheet(`<h3>Waiting for ${who}…</h3><p class="note">${who} needs to accept on their phone.</p><div class="offwait"><span class="fv-dots"><i></i><i></i><i></i></span></div>
@@ -1096,20 +1170,22 @@ async function liveEnded(rec){if(!rec.live||!CLP){liveDetach();return}rec.liveId
     matesFrom(liveDoc)}catch(e){console.warn("live end",e)}
   liveDetach()}
 // after the crawl: the host’s name and bar of the day reach everyone who followed (only the host sets them)
-async function liveMeta(r){if(!r||!r.liveId||r.followed||!cloudOn()||!signedIn())return;
-  try{const B=await cloud();await B.set(`live/${r.liveId}`,{title:r.title||"",bod:r.barOfDay||"",bodDone:!!r.bodDone},true)}catch(e){console.warn("live meta",e)}}
+async function liveMeta(r){if(!r||!r.liveId||r.followed||!cloudOn())return;
+  try{await metaPut(r,{title:r.title||"",bod:r.barOfDay||"",bodDone:!!r.bodDone})}catch(e){console.warn("live meta",e)}}
+async function metaPut(r,patch){const B=await cloud();if(!r.ownMeta)return B.set(`live/${r.liveId}`,patch,true);const me=ME&&ME.uid;
+  return B.tx(`live/${r.liveId}`,d=>{if(!d||!me||!(d.members||{})[me])return undefined;const m=Object.assign({},d.members);m[me]=Object.assign({},m[me],{meta:Object.assign({},m[me].meta||{},patch)});return Object.assign({},d,{members:m})})}
 // The host’s crawl photo reaches followers too, the same way: sent whenever it changes (up to a day after the crawl),
 // shrunk to keep the crawl’s record small.
 const picSent={};
 function picSmall(src){return new Promise(res=>{if(!src||src.length<300000)return res(src||"");const img=new Image();img.onload=()=>{const s=Math.min(1,800/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.68))};img.onerror=()=>res("");img.src=src})}
-function livePicCheck(){if(!cloudOn()||!signedIn())return;H.slice(0,6).forEach(r=>{if(!r.liveId||r.followed||now()-(r.endedAt||0)>864e5)return;
+function livePicCheck(){if(!cloudOn())return;H.slice(0,6).forEach(r=>{if(!r.liveId||r.followed||now()-(r.endedAt||0)>864e5)return;
   const k=r.photo?r.photo.length+":"+r.photo.slice(-40):"";if(picSent[r.id]===undefined){picSent[r.id]=r.picSent||"";}if(picSent[r.id]===k)return;picSent[r.id]=k;
-  picSmall(r.photo).then(pic=>cloud().then(B=>B.set(`live/${r.liveId}`,{pic},true))).then(()=>{r.picSent=k;writeH(hTest?TKEY:HKEY,H)}).catch(e=>{picSent[r.id]=undefined;console.warn("live pic",e)})})}
+  picSmall(r.photo).then(pic=>metaPut(r,{pic})).then(()=>{r.picSent=k;writeH(hTest?TKEY:HKEY,H)}).catch(e=>{picSent[r.id]=undefined;console.warn("live pic",e)})})}
 // followers pick those up when the app opens or comes back, for crawls from the last week
 let metaAt=0;
 // After the crawl ends the host usually names it and picks bar of the day: keep listening for 30 minutes so both land
 // on the follower’s recap as they’re set, then fall back to the occasional check below.
-function metaApply(r,d){let ch=false;
+function metaApply(r,d){let ch=false;d=metaOf(d);
   if(d.title!==undefined&&(d.title||"")!==(r.title||"")){if(d.title)r.title=d.title;else delete r.title;ch=true}
   if(d.bod!==undefined){const hv=d.bod&&r.visits.find(v=>v.id===d.bod&&v.arrivedAt!=null),b=hv?d.bod:"";if(hv&&hv.counted!==true){hv.counted=true;ch=true}
     if(b!==(r.barOfDay||"")){if(b)r.barOfDay=b;else delete r.barOfDay;ch=true}}
@@ -1125,23 +1201,36 @@ async function metaWatch(id){try{if(metaUnsub)metaUnsub();const B=await cloud();
     setTimeout(()=>{clearInterval(pl);if(metaUnsub===un){un();metaUnsub=null}const r=H.find(x=>x.liveId===id&&x.followed);if(r&&r.bodWait){r.bodWait=false;saveH();if(S.route==="end")render()}},30*60000)}catch(e){console.warn("meta watch",e)}}
 async function followMetaPull(){if(!cloudOn()||Date.now()-metaAt<60000)return;
   const L=H.filter(r=>r.followed&&r.liveId&&now()-(r.endedAt||0)<7*864e5);if(!L.length)return;metaAt=Date.now();
-  let ch=false;try{const B=await cloud();for(const r of L){const d=await B.get(`live/${r.liveId}`).catch(()=>null);if(!d)continue;
+  let ch=false;try{const B=await cloud();for(const r of L){const d=await B.get(`live/${r.liveId}`).catch(()=>null);
+    if(r.bodWait&&now()-(r.endedAt||0)>36e5){r.bodWait=false;ch=true}   // nobody picked within the hour: stop saying they're picking
+    if(!d)continue;
+    if(ME&&ownerOf(d)===ME.uid&&d.host!==ME.uid){ownCrawl(r,d);ch=true;continue}
     if(metaApply(r,d))ch=true}}catch(e){console.warn("meta pull",e)}
   if(ch){saveH();if(S.route==="end"||S.route==="hist")render()}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(H.some(r=>r.followed&&r.bodWait))metaAt=0;followMetaPull()}});
 setTimeout(()=>{try{followMetaPull()}catch(e){}},2500);   // opening the app fresh (it was fully closed) checks too
+// a crawl you started that ended on someone else's phone: it's yours, not one you followed
+function ownCrawl(r,d){delete r.followed;r.ownMeta=true;r.bodWait=false;if(!r.barOfDay)r.bodDone=false;
+  const cw={};Object.entries(r.crew||{}).forEach(([u,m])=>{if(u!==ME.uid)cw[u]=Object.assign({},m,{host:0})});r.crew=cw}
+// the one who ended a crawl someone else started: the starter names it and picks bar of the day
+function liveStandIn(rec){const d=liveDoc;if(!d||!ME||!rec.live)return;const o=ownerInfo(d);if(!o.u||o.u===ME.uid)return;
+  rec.followed=ownerName(d);rec.bodDone=true;if(rec.visits.filter(v=>v.counted===true).length>=2)rec.bodWait=true;
+  const cw={};Object.entries(rec.crew||{}).forEach(([u,m])=>{if(u!==ME.uid)cw[u]=Object.assign({},m,{host:u===o.u?1:0})});if(!cw[o.u])cw[o.u]={n:o.n,p:o.p,host:1};rec.crew=cw;
+  setTimeout(()=>metaWatch(rec.live||rec.liveId),3000)}
 function followEnded(d){if(!d.rec)return;const id=S.follow;if(S.gone&&S.gone["f"+id]){S.follow=null;save();return}if(H.some(r=>r.liveId===id))return;
   let r;try{r=JSON.parse(d.rec)}catch(e){return}
+  delete r.followed;delete r.ownMeta;delete r.bodWait;delete r.picSent;   // the phone that ended it may have been standing in for the starter
   // fill in anything an older host version left out, so the crawl card and tab can always draw it
   r.visits=r.visits||[];r.moves=r.moves||[];r.excluded=r.excluded||[];if(!(r.areas&&r.areas.length))r.areas=[r.center?nearestSuburb(r.center):""];
   const m=(d.members||{})[ME.uid],b=m?m.b||0:0;
-  r.id="f"+id;r.liveId=id;r.followed=crawlWho(d,d.host,d.hostName);if(d.title)r.title=d.title;if(b>0){r.visits=r.visits.slice(b);if(r.visits[0])r.startedAt=Math.max(r.startedAt,m.j||r.startedAt)}
-  delete r.newIds;r.bodDone=true;r.test=!!S.test;if(d.pic){r.photo=d.pic;r.photos=[d.pic]}if(!d.bod&&r.visits.filter(v=>v.counted!==false).length>=2)r.bodWait=true;
+  r.id="f"+id;r.liveId=id;if(b>0){r.visits=r.visits.slice(b);if(r.visits[0])r.startedAt=Math.max(r.startedAt,m.j||r.startedAt)}
+  const own=ownerOf(d)===ME.uid,mt=metaOf(d);if(!own)r.followed=ownerName(d);if(mt.title)r.title=mt.title;
+  delete r.newIds;r.bodDone=!own;r.test=!!S.test;if(mt.pic){r.photo=mt.pic;r.photos=[mt.pic]}if(!own&&!mt.bod&&r.visits.filter(v=>v.counted!==false).length>=2)r.bodWait=true;if(own){r.ownMeta=true;S.bodDue=r.id}
   // the host’s "did you have a drink?" calls aren’t the follower’s to make: anything still open counts by the 3-minute rule
   r.visits.forEach(v=>{if(v.counted==null&&v.arrivedAt!=null)v.counted=!!v.leftAt&&v.leftAt-v.arrivedAt>=DWELL_MIN*60000||!v.leftAt});
   let gT={};try{gT=JSON.parse(d.g)}catch(e){}if(gT.test&&!S.test){leaveFollow();closeSheet();toast("That was a test crawl, so it’s not on your tab",3500);go("home");return}   // a test crawl stays out of a real tab
-  {const cw={};if(d.host&&d.host!==ME.uid)cw[d.host]={n:d.hostName||"",p:d.hostPic||"",host:1};
-    Object.entries(r.crew||Object.fromEntries(Object.entries(d.members||{}).map(([u,m])=>[u,{n:m.n||"",p:m.p||""}]))).forEach(([u,m])=>{if(u!==ME.uid&&!cw[u])cw[u]=m});r.crew=cw}
+  {const cw={},o=ownerInfo(d);if(o.u&&o.u!==ME.uid)cw[o.u]={n:o.n,p:o.p,host:1};if(d.host&&d.host!==ME.uid&&!cw[d.host])cw[d.host]={n:d.hostName||"",p:d.hostPic||""};
+    Object.entries(r.crew||Object.fromEntries(Object.entries(d.members||{}).map(([u,m])=>[u,{n:m.n||"",p:m.p||""}]))).forEach(([u,m])=>{if(u!==ME.uid&&!cw[u])cw[u]=Object.assign({},m,{host:0})});r.crew=cw}
   pushH(r);syncH();matesFrom(d);track("live_landed",{bars:r.visits.length});afterNote(r);metaWatch(id);
   // followers get the same ending as the host: straight onto the summary, with the stats racking up. No sign-in ask here
   // (they’re out, a few drinks in); the day-after card and My Tab ask instead.

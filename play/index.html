@@ -2945,6 +2945,17 @@ body.fvon .followv{bottom:calc(var(--tab) + max(var(--safe-area-inset-bottom,0px
 .pinvb{position:relative;z-index:6;flex:none;align-self:flex-end;margin:0 0 3px -10px;width:16px;height:16px;border-radius:50%;background:var(--amber);color:#241803;display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg)}.pinvb svg{width:10px;height:10px}.fv-r .pinvb{margin:0 0 -5px -9px}
 .pleft .fpile{height:38px;position:relative;top:5px;margin-bottom:-4px}   /* centred between the drinks count and the progress bar */.pv.more{background:var(--s2);color:var(--text);font-size:11.5px;font-weight:800}
 .pv.host{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--amber)!important}.fpile .pv.host{margin-right:3px}
+.whospin{margin-top:var(--gap-section);text-align:center}.whospin .eyebrow{display:block;margin-bottom:var(--gap-label)}
+.ws-row{display:flex;justify-content:center;gap:16px;overflow-x:auto;scrollbar-width:none;padding:4px 6px}
+.ws-p{display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:0;padding:0;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;min-width:46px;-webkit-tap-highlight-color:transparent}
+.ws-p .pv{width:44px;height:44px;font-size:17px;box-shadow:0 0 0 2px var(--bg);transition:box-shadow .12s,transform .12s}
+.ws-p.on .pv{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--amber)}.ws-p.on{color:var(--text)}
+.ws-p.won .pv{animation:avpop .55s cubic-bezier(.3,1.6,.5,1)}
+.ws-shuf .pv{background:var(--s2);color:var(--text)}.ws-shuf .pv svg{width:20px;height:20px}
+.whospin.shuffling .ws-shuf{opacity:.5}
+.ws-wait{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}.ws-wait .pv{width:36px;height:36px}.ws-wait b{font-size:15px}
+.whospin.tight{margin-top:var(--gap-label)}.whospin.tight .ws-p .pv{width:36px;height:36px;font-size:15px}.whospin.tight .ws-p{gap:5px}
+.ready.turnaway #reelBox{opacity:.35;transition:opacity .25s}
 .pv.pop{animation:avpop .55s cubic-bezier(.3,1.6,.5,1)}@keyframes avpop{0%{transform:scale(.4)}100%{transform:scale(1)}}
 .fpile .pv.ghost{visibility:hidden}.fpile.landing .pinvb{opacity:0}
 .fpile .land{animation:avland .5s ease-out}@keyframes avland{0%{transform:scale(1)}35%{transform:scale(1.18)}70%{transform:scale(.96)}100%{transform:scale(1)}}
