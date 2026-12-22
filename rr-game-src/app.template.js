@@ -5276,8 +5276,8 @@ function bindRows(root){
 }
 function paintLists(){
   const c=collectedMap(),inCity=v=>cityOf(v)===S.city,nWant=VENUES.filter(v=>S.want[v.id]&&inCity(v)).length,nBeen=VENUES.filter(v=>(c[v.id]||S.been[v.id])&&inCity(v)).length,nFav=VENUES.filter(v=>S.fav[v.id]&&inCity(v)).length;
-  $("barsLists").innerHTML=[["want","Hit list",nWant],["fav","Favourites",nFav],["been","Visited",nBeen]].map(([k,l,n])=>`<button class="blist ${k}" type="button" data-l="${k}">${k==="want"?`<i class="blic">${HEART}</i>`:k==="fav"?`<i class="blic">${HRTF}</i>`:`<i class="blic">${BEENIC.replace(/^<i[^>]*>|<\/i>$/g,"")}</i>`}<b>${n}</b><span>${l}</span></button>`).join("")+`<button class="txtbtn nfulink" type="button" data-l="nfu">Pass list ›</button>`;
-  $("barsLists").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>lsPage(b.dataset.l));
+  $("barsLists").innerHTML=[["want","Hit list",nWant],["fav","Favourites",nFav],["been","Visited",nBeen]].map(([k,l,n])=>`<button class="blist ${k}" type="button" data-l="${k}">${k==="want"?`<i class="blic">${HEART}</i>`:k==="fav"?`<i class="blic">${HRTF}</i>`:`<i class="blic">${BEENIC.replace(/^<i[^>]*>|<\/i>$/g,"")}</i>`}<b>${n}</b><span>${l}</span></button>`).join("")+`<button class="txtbtn nfulink" type="button" data-l="nfu">Pass list ›</button>`+s1RowHTML();
+  $("barsLists").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>lsPage(b.dataset.l));if($("s1Open"))$("s1Open").onclick=spinOne;
 }
 function sfield(el){if(!el||el._sf)return el;el._sf=1;
   Object.defineProperty(el,"value",{get(){return (this.textContent||"").replace(/\n/g," ")},set(v){this.textContent=v}});
@@ -5347,6 +5347,35 @@ $("bQx").onclick=()=>setSearching(false);
 {let y0=null;const r=$("barsResults");r.addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});r.addEventListener("touchmove",e=>{if(y0!==null&&Math.abs(e.touches[0].clientY-y0)>8&&document.activeElement===$("bQ")){$("bQ").blur();y0=null}},{passive:true})}
 /* List or map: the map’s a tap away instead of taking half the screen */
 $("bView").onclick=()=>{S.barsView=S.barsView==="map"?"list":"map";placeClose();if(bMap)bMap._fv=null;save();if(S.barsView==="map"&&S.mapFocus&&byId(S.mapFocus))setTimeout(()=>{const v=byId(S.mapFocus);if(v&&mapDock())barSheet(v,null,{peek:true})},450);renderBars();$("v-bars").scrollTop=0};
+/* ---------- Spin for one: one rooftop, no crawl ----------
+   From the Rooftops tab: spin for one open rooftop near you (or the city centre when you're not near one), see its card,
+   go. Nothing is tracked and there's no crawl card. The pick is remembered (S.one), and the next time the app opens,
+   whenever that is (like a ride app asking for a rating), it asks once whether you made it: yes puts it on Visited
+   (and off the Hit list), no drops it. Closing the question without answering asks again next time. */
+const s1RowHTML=()=>`<button class="s1row" type="button" id="s1Open"><i class="s1ic">${I.dice}</i><span class="t"><b>Spin for one</b><small>Lands on an open rooftop near you</small></span><span class="ch" aria-hidden="true">›</span></button>`;
+function s1Where(){const t=now(),fresh=fixFresh()||(here&&here.t&&Date.now()-here.t<12*3600000),p=S.test&&S.fake?S.fake:fresh?here:null;
+  if(p&&nearLive(p))for(const r of [1,2,5]){const o=rrPool({lat:p.lat,lng:p.lng,r},t,false).open;if(o.length)return {pool:o,label:"near you"}}
+  const {city,a}=cbdOf(p&&nearLive(p)?p:null);
+  for(const r of [2,5]){const o=rrPool({lat:a.lat,lng:a.lng,r},t,false).open;if(o.length)return {pool:o,label:"in "+cityIn(city)}}
+  return {pool:rrPool({},t,false).open,label:"in "+cityIn(S.city)}}
+function spinOne(){if(spinning)return;const w=s1Where();
+  if(!w.pool.length){sheet(`<h3>Nothing’s open right now</h3><p class="note">Try again a bit later.</p><div class="acts"><button class="btn dark" type="button" id="s1X">Close</button></div>`,()=>{$("s1X").onclick=closeSheet});return}
+  sheet(`<h3>Spin for one</h3><p class="note">${plural(w.pool.length,"rooftop")} open ${esc(w.label)}</p><div class="s1reel" id="s1Reel"></div><div class="acts"><button class="btn" type="button" id="s1Go">Spin</button></div>`,()=>{
+    let r=null;const go_=vel=>{if(spinning||!r)return;ac();const pick=w.pool[Math.floor(Math.random()*w.pool.length)];barPhoto(pick,"browse");spinning=true;$("s1Go").disabled=true;
+      r.spinTo(pick.name,vel===undefined?-(30+Math.random()*20):vel,()=>{spinning=false;S.one={id:pick.id,at:Date.now(),test:!!S.test};save();track("spin_one",{city:S.city});
+        ding();buzz([40,30,60]);const el=$("s1Reel");if(el&&typeof confettiBurst==="function"){const b=el.getBoundingClientRect();confettiBurst(b.left+b.width/2,b.top+b.height/2,24)}
+        setTimeout(()=>{if($("s1Reel"))barSheet(pick,null,{back:spinOne})},700)})};
+    r=makeReel($("s1Reel"),w.pool.map(v=>v.name),{hint:true,onRelease:v=>go_(v)});
+    $("s1Go").onclick=()=>go_()})}
+function oneAsk(){const o=S.one;if(!o||!o.id)return;if(!!o.test!==!!S.test)return;const v=byId(o.id);if(!v){delete S.one;save();return}
+  if(Date.now()-o.at<20*60000)return;   // reopening to check directions isn't the moment to ask
+  if(S.game&&S.game.started&&!S.game.ended)return;   // never mid-crawl
+  if(!["home","bars","hist"].includes(S.route)||$("sheet").open||document.querySelector("dialog[open]"))return;
+  // a crawl that's taken them there since already counts it
+  if(H.some(r=>(r.visits||[]).some(x=>x.id===o.id&&x.counted===true&&(x.arrivedAt||0)>o.at))){delete S.one;save();return}
+  sheet(`<h3>Did you make it to ${esc(v.name)}?</h3><p class="note" style="margin-bottom:var(--gap-label)">It goes on your Visited list.</p>${sheetCard(v,"")}<div class="acts" style="margin-top:var(--gap-section)"><button class="btn" type="button" id="s1Y">Add to Visited</button><button class="btn dark" type="button" id="s1N">Didn’t go</button></div>`,()=>{bindSheetCard(v,"");
+    $("s1Y").onclick=()=>{S.been[o.id]=Date.now();delete S.want[o.id];delete S.one;save();closeSheet();buzz([30,40,60]);ding();toast("Added to Visited",1800);track("spin_one_visited",{});if(S.route==="bars")renderBars()};
+    $("s1N").onclick=()=>{delete S.one;save();closeSheet();track("spin_one_skipped",{})}})}
 function renderBars(){tickOff();
   if(!$("barsLists"))return;
   if(bSearching){paintSearch();return}
@@ -6414,3 +6443,6 @@ if(!BUNDLED&&"serviceWorker" in navigator&&location.protocol==="https:"){const h
     // the fling's speed goes into the spring: it stretches a little, then settles
     const os=grab(s,hitTop?"top":"bot");os.s=0;settle(s,Math.min(.6,Math.abs(v)*.2))},{passive:true,capture:true});
 })();
+// Spin for one: ask about the last pick once the app’s up, and whenever it comes back to the front
+setTimeout(()=>{try{oneAsk()}catch(e){}},2500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>{try{oneAsk()}catch(e){}},900)});

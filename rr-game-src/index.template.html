@@ -2890,6 +2890,12 @@ body.bpon #bView{bottom:calc(var(--tab) + max(var(--safe-area-inset-bottom,0px),
 .wp-done .ic{width:52px;height:52px;border-radius:50%;background:color-mix(in srgb,var(--amber) 16%,transparent);color:var(--amber-text);display:grid;place-items:center}
 .wp-done .ic svg{width:26px;height:26px}
 .wp-done b{font-size:16px}
+/* Spin for one: a full-width row under the Rooftops tab's lists, same panel look as the list tiles */
+.s1row{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin-top:var(--gap-label);padding:12px 14px;background:var(--s1);border:1px solid var(--line);border-radius:14px;color:var(--text);text-align:left;cursor:pointer;font:inherit}
+.s1row .s1ic{display:flex;color:var(--amber-text)}.s1row .s1ic svg{width:26px;height:26px}
+.s1row .t{flex:1;min-width:0}.s1row .t b{display:block;font-size:16px;font-weight:750}.s1row .t small{display:block;margin-top:2px;font-size:13px;color:var(--muted)}
+.s1row .ch{color:var(--muted);font-size:20px;line-height:1}
+.s1reel{height:240px;margin:var(--gap-label) 0 var(--gap-section)}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};
