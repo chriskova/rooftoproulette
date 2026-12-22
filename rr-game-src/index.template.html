@@ -2893,6 +2893,9 @@ body.bpon #bView{bottom:calc(var(--tab) + max(var(--safe-area-inset-bottom,0px),
 /* Pick one for me: a round amber button at the end of the search bar (same height as the bar) */
 .p1btn{flex:none;width:48px;height:48px;border-radius:50%;border:0;padding:0;display:flex;align-items:center;justify-content:center;background:var(--amber);color:var(--amber-ink);cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.12)}
 .p1btn svg{width:25px;height:25px}.p1btn[hidden]{display:none}
+.p1btn{position:relative}
+.p1btn[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--text);color:var(--bg);font:800 12px/20px var(--ui);text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.p1btn.few{opacity:.75}
 .p1pool{display:flex;align-items:center;gap:8px;width:100%;margin-top:var(--gap-label);padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:var(--s1);color:var(--text);font:inherit;text-align:left;cursor:pointer}
 .p1pool b{font-weight:750}.p1pool span{color:var(--muted);flex:1}.p1pool svg{width:18px;height:18px;color:var(--muted)}.p1pool .p1ch{flex:none;font-size:20px;line-height:1}
 .p1list{padding:4px 16px;margin-top:var(--gap-label)}

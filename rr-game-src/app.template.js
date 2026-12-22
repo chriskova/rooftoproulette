@@ -5357,27 +5357,36 @@ $("bView").onclick=()=>{S.barsView=S.barsView==="map"?"list":"map";placeClose();
 // picked on the chips, or near you when the chips are on the whole city (the city centre if you're not near any).
 function p1Pools(){const t=now(),ok=v=>!S.nfu[v.id]&&!v.tempClosed&&openOK(v,t),fresh=fixFresh()||(here&&here.t&&Date.now()-here.t<12*3600000),p=S.test&&S.fake?S.fake:fresh?here:null,L=[];
   if(p&&nearLive(p)===S.city){let o=[];for(const r of [1,2,5]){o=rrPool({lat:p.lat,lng:p.lng,r},t,false).open;if(o.length)break}L.push({k:"near",label:"Near you",pool:o})}
+  if(S.barsView==="map"&&bMap)L.unshift({k:"map",label:"On the map",pool:p1OnMap()});
   L.push({k:"all",label:"All of "+cityIn(S.city),pool:VENUES.filter(v=>inCityNow(v)&&ok(v))});
   REG().forEach(r=>L.push({k:r.name,label:r.name,pool:VENUES.filter(v=>inCityNow(v)&&areaOf(v).reg===r.name&&ok(v))}));
   return L}
+// open rooftops the Rooftops map is showing right now (any city: the map doesn't care about suburb or city lines)
+function p1OnMap(){if(!bMap)return [];const t=now();return VENUES.filter(v=>!S.nfu[v.id]&&!v.tempClosed&&openOK(v,t)&&(()=>{try{return bMap.shows(v)}catch(e){return false}})())}
+// in map view the button carries a live count of what's on screen, so zooming out shows the pool growing
+function p1Badge(){const b=$("p1Btn");if(!b)return;const on=S.route==="bars"&&S.barsView==="map"&&!!bMap;b.dataset.n=on?String(p1OnMap().length):"";b.classList.toggle("few",on&&+b.dataset.n<2)}
 function p1Default(L){const rg=S.barsFilter!=="zone"&&S.barsRegion&&S.barsRegion!=="all"?S.barsRegion:null;
+  if(L[0]&&L[0].k==="map")return L[0];
   return (rg&&L.find(x=>x.k===rg))||L.find(x=>x.k==="near"&&x.pool.length)||L.find(x=>x.k==="all")}
 function spinOne(k){if(spinning)return;const L=p1Pools(),w=(k&&L.find(x=>x.k===k))||p1Default(L);
+  if(!k&&w.k==="map"&&w.pool.length<2){toast(w.pool.length?"Only 1 open on the map. Zoom out for more":"None open on the map. Zoom out for more",2600);buzz(10);return}
   const poolLine=`<button class="p1pool" type="button" id="p1Pool"><b>${esc(w.label)}</b><span>${w.pool.length} open</span>${I.chev||'<span class="p1ch" aria-hidden="true">›</span>'}</button>`;
   if(!w.pool.length){sheet(`<h3>Pick one for me</h3>${poolLine}<p class="note" style="margin-top:var(--gap-label)">Nothing’s open here right now. Try another area.</p>`,()=>{$("p1Pool").onclick=()=>p1PoolPick(w.k)});return}
   sheet(`<h3>Pick one for me</h3>${poolLine}<div class="s1reel" id="s1Reel"></div><div class="acts"><button class="btn" type="button" id="s1Go">Spin</button></div>`,()=>{
     $("p1Pool").onclick=()=>{if(!spinning)p1PoolPick(w.k)};
     let r=null;const go_=vel=>{if(spinning||!r)return;ac();const pick=w.pool[Math.floor(Math.random()*w.pool.length)];barPhoto(pick,"browse");spinning=true;$("s1Go").disabled=true;
-      r.spinTo(pick.name,vel===undefined?-(30+Math.random()*20):vel,()=>{spinning=false;S.one={id:pick.id,at:Date.now(),test:!!S.test};save();track("spin_one",{city:S.city,from:w.k==="near"?"near":w.k==="all"?"city":"area"});
-        ding();buzz([40,30,60]);const el=$("s1Reel");if(el&&typeof confettiBurst==="function"){const b=el.getBoundingClientRect();confettiBurst(b.left+b.width/2,b.top+b.height/2,24)}
-        setTimeout(()=>{if($("s1Reel"))barSheet(pick,null,{back:()=>spinOne(w.k)})},700)})};
+      r.spinTo(pick.name,vel===undefined?-(30+Math.random()*20):vel,info=>{spinning=false;S.one={id:pick.id,at:Date.now(),test:!!S.test};save();track("spin_one",{city:S.city,from:w.k==="near"||w.k==="map"?w.k:w.k==="all"?"city":"area"});
+        if(!$("s1Reel"))return;
+        // same landing as a crawl spin: the lit slot grows into the rooftop's card and the name rides into its title
+        const d=$("sheet"),h=d.getBoundingClientRect().height;d.style.minHeight=h+"px";   // hold the pop-up's size so the card lands where it's drawn
+        barSheet(pick,null,{back:()=>spinOne(w.k),sheet:true});requestAnimationFrame(()=>{reveal(info,$("sheetBody"));setTimeout(()=>{d.style.transition="min-height .35s cubic-bezier(.3,.75,.2,1)";d.style.minHeight="0px";setTimeout(()=>{d.style.transition="";d.style.minHeight=""},420)},1050)})})};   // then ease down to the card’s own height
     r=makeReel($("s1Reel"),w.pool.map(v=>v.name),{hint:true,onRelease:v=>go_(v)});
     $("s1Reel").addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});   // flicking the wheel shouldn’t drag the pop-up shut
     $("s1Go").onclick=()=>go_()})}
 function p1PoolPick(cur){const L=p1Pools();
   sheet(`<h3>Pick from</h3><div class="card list p1list">${L.map(x=>`<button class="p1opt" type="button" data-k="${esc(x.k)}" aria-pressed="${x.k===cur}"><span class="t"><b>${esc(x.label)}</b><small>${x.pool.length} open</small></span>${x.k===cur?'<i class="p1tick" aria-hidden="true">'+(typeof TICK==="string"?TICK:"✓")+'</i>':""}</button>`).join("")}</div>`,()=>{
     document.querySelectorAll(".p1opt").forEach(b=>b.onclick=()=>spinOne(b.dataset.k))})}
-function p1Bind(){const b=$("p1Btn");if(!b)return;if(!b._i){b._i=1;b.innerHTML=tabIcons.play;b.onclick=()=>{p1TipOff();spinOne()}}
+function p1Bind(){const b=$("p1Btn");if(!b)return;if(bMapP&&!bMapP._p1){bMapP._p1=1;bMapP.then(m=>{if(!m)return;let q=0;const f=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;p1Badge()})};try{m.onMove(f)}catch(e){}try{if(m.onZoom)m.onZoom(f)}catch(e){}setTimeout(p1Badge,600)})}p1Badge();if(!b._i){b._i=1;b.innerHTML=tabIcons.play;b.onclick=()=>{p1TipOff();spinOne()}}
   S.tips=S.tips||{};if(!S.tips.pick1&&S.route==="bars"&&!$("sheet").open)setTimeout(p1Tip,600)}
 // once, the first time Rooftops opens: what the round button does
 function p1Tip(){const b=$("p1Btn");if(S.tips.pick1||S.route!=="bars"||!b||!b.offsetParent||$("sheet").open||document.querySelector(".p1tip"))return;
@@ -5395,7 +5404,7 @@ function oneAsk(){const o=S.one;if(!o||!o.id)return;if(!!o.test!==!!S.test)retur
   sheet(`<h3>Did you make it to ${esc(v.name)}?</h3><p class="note" style="margin-bottom:var(--gap-label)">It goes on your Visited list.</p>${sheetCard(v,"")}<div class="acts" style="margin-top:var(--gap-section)"><button class="btn" type="button" id="s1Y">Add to Visited</button><button class="btn dark" type="button" id="s1N">Didn’t go</button></div>`,()=>{bindSheetCard(v,"");
     $("s1Y").onclick=()=>{S.been[o.id]=Date.now();delete S.want[o.id];delete S.one;save();closeSheet();buzz([30,40,60]);ding();toast("Added to Visited",1800);track("spin_one_visited",{});if(S.route==="bars")renderBars()};
     $("s1N").onclick=()=>{delete S.one;save();closeSheet();track("spin_one_skipped",{})}})}
-function renderBars(){tickOff();
+function renderBars(){tickOff();setTimeout(p1Bind,0);
   if(!$("barsLists"))return;
   if(bSearching){paintSearch();return}
   const mapV=S.barsView==="map";
@@ -5480,7 +5489,7 @@ function renderBars(){tickOff();
   if($("bMove"))$("bMove").onclick=()=>openMove(g.started&&basePool().length<2);
   if(!mapV)return;
   requestAnimationFrame(async()=>{
-    if(!bMapP)bMapP=makeMap("barsMap",{greedy:true}).then(m=>{m.setView(cityC(),13);m.onTap((lat,lng)=>{if(S.mapFocus){clearMapFocus();return}if(S.test){S.fake={lat,lng};save();onLocation();renderBars()}});return m});
+    if(!bMapP)bMapP=makeMap("barsMap",{greedy:true}).then(m=>{m.setView(cityC(),13);m.onTap((lat,lng)=>{if(S.mapFocus){clearMapFocus();return}if(S.test){S.fake={lat,lng};save();onLocation();renderBars()}});return m});p1Bind();
     const m=bMap=await bMapP;if(!m)return;m.resize();m.clear();
     if(g&&!CR(g)&&f==="zone"){m.circle(g.center,g.radius);if(bMapFit||m._zoneFor!==g.id+g.center.lat){m._zoneFor=g.id+g.center.lat;bMapFit=false;m.fitZone(g.center,g.radius)}}
     pins.forEach(({v,cls})=>m.pin(v,cls,()=>barSheet(v)));
@@ -5515,7 +5524,7 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
     if(cy<top||cy>bot)dy=cy-(top+bot)/2;if(cx<M||cx>W-M)dx=cx-W/2;
     if(dx||dy)bMap.panBy(Math.round(dx),Math.round(dy))},420)   // the map stays put when you tap a pin; it only moves if the card would cover the rooftop
   const bf=`<span>${I.clock} ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>${y?`<span>${I.pin} ${mOrKm(dist(y,v))}</span>`:""}`;
-  const dock=mapDock()&&!night;if(dock&&S.mapFocus!==v.id){S.mapFocus=v.id;save();renderBars()}
+  const dock=mapDock()&&!night&&!opt.sheet;   // opt.sheet: always the pop-up (Pick one lands in it, even over the map)if(dock&&S.mapFocus!==v.id){S.mapFocus=v.id;save();renderBars()}
   if(!dock)placeClose();
   (dock?(h,b)=>placeShow(h,b,opt.peek?"peek":"open"):sheet)(`${dock?`<div class="bphead"><b>${esc(v.name)}</b><small>${esc(v.area)} · ${stTxt(o)}</small></div>`:""}${opt.back?`<div class="sslv"><button class="ssbk" type="button" id="bsBack" aria-label="Back">${I.back}</button></div>`:""}<div class="bswrap">${sheetCard(v,bf)}<div class="cardacts">${been_&&!S.want[v.id]?"":`<button class="favbtn bm" type="button" id="bsWant" aria-pressed="${!!S.want[v.id]}" aria-label="Hit list">${HEART}</button>`}<button class="favbtn" type="button" id="bsFav" aria-pressed="${!!S.fav[v.id]}" aria-label="Favourite">${HRT}${HRTF}</button></div>${night?"":`<button class="favbtn bsmore" type="button" id="bsMore" aria-label="More">${DOTS}</button>`}</div>
     ${S.route==="bars"&&!night&&(S.barsView!=="map"||bSearching||$("lsPage"))?`<button class="btn sm line bsmap" type="button" id="bsMap">${I.pin} View on map</button>`:""}
