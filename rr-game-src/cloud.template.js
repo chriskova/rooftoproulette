@@ -841,7 +841,7 @@ async function followLive(id,guest){if(!cloudOn()){toast("Live crawls need the l
   liveAttach()}   // the first look at the crawl adds you to it (meOnCrawl), so there's one trip to the server, not three
 let joinPend=null;
 function joinSheet(id){joinPend=id;cloud().catch(()=>{});track("join_sign_in");
-  sheet(`<h3>Join the crawl</h3><p class="note">Sign in to show your name and picture.</p>
+  sheet(`<h3>Join the crawl</h3><p class="note">Sign in to save this crawl to your account.</p>
     <div class="acts">${canApple()?`<button class="btn apple" type="button" id="siA">${AIC} Continue with Apple</button>`:""}
     ${canGoogle()?`<button class="btn" type="button" id="siG">${GIC} Continue with Google</button>`:""}
     <button class="btn dark" type="button" id="siE">${MAILI} Continue with email</button>
