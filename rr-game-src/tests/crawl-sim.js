@@ -28,7 +28,7 @@ async function run(b,seed){const R=rng(seed*7919),pick=a=>a[Math.floor(R()*a.len
     me.url='http://127.0.0.1:'+WEB+'/'+(me.old?'old':'new')+'/play/index.html?test&'+CL;await p.goto(me.url);await wait(500);
     await p.evaluate(()=>{S.onboarded=true;S.safeOK=1;S.ob=2;S.seenHow={rush:1,rr:1};S.tips={cam:1,map2:1,night:1};S.testLive=true;S.sound=false;S.film=false;S.fake={lat:-33.8688,lng:151.2093};save();go('home')});P.push(me);return me};
   const signIn=async m=>{await m.p.evaluate(async()=>{localStorage.setItem('sim-in','1');const x=await cloud();await x.google()});m.guest=false};
-  const E=(m,f,a)=>m.p.evaluate(f,a),live=()=>P.filter(m=>m.on&&!m.closed),hostOf=async()=>{for(const m of live())if(await E(m,()=>!!(S.game&&S.game.live&&!S.game.ended&&(typeof isHost!=='function'||isHost()||!liveDoc))))return m;return null};
+  const E=(m,f,a)=>m.p.evaluate(f,a),live=()=>P.filter(m=>m.on&&!m.closed),hostOf=async()=>{for(const m of live().sort((a,b)=>a.off-b.off))if(await E(m,()=>!!(S.game&&S.game.live&&!S.game.ended&&(typeof isHost!=='function'||isHost()||!liveDoc))))return m;return null};
   const reach=()=>live().filter(m=>!m.off);
   const A=await mk(0),n=3+(R()<.4?1:0);for(let i=1;i<n;i++)await mk(i);
   await signIn(A);
@@ -41,9 +41,9 @@ async function run(b,seed){const R=rng(seed*7919),pick=a=>a[Math.floor(R()*a.len
    async host(){const h=await hostOf(),to=reach().filter(m=>m!==h);if(!h||h.off||!to.length)return;const t=pick(to);say(h.name+' makes '+t.name+' host');const u=await E(t,()=>ME.uid);await E(h,u=>offerSpin(u),u);const ok=await t.p.waitForSelector('#ofY',{state:'visible',timeout:6000}).catch(()=>null);if(!ok){fail('R6',t.name+' was never asked to host');return}
      if(R()<.15){say(t.name+' says not now');await t.p.click('#ofN')}else await t.p.click('#ofY');await wait(2200)},
    async pass(){const h=await hostOf(),to=reach().filter(m=>m!==h);if(!h||h.off||h.old||!to.length)return;const t=pick(to);say(h.name+' passes '+t.name+' the spin');const u=await E(t,()=>ME.uid),ok=await E(h,u=>{const g=S.game;if(g.target||turnAway(g))return false;g.reelOpen=true;save();if(S.route!=='play')go('play');renderPlay();passTurn(u);return !!g.turn},u);if(!ok)return;
-     await wait(1500);const r=R();if(r<.5){say(t.name+' says not now');await E(t,()=>{const b=$('gsNo');if(b)b.click()})}else{say(h.name+' takes it back');await E(h,()=>turnBack())}await wait(900)},
-   async signal(){const m=pick(live());m.off=!m.off;say(m.name+(m.off?' loses signal':' is back online'));await m.c.setOffline(m.off);await wait(500)},
-   async close(){const m=pick(live());m.closed=true;say(m.name+' closes the app');await m.p.goto('about:blank');await wait(700)},
+     await wait(1500);const r=R();if(r<.5){say(t.name+' says not now');const up=await t.p.waitForSelector('#gsNo',{state:'visible',timeout:6000}).catch(()=>null);if(!up){fail('R6',t.name+' never got the wheel');return}await t.p.click('#gsNo');await wait(700)}else{say(h.name+' takes it back');await E(h,()=>turnBack())}await wait(900)},
+   async signal(){const m=pick(live());if(!m)return;m.off=!m.off;say(m.name+(m.off?' loses signal':' is back online'));await m.c.setOffline(m.off);await wait(500)},
+   async close(){const m=pick(live());if(!m)return;m.closed=true;say(m.name+' closes the app');await m.p.goto('about:blank');await wait(700)},
    async reopen(){const L=P.filter(m=>m.closed);if(!L.length)return;await open(pick(L))},
    async takeover(){const h=await hostOf();const dead=P.find(m=>m.on&&(m.closed||m.off));if(h&&!h.off)return;const t=reach().find(m=>m!==h);if(!t)return;say('host unreachable: '+t.name+' takes over');P.filter(m=>m!==t&&(m.off||m.closed)).forEach(m=>cut.add(m.uid));
      await fetch(SRV+'/merge?p=live/'+id,{method:'POST',body:JSON.stringify({beat:Date.now()-4*60000})});await wait(1500);await E(t,()=>{if($('sheet').open)closeSheet();return takeOver()});await wait(2500)},
@@ -55,7 +55,9 @@ async function run(b,seed){const R=rng(seed*7919),pick=a=>a[Math.floor(R()*a.len
    async glitch(){const h=await hostOf();if(!h||h.old||truth.length<2||reach().filter(m=>m!==h&&!m.old).length<1)return;say('⚡ the crawl’s earlier rooftops vanish');await E(h,()=>{S.game.visits=S.game.visits.slice(-1);save();return liveSync(true)});await wait(1200)}};
   const open=async m=>{m.closed=false;if(m.off){m.off=false;await m.c.setOffline(false)}say(m.name+' reopens the app');await m.p.goto(m.url);await wait(500);if(!(await E(m,()=>S.testLive)))fail('SIM',m.name+'’s phone lost its storage');if(!m.guest)await E(m,async()=>{const x=await cloud();if(x.now&&x.now().anon)await x.google()});await wait(1200)};
   const settle=async()=>{for(const m of P){if(m.off){m.off=false;await m.c.setOffline(false);say(m.name+' is back online')}if(m.closed)await open(m)}await wait(3800);for(const m of P)if(m.on)await E(m,()=>{if($('sheet').open&&!$('ofY')&&!$('gsReel'))closeSheet()});await wait(700)};
-  const check=async()=>{const st=[];for(const m of P)if(m.on)st.push([m,await E(m,()=>{const d=liveDoc,g=S.game;let L=null;if(fv){L=[...document.querySelectorAll('#fvList .fv-li')].length}
+  // everything must be right within about 10 seconds of everyone being back online
+  const check=async()=>{const n=bad.length;await check1();if(bad.length>n){bad.length=n;await wait(6500);await check1()}};
+  const check1=async()=>{const st=[];for(const m of P)if(m.on)st.push([m,await E(m,()=>{const d=liveDoc,g=S.game;let L=null;if(fv){L=[...document.querySelectorAll('#fvList .fv-li')].length}
       return {host:!!(g&&g.live),hv:g&&g.visits.map(v=>v.id),follow:S.follow,list:L,doc:d&&d.host,mem:d&&Object.entries(d.members||{}).filter(([u,x])=>u!==d.host&&!x.left).map(([u,x])=>x.n),hn:d&&d.hostName,uid:ME.uid,left:g?Math.round((g.endsAt-now())/1000):d?Math.round((JSON.parse(d.g).endsAt-(Date.now()+(d.off||0)))/1000):null,dv:d&&JSON.parse(d.g).visits.map(v=>v.id),turn:!!(d&&JSON.parse(d.g).turn),offer:!!(d&&d.offer),nm:crawlName()}})]);
     const hs=st.filter(([,s])=>s.host);if(hs.length!==1){fail('R1',hs.length+' hosts: '+hs.map(([m])=>m.name));return}const [hm,h]=hs[0];
     st.forEach(([m,s])=>{if(m!==hm&&s.follow!==id)fail('R1',m.name+' isn’t following any more');if(s.doc!==h.uid)fail('R1',m.name+' sees a different host')});

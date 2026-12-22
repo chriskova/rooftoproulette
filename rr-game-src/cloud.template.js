@@ -1292,12 +1292,13 @@ function visSend(id,g,d){const me=ME&&ME.uid,o=visOf(g),has=new Set((fvGame(d).v
   cloud().then(B=>B.set(`live/${id}`,{members:{[me]:{hv:JSON.stringify(o)}}},true)).catch(e=>console.warn("send rooftops",e))}
 // Every phone on the crawl remembers the rooftops it has seen. If an update arrives without one of them, whatever the
 // reason, it sends them back to whoever's hosting, and logs what happened so the cause can be found.
-const visSeen={};let visSentAt=0,visSentK="";
+const visSeen={};let visSentAt=0,visSentK="",visT=0;
 function visGuard(id,d){const cur=visOf(fvGame(d)),st=S.handed&&S.handed[id]&&S.handed[id].vis,k=visSeen[id]||(visSeen[id]={v:[],w:[],s:0});
   [st,cur].forEach(o=>{if(!o)return;const at=new Map(k.v.map((v,i)=>[v.id,i]));o.v.forEach(v=>{const c=JSON.parse(JSON.stringify(v));if(at.has(v.id))k.v[at.get(v.id)]=o===cur?c:k.v[at.get(v.id)];else k.v.push(c)});
     const hw=new Set(k.w.map(x=>x.id));o.w.forEach(x=>{if(!hw.has(x.id))k.w.push(JSON.parse(JSON.stringify(x)))});if(o.s&&(!k.s||o.s<k.s))k.s=o.s});
   const has=new Set(cur.v.map(v=>v.id)),miss=k.v.filter(v=>!has.has(v.id));if(!miss.length)return;
-  const key=id+miss.map(v=>v.id).join();if(key===visSentK&&Date.now()-visSentAt<8000)return;if(key!==visSentK)track("live_rooftops_missing",{missing:miss.length,had:k.v.length,left:cur.v.length,was_host:!!st,clock_moved_s:k.s?Math.round((cur.s-k.s)/1000):0});
+  clearTimeout(visT);visT=setTimeout(()=>{if(S.follow===id&&liveDoc&&liveDoc._id===id&&!liveDoc.ended)visGuard(id,liveDoc)},3500);   // and again until they're back
+  const key=id+miss.map(v=>v.id).join();if(key===visSentK&&Date.now()-visSentAt<3000)return;if(key!==visSentK)track("live_rooftops_missing",{missing:miss.length,had:k.v.length,left:cur.v.length,was_host:!!st,clock_moved_s:k.s?Math.round((cur.s-k.s)/1000):0});
   visSentK=key;visSentAt=Date.now();cloud().then(B=>B.set(`live/${id}`,{members:{[ME.uid]:{hv:JSON.stringify(k),hvAt:Date.now()}}},true)).catch(()=>{visSentK=""})}
 const hvSeen={};
 function visTake(g,d){let ch=0;Object.entries(d.members||{}).forEach(([u,m])=>{if(!m||!m.hv||hvSeen[u]===m.hv+m.hvAt)return;hvSeen[u]=m.hv+m.hvAt;try{ch+=visMerge(g,JSON.parse(m.hv))?1:0}catch(e){}});
