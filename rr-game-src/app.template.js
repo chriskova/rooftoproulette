@@ -2154,15 +2154,19 @@ function reveal(info,scope,o){o=o||{};
   box.animate([
     {left:fr.left+"px",top:fr.top+"px",width:fr.width+"px",height:fr.height+"px",borderRadius:"14px",...(camC?{backgroundColor:"rgba(11,13,18,.35)",borderColor:"rgba(245,184,61,1)"}:{})},
     {left:cr.left+"px",top:cr.top+"px",width:cr.width+"px",height:cr.height+"px",borderRadius:cs.borderTopLeftRadius,...(camC?{backgroundColor:cs.backgroundColor,borderColor:"rgba(245,184,61,0)"}:{})}],{duration:D,easing:E,fill:"forwards"});
-  const font={fontFamily:hs.fontFamily,fontWeight:hs.fontWeight,fontSize:hs.fontSize,lineHeight:hs.lineHeight,letterSpacing:hs.letterSpacing,textTransform:hs.textTransform,color:info.ink||"#F5B83D"};
+  const font={fontFamily:hs.fontFamily,fontWeight:hs.fontWeight,fontSize:hs.fontSize,lineHeight:hs.lineHeight,letterSpacing:hs.letterSpacing,textTransform:hs.textTransform,color:o.ink||info.ink||"#F5B83D",...(o.ink?{textShadow:hs.textShadow}:{})};
   const words=h2.textContent.trim().split(/\s+/).map(w=>`<span class="fw">${esc(w)}</span>`).join(" ");
   const ghost=document.createElement("div");ghost.className="flyname";ghost.innerHTML=words;
   Object.assign(ghost.style,font,{left:hr.left+"px",top:hr.top+"px",width:hr.width+"px",whiteSpace:getComputedStyle(h2).whiteSpace==="nowrap"?"nowrap":"normal"});
   host.appendChild(ghost);
+  // a card whose title isn't the wheel's colour (Pick one's photo card): the name changes colour on the way, not in one step
+  if(o.ink&&ghost.animate)ghost.animate([{color:info.ink||"#F5B83D",textShadow:"none"},{color:o.ink,textShadow:hs.textShadow}],{duration:D,easing:E,fill:"forwards"});
   const line=document.createElement("div");line.className="flyname";line.innerHTML=words;
   Object.assign(line.style,font,{left:"0px",top:"0px",whiteSpace:"nowrap",visibility:"hidden"});host.appendChild(line);
   const lr=line.getBoundingClientRect(),ls=[...line.children].map(x=>x.getBoundingClientRect());line.remove();
-  const sc=Math.min(info.fs/parseFloat(hs.fontSize),(fr.width-24)/Math.max(1,lr.width)),x0=nr.left+nr.width/2-lr.width*sc/2,y0=nr.top+nr.height/2-lr.height*sc/2;
+  // the flight starts at exactly the size the landed name is showing on the wheel (nr: its box, zoom included). Capping it
+  // at the slot's width used to start long names smaller than they were, so they visibly shrank before flying.
+  const sc=nr&&nr.width>0?nr.width/Math.max(1,lr.width):Math.min(info.fs/parseFloat(hs.fontSize),(fr.width-24)/Math.max(1,lr.width)),x0=nr.left+nr.width/2-lr.width*sc/2,y0=nr.top+nr.height/2-lr.height*sc/2;
   [...ghost.children].forEach((sp,i)=>{const f_=sp.getBoundingClientRect(),sx=x0+(ls[i].left-lr.left)*sc,sy=y0+(ls[i].top-lr.top)*sc;
     sp.animate([{transform:`translate(${sx-f_.left}px,${sy-f_.top}px) scale(${sc})`},{transform:"none"}],{duration:D,easing:E,fill:"forwards"})});
   card.style.opacity="0";after.forEach(k=>k.style.opacity="0");
@@ -5388,7 +5392,7 @@ function spinOne(k){if(spinning)return;const L=p1Pools(),w=(k&&L.find(x=>x.k===k
         {const c=st.querySelector(".sheetbar");if(c)new MutationObserver(()=>{const n=st.querySelector(".sheetbar");if(n&&!n.querySelector(".btn.dir"))n.insertAdjacentHTML("beforeend",dirA)}).observe(st,{childList:true})}   // the photo arriving redraws the card: keep Directions on it
         $("p1Acts").innerHTML=`<div class="again"><button class="txtbtn skiplink" type="button" id="p1Again">Re-spin</button></div>`;
         $("p1Again").onclick=()=>spinOne(w.k);
-        st.classList.add("landed");reveal(info,st)}};
+        st.classList.add("landed");const h2=st.querySelector("h2");reveal(info,st,{ink:h2?getComputedStyle(h2).color:null})}};
     r=makeReel($("s1Reel"),w.pool.map(v=>v.name),{hint:true,onRelease:v=>go_(v)});
     $("s1Reel").addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});   // flicking the wheel shouldn’t drag the pop-up shut
     $("s1Go").onclick=()=>go_()})}
