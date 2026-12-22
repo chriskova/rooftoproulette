@@ -1,0 +1,40 @@
+# Random live crawls on simulated phones, checked against the rules in rr-game-src/tests/crawl-sim.js.
+# Runs after every change to the game and once a night with new random crawls. GitHub emails when a run fails.
+name: Crawl simulator
+on:
+  push:
+    branches: [main]
+    paths: ["rr-game-src/*.js", "rr-game-src/tests/crawl-sim.js", "rr-game-src/tests/fakecloud-server.js"]
+  schedule:
+    - cron: "17 17 * * *"
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: "How many crawls"
+        default: "60"
+permissions:
+  contents: read
+concurrency:
+  group: crawl-sim
+  cancel-in-progress: true
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the simulated phones
+        run: mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i --silent playwright@1 && npx playwright install --with-deps chromium >/dev/null
+      - name: Run the crawls
+        working-directory: rr-game-src/tests
+        env:
+          PAR: "4"
+          RUNS: ${{ inputs.runs || '60' }}
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/pw/node_modules"
+          node fakecloud-server.js 8787 &
+          sleep 1
+          node crawl-sim.js "$GITHUB_WORKSPACE/play/index.html" $((GITHUB_RUN_NUMBER * 1000)) "$RUNS" 18
