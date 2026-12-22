@@ -131,7 +131,7 @@ function fakeBackend(){
     deleteMe:async()=>{user={uid,anon:true,name:"",photo:"",email:""};ucbs.forEach(f=>f(user))},
     get:p=>req("get",p),set:(p,v,merge)=>req(merge?"merge":"set",p,v),del:p=>req("del",p,null),list:p=>req("list",p),
     watch:(p,cb)=>poll(cb,()=>req("get",p)),watchList:(p,cb)=>poll(cb,()=>req("list",p)),
-    tx:async(p,fn)=>{const v=fn(await req("get",p));if(v===undefined)return false;await req("set",p,v);return true}})}
+    tx:async(p,fn)=>{for(let i=0;i<20;i++){const o=await req("get",p),was=JSON.stringify(o),v=fn(o);if(v===undefined)return false;if(await req("cas",p,{was,v}))return true}throw new Error("tx")}})}
 
 // ----- backend: test mode. Nothing leaves the phone. You’re signed in as "You", and two simulated friends,
 // Sam and Jess, answer invites, follow your crawl, invite you to theirs and play their crawls out (a step every ~25 s).
@@ -632,7 +632,7 @@ function meOnCrawl(d){d=d||liveDoc;const me=ME&&ME.uid,id=d&&d._id;if(!d||!id||d
   const key=[id,me,n,p.length].join("|");if(key===meSentKey&&Date.now()-meSentAt<4000)return;meSentKey=key;meSentAt=Date.now();
   let v;if(host)v={hostName:n||m.n,hostPic:p};
   else if(m)v={members:{[me]:Object.assign({n:n||m.n,p},ME.anon?{}:{g:0})}};
-  else{const o=S.followAs&&S.followAs!==me&&(d.members||{})[S.followAs],e=o&&o.g?Object.assign({},o,{from:S.followAs}):{j:Date.now(),b:(fvGame(d).visits||[]).length};delete e.g;
+  else{const o=S.followAs&&S.followAs!==me&&(d.members||{})[S.followAs],e=o&&o.g?Object.assign({},o,{from:S.followAs}):{j:Date.now(),b:(fvGame(d).visits||[]).filter(v=>v.leftAt).length};delete e.g;
     if(ME.anon)e.g=1;e.n=n||e.n||"";e.p=p;v={members:{[me]:e}};S.followAs=me;save()}
   if(m&&!host)S.followAs=me;
   cloud().then(B=>B.set(`live/${id}`,v,true)).catch(e=>{meSentKey="";console.warn("me on crawl",e)})}
@@ -670,9 +670,9 @@ function onLive(id,d){
   if(!d){if(S.follow===id){S.follow=null;save();closeFollow();if(fvNote){fvNote="";natCall("CrawlNotify","clear").catch(()=>{})}toast("That crawl’s not live any more",3000)}return}
   const me=ME&&ME.uid,g=G();
   if(g&&g.live===id&&d.host!==me){   // the spin was handed over or taken: this phone becomes a follower
-    if(fv&&fvPrev)closeFollow();handStash(g);g.handedOff=true;S.game=null;S.follow=id;save();stopWatch();closeSheet();
+    if(fv&&fvPrev)closeFollow();handStash(g);if(NATIVE&&armLive){armLive="";natCall("CrawlNotify","hostBeat",{disarm:true}).catch(()=>{})}g.handedOff=true;S.game=null;S.follow=id;save();stopWatch();closeSheet();
     if(d.ended){followEnded(d);return}
-    toast(`${esc(crawlWho(d,d.host,d.hostName)||"Someone else")} has the spin now`,3500);go("home");openFollow();return}
+    toast(`${esc(crawlWho(d,d.host,d.hostName)||"Someone else")} is the host now`,3500);go("home");openFollow();return}
   if(S.follow===id&&d.host===me&&!d.ended){takeSpin(d);return}   // handed to this phone
   if(S.follow===id&&d.kicked&&me&&d.kicked[me]){leaveFollow();toast(`You’ve been removed from ${d.hostName?esc(crawlWho(d,d.host,d.hostName))+"'s":"this"} crawl`,3500);go("home");return}
   if(S.follow===id&&d.cancelled){S.follow=null;save();if(fv)closeFollow();toast(`${esc(crawlWho(d,d.host,d.hostName)||"The host")} called off the crawl`,3500);go("home");return}
@@ -763,7 +763,7 @@ function peopleSheet(){const d=liveDoc;if(!d)return;const me=ME&&ME.uid,L=crawlP
   // the host taps a follower to hand over the spin; one line under the heading says so
   // the host gets a ⋮ on each follower (like the song rows in Spotify or YouTube Music); it opens that person’s panel
   const DOTS='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg>';
-  sheet(`<h3 tabindex="-1" autofocus style="outline:0">On this crawl</h3><div class="plist">${L.map(([u,m])=>{const tap=host&&!m.host&&u!==me;return `<div class="prow${tap?" ptap":""}" ${tap?`data-gsu="${u}"`:""}>${avHTML(u,m,m.host?"host":"")}<span class="pn">${esc(NM[u]||"Friend")}${u===me?` <small>(you)</small>`:""}</span>${m.host?`<span class="ptag">Has the spin</span>`:""}${tap?`<button class="pmore" type="button" aria-label="Options for ${esc(NM[u]||"this follower")}">${DOTS}</button>`:""}</div>`}).join("")}</div>
+  sheet(`<h3 tabindex="-1" autofocus style="outline:0">On this crawl</h3><div class="plist">${L.map(([u,m])=>{const tap=host&&!m.host&&u!==me;return `<div class="prow${tap?" ptap":""}" ${tap?`data-gsu="${u}"`:""}>${avHTML(u,m,m.host?"host":"")}<span class="pn">${esc(NM[u]||"Friend")}${u===me?` <small>(you)</small>`:""}</span>${m.host?`<span class="ptag">Host</span>`:""}${tap?`<button class="pmore" type="button" aria-label="Options for ${esc(NM[u]||"this follower")}">${DOTS}</button>`:""}</div>`}).join("")}</div>
     ${!d.ended?`<button class="btn line" type="button" id="plInv" style="margin-top:var(--gap-section)">${I.share} Invite friends</button>`:""}`,()=>{if($("plInv"))$("plInv").onclick=()=>{closeSheet();host?liveInvite():followInvite()};document.querySelectorAll("#sheetBody [data-gsu]").forEach(b=>b.onclick=e=>personSheet(b.dataset.gsu,b.querySelector(".pmore")))})}
 // The host taps a follower’s dots: a small menu floats out from them (Android/Material style), then a dialog confirms.
 function layerClose(){document.querySelectorAll("#sheet .fmenu,#sheet .fmback,#sheet .lyalert").forEach(x=>x.remove())}
@@ -780,7 +780,7 @@ function layerAlert(title,body,yes,danger,onYes){const A=document.createElement(
 function personSheet(u,anchor){const m=liveDoc&&liveDoc.members&&liveDoc.members[u];if(!m)return;const nm=esc(crawlWho(liveDoc,u,m.n)||"Friend");
   anchor=anchor||document.querySelector(`#sheetBody [data-gsu="${u}"] .pmore`);if(!anchor)return;
   const g=G();rowMenu(anchor,[...(passNow(g)?[{icon:I.reel,label:"Pass the spin",act:()=>{closeSheet();g.reelOpen=true;save();renderPlay();setTimeout(()=>passTurn(u),60)}}]:[]),
-    {icon:I.redo,label:"Hand over the crawl",act:()=>layerAlert(`Hand ${nm} the crawl?`,`${nm} spins and tracks the crawl. You keep following.`,"Hand over",false,()=>offerSpin(u))},
+    {icon:I.redo,label:"Make host",act:()=>layerAlert(`Make ${nm} the host?`,`${nm}’s phone runs the crawl from here. You keep following.`,"Make host",false,()=>offerSpin(u))},
     {icon:I.x,label:"Remove from crawl",red:true,act:()=>layerAlert(`Remove ${nm}?`,`${nm} stops following. Only you can invite them back.`,"Remove",true,()=>removeFollower(u))}])}
 async function removeFollower(u){const g=G();if(!g||!g.live)return;const B=await cloud();
   try{await B.tx(`live/${g.live}`,d=>{if(!d||d.host!==ME.uid)return undefined;const members=Object.assign({},d.members);delete members[u];return Object.assign({},d,{members,kicked:Object.assign({},d.kicked||{},{[u]:Date.now()})})});
@@ -950,7 +950,7 @@ function fmTakeHTML(d){const st=hostReach(d),who=esc(fvHost(d));
 let fmWant=false;
 function takeTap(){const st=hostReach(liveDoc),who=esc(fvHost(liveDoc));
   if(st==="gone"||st==="away"){fmWant=false;takeOverSheet();return}
-  if(st==="ok"&&Date.now()-fmPing<PING_WAIT+1500){fmWant=false;toast(`${who} is connected, ask for the spin`,3500);return}
+  if(st==="ok"&&Date.now()-fmPing<PING_WAIT+1500){fmWant=false;toast(`${who} is connected.<br>Ask them to make you host.`,3500);return}
   // still finding out: say so now, and the confirm opens by itself the moment it’s ready
   if(st==="quiet")toast(`No signal from ${who}.<br>Take over opens in ${quietLeft(liveDoc)}s.`,2500);else toast(`Checking ${who}…`,2000);
   if(st==="ok")pingHost();fmWant=true}   // checking (or a fresh check): the row carries on once it hears back
@@ -1092,7 +1092,7 @@ function paintFollow(){if(!fv)return;const d=liveDoc;if(!d){$("fvSub").textConte
     if($("fvBack"))$("fvBack").onclick=()=>{closeFollow();go("play")};if($("fvLeave"))$("fvLeave").onclick=()=>{leaveFollow();go("home")};
     if($("fvDone"))$("fvDone").onclick=()=>{const id=S.follow;leaveFollow();const r=H.find(x=>x.liveId===id);if(r){S.lastEnd=r.id;S.endBack="home";save();go("end")}else go("home")}}}
 function takeOverSheet(){const who=esc(fvHost(liveDoc)),away=hostReach(liveDoc)==="away";
-  sheet(`<h3>Take over the crawl?</h3><p class="note">${away?`${who} is away from the app.`:`${who} isn’t connected.`} You’ll have the spin and the clock, and everyone following moves to your phone.</p>
+  sheet(`<h3>Take over the crawl?</h3><p class="note">${away?`${who} is away from the app.`:`${who} isn’t connected.`} You’ll be the host, and the crawl runs from your phone.</p>
     <div class="acts"><button class="btn" type="button" id="toY">Take over</button><button class="btn dark" type="button" id="toN">Cancel</button></div>`,()=>{
     $("toN").onclick=closeSheet;$("toY").onclick=()=>{closeSheet();takeOver()}})}
 async function takeOver(){const id=S.follow,B=await cloud();let ok=false;
@@ -1104,15 +1104,19 @@ async function takeOver(){const id=S.follow,B=await cloud();let ok=false;
     return Object.assign({},d,{host:ME.uid,hostName:crawlName(),beat:Date.now(),prevHost:d.host,members:m})})}catch(e){console.warn(e)}   // (the face follows once it's ours: the take-over itself may only change who has it)
   if(!ok){toast("Someone else got there first",2500);return}track("live_takeover");B.set(`live/${id}`,{hostPic:myPic()||""},true).catch(()=>{})}
 function takeSpin(d){let g;try{g=JSON.parse(d.g)}catch(e){return}
-  const id=S.follow;closeFollow();S.follow=null;delete g.turn;delete g.turnBy;g.live=id;g.id=g.id||("g"+Date.now());g.test=!!S.test;if(S.test)S.ff=d.off||0;
-  S.game=g;save();liveLastSig=liveSig(g);startWatch();buzz(30);go("play");toast("You’ve got the spin",2500);liveSync(true)}
+  const id=S.follow;closeFollow();S.follow=null;delete g.turn;delete g.turnBy;g.live=id;
+  ["moves","excluded","skipped","areas","visits","trail","photos"].forEach(k=>{if(!Array.isArray(g[k]))g[k]=[]});   // the crawl's copy in the cloud leaves some of these out
+  {const o=S.handed&&S.handed[id];if(o){g.photos=(o.photos||[]).slice(-3);g.trail=(o.trail||[]).slice();delete S.handed[id]}
+    if(g.id)clipList(g.id).then(L=>{if(L.length&&S.game===g){g.clipN=L.length;save()}}).catch(()=>{})}
+  g.id=g.id||("g"+Date.now());g.test=!!S.test;if(S.test)S.ff=d.off||0;
+  S.game=g;save();liveLastSig=liveSig(g);startWatch();buzz(30);go("play");toast("You’re the host now",2500);liveSync(true)}
 // host hands the spin to a follower
 function giveSpinSheet(){const d=liveDoc,ms=Object.entries((d&&d.members)||{}).filter(([u])=>u!==(d&&d.host));
-  sheet(`<h3>Give the spin to…</h3><p class="note">They spin from here and their phone tracks the crawl. You keep following.</p><div class="mates">${ms.length?ms.map(([u,m])=>`<button type="button" class="mate" data-gs="${u}"><span class="mav" style="background:${avCol(u)};color:#fff">${esc((m.n||"?")[0])}</span><span class="mn">${esc(crawlWho(liveDoc,u,m.n)||"Friend")}</span><span class="mst">Give</span></button>`).join(""):`<p class="note">Nobody’s following yet. Invite someone first.</p>`}</div>`,()=>{
+  sheet(`<h3>Make someone the host</h3><p class="note">Their phone runs the crawl from here. You keep following.</p><div class="mates">${ms.length?ms.map(([u,m])=>`<button type="button" class="mate" data-gs="${u}"><span class="mav" style="background:${avCol(u)};color:#fff">${esc((m.n||"?")[0])}</span><span class="mn">${esc(crawlWho(liveDoc,u,m.n)||"Friend")}</span><span class="mst">Make host</span></button>`).join(""):`<p class="note">Nobody’s following yet. Invite someone first.</p>`}</div>`,()=>{
     document.querySelectorAll("[data-gs]").forEach(b=>b.onclick=()=>offerSpin(b.dataset.gs))})}
 // from the invite sheet: tap a follower’s face, confirm, then the usual offer goes to their phone
 function giveOneSheet(u){const m=liveDoc&&liveDoc.members&&liveDoc.members[u];if(!m)return;const nm=esc(crawlWho(liveDoc,u,m.n)||"them");
-  sheet(`<h3>Give ${nm} the spin?</h3><p class="note">${nm} spins and tracks the crawl. You keep following.</p><div class="acts"><button class="btn" type="button" id="goY">Give the spin</button><button class="btn dark" type="button" id="goN">Cancel</button></div>`,
+  sheet(`<h3>Make ${nm} the host?</h3><p class="note">${nm}’s phone runs the crawl from here. You keep following.</p><div class="acts"><button class="btn" type="button" id="goY">Make host</button><button class="btn dark" type="button" id="goN">Cancel</button></div>`,
     ()=>{$("goN").onclick=()=>personSheet(u);$("goY").onclick=()=>offerSpin(u)})}
 // the offer: their phone asks them; it’s only handed over once they say yes (30 seconds, or Cancel)
 const OFFER_MS=30*60000;let offerT=0;   // only a stale one left behind by a phone that died
@@ -1199,9 +1203,9 @@ function offerAsk(d){const o=d.offer,me=ME&&ME.uid,up=$("sheet").open&&$("ofY");
   if(up&&(!o||o.to!==me||o.at!==up._at)){offerDone=up._at;closeSheet();return}   // called off
   if(!o||o.to!==me||o.at===offerDone||up||$("sheet").open||document.hidden||Date.now()-o.at>OFFER_MS)return;
   const who=esc(fvHost(d)),ans=k=>{offerDone=o.at;cloud().then(B=>B.set(`live/${S.follow}`,{members:{[me]:{[k]:o.at}}},true)).catch(()=>{offerDone=0})};
-  buzz([30,60,30]);sheet(`<h3>Take over the crawl?</h3><p class="note">${who} wants to hand you the crawl. You’ll spin and keep the clock.</p>
-    <div class="acts"><button class="btn" type="button" id="ofY">Take over</button><button class="btn dark" type="button" id="ofN">Not now</button></div>`,()=>{
-    $("sheet")._stay=true;$("ofY")._at=o.at;$("ofY").onclick=()=>{ans("acc");closeSheet();toast("Taking over…",2500)};$("ofN").onclick=()=>{ans("dec");closeSheet()};
+  buzz([30,60,30]);sheet(`<h3>Host the crawl?</h3><p class="note">${who} wants you to host. The crawl runs from your phone.</p>
+    <div class="acts"><button class="btn" type="button" id="ofY">Host the crawl</button><button class="btn dark" type="button" id="ofN">Not now</button></div>`,()=>{
+    $("sheet")._stay=true;$("ofY")._at=o.at;$("ofY").onclick=()=>{ans("acc");closeSheet();toast("Making you the host…",2500)};$("ofN").onclick=()=>{ans("dec");closeSheet()};
     $("sheet").addEventListener("close",()=>{if(offerDone!==o.at&&$("ofY")&&$("ofY")._at===o.at)ans("dec")},{once:true})})}
 async function giveSpinTo(u){const d=liveDoc,m=d&&d.members&&d.members[u],g=G();if(!g||!m)return;if(g.turn){delete g.turn;clearTimeout(turnT);save()}await liveSync(true);const B=await cloud();
   // the whole crawl written in one go (a merge would leave the new host listed as following too)
@@ -1230,6 +1234,10 @@ function livePicCheck(){if(!cloudOn())return;H.slice(0,6).forEach(r=>{if(!r.live
   picSmall(r.photo).then(pic=>metaPut(r,{pic})).then(()=>{r.picSent=k;writeH(hTest?TKEY:HKEY,H)}).catch(e=>{picSent[r.id]=undefined;console.warn("live pic",e)})})}
 // followers pick those up when the app opens or comes back, for crawls from the last week
 let metaAt=0;
+const picKey=p=>p?p.length+":"+p.slice(-40):"";
+function hostPicPut(r,pic){const mine=(r.photos||[]).filter(p=>picKey(p)!==r.hpk),was=r.hpk&&picKey(r.photo)===r.hpk;
+  if(pic){r.photo=pic;r.photos=[pic].concat(mine.filter(p=>p!==pic));r.hpk=picKey(pic)}
+  else{r.photos=mine;if(was||!r.photo)delete r.photo;delete r.hpk}}
 // After the crawl ends the host usually names it and picks bar of the day: keep listening for 30 minutes so both land
 // on the follower’s recap as they’re set, then fall back to the occasional check below.
 function metaApply(r,d){let ch=false;d=metaOf(d);
@@ -1237,7 +1245,7 @@ function metaApply(r,d){let ch=false;d=metaOf(d);
   if(d.bod!==undefined){const hv=d.bod&&r.visits.find(v=>v.id===d.bod&&v.arrivedAt!=null),b=hv?d.bod:"";if(hv&&hv.counted!==true){hv.counted=true;ch=true}
     if(b!==(r.barOfDay||"")){if(b)r.barOfDay=b;else delete r.barOfDay;ch=true}}
   if((d.bod||d.bodDone)&&r.bodWait){r.bodWait=false;ch=true}
-  if(d.pic!==undefined&&(d.pic||"")!==(r.photo||"")){if(d.pic){r.photo=d.pic;r.photos=[d.pic]}else{delete r.photo;r.photos=[]}ch=true}
+  if(d.pic!==undefined&&!r.ownMeta&&picKey(d.pic)!==(r.hpk||"")){hostPicPut(r,d.pic);ch=true}
   return ch}
 let metaUnsub=null;
 async function metaWatch(id){try{if(metaUnsub)metaUnsub();const B=await cloud();const un=B.watch(`live/${id}`,d=>{if(!d)return;const r=H.find(x=>x.liveId===id&&x.followed);if(r&&metaApply(r,d)){saveH();if(S.route==="end"||S.route==="hist")render()}});
@@ -1262,14 +1270,14 @@ function lostCrawl(rec,d){const id=rec.liveId,i=H.findIndex(r=>r.id===rec.id);if
   handStash(Object.assign({},rec,{live:id}));if(S.lastEnd===rec.id){delete S.lastEnd;delete S.rackEnd;delete S.bodDue}
   S.follow=id;save();liveDetach();
   if(d.ended){go("home");liveAttach();return}   // its watch brings followEnded straight in
-  go("home");liveAttach().then(()=>openFollow()).catch(()=>{});toast(`${esc(crawlWho(d,d.host,d.hostName)||"Someone else")} has the crawl now`,3500)}
+  go("home");liveAttach().then(()=>openFollow()).catch(()=>{});toast(`${esc(crawlWho(d,d.host,d.hostName)||"Someone else")} is the host now`,3500)}
 // Photos taken and clips filmed on this phone while it had the crawl stay with it: kept aside when the crawl moves to
 // another phone, and put back on this phone's copy when it ends
 function handStash(g){if(!g||!g.live)return;S.handed=S.handed||{};const o=S.handed[g.live]||{gids:[],photos:[]};if(!o.gids.includes(g.id))o.gids.push(g.id);
-  o.photos=(o.photos||[]).concat(g.photos||[]).slice(-3);o.at=Date.now();S.handed[g.live]=o;Object.keys(S.handed).forEach(k=>{if(Date.now()-(S.handed[k].at||0)>7*864e5)delete S.handed[k]})}
+  o.photos=(o.photos||[]).concat((g.photos||[]).filter(p=>!(o.photos||[]).includes(p))).slice(-3);if((g.trail||[]).length)o.trail=g.trail;o.at=Date.now();S.handed[g.live]=o;Object.keys(S.handed).forEach(k=>{if(Date.now()-(S.handed[k].at||0)>7*864e5)delete S.handed[k]})}
 function clipMove(from,to){return clipList(from).then(L=>Promise.all(L.map(c=>clipPut(Object.assign({},c,{game:to},clipNat()?{blob:undefined}:{})))).then(()=>L.length)).catch(()=>0)}
 function handBack(r,id){const o=S.handed&&S.handed[id];if(!o)return;
-  if(o.photos&&o.photos.length){r.photos=o.photos.slice(-3);if(r.ownMeta&&!r.photo)r.photo=o.photos[o.photos.length-1]}   // the starter's crawl card gets their photo; anyone else's photos stay with their copy
+  if(o.photos&&o.photos.length){const hp=(r.photos||[])[0];r.photos=(hp&&!o.photos.includes(hp)?[hp]:[]).concat(o.photos.slice(-3));if(r.ownMeta&&!r.photo)r.photo=o.photos[o.photos.length-1]}   // the starter's crawl card gets their photo; anyone else's photos stay with their copy
   Promise.all(o.gids.map(gid=>clipMove(gid,r.id))).then(()=>{if(S.route==="end")render()});delete S.handed[id];save()}
 // a crawl you started that ended on someone else's phone: it's yours, not one you followed
 function ownCrawl(r,d){delete r.followed;r.ownMeta=true;r.bodWait=false;if(!r.barOfDay)r.bodDone=false;
@@ -1286,13 +1294,13 @@ function liveStandIn(rec){const d=liveDoc;if(!d||!ME||!rec.live)return;const o=o
   setTimeout(()=>metaWatch(rec.live||rec.liveId),3000)}
 function followEnded(d){if(!d.rec)return;const id=S.follow;if(S.gone&&S.gone["f"+id]){S.follow=null;save();return}if(H.some(r=>r.liveId===id))return;
   let r;try{r=JSON.parse(d.rec)}catch(e){return}
-  delete r.followed;delete r.ownMeta;delete r.bodWait;delete r.picSent;   // the phone that ended it may have been standing in for the starter
+  delete r.followed;delete r.ownMeta;delete r.bodWait;delete r.picSent;delete r.np;delete r.pi;delete r.hpk;r.photos=[];delete r.photo;   // the phone that ended it may have been standing in for the starter
   // fill in anything an older host version left out, so the crawl card and tab can always draw it
   r.visits=r.visits||[];r.moves=r.moves||[];r.excluded=r.excluded||[];if(!(r.areas&&r.areas.length))r.areas=[r.center?nearestSuburb(r.center):""];
   const m=(d.members||{})[ME.uid],b=m?m.b||0:0;
-  r.id="f"+id;r.liveId=id;if(b>0){r.visits=r.visits.slice(b);if(r.visits[0])r.startedAt=Math.max(r.startedAt,m.j||r.startedAt)}
+  r.id="f"+id;r.liveId=id;if(b>0){r.visits=r.visits.slice(b);if(r.visits[0])r.startedAt=Math.max(r.startedAt,Math.min(m.j||r.startedAt,r.visits[0].arrivedAt||Infinity))}   // from the rooftop everyone was at when they joined
   const own=ownerOf(d)===ME.uid,mt=metaOf(d);if(!own)r.followed=ownerName(d);if(mt.title)r.title=mt.title;
-  delete r.newIds;r.bodDone=!own;r.test=!!S.test;if(mt.pic){r.photo=mt.pic;r.photos=[mt.pic]}if(!own&&!mt.bod&&r.visits.filter(v=>v.counted!==false).length>=2)r.bodWait=true;if(own){r.ownMeta=true;S.bodDue=r.id}
+  delete r.newIds;r.bodDone=!own;r.test=!!S.test;if(mt.pic){if(own){r.photo=mt.pic;r.photos=[mt.pic]}else hostPicPut(r,mt.pic)}if(!own&&!mt.bod&&r.visits.filter(v=>v.counted!==false).length>=2)r.bodWait=true;if(own){r.ownMeta=true;S.bodDue=r.id}
   // the host’s "did you have a drink?" calls aren’t the follower’s to make: anything still open counts by the 3-minute rule
   r.visits.forEach(v=>{if(v.counted==null&&v.arrivedAt!=null)v.counted=!!v.leftAt&&v.leftAt-v.arrivedAt>=DWELL_MIN*60000||!v.leftAt});
   let gT={};try{gT=JSON.parse(d.g)}catch(e){}if(gT.test&&!S.test){leaveFollow();closeSheet();toast("That was a test crawl, so it’s not on your tab",3500);go("home");return}   // a test crawl stays out of a real tab
@@ -1393,7 +1401,7 @@ function batteryWatch(){if(!navigator.getBattery)return;navigator.getBattery().t
   // and only while the app’s on screen (if it isn’t, it waits till you come back)
   if(!batAsked&&g&&g.live&&!g.ended&&isHost()&&!b.charging&&b.level<=0.12&&ms.length&&document.visibilityState==="visible"){batAsked=true;track("battery_handoff_ask",{n:ms.length});
     const one=ms.length===1?ms[0]:null,nm=one?esc(crawlWho(liveDoc,one[0],one[1].n)||"your friend"):"";
-    sheet(`<h3>Battery’s low</h3><p class="note">${one?`Hand the spin to ${nm} before your phone dies?`:"Hand the spin to someone before your phone dies?"}</p><div class="acts"><button class="btn" type="button" id="bGive">${one?`Give it to ${nm}`:"Give the spin"}</button><button class="btn dark" type="button" id="bNo">Keep it</button></div>`,
+    sheet(`<h3>Battery’s low</h3><p class="note">${one?`Make ${nm} the host before your phone dies?`:"Make someone else the host before your phone dies?"}</p><div class="acts"><button class="btn" type="button" id="bGive">${one?`Make ${nm} host`:"Choose a host"}</button><button class="btn dark" type="button" id="bNo">Not now</button></div>`,
       ()=>{$("bGive").onclick=()=>{if(one)giveSpinTo(one[0]);else giveSpinSheet()};$("bNo").onclick=closeSheet})}};
   b.addEventListener("levelchange",chk);document.addEventListener("visibilitychange",()=>setTimeout(chk,1500));chk()}).catch(()=>{})}
 

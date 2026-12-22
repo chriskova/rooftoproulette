@@ -36,7 +36,7 @@ await A.evaluate(()=>passTurn('acct-sam'));await C.waitForSelector('#gsReel .row
 ok('guest spin lands on host',await A.evaluate(()=>!!S.game.target),await A.evaluate(()=>S.game.target));
 await A.evaluate(()=>openMenu());await w(A,400);ok('menu row waits while travelling',await A.evaluate(()=>$('mPass')&&$('mPass').disabled));await A.evaluate(()=>closeSheet());
 // 4 hand-over ask outlasts 30 s
-await A.evaluate(u=>offerSpin(u),await B.evaluate(()=>ME.uid));await w(B,36000);ok('hand-over ask still up after 36s',await h3(B)==='Take over the crawl?');ok('host still waiting',/Waiting/.test(await h3(A)));
+await A.evaluate(u=>offerSpin(u),await B.evaluate(()=>ME.uid));await w(B,36000);ok('hand-over ask still up after 36s',await h3(B)==='Host the crawl?');ok('host still waiting',/Waiting/.test(await h3(A)));
 await A.click('#ofX');await w(B,1800);ok('host cancels: ask goes',!(await h3(B)));
 await A.evaluate(u=>offerSpin(u).then(()=>setTimeout(closeSheet,50)),await B.evaluate(()=>ME.uid));await w(B,2500);ok('cancelled straight away: ask goes',!(await h3(B)));
 await A.evaluate(u=>offerSpin(u),await B.evaluate(()=>ME.uid));await w(B,1800);await B.click('#ofY');await w(B,4000);ok('accept works',await B.evaluate(()=>!!(S.game&&S.game.live)));ok('old host follows',await A.evaluate(()=>!!S.follow));
