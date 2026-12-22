@@ -8,7 +8,7 @@ fs.copyFileSync(path.join(ROOT,"play","index.html"),path.join(OUT,"play","index.
 for(const f of ["browser-config.js","rooftop-app.js","manifest.webmanifest","venues.json"])fs.copyFileSync(path.join(ROOT,f),path.join(OUT,f));
 for(const d of ["icons","fonts","vendor"])fs.cpSync(path.join(ROOT,d),path.join(OUT,d),{recursive:true});
 // iPhone builds (RR_IOS=1, set by the iOS workflows) carry their own wording from ios-copy.json: "rooftop" instead of
-// "bar" (Rooftop of the day too), and no 18+ safety sheet. Android, RR Dev and the website keep the original text.
+// "bar". Android, RR Dev and the website keep the original text.
 // Every phrase on the list must still be in the game, so a reworded line in the template fails the build instead of
 // quietly slipping back to the old wording on iPhone.
 if(process.env.RR_IOS==="1"){

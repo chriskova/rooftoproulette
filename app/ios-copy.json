@@ -1,9 +1,5 @@
 [
 [
-"function safetySheet(next){",
-"function safetySheet(next){S.safeOK=Date.now();save();next();return;"
-],
-[
 " rooftop bars",
 " rooftops"
 ],

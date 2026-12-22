@@ -943,8 +943,9 @@ function playingSheet(next){const g=S.game;
     $("pgBack").onclick=()=>{closeSheet();go("play")};
     $("pgNew").onclick=()=>{closeSheet();if(G().started)endGame(now());else{S.game=null;save();stopWatch()}next()}})}
 $("newGame").onclick=()=>{if(S.game){playingSheet(startWizard);return}if(farAway()){farSheet();return}if(firstPlayDue()){firstPlaySheet();return}startWizard()};
-// Before the first real crawl: the safety basics, agreed once.
-function safetySheet(next){sheet(`<h3>Before you head out</h3><div class="safe">
+// Before the first real crawl: no 18+ or safety sheet any more (Dec 2026). The terms cover age and safety;
+// the sheet below is kept for reference but never shows.
+function safetySheet(next){S.safeOK=Date.now();save();next();return;sheet(`<h3>Before you head out</h3><div class="safe">
   <p><b>Walk, don’t run.</b> The clock never needs you to rush.</p>
   <p><b>Drinking is optional.</b> Know your limit.</p>
   <p><b>Eyes up at roads.</b> Check the app when you’ve stopped, not while you’re crossing.</p>
