@@ -5380,8 +5380,11 @@ function spinOne(k){if(spinning)return;const L=p1Pools(),w=(k&&L.find(x=>x.k===k
         const st=$("p1Stage");if(!st)return;
         // same landing as a crawl spin: the card takes the wheel's place, and the lit slot grows into it with the name riding into its title
         const y=you(),o=openState(pick,now()),bf=`<span>${I.clock} ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>${y?`<span>${I.pin} ${mOrKm(dist(y,pick))}</span>`:""}`;
-        st.innerHTML=sheetCard(pick,bf);bindSheetCard(pick,bf);   // the card is the wheel’s exact size (CSS), so nothing moves as it lands
-        $("p1Acts").innerHTML=`<a class="btn dir" href="${esc(dirURL(pick))}" target="_blank" rel="noopener">${I.nav} Directions</a><button class="btn dark" type="button" id="p1Again">Spin again</button>`;
+        // laid out like the crawl's card: Directions inside the card, a quiet Re-spin link under it
+        const dirA=`<a class="btn dir" href="${esc(dirURL(pick))}" target="_blank" rel="noopener">${I.nav} Directions</a>`,withDir=h=>h.replace(/<\/div>$/,dirA+"</div>");
+        st.innerHTML=withDir(sheetCard(pick,bf));bindSheetCard(pick,bf);   // the card is the wheel’s exact size (CSS), so nothing moves as it lands
+        {const c=st.querySelector(".sheetbar");if(c)new MutationObserver(()=>{const n=st.querySelector(".sheetbar");if(n&&!n.querySelector(".btn.dir"))n.insertAdjacentHTML("beforeend",dirA)}).observe(st,{childList:true})}   // the photo arriving redraws the card: keep Directions on it
+        $("p1Acts").innerHTML=`<div class="again"><button class="txtbtn skiplink" type="button" id="p1Again">Re-spin</button></div>`;
         $("p1Again").onclick=()=>spinOne(w.k);
         reveal(info,st)})};
     r=makeReel($("s1Reel"),w.pool.map(v=>v.name),{hint:true,onRelease:v=>go_(v)});
