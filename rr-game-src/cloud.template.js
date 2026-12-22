@@ -674,7 +674,7 @@ function onLive(id,d){
   if(!d){if(S.follow===id){S.follow=null;save();closeFollow();if(fvNote){fvNote="";natCall("CrawlNotify","clear").catch(()=>{})}toast("That crawl’s not live any more",3000)}return}
   const me=ME&&ME.uid,g=G();
   if(g&&g.live===id&&d.host!==me){   // the spin was handed over or taken: this phone becomes a follower
-    if(fv&&fvPrev)closeFollow();handStash(g);if(NATIVE&&armLive){armLive="";natCall("CrawlNotify","hostBeat",{disarm:true}).catch(()=>{})}g.handedOff=true;S.game=null;S.follow=id;save();stopWatch();closeSheet();
+    if(fv&&fvPrev)closeFollow();handStash(g);if(NATIVE&&armLive){armLive="";natCall("CrawlNotify","hostBeat",{disarm:true}).catch(()=>{})}g.handedOff=true;S.game=null;S.follow=id;save();if(!d.ended)visSend(id,g,d);stopWatch();closeSheet();
     if(d.ended){followEnded(d);return}
     toast(`${esc(crawlWho(d,d.host,d.hostName)||"Someone else")} is the host now`,3500);go("home");openFollow();return}
   if(S.follow===id&&d.host===me&&!d.ended){takeSpin(d);return}   // handed to this phone
@@ -685,7 +685,7 @@ function onLive(id,d){
   if(S.follow===id){if(d.ended)followEnded(d);else{offerAsk(d);guestTurn(d);
       // the host's wheel is turning and already knows where it stops: fetch that photo now, so the card lands with it
       const g_=fvGame(d),r_=g_.spinRes;if(r_&&r_.at===g_.spinAt&&r_.id!==fvPre){fvPre=r_.id;const v_=byId(r_.id);if(v_&&phMem[r_.id]===undefined)barPhoto(v_).catch(()=>{})}}paintFollow();if(!fv){let gg={};try{gg=JSON.parse(d.g)}catch(e){}followNote(d,gg,Date.now()+(d.off||0))}}
-  if(g&&g.live===id){paintMembers(d,id);if(d.host===me){offerWatch(d);wMerge(g,d);turnMerge(g,d)}if(d.host===me){const P=hostPongs(d);if(P)cloud().then(B=>B.set(`live/${id}`,{pongs:P,beat:Date.now()},true)).catch(()=>{})}}}
+  if(g&&g.live===id){paintMembers(d,id);if(d.host===me){offerWatch(d);visTake(g,d);wMerge(g,d);turnMerge(g,d)}if(d.host===me){const P=hostPongs(d);if(P)cloud().then(B=>B.set(`live/${id}`,{pongs:P,beat:Date.now()},true)).catch(()=>{})}}}
 // Your spin on a live crawl: each follower spins on their own phone and writes it to their member entry; the host’s
 // phone adds it to the card with their name. The host’s own wheel stays open for anyone not following.
 function wMerge(g,d){const w=g.wild,m=w&&WMETA[w.text];if(!m||!m.multi||d.ended)return;const k=wKey(w);let ch=false;w.fu=w.fu||{};
@@ -1215,7 +1215,7 @@ function offerAsk(d){const o=d.offer,me=ME&&ME.uid,up=$("sheet").open&&$("ofY");
 async function giveSpinTo(u){const d=liveDoc,m=d&&d.members&&d.members[u],g=G();if(!g||!m)return;if(g.turn){delete g.turn;clearTimeout(turnT);save()}await liveSync(true);const B=await cloud();
   // the whole crawl written in one go (a merge would leave the new host listed as following too)
   try{const ok=await B.tx(`live/${g.live}`,dd=>{if(!dd||dd.host!==ME.uid)return undefined;const members=Object.assign({},dd.members);delete members[u];members[ME.uid]={n:crawlName(),j:g.startedAt||Date.now(),b:0,was:1,p:myPic()};
-      const o=Object.assign({},dd,{host:u,hostName:m.n||"",hostPic:m.p||"",members,beat:Date.now(),away:0});delete o.offer;return o});
+      const o=Object.assign({},dd,{g:gameForCloud(g),host:u,hostName:m.n||"",hostPic:m.p||"",members,beat:Date.now(),away:0});delete o.offer;return o});
     if(ok){closeSheet();track("live_handover")}}catch(e){toast("Couldn’t hand it over. Check your signal.",3000)}}
 // the end: the host’s final crawl goes to the doc; followers copy it to their tab from the bar they joined
 // called off before the clock started: followers go home, nothing’s saved
@@ -1269,17 +1269,37 @@ async function followMetaPull(){if(!cloudOn()||Date.now()-metaAt<60000)return;
   if(ch){saveH();if(S.route==="end"||S.route==="hist")render()}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(H.some(r=>r.followed&&r.bodWait))metaAt=0;followMetaPull()}});
 setTimeout(()=>{try{followMetaPull()}catch(e){}},2500);   // opening the app fresh (it was fully closed) checks too
+// A host's phone with no signal keeps logging rooftops the others never hear about. If someone takes the crawl over
+// meanwhile, they carry on from an older copy. When the first phone's back it sends what's missing (in its own entry),
+// and whoever's hosting folds those rooftops in, in the order they happened.
+function visMerge(g,o){if(!g||!o)return 0;const V=(g.visits||[]).slice(),by=new Map(V.map(v=>[v.id,v])),jv=g.jp&&V[g.jp.leg];let n=0,ch=0;
+  (o.v||[]).forEach(v=>{if(!v||v.arrivedAt==null)return;const h=by.get(v.id);
+    if(!h){const x=Object.assign({},v);delete x._flew;V.push(x);by.set(v.id,x);n++}
+    else{if(h.arrivedAt==null||h.arrivedAt>v.arrivedAt){h.arrivedAt=v.arrivedAt;ch=1}}});
+  if(!n&&!ch)return 0;V.sort((a,b)=>(a.arrivedAt==null?Infinity:a.arrivedAt)-(b.arrivedAt==null?Infinity:b.arrivedAt));
+  V.forEach((v,i)=>{const nx=V[i+1];if(nx&&nx.arrivedAt!=null&&!v.leftAt){v.leftAt=nx.arrivedAt;if(v.counted==null)v.counted=v.leftAt-v.arrivedAt>=DWELL_MIN*60000}});
+  g.visits=V;if(jv)g.jp.leg=V.indexOf(jv);else if(g.jp&&g.jp.leg!=null)g.jp.leg+=n;
+  const W=g.wlog||[],has=new Set(W.map(x=>x&&x.id));const add=(o.w||[]).filter(x=>x&&x.id&&!has.has(x.id));if(add.length)g.wlog=add.concat(W);
+  if(V[0]&&V[0].arrivedAt&&g.startedAt>V[0].arrivedAt)g.startedAt=Math.min(o.s||V[0].arrivedAt,V[0].arrivedAt);
+  return n||ch}
+const visOf=g=>({v:(g.visits||[]).filter(v=>v&&v.arrivedAt!=null),w:(g.wlog||[]).filter(x=>x&&typeof x==="object"&&x.id),s:g.startedAt||0});
+function visSend(id,g,d){const me=ME&&ME.uid,o=visOf(g),has=new Set((fvGame(d).visits||[]).map(v=>v.id));if(!me||!o.v.some(v=>!has.has(v.id)))return;
+  cloud().then(B=>B.set(`live/${id}`,{members:{[me]:{hv:JSON.stringify(o)}}},true)).catch(e=>console.warn("send rooftops",e))}
+const hvSeen={};
+function visTake(g,d){let ch=0;Object.entries(d.members||{}).forEach(([u,m])=>{if(!m||!m.hv||hvSeen[u]===m.hv)return;hvSeen[u]=m.hv;try{ch+=visMerge(g,JSON.parse(m.hv))?1:0}catch(e){}});
+  if(!ch)return;save();if(S.route==="play"&&!spinning)renderPlay();liveSync(true)}
+
 // This phone ended a crawl someone else had taken over: its own copy only goes up to when it lost the crawl, so it's
 // dropped and the real one (from whoever has it now) lands instead, with this phone's photos and clips
 function lostCrawl(rec,d){const id=rec.liveId,i=H.findIndex(r=>r.id===rec.id);if(i>=0){H.splice(i,1);saveH()}
   handStash(Object.assign({},rec,{live:id}));if(S.lastEnd===rec.id){delete S.lastEnd;delete S.rackEnd;delete S.bodDue}
-  S.follow=id;save();liveDetach();
+  S.follow=id;save();liveDetach();if(!d.ended)visSend(id,rec,d);
   if(d.ended){go("home");liveAttach();return}   // its watch brings followEnded straight in
   go("home");liveAttach().then(()=>openFollow()).catch(()=>{});toast(`${esc(crawlWho(d,d.host,d.hostName)||"Someone else")} is the host now`,3500)}
 // Photos taken and clips filmed on this phone while it had the crawl stay with it: kept aside when the crawl moves to
 // another phone, and put back on this phone's copy when it ends
 function handStash(g){if(!g||!g.live)return;S.handed=S.handed||{};const o=S.handed[g.live]||{gids:[],photos:[]};if(!o.gids.includes(g.id))o.gids.push(g.id);
-  o.photos=(o.photos||[]).concat((g.photos||[]).filter(p=>!(o.photos||[]).includes(p))).slice(-3);if((g.trail||[]).length)o.trail=g.trail;o.at=Date.now();S.handed[g.live]=o;Object.keys(S.handed).forEach(k=>{if(Date.now()-(S.handed[k].at||0)>7*864e5)delete S.handed[k]})}
+  o.photos=(o.photos||[]).concat((g.photos||[]).filter(p=>!(o.photos||[]).includes(p))).slice(-3);if((g.trail||[]).length)o.trail=g.trail;o.vis=visOf(g);o.at=Date.now();S.handed[g.live]=o;Object.keys(S.handed).forEach(k=>{if(Date.now()-(S.handed[k].at||0)>7*864e5)delete S.handed[k]})}
 function clipMove(from,to){return clipList(from).then(L=>Promise.all(L.map(c=>clipPut(Object.assign({},c,{game:to},clipNat()?{blob:undefined}:{})))).then(()=>L.length)).catch(()=>0)}
 function handBack(r,id){const o=S.handed&&S.handed[id];if(!o)return;
   if(o.photos&&o.photos.length){const hp=(r.photos||[])[0];r.photos=(hp&&!o.photos.includes(hp)?[hp]:[]).concat(o.photos.slice(-3));if(r.ownMeta&&!r.photo)r.photo=o.photos[o.photos.length-1]}   // the starter's crawl card gets their photo; anyone else's photos stay with their copy
@@ -1311,6 +1331,7 @@ function followEnded(d){if(!d.rec)return;const id=S.follow;if(S.gone&&S.gone["f"
   let gT={};try{gT=JSON.parse(d.g)}catch(e){}if(gT.test&&!S.test){leaveFollow();closeSheet();toast("That was a test crawl, so it’s not on your tab",3500);go("home");return}   // a test crawl stays out of a real tab
   {const cw={},o=ownerInfo(d);if(o.u&&o.u!==ME.uid)cw[o.u]={n:o.n,p:o.p,host:1};if(d.host&&d.host!==ME.uid&&!cw[d.host])cw[d.host]={n:d.hostName||"",p:d.hostPic||""};
     Object.entries(r.crew||Object.fromEntries(Object.entries(d.members||{}).map(([u,m])=>[u,{n:m.n||"",p:m.p||""}]))).forEach(([u,m])=>{if(u!==ME.uid&&!cw[u])cw[u]=Object.assign({},m,{host:0})});r.crew=cw}
+  if(S.handed&&S.handed[id]&&S.handed[id].vis)visMerge(r,S.handed[id].vis);   // the crawl ended before this phone could send its rooftops: at least its own copy has them
   handBack(r,id);pushH(r);syncH();matesFrom(d);track("live_landed",{bars:r.visits.length});afterNote(r);metaWatch(id);
   // followers get the same ending as the host: straight onto the summary, with the stats racking up. No sign-in ask here
   // (they’re out, a few drinks in); the day-after card and My Tab ask instead.
