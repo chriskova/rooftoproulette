@@ -5372,6 +5372,7 @@ function spinOne(k){if(spinning)return;const L=p1Pools(),w=(k&&L.find(x=>x.k===k
         ding();buzz([40,30,60]);const el=$("s1Reel");if(el&&typeof confettiBurst==="function"){const b=el.getBoundingClientRect();confettiBurst(b.left+b.width/2,b.top+b.height/2,24)}
         setTimeout(()=>{if($("s1Reel"))barSheet(pick,null,{back:()=>spinOne(w.k)})},700)})};
     r=makeReel($("s1Reel"),w.pool.map(v=>v.name),{hint:true,onRelease:v=>go_(v)});
+    $("s1Reel").addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});   // flicking the wheel shouldn’t drag the pop-up shut
     $("s1Go").onclick=()=>go_()})}
 function p1PoolPick(cur){const L=p1Pools();
   sheet(`<h3>Pick from</h3><div class="card list p1list">${L.map(x=>`<button class="p1opt" type="button" data-k="${esc(x.k)}" aria-pressed="${x.k===cur}"><span class="t"><b>${esc(x.label)}</b><small>${x.pool.length} open</small></span>${x.k===cur?'<i class="p1tick" aria-hidden="true">'+(typeof TICK==="string"?TICK:"✓")+'</i>':""}</button>`).join("")}</div>`,()=>{
