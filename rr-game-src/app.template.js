@@ -927,6 +927,8 @@ function homeOpen(){const el=$("homeOpen");if(!el)return;const t=now(),L=VENUES.
 // The name grows on tall phones (--hs). If something extra shows (the Hit list row), scale it back until it all fits.
 function fitHome(){const v=$("v-home");if(!v||!v.offsetParent)return;let k=1;v.style.setProperty("--hs",k);
   while(k>0&&v.scrollHeight>v.clientHeight+1){k=Math.max(0,+(k-.1).toFixed(2));v.style.setProperty("--hs",k)}
+  // big text (Android scales every font): the name shrinks until it fits across the screen
+  {const n=v.querySelector(".brand span");let w=1;v.style.setProperty("--bw",w);while(n&&w>.6&&n.getBoundingClientRect().right>innerWidth-14){w=+(w-.04).toFixed(2);v.style.setProperty("--bw",w)}}
   // the big faded pin is a backdrop: its top sits halfway up "ROULETTE" (the TT) and its tip runs on under the tab bar, so it scales with the screen.
   // Its left edge sits 9% in from the left on every phone, so it bleeds off the right only.
   const lg=$("homeLogo"),im=lg&&lg.querySelector("img"),tb=$("tabs"),sp=v.querySelector(".brand span");
@@ -1045,7 +1047,7 @@ const zRange=o=>{if(!o||!o.lo)return {toR:rrToR,toX:rrToX,raw:x=>x>=RRALL?0:0.5*
   const k=Math.log(o.hi/o.lo),toR=x=>Math.round(o.lo*Math.exp(k*x/RRMAX)*10)/10,toX=r=>Math.round(Math.log(Math.max(o.lo,Math.min(o.hi,r))/o.lo)/k*RRMAX);
   return {toR,toX,raw:x=>o.lo*Math.exp(k*x/RRMAX),ticks:o.ticks,all:false,max:RRMAX,snap:r=>Math.round(r*20)/20}};
 const rrZoneHTML=o=>{const Z=zRange(o),sr=`<button class="rrme" type="button" id="rrHome" aria-label="Back to your location" hidden>${I.target}</button>
-      <div class="msearch">${I.search}<div id="rrQ" class="sfield" contenteditable="plaintext-only" role="searchbox" inputmode="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" data-hint="${o&&o.searchHint||"Search a suburb or rooftop"}"></div></div><div class="mres" id="rrRes" hidden></div>`;
+      <div class="msearch">${I.search}<div id="rrQ" class="sfield" contenteditable="plaintext-only" role="searchbox" inputmode="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" data-hint="${o&&o.searchHint||"Suburb or rooftop"}"></div></div><div class="mres" id="rrRes" hidden></div>`;
   return (o&&o.row?`<div class="rrmap stack">${sr}<div class="map rrcanvas"><div id="rrMap"></div><i class="rrpin" id="rrPin"></i><button class="mcard" type="button" id="rrCard" hidden></button></div></div>`
     :`<div class="map rrmap"><div id="rrMap"></div><i class="rrpin" id="rrPin"></i>${sr}<button class="mcard" type="button" id="rrCard" hidden></button></div>`)+`
       <div class="rrsum"><b id="rrLbl"></b>${o&&o.row?"":`<button class="rrnb" type="button" id="rrNB"><span id="rrN"></span> <span class="chev">›</span></button>`}</div>
@@ -1244,7 +1246,7 @@ function renderQuick(){
   const caret=`<svg class="cr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
   const allN=rrPool(q.z,t,!!q.newOnly).all.length;   // tab counts are what’s in each pool, open or not; the button at the bottom says how many are open
   const chips=lists.length?`<div class="fstabs" role="tablist">${[["","Zone",allN]].concat(lists.map(k=>[k,listName(k),listOf(k).length])).map(([k,l,n])=>`<button type="button" role="tab" data-k="${k}" aria-selected="${(q.list||"")===k}">${k==="want"?`<i class="tbi">${HEART}</i>`:k==="fav"?`<i class="tbi">${HRT}</i>`:""}${l}${k?` <span>${n}</span>`:""}</button>`).join("")}</div>`:"";
-  b.innerHTML=top+head+rrZoneHTML({searchHint:"Search a suburb or rooftop"}).replace('<button class="mcard"',chips+'<button class="mcard"');
+  b.innerHTML=top+head+rrZoneHTML({searchHint:"Suburb or rooftop"}).replace('<button class="mcard"',chips+'<button class="mcard"');
   bindTop();
   const visN=z=>q.list?0:rrPool(z,now(),false).all.filter(v=>!isNew(v.id)).length;
   // Skip visited on the panel under the distance, like timed setup’s Skip row:
@@ -1375,7 +1377,7 @@ function renderWiz(){
   $("wSum").hidden=!picks.length;
   $("wSum").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{w.step=+b.dataset.s;save();renderWiz()});
   if(w.step===0){
-    body.innerHTML=`<div><div class="eyebrow" style="margin-bottom:6px">New crawl</div><h1 class="q">Pick your crawl</h1></div>
+    body.innerHTML=`<div><div class="eyebrow" style="margin-bottom:8px">New crawl</div><h1 class="q">Pick your crawl</h1></div>
       <div class="opts">
         <button class="opt" type="button" role="radio" data-l="60" aria-checked="${!w.rr&&w.len===60}"><span class="ic">${I.pair}</span><span class="t"><b>1 hour <span class="ppl">Best for 2–3</span></b><small>Time for a few rooftops.</small></span></button>
         <button class="opt" type="button" role="radio" data-l="120" aria-checked="${!w.rr&&w.len===120}"><span class="ic">${I.group}</span><span class="t"><b>2 hours <span class="ppl">Best for 4+</span></b><small>More rooftops or longer stays.</small></span></button>
@@ -1392,7 +1394,7 @@ function renderWiz(){
   if(w.step===1){
     // drag the circle where you’re starting; the size moves in 100 m steps within what this game length allows
     const R1=w.len===60?{lo:.5,hi:1,step:.1,ticks:[[.5,"Less travel"],[1,"More rooftops"]]}:{lo:.5,hi:2,step:.1,ticks:[[.5,"Less travel"],[2,"More rooftops"]]};
-    R1.searchHint="Search a suburb or rooftop";   // search floats on the map; the open count sits beside the distance, like R&R
+    R1.searchHint="Suburb or rooftop";   // search floats on the map; the open count sits beside the distance, like R&R
     const me=w.me||null;
     if(!me&&!w._loc){w._loc=1;permState().then(st=>{if(st==="granted"&&S.route==="wiz"&&S.wiz===w&&w.step===1)useMe()})}
     if(!w.z){const rr0=Math.min(R1.hi,Math.max(R1.lo,recRadius(w.len))),near=me&&openIn(me,rr0).length>=2,cb=cbdOf(me);
@@ -1841,7 +1843,9 @@ const shortSub=n=>{n=String(n||"");const city={Sydney:"Syd",Melbourne:"Melb",Bri
   let s_=n.replace(/^(Sydney|Melbourne|Brisbane|Adelaide|Canberra) CBD$/,(m,c)=>city[c]+" CBD").replace(/\bNorth\b/g,"Nth").replace(/\bSouth\b/g,"Sth").replace(/\bEast\b/g,"E.").replace(/\bWest\b/g,"W.").replace(/\bMount\b/g,"Mt").replace(/\bPoint\b/g,"Pt").replace(/\bSaint\b/g,"St");
   return s_};
 // swap in the short name wherever the full one is being cut off
-function fitZt(root){(root||document).querySelectorAll(".mixp .zt[data-s]").forEach(el=>{if(el.dataset.full==null)el.dataset.full=el.textContent;if(el.textContent!==el.dataset.full)el.textContent=el.dataset.full;if(el.scrollWidth>el.clientWidth+1)el.textContent=el.dataset.s})}
+function fitZt(root){(root||document).querySelectorAll(".mixp .zt[data-s]").forEach(el=>{if(el.dataset.full==null)el.dataset.full=el.textContent;if(el.textContent!==el.dataset.full)el.textContent=el.dataset.full;if(el.scrollWidth>el.clientWidth+1)el.textContent=el.dataset.s;
+  // big text on a small phone: even the short name doesn’t fit, so the pills go onto two rows
+  const L=el.closest(".mixline");if(L){L.classList.remove("two");if(el.scrollWidth>el.clientWidth+1){L.classList.add("two");el.textContent=el.dataset.full}}})}
 new MutationObserver(rs=>{if(rs.every(r=>r.target.closest&&r.target.closest(".zt")))return;if(document.querySelector(".mixp .zt[data-s]"))requestAnimationFrame(()=>fitZt())}).observe(document.body,{childList:true,subtree:true});
 addEventListener("resize",()=>fitZt());
 const mixZoneHTML=g=>CR(g)||!mixPre(g)?"":`<div class="mixzone"><button class="mixp" type="button" data-mx="zone">${I.pin}<span class="zt">${esc(g.areas[g.areas.length-1])} · ${rLabel(g.radius)}</span>${MIX_CV}</button></div>`;
@@ -4394,7 +4398,15 @@ function rollWild(g,id){
   g.wild={id,text:w,leg,t0:now()};g.lastWild=w;if(w===PICK3)g.pick3=true;
   if(!g.demo){markDeal(w);if(before<WILDS.length&&freePlayed()>=WILDS.length&&!S[WK("wfinished")]){S[WK("wfinished")]=true;g.wild.last=true}}
 }
-function renderClock(){
+// The clock shares its row with the rooftop count and the buttons. Hours, or a phone set to big text, make it too wide, so it shrinks to fit.
+let clockFitK="";
+function clockFit(){const b=$("clockT"),row=b&&b.closest(".ptop");if(!row||!row.clientWidth)return;const cam=document.body.classList.contains("camon"),k=[b.textContent.length,row.clientWidth,cam,S.route,$("pCount").textContent.length].join();
+  if(k===clockFitK)return;clockFitK=k;b.style.fontSize="";if(cam)return;
+  const rg=document.createRange();rg.selectNodeContents(b);const W=()=>rg.getBoundingClientRect().width,w=W(),side=Math.max(...[...row.querySelectorAll(".count,.pbtns")].map(e=>e.scrollWidth)),room=row.clientWidth-2*side-20;
+  if(w>room&&room>60){let f=parseFloat(getComputedStyle(b).fontSize)*room/w;b.style.fontSize=f.toFixed(1)+"px";const w2=W();if(w2>room)b.style.fontSize=(f*room/w2).toFixed(1)+"px"}}   // measured twice: the phone's text size is applied on top of whatever we set
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{clockFitK="";if(S.route==="play")clockFit()});
+function renderClock(){renderClock0();clockFit()}
+function renderClock0(){
   const g=G();if(!g)return;{const lt=$("lvT"),d=leaving();if(lt&&d)lt.textContent=mmss(now()-d.arrivedAt)}const r=remaining(),tot=g.len*60000;
   if(CR(g)){$("clock").className="clock cruise";$("tbar").hidden=true;
     // laid out like timed: R&R big where the clock goes, one short line under it. The zone and the pool are pills under that.
@@ -6027,7 +6039,8 @@ function settingsSheet(){
   let pg=$("setPage");const fresh=!pg;
   if(fresh){pg=document.createElement("div");pg.id="setPage";pg.className="setpage";document.body.appendChild(pg);
     try{history.pushState({setPage:1},"")}catch(e){}requestAnimationFrame(()=>requestAnimationFrame(()=>pg.classList.add("on")))}
-  if($("sheet").open)closeSheet();
+  // Redrawn while open (your account finished loading, say): a sheet opened from here stays up
+  if($("sheet").open&&!(!fresh&&$("sheetBody").querySelector("[data-pm],#suMail,#ccAll,#ccY")))closeSheet();
   const tg=(id,on,t,sub)=>`<button class="strow tgl" type="button" id="${id}" role="switch" aria-checked="${!!on}"><span class="t"><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span><span class="sw"></span></button>`;
   const lk=(id,t,val,cls)=>`<button class="strow${cls?" "+cls:""}" type="button" id="${id}"><span class="t"><b>${t}</b></span>${val!=null?`<span class="sval" id="${id}S">${val}</span>`:""}<i class="chev" id="${id}C">›</i></button>`;
   const grp=(h,rows)=>rows.filter(Boolean).length?`<div class="sgh">${h}</div><div class="sgrp">${rows.filter(Boolean).join("")}</div>`:"";
@@ -6408,15 +6421,19 @@ function staleEnd(){const g=G();if(!g||g.demo)return false;
   const due=endDue(g);if(due==null||(!CR(g)&&now()-due<QUIET_END_MS))return false;
   track("crawl_quiet_end",{mode:CR(g)?"rr":"rush",hours:Math.round((now()-due)/3600000)});if(CR(g))g.autoEnded=true;endGame(due,true);return true}
 /* ---------- boot ---------- */
+{const left=()=>{S.hidAt=Date.now();save()};document.addEventListener("visibilitychange",()=>{if(document.hidden)left()});addEventListener("pagehide",left)}
 if(S.game&&!S.test&&!S.game.demo)startWatch();
 // no crawl on: nothing of ours should be sitting in the notification shade (left over from a crawl that ended while the page was elsewhere)
 else if(NATIVE&&!S.game){natCall("CrawlNotify","clear").catch(()=>{});const BG=bgGeo();if(BG)bgOrphan(BG)}
 if(S.test&&!S.game&&S.fake){S.fake=null;save()}
 if(navigator.permissions&&navigator.geolocation)permState().then(s=>{if(s==="granted")getOnce().then(()=>{render();[zMap,bMap].forEach(setMe)}).catch(()=>{})});
-if(S.onboarded&&(S.route!=="intro"||S.introReplay)){S.introReplay=false;S.route=S.game?"play":"home";
+if(S.onboarded&&(S.route!=="intro"||S.introReplay)){S.introReplay=false;
+  // Phones close apps in the background to free up memory. Back within 10 minutes with no crawl on: the same screen, a half-done setup too
+  const same=!S.follow&&!location.hash&&S.hidAt&&Date.now()-S.hidAt<6e5&&S.appv===APPV&&(S.route==="bars"||S.route==="hist"||(S.route==="wiz"&&S.wiz)||(S.route==="quick"&&S.quick));
+  if(S.game)S.route="play";else if(!same)S.route="home";
   // a crawl that ended while the app was closed (a followed crawl the host ended, say) opens on its summary, not home
   if(!S.game&&S.rackEnd&&typeof H!=="undefined"&&H.some(r=>r.id===S.rackEnd)){S.lastEnd=S.rackEnd;S.endBack="home";S.route="end"}
-  save()}   // a fresh open always lands on Play
+  save()}   // otherwise a fresh open lands on Play
 try{render()}catch(e){console.error(e)}// After an app update, open fresh: a crawl that was set up but never spun is dropped and you land on home.
 // A crawl that’s actually under way is kept (phones update apps on their own, even mid-crawl).
 if(S.appv!==APPV){const g0=S.game;let dropped=false;if(g0&&!g0.demo&&!g0.started){S.game=null;dropped=true;stopWatch();if(g0.live&&typeof liveCancel==="function")try{liveCancel(g0.live)}catch(e){}}
