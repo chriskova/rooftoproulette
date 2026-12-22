@@ -3254,7 +3254,7 @@ function placeClose(){const p=$("bPlace");if(!p||bpState==="closed")return;place
     if(!moved){if(bpState==="peek")placeSet("open");else placeSet(bpState);return}
     placeSet(v>0.4||(dy>0&&cur>placeY("peek")/2)?"peek":v<-0.4||cur<placeY("peek")/2?"open":bpState)});
   p.addEventListener("click",e=>{if(bpState==="peek"&&e.target.closest(".bphead,.bpgrab"))placeSet("open")})})();
-function sheet(html,bind){backArm();$("sheet")._back=null;$("sheet")._lock=false;{const dock=sheetDockReq,d_=$("sheet");sheetDockReq=false;if(d_.open&&!!d_._dock!==dock)d_.close();d_._dock=dock;d_.classList.toggle("dock",dock);d_.classList.remove("peek")}{const d_=$("sheet");if(!d_.open){d_.classList.add("fresh");clearTimeout(d_._fr);d_._fr=setTimeout(()=>d_.classList.remove("fresh"),380);sheetFree()}}
+function sheet(html,bind){backArm();$("sheet")._back=null;delete $("sheet").dataset.noos;$("sheet")._lock=false;{const dock=sheetDockReq,d_=$("sheet");sheetDockReq=false;if(d_.open&&!!d_._dock!==dock)d_.close();d_._dock=dock;d_.classList.toggle("dock",dock);d_.classList.remove("peek")}{const d_=$("sheet");if(!d_.open){d_.classList.add("fresh");clearTimeout(d_._fr);d_._fr=setTimeout(()=>d_.classList.remove("fresh"),380);sheetFree()}}
   const d=$("sheet"),h0=d.open?d.getBoundingClientRect().height:0;if(d.open)sheetFree();
   d.classList.remove("full","tq");$("sheetBody").innerHTML=html;fillPhotos($("sheetBody"));if(bind)bind();if(!d.open){if(d._dock)d.show();else d.showModal()}dockState();
   // already open: ease from the old height to the new one (one pop-up leading to the next shouldn’t jump)
@@ -5370,21 +5370,26 @@ function p1Default(L){const rg=S.barsFilter!=="zone"&&S.barsRegion&&S.barsRegion
   return (rg&&L.find(x=>x.k===rg))||L.find(x=>x.k==="near"&&x.pool.length)||L.find(x=>x.k==="all")}
 function spinOne(k){if(spinning)return;const L=p1Pools(),w=(k&&L.find(x=>x.k===k))||p1Default(L);
   if(!k&&w.k==="map"&&w.pool.length<2){toast(w.pool.length?"Only 1 open on the map. Zoom out for more":"None open on the map. Zoom out for more",2600);buzz(10);return}
-  const poolLine=`<button class="p1pool" type="button" id="p1Pool"><b>${esc(w.label)}</b><span>${w.pool.length} open</span>${I.chev||'<span class="p1ch" aria-hidden="true">›</span>'}</button>`;
-  if(!w.pool.length){sheet(`<h3>Pick one for me</h3>${poolLine}<p class="note" style="margin-top:var(--gap-label)">Nothing’s open here right now. Try another area.</p>`,()=>{$("p1Pool").onclick=()=>p1PoolPick(w.k)});return}
-  sheet(`<h3>Pick one for me</h3>${poolLine}<div class="s1reel" id="s1Reel"></div><div class="acts"><button class="btn" type="button" id="s1Go">Spin</button></div>`,()=>{
+  const poolLine=`<button class="p1pool" type="button" id="p1Pool"><b>${esc(w.label)}</b><span>${w.pool.length} open</span><span class="p1ch" aria-hidden="true">›</span></button>`;
+  const noos=()=>{$("sheet").dataset.noos=1};   // everything fits: no stretch or scroll while you spin
+  if(!w.pool.length){sheet(`<h3>Pick one for me</h3>${poolLine}<p class="note" style="margin-top:var(--gap-label)">Nothing’s open here right now. Try another area.</p>`,()=>{noos();$("p1Pool").onclick=()=>p1PoolPick(w.k)});return}
+  sheet(`<h3>Pick one for me</h3>${poolLine}<div class="p1stage" id="p1Stage"><div class="s1reel" id="s1Reel"></div></div><div class="acts" id="p1Acts"><button class="btn" type="button" id="s1Go">Spin</button></div>`,()=>{noos();
     $("p1Pool").onclick=()=>{if(!spinning)p1PoolPick(w.k)};
     let r=null;const go_=vel=>{if(spinning||!r)return;ac();const pick=w.pool[Math.floor(Math.random()*w.pool.length)];barPhoto(pick,"browse");spinning=true;$("s1Go").disabled=true;
       r.spinTo(pick.name,vel===undefined?-(30+Math.random()*20):vel,info=>{spinning=false;S.one={id:pick.id,at:Date.now(),test:!!S.test};save();track("spin_one",{city:S.city,from:w.k==="near"||w.k==="map"?w.k:w.k==="all"?"city":"area"});
-        if(!$("s1Reel"))return;
-        // same landing as a crawl spin: the lit slot grows into the rooftop's card and the name rides into its title
-        const d=$("sheet"),h=d.getBoundingClientRect().height;d.style.minHeight=h+"px";   // hold the pop-up's size so the card lands where it's drawn
-        barSheet(pick,null,{back:()=>spinOne(w.k),sheet:true});requestAnimationFrame(()=>{reveal(info,$("sheetBody"));setTimeout(()=>{d.style.transition="min-height .35s cubic-bezier(.3,.75,.2,1)";d.style.minHeight="0px";setTimeout(()=>{d.style.transition="";d.style.minHeight=""},420)},1050)})})};   // then ease down to the card’s own height
+        const st=$("p1Stage");if(!st)return;
+        // same landing as a crawl spin: the card takes the wheel's place, and the lit slot grows into it with the name riding into its title
+        const y=you(),o=openState(pick,now()),bf=`<span>${I.clock} ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>${y?`<span>${I.pin} ${mOrKm(dist(y,pick))}</span>`:""}`;
+        st.innerHTML=sheetCard(pick,bf);bindSheetCard(pick,bf);   // the card is the wheel’s exact size (CSS), so nothing moves as it lands
+        $("p1Acts").innerHTML=`<a class="btn dir" href="${esc(dirURL(pick))}" target="_blank" rel="noopener">${I.nav} Directions</a><button class="btn dark" type="button" id="p1Again">Spin again</button>`;
+        $("p1Again").onclick=()=>spinOne(w.k);
+        reveal(info,st)})};
     r=makeReel($("s1Reel"),w.pool.map(v=>v.name),{hint:true,onRelease:v=>go_(v)});
     $("s1Reel").addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});   // flicking the wheel shouldn’t drag the pop-up shut
     $("s1Go").onclick=()=>go_()})}
-function p1PoolPick(cur){const L=p1Pools();
-  sheet(`<h3>Pick from</h3><div class="card list p1list">${L.map(x=>`<button class="p1opt" type="button" data-k="${esc(x.k)}" aria-pressed="${x.k===cur}"><span class="t"><b>${esc(x.label)}</b><small>${x.pool.length} open</small></span>${x.k===cur?'<i class="p1tick" aria-hidden="true">'+(typeof TICK==="string"?TICK:"✓")+'</i>':""}</button>`).join("")}</div>`,()=>{
+function p1PoolPick(cur){const L=p1Pools(),back=()=>spinOne(cur);
+  sheet(`<div class="sslv"><button class="ssbk" type="button" id="p1Back" aria-label="Back">${I.back}</button></div><h3>Pick from</h3><div class="card list p1list">${L.map(x=>`<button class="p1opt" type="button" data-k="${esc(x.k)}" aria-pressed="${x.k===cur}"><span class="t"><b>${esc(x.label)}</b><small>${x.pool.length} open</small></span>${x.k===cur?'<i class="p1tick" aria-hidden="true">'+TICK+'</i>':""}</button>`).join("")}</div>`,()=>{
+    $("sheet").dataset.noos=1;$("p1Back").onclick=back;$("sheet")._back=back;
     document.querySelectorAll(".p1opt").forEach(b=>b.onclick=()=>spinOne(b.dataset.k))})}
 function p1Bind(){const b=$("p1Btn");if(!b)return;if(bMapP&&!bMapP._p1){bMapP._p1=1;bMapP.then(m=>{if(!m)return;let q=0;const f=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;p1Badge()})};try{m.onMove(f)}catch(e){}try{if(m.onZoom)m.onZoom(f)}catch(e){}setTimeout(p1Badge,600)})}p1Badge();if(!b._i){b._i=1;b.innerHTML=tabIcons.play;b.onclick=()=>{p1TipOff();spinOne()}}
   S.tips=S.tips||{};if(!S.tips.pick1&&S.route==="bars"&&!$("sheet").open)setTimeout(p1Tip,600)}
