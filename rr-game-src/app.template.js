@@ -2159,6 +2159,13 @@ function reveal(info,scope,o){o=o||{};
   const ghost=document.createElement("div");ghost.className="flyname";ghost.innerHTML=words;
   Object.assign(ghost.style,font,{left:hr.left+"px",top:hr.top+"px",width:hr.width+"px",whiteSpace:getComputedStyle(h2).whiteSpace==="nowrap"?"nowrap":"normal"});
   host.appendChild(ghost);
+  // match what's actually drawn, not the stylesheet: Android can enlarge a card's title past its set size (the phone's
+  // font-size setting), which left the flying name smaller than the title it hands over to. Compare the first word as
+  // drawn in both and resize the flying name until they agree.
+  {const tn=[...h2.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());const w0=tn&&tn.textContent.match(/\S+/);
+    if(tn&&w0){const rg=document.createRange();rg.setStart(tn,w0.index);rg.setEnd(tn,w0.index+w0[0].length);
+      for(let i=0;i<3;i++){const want=rg.getBoundingClientRect().width,got=ghost.firstElementChild.getBoundingClientRect().width;
+        if(!want||!got||Math.abs(want-got)<.5)break;font.fontSize=(parseFloat(getComputedStyle(ghost).fontSize)*want/got)+"px";ghost.style.fontSize=font.fontSize}}}
   // a card whose title isn't the wheel's colour (Pick one's photo card): the name changes colour on the way, not in one step
   if(o.ink&&ghost.animate)ghost.animate([{color:info.ink||"#F5B83D",textShadow:"none"},{color:o.ink,textShadow:hs.textShadow}],{duration:D,easing:E,fill:"forwards"});
   const line=document.createElement("div");line.className="flyname";line.innerHTML=words;
