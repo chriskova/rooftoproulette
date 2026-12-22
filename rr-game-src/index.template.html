@@ -2905,7 +2905,9 @@ body.bpon #bView{bottom:calc(var(--tab) + max(var(--safe-area-inset-bottom,0px),
 .s1reel{height:290px;touch-action:none}
 .p1stage .bar.sheetbar{height:290px;box-sizing:border-box;margin:0;display:flex;flex-direction:column;justify-content:flex-end}
 .p1stage .sheetbar .btn.dir{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;text-decoration:none}.p1stage .sheetbar .btn.dir svg{width:20px;height:20px}
-#p1Acts .again{display:flex;justify-content:center}
+#p1Acts .again{display:flex;justify-content:center}#p1Acts .again .skiplink{margin:0}
+.p1stage.landed{margin-bottom:6px}
+.p1stage .bar h2{color:var(--amber-text)}   /* amber like the crawl's card, so the name keeps its colour as it lands */
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
 (function(){var d=document.documentElement;d.classList.add("fl");var done=function(){d.classList.remove("fl")};

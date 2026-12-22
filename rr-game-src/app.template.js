@@ -5375,9 +5375,11 @@ function spinOne(k){if(spinning)return;const L=p1Pools(),w=(k&&L.find(x=>x.k===k
   if(!w.pool.length){sheet(`<h3>Pick one for me</h3>${poolLine}<p class="note" style="margin-top:var(--gap-label)">Nothing’s open here right now. Try another area.</p>`,()=>{noos();$("p1Pool").onclick=()=>p1PoolPick(w.k)});return}
   sheet(`<h3>Pick one for me</h3>${poolLine}<div class="p1stage" id="p1Stage"><div class="s1reel" id="s1Reel"></div></div><div class="acts" id="p1Acts"><button class="btn" type="button" id="s1Go">Spin</button></div>`,()=>{noos();
     $("p1Pool").onclick=()=>{if(!spinning)p1PoolPick(w.k)};
-    let r=null;const go_=vel=>{if(spinning||!r)return;ac();const pick=w.pool[Math.floor(Math.random()*w.pool.length)];barPhoto(pick,"browse");spinning=true;$("s1Go").disabled=true;
+    let r=null;const go_=vel=>{if(spinning||!r)return;ac();const pick=w.pool[Math.floor(Math.random()*w.pool.length)];const phP=Promise.resolve(barPhoto(pick,"browse")).catch(()=>null);spinning=true;$("s1Go").disabled=true;
       r.spinTo(pick.name,vel===undefined?-(30+Math.random()*20):vel,info=>{spinning=false;S.one={id:pick.id,at:Date.now(),test:!!S.test};save();track("spin_one",{city:S.city,from:w.k==="near"||w.k==="map"?w.k:w.k==="all"?"city":"area"});
-        const st=$("p1Stage");if(!st)return;
+        Promise.race([phP,new Promise(res=>setTimeout(res,900))]).then(()=>land(info))});
+      // the photo's normally in by the time the wheel stops; if not, give it a moment so the card lands finished
+      const land=info=>{const st=$("p1Stage");if(!st)return;
         // same landing as a crawl spin: the card takes the wheel's place, and the lit slot grows into it with the name riding into its title
         const y=you(),o=openState(pick,now()),bf=`<span>${I.clock} ${o.open?"Open til "+clock12(o.closeAt):o.opens!=null?"Opens "+clock12(o.opens):(o.temp?"Temporarily closed":"Closed today")}</span>${y?`<span>${I.pin} ${mOrKm(dist(y,pick))}</span>`:""}`;
         // laid out like the crawl's card: Directions inside the card, a quiet Re-spin link under it
@@ -5386,7 +5388,7 @@ function spinOne(k){if(spinning)return;const L=p1Pools(),w=(k&&L.find(x=>x.k===k
         {const c=st.querySelector(".sheetbar");if(c)new MutationObserver(()=>{const n=st.querySelector(".sheetbar");if(n&&!n.querySelector(".btn.dir"))n.insertAdjacentHTML("beforeend",dirA)}).observe(st,{childList:true})}   // the photo arriving redraws the card: keep Directions on it
         $("p1Acts").innerHTML=`<div class="again"><button class="txtbtn skiplink" type="button" id="p1Again">Re-spin</button></div>`;
         $("p1Again").onclick=()=>spinOne(w.k);
-        reveal(info,st)})};
+        st.classList.add("landed");reveal(info,st)}};
     r=makeReel($("s1Reel"),w.pool.map(v=>v.name),{hint:true,onRelease:v=>go_(v)});
     $("s1Reel").addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});   // flicking the wheel shouldn’t drag the pop-up shut
     $("s1Go").onclick=()=>go_()})}
