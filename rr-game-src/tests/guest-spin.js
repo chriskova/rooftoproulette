@@ -11,7 +11,7 @@ await A.evaluate(()=>{S.game={id:"g1",mode:"rush",len:60,visits:[],skipped:[],ce
   S.game.visits.push({id:"the-glenmore",arrivedAt:now()-12*60000,leftAt:null,_ans:true});save();go("play")});
 await A.waitForTimeout(500);await A.click('#pPile');await A.waitForTimeout(800);await A.click('#siG');await A.waitForTimeout(2500);
 const id=await A.evaluate(()=>S.game.live);await A.evaluate(()=>closeSheet());console.log('owner on doc',await A.evaluate(()=>liveDoc.owner===ME.uid));
-await B.evaluate(id=>followLive(id),id);await C.evaluate(id=>followLive(id),id);await B.waitForTimeout(3000);
+await B.evaluate(id=>followLive(id,true),id);await C.evaluate(id=>followLive(id,true),id);await B.waitForTimeout(3000);
 await A.evaluate(()=>{S.game.reelOpen=true;save();renderPlay()});await A.waitForTimeout(800);
 console.log('who row:',await A.evaluate(()=>$('whoSpin')&&!$('whoSpin').hidden&&$('whoSpin').textContent));
 await A.screenshot({path:'/tmp/gs-host-row.png'});

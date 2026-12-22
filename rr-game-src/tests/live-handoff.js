@@ -11,7 +11,7 @@ await A.evaluate(()=>{S.game={id:"g1",mode:"rush",len:60,visits:[],skipped:[],ce
   S.game.visits.push({id:"the-glenmore",arrivedAt:now()-12*60000,leftAt:now()-4*60000,counted:true});S.game.target="the-mercantile";S.game.targetAt=now()-3*60000;S.game.targetFrom={lat:-33.8688,lng:151.2093};save();go("play")});
 await A.waitForTimeout(500);await A.click('#pPile');await A.waitForTimeout(800);await A.click('#siG');await A.waitForTimeout(2500);
 const id=await A.evaluate(()=>S.game.live);await A.evaluate(()=>closeSheet());
-await B.evaluate(id=>followLive(id),id);await B.waitForTimeout(3000);
+await B.evaluate(id=>followLive(id,true),id);await B.waitForTimeout(3000);
 await A.evaluate(()=>{S.game.visits.push({id:"the-mercantile",arrivedAt:now()-3*60000,leftAt:null});S.game.target=null;save();liveSync(true)});await A.waitForTimeout(1200);
 // Chris's phone dies: it stops syncing and answering
 await A.evaluate(async()=>{window.liveSync=()=>{};window.hostAway=()=>{};const C=await cloud();await C.set('live/'+S.game.live,{beat:Date.now()-4*60000},true)});

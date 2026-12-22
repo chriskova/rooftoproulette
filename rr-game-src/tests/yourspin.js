@@ -15,7 +15,7 @@ await A.waitForTimeout(500);
 console.log('host caption alone:',await A.evaluate(()=>{const c=document.querySelector('.wcap');return c&&c.textContent}));
 await A.click('#pPile');await A.waitForTimeout(800);await A.click('#siG');await A.waitForTimeout(2500);
 const id=await A.evaluate(()=>S.game.live);await A.evaluate(()=>closeSheet());
-await B.evaluate(id=>followLive(id),id);await B.waitForTimeout(3000);
+await B.evaluate(id=>followLive(id,true),id);await B.waitForTimeout(3000);
 console.log('follower popup:',await B.evaluate(()=>$("sheet").open&&document.querySelector('#sheetBody h3').textContent+' / '+document.querySelector('#sheetBody .note').textContent));
 await B.screenshot({path:'/tmp/ys-follower-pop.png'});
 await A.waitForTimeout(500);await A.evaluate(()=>renderPlay());

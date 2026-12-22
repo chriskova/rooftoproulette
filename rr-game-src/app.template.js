@@ -1998,6 +1998,7 @@ function makeReel(el,names,o){
   el.innerHTML=`<div class="frame"><i class="ffl"></i></div>${[...Array(13)].map(()=>`<div class="row"><span class="t"></span><span class="b"></span></div>`).join("")}${o.hint?`<div class="hint" aria-hidden="true"><i></i></div>`:""}`;
   const rows=[...el.querySelectorAll(".row")],frame=el.querySelector(".frame");
   let lastK=0,lastFl=0,moved=false,lastP=0,lastT=performance.now();
+  const FADE=document.body.classList.contains("camon")?.22:.24;   // names fade out over this much of the window, top and bottom
   const SIG=.62,OUT=.66,bump=d=>Math.exp(-(d/SIG)*(d/SIG));
   // where each name sits: spacing is wider near the middle (integrated once into a lookup table)
   const STEPD=.01,YT=[0];for(let i=1;i<=800;i++){const u=(i-.5)*STEPD;YT.push(YT[i-1]+(43+30*bump(u))*STEPD)}
@@ -2006,9 +2007,9 @@ function makeReel(el,names,o){
   const draw=()=>{const b=Math.round(R.p);
     const now_=performance.now(),spd=Math.abs(R.p-lastP)/Math.max(1,now_-lastT)*1000;lastP=R.p;lastT=now_;
     const fNow=Math.floor(R.p),fPrev=Math.floor(lastFl),crossed=fNow!==fPrev?Math.max(fNow,fPrev):null;lastFl=R.p;
-    if(crossed!==null){if(!o.quiet){tick(560+Math.random()*80);buzz(3)}
+    if(crossed!==null){if(!o.quiet){tick(560+Math.random()*80);if(now_-(R._bz||0)>70){R._bz=now_;buzz(3)}}
       // the slot’s lights flash with every name that passes: a fast flicker at speed, slow blinks as it winds down
-      if(frame&&frame.animate&&!R.landing){const dur=Math.round(Math.min(240,Math.max(70,900/Math.max(spd,1))));const fi=Math.min(1,.4+.6*Math.min(1,7/Math.max(spd,1)));frame._fl=performance.now();frame._fd=dur;frame._fi=fi;   // softer at full speed, full strength on the last few names
+      if(frame&&frame.animate&&!R.landing&&now_-(frame._fl||0)>90){const dur=Math.round(Math.min(240,Math.max(70,900/Math.max(spd,1))));const fi=Math.min(1,.4+.6*Math.min(1,7/Math.max(spd,1)));frame._fl=performance.now();frame._fd=dur;frame._fi=fi;   // softer at full speed, full strength on the last few names
         const fg=frame.firstChild;if(fg)fg.animate([{opacity:fi},{opacity:0}],{duration:dur,easing:"ease-out"})}}
     // the slot is pushed out while a name sits in its catch, and springs back once it’s rolled past (same range as the name’s own zoom)
     if(frame){const fin=Math.abs(R.p-Math.round(R.p))<.14&&spd<12&&!R.landing;if(fin!==frame._in){frame._in=fin;frame.style.transition="transform .2s cubic-bezier(.3,1.5,.5,1)";frame.style.transform=fin?"scale(1.025,1.09)":""}
@@ -2022,11 +2023,15 @@ function makeReel(el,names,o){
       if(r._k!==k){r._k=k;r._in=false;[t,bo].forEach(x=>{x.style.transition="none";x.style.transform=""})}
       if(t.textContent!==n){t.textContent=n;bo.textContent=n;r.classList.toggle("long",n.length>15);r.classList.toggle("xlong",n.length>26);r.classList.toggle("ph",n===PH);t.style.scale="";if(WR.has(n))r._wr=WR.get(n);else{const wt=t.offsetWidth,wb=bo.offsetWidth;r._wr=wt&&wb?wb/wt:1;WR.set(n,r._wr)}}
       const g=bump(d),y=yAt(d),ang=y/RAD;
-      if(Math.abs(ang)>1.4){r.style.opacity=0;continue}
+      const Y=RAD*Math.sin(ang),u_=(R.hgt/2+(Y<0?Y:-Y))/R.hgt,fd=Math.min(1,u_/FADE);
+      if(Math.abs(ang)>1.4||fd<=.01){if(!r._off){r._off=1;r.style.visibility="hidden"}continue}
+      if(r._off){r._off=0;r.style.visibility=""}
       const sx=OUT+(1-OUT)*Math.pow(g,.75),sy=OUT+(1-OUT)*Math.pow(g,1.5);
-      r.style.transform=`translateY(${RAD*Math.sin(ang)}px) rotateX(${-ang}rad) scale(${sx},${sy})`;
-      r.style.opacity=Math.pow(Math.cos(ang),1.3);
-      const w=Math.min(1,Math.max(0,(g-.2)/.55));bo.style.opacity=w;t.style.opacity=1-w;
+      // flat transforms, and the fade goes straight on the letters: fading the whole row (or masking the wheel) makes the
+      // phone draw every name to a separate picture first, every frame, which is what stuttered on older phones
+      r.style.transform=`translateY(${Y.toFixed(1)}px) scale(${sx.toFixed(3)},${(sy*Math.cos(ang)).toFixed(3)})`;
+      const op=Math.pow(Math.cos(ang),1.3),w=Math.min(1,Math.max(0,(g-.2)/.55));bo._a=op*w;t._a=op*(1-w);
+      bo.style.opacity=(bo._a*fd).toFixed(3);t.style.opacity=(t._a*fd).toFixed(3);
       // the thin copy widens to match the bold one only as they swap, so the swap looks like one name getting bolder
       t.style.scale=`${1+((r._wr||1)-1)*Math.min(1,g/.3)} 1`;
       r.classList.toggle("c",a<.5);
@@ -2104,7 +2109,7 @@ function punchLand(el,frame,name,done){
   const cx=fr.left+fr.width/2,cy=r0.top+r0.height/2,fs=parseFloat(cs.fontSize),INK=themeAmberText(c);   // centred on the slot (very long names overflow the wheel lopsided)
   const P=document.createElement("div");P.className="punch";P.textContent=name;
   Object.assign(P.style,{left:cx+"px",top:cy+"px",fontFamily:cs.fontFamily,fontWeight:cs.fontWeight,fontSize:cs.fontSize,letterSpacing:cs.letterSpacing,color:INK});
-  host.appendChild(P);row.style.visibility="hidden";
+  host.appendChild(P);row.style.visibility="hidden";row._off=1;
   const w0=P.offsetWidth||r0.width,fit=innerWidth*.94/w0,big=Math.min(2.3,fit);   // as big as the screen allows (very long names shrink to fit)
   const T=(k,x=0,y=0,r=0)=>`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(${r}deg) scale(${k})`;
   const HIT=170,QUAKE=0,HOLD=200,ALL=HIT+HOLD;
@@ -2287,11 +2292,11 @@ function jackpotSpin(vel){
 function jackpotRun(box,R_,vel,j,done,ctx){
   ac();
   const r=box.getBoundingClientRect(),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const ov=document.createElement("div");ov.className="jpx";
-  ov.innerHTML=`<i class="jpx-bg"></i><i class="jpx-glow l"></i><i class="jpx-glow r"></i><div class="jpx-streaks"></div>`;
+  const ov=document.createElement("div");ov.className="jpx bonus";
+  ov.innerHTML=`<i class="jpx-bg"></i><div class="jpx-streaks"></div>`;
   document.body.appendChild(ov);
   const filming=!!CAM.rec;   // filming a jackpot on an older phone: drop the streaks (they’re not in the clip) and go lighter on confetti
-  if(!calm&&!filming){const st=ov.querySelector(".jpx-streaks");for(let i=0;i<(S.lite?8:18);i++){const e=document.createElement("i"),left=i%2?78+Math.random()*20:Math.random()*20;
+  if(!calm&&!filming){const st=ov.querySelector(".jpx-streaks");for(let i=0;i<(S.lite?0:8);i++){const e=document.createElement("i"),left=i%2?78+Math.random()*20:Math.random()*20;
     Object.assign(e.style,{left:left+"vw",height:(40+Math.random()*90)+"px",animationDuration:(.45+Math.random()*.5)+"s",animationDelay:(-Math.random())+"s",opacity:.25+Math.random()*.5});st.appendChild(e)}}
   const ph=document.createElement("div");ph.style.height=r.height+"px";box.parentNode.insertBefore(ph,box);
   Object.assign(box.style,{position:"fixed",left:r.left+"px",top:r.top+"px",width:r.width+"px",margin:"0",zIndex:"2"});ov.appendChild(box);
@@ -2308,7 +2313,7 @@ function jackpotRun(box,R_,vel,j,done,ctx){
   ov.querySelector(".jpx-bg").animate([{opacity:0},{opacity:1}],{duration:700,easing:"cubic-bezier(.4,0,.2,1)",fill:"forwards"});   // only the dark fades in; the wheel stays solid
   let stopRiser=()=>{};
   const T=R_.spinTo(j.t,Math.min(-40,vel||-40),info=>{
-    ov.classList.add("won");confetti(ov,filming||S.lite?18:0);ctx.onLand&&ctx.onLand();
+    ov.classList.add("won");confetti(ov,filming||S.lite?12:0);ctx.onLand&&ctx.onLand();
     {const tt=ov.querySelector(".jpx-title");if(tt)tt.animate([{opacity:1},{opacity:0}],{duration:200,fill:"forwards"})}   // the card says Jackpot from here
     if(ov._ck){const ck=ov._ck;ov._ckA&&ov._ckA.cancel();ck.animate([{opacity:0},{opacity:1}],{duration:260,delay:120,easing:"ease-out",fill:"backwards"})}
     const fl=document.createElement("i");fl.className="jpx-flash";ov.appendChild(fl);fl.animate([{opacity:.9},{opacity:0}],{duration:600,easing:"ease-out",fill:"forwards"}).onfinish=()=>fl.remove();
@@ -2915,7 +2920,7 @@ function camDraw(){
       rrect(r,14,cam?"rgba(11,13,18,.35)":"rgba(245,184,61,.10)",fl>0?`rgb(${245+10*fl|0},${184+43*fl|0},${61+102*fl|0})`:"#F5B83D",2);
 })}
     const fe=document.body.classList.contains("camon")&&!rb.closest(".jpx")?.3:.24,fade=y=>{const u=(y-R_.top)/R_.height;return u<fe?Math.max(0,u/fe):u>1-fe?Math.max(0,(1-u)/fe):1};
-    rb.querySelectorAll(".row").forEach(row=>{const ro=parseFloat(row.style.opacity||"1");if(ro<.02||row.style.visibility==="hidden")return;[...row.children].forEach(sp=>{const a=ro*parseFloat(sp.style.opacity===""?"1":sp.style.opacity);if(a<.02)return;
+    rb.querySelectorAll(".row").forEach(row=>{const ro=parseFloat(row.style.opacity||"1");if(ro<.02||row.style.visibility==="hidden")return;[...row.children].forEach(sp=>{const a=ro*(sp._a!==undefined?sp._a:parseFloat(sp.style.opacity===""?"1":sp.style.opacity));if(a<.02)return;
       const r=sp.getBoundingClientRect(),f=fade(r.top+r.height/2);if(f<.02)return;const st_=camStyle(sp),col=st_.col,snap={getBoundingClientRect:()=>r,textContent:sp.textContent,offsetHeight:st_.h||r.height},font=st_.font;
       ops.push(()=>{x.save();x.font=`${font.fw} ${font.fs} ${font.ff}`;x.globalAlpha=a*f;x.fillStyle=col;if(!jp){x.shadowColor="rgba(0,0,0,.55)";x.shadowBlur=10*k;x.shadowOffsetY=2*k}x.textBaseline="middle";x.textAlign="center";const t=snap.textContent.toUpperCase(),m=x.measureText(t).width||1;
         x.translate((r.left+r.width/2)*k,(r.top+r.height/2)*k);x.scale(k*r.width/m,k*r.height/(snap.offsetHeight||r.height));x.fillText(t,0,0);x.restore()})})});
@@ -3048,6 +3053,7 @@ function fitPlay(){
     const ws=$("whoSpin"),wsOn=!!(ws&&!ws.hidden);if(ws)ws.classList.remove("tight");let room=rb.offsetHeight+(limit-last)-14;
     if(wsOn&&room<230){ws.classList.add("tight");const l2=Math.max(...[...v.querySelectorAll("#stage>:not(.ready),#stage .ready>*")].map(x=>x.getBoundingClientRect().bottom));room=rb.offsetHeight+(limit-l2)-14}
     const h=Math.round(Math.max(wsOn?170:230,Math.min(760,room)));rb.style.height=h+"px";if(reel&&reel.redraw)reel.redraw()}
+  {const cf=v.querySelector(".ready>.camfab.ontop");if(cf){cf.style.bottom="";if(rb&&!rb.closest(".jpx")&&!document.body.classList.contains("camon"))cf.style.bottom=Math.round(cf.parentNode.getBoundingClientRect().bottom-rb.getBoundingClientRect().bottom+8)+"px"}}   // the camera sits on the wheel, whatever's under it
   const card=$("stage").querySelector(".bar.photo");if(!card)return;card.style.minHeight="";
   const over=v.scrollHeight-v.clientHeight;if(over>0)card.style.minHeight=Math.max(0,card.offsetHeight-over)+"px";
 }
@@ -3265,7 +3271,7 @@ function placeClose(){const p=$("bPlace");if(!p||bpState==="closed")return;place
     if(!moved){if(bpState==="peek")placeSet("open");else placeSet(bpState);return}
     placeSet(v>0.4||(dy>0&&cur>placeY("peek")/2)?"peek":v<-0.4||cur<placeY("peek")/2?"open":bpState)});
   p.addEventListener("click",e=>{if(bpState==="peek"&&e.target.closest(".bphead,.bpgrab"))placeSet("open")})})();
-function sheet(html,bind){backArm();$("sheet")._back=null;delete $("sheet").dataset.noos;$("sheet")._lock=false;{const dock=sheetDockReq,d_=$("sheet");sheetDockReq=false;if(d_.open&&!!d_._dock!==dock)d_.close();d_._dock=dock;d_.classList.toggle("dock",dock);d_.classList.remove("peek")}{const d_=$("sheet");if(!d_.open){d_.classList.add("fresh");clearTimeout(d_._fr);d_._fr=setTimeout(()=>d_.classList.remove("fresh"),380);sheetFree()}}
+function sheet(html,bind){backArm();$("sheet")._back=null;delete $("sheet").dataset.noos;$("sheet")._lock=false;$("sheet")._stay=false;{const dock=sheetDockReq,d_=$("sheet");sheetDockReq=false;if(d_.open&&!!d_._dock!==dock)d_.close();d_._dock=dock;d_.classList.toggle("dock",dock);d_.classList.remove("peek")}{const d_=$("sheet");if(!d_.open){d_.classList.add("fresh");clearTimeout(d_._fr);d_._fr=setTimeout(()=>d_.classList.remove("fresh"),380);sheetFree()}}
   const d=$("sheet"),h0=d.open?d.getBoundingClientRect().height:0;if(d.open)sheetFree();
   d.classList.remove("full","tq");$("sheetBody").innerHTML=html;fillPhotos($("sheetBody"));if(bind)bind();if(!d.open){if(d._dock)d.show();else d.showModal()}dockState();
   // already open: ease from the old height to the new one (one pop-up leading to the next shouldn’t jump)
@@ -3290,7 +3296,7 @@ function sheetFree(){const d=$("sheet");d._hmax=0;d.style.minHeight=""}
   if(window.ResizeObserver)new ResizeObserver(()=>sheetHold()).observe($("sheetBody"));
   // the screen changed size (keyboard, rotation): start again from what fits now
   addEventListener("resize",()=>{if(!d.open)return;sheetFree();requestAnimationFrame(sheetHold)})})();
-$("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});$("sheet").addEventListener("cancel",e=>{if($("sheet")._lock)e.preventDefault()});
+$("sheet").addEventListener("click",e=>{if(e.target===$("sheet")&&!$("sheet")._stay)closeSheet()});$("sheet").addEventListener("cancel",e=>{if($("sheet")._lock)e.preventDefault()});
 (()=>{const d=$("sheet");let y0=null,dy=0;
   d.addEventListener("touchstart",e=>{const sl=e.target.closest&&e.target.closest(".ssx-l");if(d.scrollTop>0||(sl&&sl.scrollTop>0)||e.target.closest&&e.target.closest(".rrmap,.rrslide,.map,input,#toast")){y0=null;return}y0=e.touches[0].clientY;dy=0;d.style.transition="none"},{passive:true});
   d.addEventListener("touchmove",e=>{if(y0===null)return;const raw=e.touches[0].clientY-y0;if(d._dock&&d.classList.contains("peek")){dy=raw;return}dy=Math.max(0,raw);if(dy>0)d.style.transform=`translateY(${dy}px)`},{passive:true});
@@ -3394,10 +3400,10 @@ function openMenu(){
   const r=(id,ic,t,sub,x)=>`<button class="strow" type="button" id="${id}" ${x||""}>${ic}<span class="t"><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span><i class="chev">›</i></button>`;
   sheet(`<h3>Menu</h3><div class="mgrps">
     <div class="sgrp">
+    ${liveMenuRows(g,r)}
     ${cr?r("mZone",I.move,"Spin zone",g.cz.type==="list"?"Your "+listName(g.cz.list):zoneTxt(g)):""}
     ${r("mMove",I.move,"Move your zone","Shift it or make it bigger · "+(free?"Free, zone nearly empty":g.voluntaryUsed?"Used this crawl":"Once per crawl"),(cr?"hidden ":"")+(canMove?"":"disabled style='opacity:.4'"))}
     ${cr||g.demo?"":r("mWild",CARDSI,"Wildcards",esc(deckLbl()))}
-    ${liveMenuRows(g,r)}
     ${g.clipN?r("mClips",I.camera,"Clips",g.clipN+" from this crawl"):""}
     </div>
     <div class="sgrp">
@@ -3768,15 +3774,15 @@ function liteCheck(slowShare){const was=!!S.lite;S.liteHits=slowShare>.15?(S.lit
 document.body.classList.toggle("lite",!!S.lite);
 // Confetti bursting out of one spot (the drinks counter popping at the end of a crawl), then drifting down.
 function confettiBurst(x,y,n){if(matchMedia("(prefers-reduced-motion: reduce)").matches||!document.body.animate){confetti();return}
-  n=n||(S.lite?28:64);const cols=["#F5B83D","#F4F1EA","#4ADE80","#FFD27A"];
+  n=n||(S.lite?18:36);const cols=["#F5B83D","#F4F1EA","#4ADE80","#FFD27A"];
   for(let i=0;i<n;i++){const p=document.createElement("i");p.className="cfb";p.style.left=x+"px";p.style.top=y+"px";p.style.background=cols[i%4];document.body.appendChild(p);
     const a=Math.random()*Math.PI*2,sp=90+Math.random()*190,bx=Math.cos(a)*sp,by=Math.sin(a)*sp*.8-60,fall=260+Math.random()*320,dr=(Math.random()-.5)*120,r=(Math.random()*2-1)*720,d=1500+Math.random()*700;
     p.animate([{transform:"translate(-50%,-50%) scale(.3) rotate(0deg)",opacity:1},
       {transform:`translate(calc(-50% + ${bx}px),calc(-50% + ${by}px)) scale(1) rotate(${r*.3}deg)`,opacity:1,offset:.22},
       {transform:`translate(calc(-50% + ${bx+dr}px),calc(-50% + ${by+fall}px)) rotate(${r}deg)`,opacity:0}],{duration:d,easing:"cubic-bezier(.15,.7,.45,1)",fill:"forwards"}).onfinish=()=>p.remove()}}
-function confetti(host,n){if(S.lite&&n==null)n=20;
+function confetti(host,n){if(S.lite&&n==null)n=12;
   const app=host||$("app"),cols=["#F5B83D","#F4F1EA","#4ADE80","#FFD27A"];
-  for(let i=0;i<(n||46);i++){const p=document.createElement("i");p.className="cf";p.style.left=(Math.random()*100)+"%";p.style.background=cols[i%4];p.style.animationDelay=(Math.random()*.25)+"s";p.style.setProperty("--x",(Math.random()*160-80)+"px");p.style.setProperty("--r",(Math.random()*720-360)+"deg");app.appendChild(p);setTimeout(()=>p.remove(),1900)}
+  for(let i=0;i<(n||26);i++){const p=document.createElement("i");p.className="cf";p.style.left=(Math.random()*100)+"%";p.style.background=cols[i%4];p.style.animationDelay=(Math.random()*.25)+"s";p.style.setProperty("--x",(Math.random()*160-80)+"px");p.style.setProperty("--r",(Math.random()*720-360)+"deg");app.appendChild(p);setTimeout(()=>p.remove(),1900)}
 }
 const PICK3="Pick from 3. Your next spin lands on 3 rooftops and you choose.";
 // a short name and a picture for each wildcard, for Dealer’s choice
