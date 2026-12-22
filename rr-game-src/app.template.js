@@ -4863,7 +4863,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
     if(WV!=="top")return;x.save();x.shadowColor="transparent";const t=[placeOf(r),dateTxt(rt(r,r.startedAt))].filter(Boolean).join(" · ").toUpperCase();
     x.save();x.translate(64,Y-25);x.scale(28/24,28/24);x.fillStyle=AMB;x.fill(new Path2D("M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"));x.fillStyle="rgba(11,13,18,.9)";x.beginPath();x.arc(12,10,2.6,0,7);x.fill();x.restore();
     x.font=`700 24px ${U}`;x.fillStyle="rgba(244,241,234,.88)";sp(t,104,Y,2.6);x.restore()};
-  const tagAt=(X,Y,rot)=>{x.save();x.font=`800 15px ${U}`;x.letterSpacing="1.6px";const t="BAR OF THE DAY",w=x.measureText(t).width+16;x.translate(X,Y);x.rotate((rot||5)*Math.PI/180);
+  const tagAt=(X,Y,rot)=>{x.save();x.font=`800 15px ${U}`;x.letterSpacing="1.6px";const t="ROOFTOP OF THE DAY",w=x.measureText(t).width+16;x.translate(X,Y);x.rotate((rot||5)*Math.PI/180);
     x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=10;x.shadowOffsetY=3;x.fillStyle=AMB;roundRect(x,0,-17,w,27,7);x.fill();x.shadowColor="transparent";x.fillStyle=BG;x.fillText(t,8,2);x.restore();return w};
   const bars=st.arrived.filter(v=>v.counted!==false||v.cant).slice(0,8);
   if(full&&(FV==="b"||FV==="c")){   // the night as a list down the photo
@@ -4907,7 +4907,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
         x.font=`600 21px ${U}`;x.fillStyle="rgba(244,241,234,.75)";x.fillText((r.noLoc?"":hmm(Math.max(0,stay))),lx,gy+58);
         if(r.barOfDay===v.id){x.textAlign="left";x.shadowColor="transparent";tagAt(Math.min(lx+tw/2-50,W-250),gy-84)}}
       else{const yb=at(Math.max(0,d-40))[1],ya=at(Math.min(tot,d+40))[1],cv=(yb+ya)/2-gy,up=Math.abs(cv)>3?cv>0:i%2===0;x.textAlign="center";x.font=`700 26px ${U}`;x.fillStyle=INK;const nn=fit(nm,200),ly=up?gy-48:gy+64;x.fillText(nn,Math.min(Math.max(gx,110),W-110),ly);
-        if(r.barOfDay===v.id){const tw=x.measureText(nn).width;x.textAlign="left";x.shadowColor="transparent";(()=>{const lx=Math.min(Math.max(gx,110),W-110);x.font=`800 15px ${U}`;x.letterSpacing="1.6px";const w=x.measureText("BAR OF THE DAY").width+16;x.letterSpacing="0px";tagAt(Math.min(Math.max(40,lx-w/2+10),W-40-w),up?ly-40:ly+30,4)})()}}
+        if(r.barOfDay===v.id){const tw=x.measureText(nn).width;x.textAlign="left";x.shadowColor="transparent";(()=>{const lx=Math.min(Math.max(gx,110),W-110);x.font=`800 15px ${U}`;x.letterSpacing="1.6px";const w=x.measureText("ROOFTOP OF THE DAY").width+16;x.letterSpacing="0px";tagAt(Math.min(Math.max(40,lx-w/2+10),W-40-w),up?ly-40:ly+30,4)})()}}
       x.textAlign="left";x.restore()})}
   if(mapc){
     let f3=80;x.font=`800 ${f3}px ${D}`;const t3=aw[0].t.toUpperCase();while(x.measureText(t3).width>W-128&&f3>44){f3-=4;x.font=`800 ${f3}px ${D}`}
@@ -4926,7 +4926,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
       x.fillStyle=ok?"rgba(244,241,234,.14)":"rgba(107,114,128,.2)";x.beginPath();x.arc(88,Y-12,24,0,7);x.fill();x.fillStyle=ok?INK:"#6B7280";x.font=`800 24px ${U}`;x.textAlign="center";x.fillText(String(i+1),88,Y-3);x.textAlign="left";
       x.font=`600 30px ${U}`;const tw=x.measureText(tm).width;x.fillStyle="rgba(244,241,234,.7)";x.fillText(tm,W-64-tw,Y);
       x.font=`700 38px ${U}`;x.fillStyle=ok?INK:"#6B7280";const nm=fit(b.name,W-64-tw-40-130);x.fillText(nm,130,Y);
-      if(r.barOfDay===v.id){const ex=130+x.measureText(nm).width;x.font=`800 15px ${U}`;x.letterSpacing="1.6px";const w=x.measureText("BAR OF THE DAY").width+16;x.letterSpacing="0px";tagAt(Math.min(ex-24,W-64-tw-20-w),Y-42)}});
+      if(r.barOfDay===v.id){const ex=130+x.measureText(nm).width;x.font=`800 15px ${U}`;x.letterSpacing="1.6px";const w=x.measureText("ROOFTOP OF THE DAY").width+16;x.letterSpacing="0px";tagAt(Math.min(ex-24,W-64-tw-20-w),Y-42)}});
     foot();return new Promise(res=>(r.demo&&practiceMark(x,W,Hh),c.toBlob(res,"image/png")))}
   if(full){x.shadowColor="rgba(0,0,0,.55)";x.shadowBlur=16;
     let f2=80;x.font=`800 ${f2}px ${D}`;const t2=aw[0].t.toUpperCase();while(x.measureText(t2).width>W-128&&f2>44){f2-=4;x.font=`800 ${f2}px ${D}`}
@@ -4934,11 +4934,11 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
     let sy=1670;
     if(FV==="a"){x.font=`700 32px ${U}`;let X=64,Y=1366;const gl=(gx,gy)=>{x.fillStyle=AMB;x.beginPath();x.moveTo(gx-11,gy-22);x.lineTo(gx+11,gy-22);x.lineTo(gx,gy-8);x.closePath();x.fill();x.strokeStyle=AMB;x.lineWidth=3;x.beginPath();x.moveTo(gx,gy-9);x.lineTo(gx,gy);x.moveTo(gx-6,gy);x.lineTo(gx+6,gy);x.stroke()};
       bars.forEach((v,i)=>{const nm=byId(v.id).name.replace(/ (Hotel|Rooftop|Bar)$/,""),w=x.measureText(nm).width;if(X+w>W-64){X=64;Y+=50}x.fillStyle=INK;x.font=`700 32px ${U}`;x.fillText(nm,X,Y);
-        if(r.barOfDay===v.id){x.font=`800 15px ${U}`;x.letterSpacing="1.6px";const tw2=x.measureText("BAR OF THE DAY").width+16;x.letterSpacing="0px";tagAt(Math.min(X+w-50,W-64-tw2),Y-34,4);x.font=`700 32px ${U}`}X+=w+14;if(i<bars.length-1){if(X+30>W-64){X=64;Y+=50}gl(X+11,Y-2);X+=36}});
+        if(r.barOfDay===v.id){x.font=`800 15px ${U}`;x.letterSpacing="1.6px";const tw2=x.measureText("ROOFTOP OF THE DAY").width+16;x.letterSpacing="0px";tagAt(Math.min(X+w-50,W-64-tw2),Y-34,4);x.font=`700 32px ${U}`}X+=w+14;if(i<bars.length-1){if(X+30>W-64){X=64;Y+=50}gl(X+11,Y-2);X+=36}});
       sy=Y+96}
     NLs(cr?[[n,"Rooftops","glass"],[hmm(st.dur),"Total time",isEve(r.startedAt)?"moon":"sun"],[hmm(atBars),"Rooftop time","clock"]]:[[n,"Rooftops","glass"],[km(st.total),"Distance","route"],[hmm(atBars),"Rooftop time","clock"]]).forEach(([v,l,ic],i)=>stat(v,l,ic,64+i*320,sy,64));
     if(!FV&&r.barOfDay&&byId(r.barOfDay)){x.font=`700 34px ${U}`;x.fillStyle=INK;const bn=fit(byId(r.barOfDay).name,W-128-120);x.fillText(bn,64,1508);const ex=64+x.measureText(bn).width;
-      x.save();x.font=`800 15px ${U}`;x.letterSpacing="1.6px";const t="BAR OF THE DAY",w=x.measureText(t).width+16;x.translate(Math.min(ex-w*.3,W-64-w),1508-38);x.rotate(5*Math.PI/180);
+      x.save();x.font=`800 15px ${U}`;x.letterSpacing="1.6px";const t="ROOFTOP OF THE DAY",w=x.measureText(t).width+16;x.translate(Math.min(ex-w*.3,W-64-w),1508-38);x.rotate(5*Math.PI/180);
       x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=10;x.shadowOffsetY=3;x.fillStyle=AMB;roundRect(x,0,-17,w,27,7);x.fill();x.shadowColor="transparent";x.fillStyle=BG;x.fillText(t,8,2);x.restore()}
     foot();return new Promise(res=>(r.demo&&practiceMark(x,W,Hh),c.toBlob(res,"image/png")))}
   // award
@@ -4961,7 +4961,7 @@ async function storyCard(r,look){const NLs=a=>{if(!r.noLoc)return a;const o=a.fi
     const stay=v.leftAt?(v.leftAt-v.arrivedAt):(r.endedAt-v.arrivedAt),tm=v.cant?"No entry":v.counted===false?"—":r.noLoc?"":hmm(Math.max(0,stay));
     x.font=`600 25px ${U}`;const tw=x.measureText(tm).width;x.fillStyle=MUT;x.fillText(tm,X+cw-tw,Y);
     x.font=`650 28px ${U}`;x.fillStyle=SCH==="b"?(ok?AMB:"#6B7280"):SCH==="d"?(ok?INK:"#6B7280"):(bod?AMB:ok?INK:"#6B7280");const nm=fit(b.name,cw-56-tw-18);x.fillText(nm,X+54,Y);
-    if(bod){const ex=X+54+x.measureText(nm).width;x.save();x.font=`800 15px ${U}`;x.letterSpacing="1.6px";const t="BAR OF THE DAY",w=x.measureText(t).width+16;x.translate(Math.min(ex-24,X+cw-w),Y-40);x.rotate(5*Math.PI/180);
+    if(bod){const ex=X+54+x.measureText(nm).width;x.save();x.font=`800 15px ${U}`;x.letterSpacing="1.6px";const t="ROOFTOP OF THE DAY",w=x.measureText(t).width+16;x.translate(Math.min(ex-24,X+cw-w),Y-40);x.rotate(5*Math.PI/180);
       x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=10;x.shadowOffsetY=3;x.fillStyle=AMB;roundRect(x,0,-17,w,27,7);x.fill();x.shadowColor="transparent";x.fillStyle=BG;x.fillText(t,8,2);x.restore()}});
   if(st.shown.length>8){x.fillStyle=MUT;x.font=`600 24px ${U}`;x.fillText(`+${st.shown.length-8} more`,64,1445+rows*gap)}
   foot();
@@ -5556,7 +5556,7 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
     ${night&&!night.followed&&night.barOfDay!==v.id&&night.visits.some(x=>x.id===v.id&&x.counted===true)&&night.visits.filter(x=>x.counted===true).length>=2?`<div class="acts"><button class="btn" type="button" id="mkBod">${I.trophy} Make this rooftop of the day</button></div>`:""}
     <button class="txtbtn reportbtn" type="button" id="rpBar">Wrong hours or info? <span>Let us know</span></button>`,()=>{
     if($("bsMap"))$("bsMap").onclick=()=>showOnMap(v);
-    $("rpBar").onclick=()=>{track("report_change");const sub=encodeURIComponent(`${v.name}: info update`),body=encodeURIComponent(`Bar: ${v.name} (${v.id})\nWhat’s changed:\n\n`);location.href=`mailto:hello@rooftoproulette.com?subject=${sub}&body=${body}`};bindSheetCard(v,bf);bindVisits();if(night){const W=wildsAt(night,v.id);document.querySelectorAll("#sheetBody [data-wc]").forEach(b=>b.onclick=()=>{const w=W[+b.dataset.wc];if(w)cardPop(w.t,{res:w.res,from:b.querySelector(".wmini")})})}
+    $("rpBar").onclick=()=>{track("report_change");const sub=encodeURIComponent(`${v.name}: info update`),body=encodeURIComponent(`Rooftop: ${v.name} (${v.id})\nWhat’s changed:\n\n`);location.href=`mailto:hello@rooftoproulette.com?subject=${sub}&body=${body}`};bindSheetCard(v,bf);bindVisits();if(night){const W=wildsAt(night,v.id);document.querySelectorAll("#sheetBody [data-wc]").forEach(b=>b.onclick=()=>{const w=W[+b.dataset.wc];if(w)cardPop(w.t,{res:w.res,from:b.querySelector(".wmini")})})}
     if($("mkBod"))$("mkBod").onclick=()=>{night.barOfDay=v.id;night.bodDone=true;saveH();if(typeof liveMeta==="function")liveMeta(night);buzz(15);closeSheet();if(S.route==="end")renderEnd()};
     if($("tgBeen"))$("tgBeen").onclick=()=>{if(S.been[v.id])delete S.been[v.id];else{S.been[v.id]=Date.now();delete S.want[v.id]}save();barSheet(v);if(S.route==="bars")renderBars()};
     if($("bsBack")){$("bsBack").onclick=opt.back;$("sheet")._back=opt.back}
