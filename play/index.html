@@ -3551,11 +3551,14 @@ body.bpon #bView{bottom:calc(var(--tab) + max(var(--safe-area-inset-bottom,0px),
 .wp-done .ic{width:52px;height:52px;border-radius:50%;background:color-mix(in srgb,var(--amber) 16%,transparent);color:var(--amber-text);display:grid;place-items:center}
 .wp-done .ic svg{width:26px;height:26px}
 .wp-done b{font-size:16px}
-/* Spin for one: a full-width row under the Rooftops tab's lists, same panel look as the list tiles */
-.s1row{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin-top:var(--gap-label);padding:12px 14px;background:var(--s1);border:1px solid var(--line);border-radius:14px;color:var(--text);text-align:left;cursor:pointer;font:inherit}
-.s1row .s1ic{display:flex;color:var(--amber-text)}.s1row .s1ic svg{width:26px;height:26px}
-.s1row .t{flex:1;min-width:0}.s1row .t b{display:block;font-size:16px;font-weight:750}.s1row .t small{display:block;margin-top:2px;font-size:13px;color:var(--muted)}
-.s1row .ch{color:var(--muted);font-size:20px;line-height:1}
+/* Pick one for me: a round amber button at the end of the search bar (same height as the bar) */
+.p1btn{flex:none;width:48px;height:48px;border-radius:50%;border:0;padding:0;display:flex;align-items:center;justify-content:center;background:var(--amber);color:var(--amber-ink);cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+.p1btn svg{width:25px;height:25px}.p1btn[hidden]{display:none}
+.p1pool{display:flex;align-items:center;gap:8px;width:100%;margin-top:var(--gap-label);padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:var(--s1);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.p1pool b{font-weight:750}.p1pool span{color:var(--muted);flex:1}.p1pool svg{width:18px;height:18px;color:var(--muted)}.p1pool .p1ch{flex:none;font-size:20px;line-height:1}
+.p1list{padding:4px 16px;margin-top:var(--gap-label)}
+.p1opt{display:flex;align-items:center;width:100%;padding:13px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.p1opt:last-child{border-bottom:0}.p1opt .t{flex:1}.p1opt b{display:block;font-weight:750}.p1opt small{display:block;margin-top:2px;font-size:13px;color:var(--muted)}.p1tick{color:var(--amber-text);display:flex}.p1tick svg{width:20px;height:20px}
 .s1reel{height:240px;margin:var(--gap-label) 0 var(--gap-section)}
 </style>
 <script>/* hold the first paint until the brand fonts are ready, so nothing flashes in a fallback font */
@@ -3643,7 +3646,7 @@ setTimeout(done,1200)})();</script>
   <!-- ROOFTOPS TAB -->
   <section class="view" id="v-bars" hidden>
     <div class="cityrow"><h1 class="q">Rooftops</h1><span id="barsCity"></span></div>
-    <div class="bsearch"><div class="lsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><div id="bQ" class="sfield" contenteditable="plaintext-only" role="searchbox" inputmode="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" data-hint="Search rooftops, suburbs or cities"></div><button class="lsclr" type="button" id="bQclr" hidden aria-label="Clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button class="lscancel" type="button" id="bQx" hidden>Cancel</button></div>
+    <div class="bsearch"><div class="lsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><div id="bQ" class="sfield" contenteditable="plaintext-only" role="searchbox" inputmode="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" data-hint="Search rooftops or suburbs"></div><button class="lsclr" type="button" id="bQclr" hidden aria-label="Clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button class="lscancel" type="button" id="bQx" hidden>Cancel</button><button class="p1btn" type="button" id="p1Btn" aria-label="Pick one for me"></button></div>
     <div id="barsMain" class="bmain">
     <div class="blists" id="barsLists"></div>
     <div class="chips fchips" id="barsSeg"></div>

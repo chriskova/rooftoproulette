@@ -5276,8 +5276,8 @@ function bindRows(root){
 }
 function paintLists(){
   const c=collectedMap(),inCity=v=>cityOf(v)===S.city,nWant=VENUES.filter(v=>S.want[v.id]&&inCity(v)).length,nBeen=VENUES.filter(v=>(c[v.id]||S.been[v.id])&&inCity(v)).length,nFav=VENUES.filter(v=>S.fav[v.id]&&inCity(v)).length;
-  $("barsLists").innerHTML=[["want","Hit list",nWant],["fav","Favourites",nFav],["been","Visited",nBeen]].map(([k,l,n])=>`<button class="blist ${k}" type="button" data-l="${k}">${k==="want"?`<i class="blic">${HEART}</i>`:k==="fav"?`<i class="blic">${HRTF}</i>`:`<i class="blic">${BEENIC.replace(/^<i[^>]*>|<\/i>$/g,"")}</i>`}<b>${n}</b><span>${l}</span></button>`).join("")+`<button class="txtbtn nfulink" type="button" data-l="nfu">Pass list ›</button>`+s1RowHTML();
-  $("barsLists").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>lsPage(b.dataset.l));if($("s1Open"))$("s1Open").onclick=spinOne;
+  $("barsLists").innerHTML=[["want","Hit list",nWant],["fav","Favourites",nFav],["been","Visited",nBeen]].map(([k,l,n])=>`<button class="blist ${k}" type="button" data-l="${k}">${k==="want"?`<i class="blic">${HEART}</i>`:k==="fav"?`<i class="blic">${HRTF}</i>`:`<i class="blic">${BEENIC.replace(/^<i[^>]*>|<\/i>$/g,"")}</i>`}<b>${n}</b><span>${l}</span></button>`).join("")+`<button class="txtbtn nfulink" type="button" data-l="nfu">Pass list ›</button>`;
+  $("barsLists").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>lsPage(b.dataset.l));p1Bind();
 }
 function sfield(el){if(!el||el._sf)return el;el._sf=1;
   Object.defineProperty(el,"value",{get(){return (this.textContent||"").replace(/\n/g," ")},set(v){this.textContent=v}});
@@ -5336,7 +5336,7 @@ function showOnMap(v){closeSheet();placeClose();if($("lsPage"))closeLs(true);
   (async()=>{for(let i=0;i<20&&!bMapP;i++)await new Promise(f=>setTimeout(f,100));const m=bMapP&&await bMapP;if(!m||S.route!=="bars")return;m._fitRg="all";await new Promise(f=>setTimeout(f,250));barSheet(v)})()}
 function setSearching(on){
   if(on)placeClose();bSearching=on;$("app").classList.toggle("searching",on);$("v-bars").classList.toggle("bfs",!on&&S.barsView==="map");   // searching from the map shows a normal results page, not the floating map layout
-  $("barsMain").hidden=on;$("barsResults").hidden=!on;$("bQx").hidden=!on;$("bView").hidden=on;
+  $("barsMain").hidden=on;$("barsResults").hidden=!on;$("bQx").hidden=!on;$("bView").hidden=on;if($("p1Btn"))$("p1Btn").hidden=on;p1TipOff();
   if(on)paintSearch();else{$("bQ").value="";$("bQclr").hidden=true;$("bQ").blur();renderBars()}
 }
 sfield($("bQ"));
@@ -5352,21 +5352,39 @@ $("bView").onclick=()=>{S.barsView=S.barsView==="map"?"list":"map";placeClose();
    go. Nothing is tracked and there's no crawl card. The pick is remembered (S.one), and the next time the app opens,
    whenever that is (like a ride app asking for a rating), it asks once whether you made it: yes puts it on Visited
    (and off the Hit list), no drops it. Closing the question without answering asks again next time. */
-const s1RowHTML=()=>`<button class="s1row" type="button" id="s1Open"><i class="s1ic">${I.dice}</i><span class="t"><b>Spin for one</b><small>Lands on an open rooftop near you</small></span><span class="ch" aria-hidden="true">›</span></button>`;
-function s1Where(){const t=now(),fresh=fixFresh()||(here&&here.t&&Date.now()-here.t<12*3600000),p=S.test&&S.fake?S.fake:fresh?here:null;
-  if(p&&nearLive(p))for(const r of [1,2,5]){const o=rrPool({lat:p.lat,lng:p.lng,r},t,false).open;if(o.length)return {pool:o,label:"near you"}}
-  const {city,a}=cbdOf(p&&nearLive(p)?p:null);
-  for(const r of [2,5]){const o=rrPool({lat:a.lat,lng:a.lng,r},t,false).open;if(o.length)return {pool:o,label:"in "+cityIn(city)}}
-  return {pool:rrPool({},t,false).open,label:"in "+cityIn(S.city)}}
-function spinOne(){if(spinning)return;const w=s1Where();
-  if(!w.pool.length){sheet(`<h3>Nothing’s open right now</h3><p class="note">Try again a bit later.</p><div class="acts"><button class="btn dark" type="button" id="s1X">Close</button></div>`,()=>{$("s1X").onclick=closeSheet});return}
-  sheet(`<h3>Spin for one</h3><p class="note">${plural(w.pool.length,"rooftop")} open ${esc(w.label)}</p><div class="s1reel" id="s1Reel"></div><div class="acts"><button class="btn" type="button" id="s1Go">Spin</button></div>`,()=>{
+// The round amber button at the end of the search bar opens the spinner, ready but not spinning, with where it's
+// picking from on top ("Near you · 12 open"). That line switches to the city or one of its areas. Default: the area
+// picked on the chips, or near you when the chips are on the whole city (the city centre if you're not near any).
+function p1Pools(){const t=now(),ok=v=>!S.nfu[v.id]&&!v.tempClosed&&openOK(v,t),fresh=fixFresh()||(here&&here.t&&Date.now()-here.t<12*3600000),p=S.test&&S.fake?S.fake:fresh?here:null,L=[];
+  if(p&&nearLive(p)===S.city){let o=[];for(const r of [1,2,5]){o=rrPool({lat:p.lat,lng:p.lng,r},t,false).open;if(o.length)break}L.push({k:"near",label:"Near you",pool:o})}
+  L.push({k:"all",label:"All of "+cityIn(S.city),pool:VENUES.filter(v=>inCityNow(v)&&ok(v))});
+  REG().forEach(r=>L.push({k:r.name,label:r.name,pool:VENUES.filter(v=>inCityNow(v)&&areaOf(v).reg===r.name&&ok(v))}));
+  return L}
+function p1Default(L){const rg=S.barsFilter!=="zone"&&S.barsRegion&&S.barsRegion!=="all"?S.barsRegion:null;
+  return (rg&&L.find(x=>x.k===rg))||L.find(x=>x.k==="near"&&x.pool.length)||L.find(x=>x.k==="all")}
+function spinOne(k){if(spinning)return;const L=p1Pools(),w=(k&&L.find(x=>x.k===k))||p1Default(L);
+  const poolLine=`<button class="p1pool" type="button" id="p1Pool"><b>${esc(w.label)}</b><span>${w.pool.length} open</span>${I.chev||'<span class="p1ch" aria-hidden="true">›</span>'}</button>`;
+  if(!w.pool.length){sheet(`<h3>Pick one for me</h3>${poolLine}<p class="note" style="margin-top:var(--gap-label)">Nothing’s open here right now. Try another area.</p>`,()=>{$("p1Pool").onclick=()=>p1PoolPick(w.k)});return}
+  sheet(`<h3>Pick one for me</h3>${poolLine}<div class="s1reel" id="s1Reel"></div><div class="acts"><button class="btn" type="button" id="s1Go">Spin</button></div>`,()=>{
+    $("p1Pool").onclick=()=>{if(!spinning)p1PoolPick(w.k)};
     let r=null;const go_=vel=>{if(spinning||!r)return;ac();const pick=w.pool[Math.floor(Math.random()*w.pool.length)];barPhoto(pick,"browse");spinning=true;$("s1Go").disabled=true;
-      r.spinTo(pick.name,vel===undefined?-(30+Math.random()*20):vel,()=>{spinning=false;S.one={id:pick.id,at:Date.now(),test:!!S.test};save();track("spin_one",{city:S.city});
+      r.spinTo(pick.name,vel===undefined?-(30+Math.random()*20):vel,()=>{spinning=false;S.one={id:pick.id,at:Date.now(),test:!!S.test};save();track("spin_one",{city:S.city,from:w.k==="near"?"near":w.k==="all"?"city":"area"});
         ding();buzz([40,30,60]);const el=$("s1Reel");if(el&&typeof confettiBurst==="function"){const b=el.getBoundingClientRect();confettiBurst(b.left+b.width/2,b.top+b.height/2,24)}
-        setTimeout(()=>{if($("s1Reel"))barSheet(pick,null,{back:spinOne})},700)})};
+        setTimeout(()=>{if($("s1Reel"))barSheet(pick,null,{back:()=>spinOne(w.k)})},700)})};
     r=makeReel($("s1Reel"),w.pool.map(v=>v.name),{hint:true,onRelease:v=>go_(v)});
     $("s1Go").onclick=()=>go_()})}
+function p1PoolPick(cur){const L=p1Pools();
+  sheet(`<h3>Pick from</h3><div class="card list p1list">${L.map(x=>`<button class="p1opt" type="button" data-k="${esc(x.k)}" aria-pressed="${x.k===cur}"><span class="t"><b>${esc(x.label)}</b><small>${x.pool.length} open</small></span>${x.k===cur?'<i class="p1tick" aria-hidden="true">'+(typeof TICK==="string"?TICK:"✓")+'</i>':""}</button>`).join("")}</div>`,()=>{
+    document.querySelectorAll(".p1opt").forEach(b=>b.onclick=()=>spinOne(b.dataset.k))})}
+function p1Bind(){const b=$("p1Btn");if(!b)return;if(!b._i){b._i=1;b.innerHTML=tabIcons.play;b.onclick=()=>{p1TipOff();spinOne()}}
+  S.tips=S.tips||{};if(!S.tips.pick1&&S.route==="bars"&&!$("sheet").open)setTimeout(p1Tip,600)}
+// once, the first time Rooftops opens: what the round button does
+function p1Tip(){const b=$("p1Btn");if(S.tips.pick1||S.route!=="bars"||!b||!b.offsetParent||$("sheet").open||document.querySelector(".p1tip"))return;
+  const r=b.getBoundingClientRect(),tip=document.createElement("button");tip.type="button";tip.className="camtip maptip below p1tip";tip.style.top=Math.round(r.bottom+10)+"px";tip.style.setProperty("--ax",Math.max(10,Math.round(innerWidth-12-(r.left+r.width/2)-8))+"px");
+  tip.innerHTML=`<i class="camtipx" aria-hidden="true">${I.x}</i><b>Pick one for me</b><span>Spin for one open rooftop. No crawl.</span>`;document.body.appendChild(tip);S.tips.pick1=1;save();
+  const t0=Date.now(),off=()=>{tip.remove();document.removeEventListener("pointerdown",away,true)},away=e=>{if(!tip.contains(e.target)&&Date.now()-t0>1500)off()};
+  tip.onclick=off;document.addEventListener("pointerdown",away,true)}
+function p1TipOff(){const t=document.querySelector(".p1tip");if(t)t.remove()}
 function oneAsk(){const o=S.one;if(!o||!o.id)return;if(!!o.test!==!!S.test)return;const v=byId(o.id);if(!v){delete S.one;save();return}
   if(Date.now()-o.at<20*60000)return;   // reopening to check directions isn't the moment to ask
   if(S.game&&S.game.started&&!S.game.ended)return;   // never mid-crawl
