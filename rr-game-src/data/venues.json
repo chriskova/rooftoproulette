@@ -1184,7 +1184,9 @@
    ]
   ],
   "pid": "ChIJmwkf3USuEmsRAQuLyMIFeZ4",
-  "vibe": "Harbour views"
+  "vibe": "Harbour views",
+  "photo": "bar-photos/henry-deane.webp",
+  "photoPos": "20% 50%"
  },
  {
   "id": "keg-brew",
@@ -1404,7 +1406,8 @@
    ]
   ],
   "pid": "ChIJ70-WHm2uEmsRQJ9NjYZ9QOQ",
-  "vibe": "Proper pub"
+  "vibe": "Proper pub",
+  "photo": "bar-photos/the-tilbury.webp"
  },
  {
   "id": "the-imperial",
@@ -1927,7 +1930,9 @@
    ]
   ],
   "pid": "ChIJfT3LxwiuEmsRlc_AQvE1Q8I",
-  "vibe": "Classic pub balcony"
+  "vibe": "Classic pub balcony",
+  "photo": "bar-photos/royal-hotel.webp",
+  "photoPos": "40% 50%"
  },
  {
   "id": "the-light-brigade",
@@ -2769,7 +2774,9 @@
    ]
   ],
   "pid": "ChIJ2TPEbdOvEmsRt8I7LQF5I3I",
-  "vibe": "Big pub"
+  "vibe": "Big pub",
+  "photo": "bar-photos/the-toxteth.webp",
+  "photoPos": "80% 50%"
  },
  {
   "id": "the-fernery",
@@ -2814,7 +2821,8 @@
    ]
   ],
   "pid": "ChIJp1qr8hqsEmsR8tBjPXYFOKo",
-  "vibe": "Big groups"
+  "vibe": "Big groups",
+  "photo": "bar-photos/the-fernery.webp"
  },
  {
   "id": "socal",
@@ -4949,7 +4957,8 @@
    []
   ],
   "pid": "ChIJc9OhfQBD1moR99BjnibW_BQ",
-  "city": "Melbourne"
+  "city": "Melbourne",
+  "photo": "bar-photos/mel-inuman.webp"
  },
  {
   "id": "mel-santana",
@@ -8063,7 +8072,9 @@
    ]
   ],
   "pid": "ChIJvZ8YLsZD1moRkIifV7ZSlR4",
-  "city": "Melbourne"
+  "city": "Melbourne",
+  "photo": "bar-photos/mel-skinny-dog.webp",
+  "credit": "Zennieshia Butts"
  },
  {
   "id": "mel-olympia",
@@ -8850,7 +8861,8 @@
    ]
   ],
   "pid": "ChIJmbdEARe7MioRuvDxtipqfnA",
-  "city": "Perth"
+  "city": "Perth",
+  "photo": "bar-photos/per-the-point.webp"
  },
  {
   "id": "per-mechanics-institute",
@@ -9466,7 +9478,8 @@
    ]
   ],
   "pid": "ChIJp9lobCq7MioRycw_yBgJ8DU",
-  "city": "Perth"
+  "city": "Perth",
+  "photo": "bar-photos/per-oyster-bar.webp"
  },
  {
   "id": "per-hello-rooftop",
