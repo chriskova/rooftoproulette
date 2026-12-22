@@ -34,7 +34,7 @@ async function run(b,seed){const R=rng(seed*7919),pick=a=>a[Math.floor(R()*a.len
   await signIn(A);
   await E(A,async()=>{const t=now();S.game={id:"g"+Date.now(),mode:"rush",len:120,visits:[],moves:[],trail:[],excluded:[],skipped:[],center:{lat:-33.8688,lng:151.2093},radius:3,cz:{type:"me",r:3},areas:["CBD"],city:"Sydney",started:true,startedAt:t-20*60000,endsAt:t+100*60000,test:false,jpAt:99};save();go('play');await startLive()});
   A.on=true;A.joined=0;id=await E(A,()=>S.game.live);
-  const join=async m=>{const h=await hostOf();m.guest=!m.old&&R()<.35;if(!m.guest)await signIn(m);say(m.name+' joins'+(m.guest?' as a guest':''));await E(m,([id,g])=>{if(g){S.myName='Nick '+Math.floor(Math.random()*90)}followLive(id,g)},[id,m.guest]);m.on=true;m.joined=h?await E(h,()=>S.game.visits.filter(v=>v.leftAt).length).catch(()=>0):0;await wait(1200)};
+  const join=async m=>{const h=await hostOf();m.guest=!m.old&&R()<.35;if(!m.guest)await signIn(m);say(m.name+' joins'+(m.guest?' as a guest':''));await E(m,([id,g])=>{if(g){S.myName='Nick '+Math.floor(Math.random()*90)}followLive(id,g)},[id,m.guest]);m.on=true;m.joined=Math.max(0,truth.length-1);await wait(1200)};
   await wait(700);await join(P[1]);if(R()<.7)await join(P[2]);
   const A_={ // what can happen
    async rooftop(){const h=await hostOf();if(!h||bar>=BARS.length)return;const v=BARS[bar++];truth.push(v);say(h.name+(h.off?' (no signal)':'')+' gets to '+v);await E(h,v=>{const g=S.game,a=g.visits.find(x=>x.leftAt==null);if(a){a.leftAt=now()-2000;a.counted=true}g.visits.push({id:v,arrivedAt:now()-1000,leftAt:null,_ans:true,_flew:1,_shown:1});g.target=null;g.reelOpen=false;save();if(S.route==='play')renderPlay();liveSync(true)},v)},

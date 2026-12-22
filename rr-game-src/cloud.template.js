@@ -631,7 +631,7 @@ function hostArm(g){if(!NATIVE||!g||!g.live)return;if(g.ended){if(armLive){armLi
 // Your entry on a live crawl always carries who you are now. Signing in (or changing your picture) part-way through
 // updates your name and face on everyone's phone. Signing in to an account you already had changes your id, so the new
 // entry says which guest entry it replaces ("from") and the host's phone clears the old one.
-let meSentAt=0,meSentKey="";
+let meSentAt=0,meSentKey="",meT=0;
 function meOnCrawl(d){d=d||liveDoc;const me=ME&&ME.uid,id=d&&d._id;if(!d||!id||d.ended||!me||fvPrev||signingOut||!CLP)return;
   const n=crawlName(),p=myPic()||"",host=d.host===me,m=host?{n:d.hostName||"",p:d.hostPic||""}:(d.members||{})[me];
   if(!host&&S.follow!==id)return;if(d.kicked&&d.kicked[me])return;
@@ -642,6 +642,7 @@ function meOnCrawl(d){d=d||liveDoc;const me=ME&&ME.uid,id=d&&d._id;if(!d||!id||d
   else{const o=S.followAs&&S.followAs!==me&&(d.members||{})[S.followAs],e=o&&o.g?Object.assign({},o,{from:S.followAs}):{j:Date.now(),b:(fvGame(d).visits||[]).filter(v=>v.leftAt).length};delete e.g;
     if(ME.anon)e.g=1;e.n=n||e.n||"";e.p=p;v={members:{[me]:e}};S.followAs=me;save()}
   if(m&&!host)S.followAs=me;
+  clearTimeout(meT);meT=setTimeout(()=>meOnCrawl(),4500);   // look again in case it didn't land
   cloud().then(B=>B.set(`live/${id}`,v,true)).catch(e=>{meSentKey="";console.warn("me on crawl",e)})}
 // the host's phone: a guest who's signed in has a new entry now; everything they'd done moves to it and the old one goes
 function memSwap(d){const g=G(),L=Object.entries(d.members||{}).filter(([u,m])=>m&&m.from&&m.from!==u&&((d.members[m.from]||{}).g));if(!g||!L.length)return;
