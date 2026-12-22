@@ -563,7 +563,7 @@ function invRowHTML(id,fresh){const mates=(invParts.mates||[]).filter(m=>m.uid!=
     newRow=inn.filter(([u])=>!mates.some(m=>m.uid===u)).map(([u,m])=>joinedHTML(u,m));   // joined by QR or link: not crawled with before, so they get their own row
   return (newRow.length?`<p class="invlbl">Following</p><div class="frow">${newRow.join("")}</div>`:"")+(mateRow.length?`<p class="invlbl">Crawled with before</p><div class="frow">${mateRow.join("")}</div>`:"")}
 function invRefresh(fresh){const r=$("invRow"),id=invParts.id;if(!r||!id||!document.contains(r))return;r.innerHTML=invRowHTML(id,fresh);invBindRow($("sheetBody"),id);
-  const n=$("invN"),c=memN(liveDoc);if(n)n.innerHTML=c?`<span class="invn">${c} following.</span> `:""}
+  const n=$("invN"),c=memN(liveDoc);if(n)n.innerHTML=c?`<span class="invn">${c} following.</span> `:"";invFit()}
 function invBindRow(root,id,onAct){const sent=invParts.sent[id]||(invParts.sent[id]={});mateHold(root,id);
     root.querySelectorAll("[data-mu]").forEach(b=>b.onclick=async()=>{const u=b.dataset.mu,again=!!sent[u];b.disabled=true;
       try{const B=await cloud();if(liveDoc&&liveDoc.kicked&&liveDoc.kicked[u]&&liveDoc.host===ME.uid)await B.tx(`live/${id}`,d=>{if(!d||!d.kicked||!d.kicked[u])return undefined;const k=Object.assign({},d.kicked);delete k[u];return Object.assign({},d,{kicked:k})});   // inviting someone you removed lets them back in
@@ -586,7 +586,11 @@ function mateHold(root,id){root.querySelectorAll("[data-mu]").forEach(b=>{if(b._
   b.addEventListener("contextmenu",e=>e.preventDefault());
   // the tap that ends a hold doesn't also invite them
   b.addEventListener("click",e=>{if(b._held&&Date.now()-b._held<1500){e.stopImmediatePropagation();e.preventDefault();b._held=0}},true)})}
-async function inviteSheet(id,head,foot){const P=await invParts(id);sheet(head+P.html+(foot||""),()=>{P.bind($("sheetBody"));const l=$("sheetBody").querySelector('[data-iv="later"]');if(l)l.onclick=closeSheet})}
+async function inviteSheet(id,head,foot){const P=await invParts(id);sheet(head+P.html+(foot||""),()=>{P.bind($("sheetBody"));const l=$("sheetBody").querySelector('[data-iv="later"]');if(l)l.onclick=closeSheet;invFit();requestAnimationFrame(invFit)})}
+// The invite never scrolls: when the faces, QR and buttons don't all fit (a shorter screen, more people following),
+// the QR gives up the space, down to a size cameras still read. Only past that does the sheet scroll.
+function invFit(){const s=$("sheet"),q=s&&s.open&&s.querySelector(".qrbox");if(!q)return;q.style.width="";q.style.marginTop=q.style.marginBottom="";
+  const over=s.scrollHeight-s.clientHeight;if(over>0){const w=q.getBoundingClientRect().width;q.style.width=Math.max(110,Math.floor(w-over-2))+"px"}s.scrollTop=0}
 
 // QR code of the follow link: for when everyone’s standing together. Always black on white so cameras read it.
 const QRI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5H14zM18.5 18.5h2M14 20.5h2.5M20.5 14v2.5"/></svg>';
@@ -757,7 +761,8 @@ function paintPile(el,d,withHost,pop,cap){if(!el||!d)return;const me=ME&&ME.uid,
 // as many faces as fit between the clock and the menu: three circles normally, fewer while the clock’s at its widest
 // Roomy first (a little gap from the menu, faces less squashed); tightened only when that’s what fits more people.
 function fitPile(el,d){if(!el||!d)return;const ck=$("fvClock"),row=el.parentNode;
-  const fits=()=>{const a=el.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(ck);return a.left>=r.getBoundingClientRect().right+3};
+  // the faces sit under "Following <name>", so they have the space to the left of the clock
+  const fits=()=>{const a=el.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(ck);return a.right<=r.getBoundingClientRect().left-8};
   for(const c of [4,3,2,1])for(const roomy of [true,false]){row.classList.toggle("roomy",roomy);paintPile(el,d,true,null,c);if(!ck||!el.offsetParent||fits())return}}
 function peopleSheet(){const d=liveDoc;if(!d)return;const me=ME&&ME.uid,L=crawlPeople(d),NM=nameMap(L.map(([u,m])=>[u,m.n])),host=d.host===me&&G()&&G().live;
   // the host taps a follower to hand over the spin; one line under the heading says so
@@ -860,9 +865,9 @@ function openFollow(prev){if(fv)return;fvPrev=!!prev;fvSig="";fvCardSig="";fvCnt
   fv=document.createElement("div");fv.className="followv";document.body.appendChild(fv);requestAnimationFrame(()=>fv&&fv.classList.add("on"));
   // A status page, not a copy of the game: the clock, where the group is, the wildcard in play and the rooftops so far.
   // No reel, no animations, nothing to press that the host’s phone does, so nobody expects it to work like the host’s.
-  fv.innerHTML=`<div class="fv-top"><div class="fv-l"><div class="t"><small id="fvWhoS"></small><b id="fvWho">Following</b></div>${S.test?`<button type="button" class="fv-test" id="fvTest">TEST</button>`:""}</div>
+  fv.innerHTML=`<div class="fv-top"><div class="fv-l"><div class="t"><small id="fvWhoS"></small><b id="fvWho">Following</b></div><button type="button" class="fpile" id="fvPile" data-inv="1" aria-label="Who’s on this crawl. Invite friends"></button>${S.test?`<button type="button" class="fv-test" id="fvTest">TEST</button>`:""}</div>
     <div class="clock fv-clock" id="fvClockW"><b id="fvClock">--:--</b><small id="fvSub"></small></div>
-    <div class="fv-r"><button type="button" class="fpile" id="fvPile" data-inv="1" aria-label="Who’s on this crawl. Invite friends"></button><button type="button" class="iconbtn" id="fvMenu" aria-label="Menu">${I.more}</button></div></div>
+    <div class="fv-r"><button type="button" class="iconbtn" id="fvMenu" aria-label="Menu">${I.more}</button></div></div>
     <div class="tbar" id="fvBar"><i id="fvBarI"></i></div>
     <div class="fv-body"><div class="fv-alert" id="fvAlert" hidden></div><div id="fvNow"></div><div id="fvList"></div><div class="fv-act" id="fvAct"></div></div>`;
   $("fvMenu").onclick=followMenu;$("fvPile").onclick=e=>pileTap(e,followInvite);if($("fvTest"))$("fvTest").onclick=()=>$("testFab").onclick();
