@@ -3450,7 +3450,7 @@ function endGame(at,quiet){
 // counter drops away and the confetti goes. Paced so 2 rooftops still feel like a moment; tap anywhere to skip.
 function endDeal(pr0,ph){let pr=pr0;
   const tiles=[...document.querySelectorAll("#v-end .bodt")],reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if(!tiles.length||reduce){ding();buzz([100,60,100,60,200]);confetti();return}   // no Bar of the day pick (1 rooftop, or already picked): just the confetti
+  if(!tiles.length||reduce){ding();buzz([100,60,100,60,200]);confetti();return}   // no Rooftop of the day pick (1 rooftop, or already picked): just the confetti
   const head=document.querySelector("#v-end .bodpick>div:first-child"),grid=tiles[0].parentElement,gr=grid.getBoundingClientRect(),n=tiles.length;
   const dim=document.createElement("div");dim.className="enddim";document.body.appendChild(dim);
   dim.animate([{opacity:0},{opacity:1}],{duration:260,easing:"ease-out",fill:"forwards"});
@@ -4612,7 +4612,7 @@ function bodFly(tile,set){
   const box=$("v-end"),reduce=matchMedia("(prefers-reduced-motion: reduce)").matches||!document.body.animate;
   if(reduce){set();renderEnd();return}
   if(box)box._bodGo=true;BOD_FLY=true;
-  const tr=tile.getBoundingClientRect(),f=document.createElement("span");f.className="bodtag bodfly";f.textContent="Bar of the day";document.body.appendChild(f);
+  const tr=tile.getBoundingClientRect(),f=document.createElement("span");f.className="bodtag bodfly";f.textContent="Rooftop of the day";document.body.appendChild(f);
   const fw=f.offsetWidth,fh=f.offsetHeight,x0=tr.right-fw-8,y0=tr.top+10;f.style.left=x0+"px";f.style.top=y0+"px";
   // stamp
   f.animate([{transform:"scale(2.2) rotate(-8deg)",opacity:0},{transform:"scale(.92) rotate(5deg)",opacity:1,offset:.6},{transform:"rotate(4deg)",opacity:1}],{duration:260,easing:"cubic-bezier(.3,.7,.3,1)",fill:"forwards"});
@@ -4645,7 +4645,7 @@ function renderEnd(){
   // just finished, 2+ bars, no pick yet: ask for bar of the day before the scorecard rolls in
   const reopen=S.bodOpen===r.id&&!r.followed;
   if(reopen||((S.rackEnd===r.id||S.bodDue===r.id)&&n>=2&&!r.barOfDay&&!r.bodDone)){
-    box.innerHTML=`<div class="bodpick"><div><div class="bodhd"><div class="eyebrow">${n} rooftop${n===1?"":"s"} ${dayWord(r.startedAt)}</div><button class="txtbtn amber" type="button" id="bodSkip">${reopen?"Back":"Skip"}</button></div><h1 class="q" style="margin-top:6px">Bar of the day?</h1><p class="sub" style="margin:6px 0 0">Shows on your crawl card and your tab.</p></div>
+    box.innerHTML=`<div class="bodpick"><div><div class="bodhd"><div class="eyebrow">${n} rooftop${n===1?"":"s"} ${dayWord(r.startedAt)}</div><button class="txtbtn amber" type="button" id="bodSkip">${reopen?"Back":"Skip"}</button></div><h1 class="q" style="margin-top:6px">Rooftop of the day?</h1><p class="sub" style="margin:6px 0 0">Shows on your crawl card and your tab.</p></div>
       <div class="bodgrid" style="--rows:${Math.ceil(st.counted.length/2)}">${st.counted.map(v=>{const b=byId(v.id),cp=cardPhoto(b);return `<button type="button" class="bodt${cp.cls}${r.barOfDay===b.id?" on":""}" data-bp="${b.id}"${cp.style}><b>${esc(b.name)}</b></button>`}).join("")}</div></div>`;
     box.scrollTop=0;
     box.querySelectorAll("[data-bp]").forEach(t=>t.onclick=()=>{if(box._bodGo)return;const set=()=>{r.barOfDay=t.dataset.bp;r.bodDone=true;delete S.bodOpen;delete S.bodDue;save();saveH();if(typeof liveMeta==="function")liveMeta(r)};buzz(15);bodFly(t,set)});
@@ -4665,10 +4665,10 @@ function renderEnd(){
           <button class="scph${r.photo?"":" none"}" type="button" id="scPh" aria-label="${r.photo?"Change photo":"Add photo"}">${r.photo?`<img src="${r.photo}" alt=""><span class="scph-chg" data-chg="1">${I.camera}Change</span>`:`${I.camera}<small>Add photo</small>`}</button></div>
 ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
           const row=(v,i,k)=>{const b=byId(v.id),stay=v.leftAt?(v.leftAt-v.arrivedAt):(r.endedAt-v.arrivedAt),bod=r.barOfDay===v.id,tm=v.cant?"No entry":v.lastOrders?"Last orders":v.counted===false?"Didn’t count":r.noLoc?"":hmm(Math.max(0,stay)),cp=cardPhoto(b);
-            if(k==="strip")return `<div class="bcard${v.counted===true?"":" x"}${bod?" isbod":""}" ${bod?'data-bodopen="1"':`data-bar="${b.id}"`} role="button" tabindex="0"><span class="bth${cp.cls}" data-ph="${b.id}"${cp.style}><i>${i+1}</i>${wildsAt(r,v.id).length?`<b class="wcb" aria-label="Wildcard played here">${CARDSI}</b>`:""}</span><span class="nm">${esc(b.name)}</span><span class="tm">${tm}</span>${bod?'<span class="bodtag">Bar of the day</span>':""}</div>`;
-            return `<div class="brow${v.counted===true?"":" x"}${bod?" isbod":""}"${bod?' data-bodopen="1" role="button"':""}><span class="bth${cp.cls}" data-ph="${b.id}"${cp.style}>${wildsAt(r,v.id).length?`<b class="wcb" aria-label="Wildcard played here">${CARDSI}</b>`:""}</span><i>${i+1}</i><span class="nmw"><span class="nmx"><span class="nm">${esc(b.name)}</span>${bod?'<span class="bodtag">Bar of the day</span>':""}</span><span class="tm">${tm}</span></span></div>`};
-          const pick=n>=2&&!r.barOfDay&&!r.followed?`<button class="bodbtn" type="button" data-bodopen="1">${I.trophy} Pick your bar of the day</button>`
-            :r.followed&&r.bodWait&&!r.barOfDay?`<div class="bodwait"><span class="fv-dots"><i></i><i></i><i></i></span>${esc(r.followed)} is picking the bar of the day</div>`:"";
+            if(k==="strip")return `<div class="bcard${v.counted===true?"":" x"}${bod?" isbod":""}" ${bod?'data-bodopen="1"':`data-bar="${b.id}"`} role="button" tabindex="0"><span class="bth${cp.cls}" data-ph="${b.id}"${cp.style}><i>${i+1}</i>${wildsAt(r,v.id).length?`<b class="wcb" aria-label="Wildcard played here">${CARDSI}</b>`:""}</span><span class="nm">${esc(b.name)}</span><span class="tm">${tm}</span>${bod?'<span class="bodtag">Rooftop of the day</span>':""}</div>`;
+            return `<div class="brow${v.counted===true?"":" x"}${bod?" isbod":""}"${bod?' data-bodopen="1" role="button"':""}><span class="bth${cp.cls}" data-ph="${b.id}"${cp.style}>${wildsAt(r,v.id).length?`<b class="wcb" aria-label="Wildcard played here">${CARDSI}</b>`:""}</span><i>${i+1}</i><span class="nmw"><span class="nmx"><span class="nm">${esc(b.name)}</span>${bod?'<span class="bodtag">Rooftop of the day</span>':""}</span><span class="tm">${tm}</span></span></div>`};
+          const pick=n>=2&&!r.barOfDay&&!r.followed?`<button class="bodbtn" type="button" data-bodopen="1">${I.trophy} Pick your rooftop of the day</button>`
+            :r.followed&&r.bodWait&&!r.barOfDay?`<div class="bodwait"><span class="fv-dots"><i></i><i></i><i></i></span>${esc(r.followed)} is picking the rooftop of the day</div>`:"";
           const mapblk=`        <div class="scmap wide"><div id="endMap"></div><button class="scexp" type="button" id="scExp" aria-label="Open the map">${I.expand||'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>'}</button>
           <div class="scov"><div class="tri s6c">${K.concat(M).map(([v,l,k])=>`<div${k?` class="sttap" role="button" tabindex="0" data-st="${k}" data-sl="${l}" data-sv="${esc(String(v))}"`:""}><b>${String(v).replace(/([a-zA-Z]+)/g,"<i>$1</i>")}</b><small>${l}${k?' <span class="chev">›</span>':""}</small></div>`).join("")}</div></div></div>
 `;
@@ -4680,7 +4680,7 @@ ${(()=>{const SV=window.SUMV||"b",arr=st.arrived;
       :`<div class="row2"><button class="btn" type="button" id="shareBtn">${I.share} Share crawl</button><button class="btn dark" type="button" id="runBack">${I.redo} Play again</button></div>${S.recapOpen===r.id?recapDeck(r)+recapSignIn(r):""}`}
     `;
   {const ns=box.querySelector(".bstrip");if(ns&&box._sl!=null)ns.scrollLeft=box._sl}
-  if(r.barOfDay&&BOD_SEEN!==r.id){BOD_SEEN=r.id;if(!BOD_FLY)bodInView(false)}   // opening a crawl card: the strip starts on its Bar of the day
+  if(r.barOfDay&&BOD_SEEN!==r.id){BOD_SEEN=r.id;if(!BOD_FLY)bodInView(false)}   // opening a crawl card: the strip starts on its Rooftop of the day
   // a rooftop nobody answered for: one centred popup at a time over the crawl card (like the rest), not a box on the card
   const ansQ=(qi,yes)=>{const v=r.visits[qi];v.counted=yes;
     const prev={};H.forEach(x=>{if(x.id!==r.id)x.visits.forEach(y=>{if(y.counted===true&&x.startedAt<r.startedAt)prev[y.id]=1})});
@@ -5474,7 +5474,7 @@ function barSheet(v,night,opt){opt=opt||{};const been_=beenTo(v.id);
     ${(()=>{const W=night?wildsAt(night,v.id):[];if(!W.length)return "";
       return `<div class="sgh bswh">${W.length>1?"Wildcards here":"Wildcard here"}</div><div class="bswc">${W.map((w,k)=>wildBox(night,{text:w.t,res:(w.res||[]).filter(Boolean),id:v.id}," wexplain wpast",{follow:true}).replace('<div class="wild','<div data-wc="'+k+'" role="button" tabindex="0" class="wild')).join("")}</div>`})()}
     ${opt.lite&&visitsOf(v.id).length<=1?"":visitsHTML(v)}
-    ${night&&!night.followed&&night.barOfDay!==v.id&&night.visits.some(x=>x.id===v.id&&x.counted===true)&&night.visits.filter(x=>x.counted===true).length>=2?`<div class="acts"><button class="btn" type="button" id="mkBod">${I.trophy} Make this bar of the day</button></div>`:""}
+    ${night&&!night.followed&&night.barOfDay!==v.id&&night.visits.some(x=>x.id===v.id&&x.counted===true)&&night.visits.filter(x=>x.counted===true).length>=2?`<div class="acts"><button class="btn" type="button" id="mkBod">${I.trophy} Make this rooftop of the day</button></div>`:""}
     <button class="txtbtn reportbtn" type="button" id="rpBar">Wrong hours or info? <span>Let us know</span></button>`,()=>{
     if($("bsMap"))$("bsMap").onclick=()=>showOnMap(v);
     $("rpBar").onclick=()=>{track("report_change");const sub=encodeURIComponent(`${v.name}: info update`),body=encodeURIComponent(`Bar: ${v.name} (${v.id})\nWhat’s changed:\n\n`);location.href=`mailto:hello@rooftoproulette.com?subject=${sub}&body=${body}`};bindSheetCard(v,bf);bindVisits();if(night){const W=wildsAt(night,v.id);document.querySelectorAll("#sheetBody [data-wc]").forEach(b=>b.onclick=()=>{const w=W[+b.dataset.wc];if(w)cardPop(w.t,{res:w.res,from:b.querySelector(".wmini")})})}
@@ -5811,7 +5811,7 @@ function statData(kind){const yr=String(new Date(now()).getFullYear());let m=nul
         const line2=[r.title?dateTxt(rt(r,r.startedAt)):"",modeTxt(r),esc(where(r))].filter(Boolean).join(" · ");
         const cw=Object.entries(r.crew||{}),NM=crewNames(r),nm=cw.map(([u])=>NM[u]||"Friend"),ntx=nm.length<=2?nm.join(", "):nm.slice(0,2).join(", ")+" +"+(nm.length-2);
         const who=cw.length&&typeof avHTML==="function"?`<span class="fpile">${cw.slice(0,3).map(([u,m])=>avHTML(u,m)).join("")}</span><span class="hnm">${esc(ntx)}</span>`:"";
-        const line3=bod||who?`<span class="hcrew">${bod?`<span class="hbod">★ ${esc(bod.name)}</span>`:""}${bod&&who?`<span class="hsep">·</span>`:""}${who}</span>`:"";   // Bar of the day then who came, on their own line
+        const line3=bod||who?`<span class="hcrew">${bod?`<span class="hbod">★ ${esc(bod.name)}</span>`:""}${bod&&who?`<span class="hsep">·</span>`:""}${who}</span>`:"";   // Rooftop of the day then who came, on their own line
         return mon(rt(r,r.startedAt))+`<button class="hrow" type="button" data-id="${r.id}"><span class="n" aria-label="${n} rooftop${n===1?"":"s"}">${n}</span><span class="t"><b>${r.title?esc(r.title):dateTxt(rt(r,r.startedAt))}${nw?`<span class="newpill">+${nw} new</span>`:""}</b><small>${line2}</small>${line3}</span>${r.photo?`<img src="${r.photo}" alt="">`:""}<span class="hmore" role="button" tabindex="0" aria-label="Options">${DOT3}</span></button>`}).join(""),
       bind(pg){pg.querySelectorAll(".hrow").forEach(x=>{const r_=()=>H.find(y=>y.id===x.dataset.id);x.onclick=e=>{if(e.target.closest(".hmore")){e.stopPropagation();const r=r_();if(r)crawlMini(r,x.querySelector(".hmore"));return}const sc=stScroll();openCrawl(x.dataset.id,()=>statSheet("crawls",{scroll:sc}))};longPress(x,()=>{const r=r_();if(r)crawlMini(r,x)})})}}}
   const isD=kind==="dist",N=H.filter(r=>!r.noLoc).map(r=>({r,st:stats(r)})),val=x=>isD?x.st.total:x.st.counted.reduce((s_,v)=>s_+Math.max(0,(v.leftAt||x.r.endedAt)-v.arrivedAt),0),fmt=isD?km:hmm,tot=N.reduce((s_,x)=>s_+val(x),0);
@@ -6247,7 +6247,7 @@ function alertSync(){
   if(!NATIVE)return;const g=G(),on=g&&!g.demo&&g.started&&!g.ended,want=[];
   if(on&&!CR(g)){const n=countShown(g);
     if(g.endsAt-now()>10.5*60000)want.push({id:101,title:"10 minutes left",body:`${plural(n,"rooftop")} so far.`,at:realAt(g.endsAt-600000)});
-    const nb=g.visits.filter(v=>v.counted===true||(v.arrivedAt!=null&&v.leftAt==null&&v.counted!==false)).length;want.push({id:102,title:nb?`Time’s up · ${plural(nb,"rooftop")}`:"Time’s up",body:nb?"Pick your Bar of the day":"Tap to see how you went.",at:realAt(g.lastOrders?g.lastOrders:g.endsAt)})}
+    const nb=g.visits.filter(v=>v.counted===true||(v.arrivedAt!=null&&v.leftAt==null&&v.counted!==false)).length;want.push({id:102,title:nb?`Time’s up · ${plural(nb,"rooftop")}`:"Time’s up",body:nb?"Pick your Rooftop of the day":"Tap to see how you went.",at:realAt(g.lastOrders?g.lastOrders:g.endsAt)})}
   if(on&&g.noLoc&&g.target&&!atVisit()){const t=hereAt(g);if(t>now())want.push({id:103,title:"At the rooftop yet?",body:`Tap I’m here once you’re at ${byId(g.target).name}.`,at:realAt(t)})}
   if(!document.hidden)for(let k=want.length-1;k>=0;k--)if(want[k].at-Date.now()<90000)want.splice(k,1);   // app open: they’ll see it happen
   const key=JSON.stringify(want.map(w=>[w.id,w.body,Math.round(w.at/10000)]));if(key===NOTE.alerts)return;NOTE.alerts=key;noteSetup();
@@ -6263,7 +6263,7 @@ function doneNote(rec){
   if(!NATIVE||!rec||rec.demo||!document.hidden)return;const n=rec.visits.filter(v=>v.counted===true).length;
   // replaces the backup "Time’s up" alert (scheduled ahead in case the app was asleep), so only one shows
   natCall("LocalNotifications","cancel",{notifications:[{id:102}]}).catch(()=>{});natCall("LocalNotifications","removeDeliveredNotifications",{notifications:[{id:102,title:"",body:""}]}).catch(()=>{});
-  noteSetup();lnSchedule([{id:106,title:n?`Crawl complete · ${plural(n,"rooftop")}`:"Crawl complete",body:n&&!rec.barOfDay?"Pick your Bar of the day":"See your crawl card",channelId:"crawl_alerts",smallIcon:"ic_stat_rr",iconColor:"#F5B83D",extra:{crawl:rec.id},schedule:{at:new Date(Date.now()+1200),allowWhileIdle:true}}]).catch(()=>{})}
+  noteSetup();lnSchedule([{id:106,title:n?`Crawl complete · ${plural(n,"rooftop")}`:"Crawl complete",body:n&&!rec.barOfDay?"Pick your Rooftop of the day":"See your crawl card",channelId:"crawl_alerts",smallIcon:"ic_stat_rr",iconColor:"#F5B83D",extra:{crawl:rec.id},schedule:{at:new Date(Date.now()+1200),allowWhileIdle:true}}]).catch(()=>{})}
 // The day after: which day, how many, which bars. Reads the same whether or not they’ve looked at the card since.
 function afterNote(rec){
   if(!NATIVE||!rec)return;const names=rec.visits.filter(v=>v.counted===true).map(v=>byId(v.id)).filter(Boolean).map(v=>v.name);if(!names.length)return;
