@@ -15,6 +15,9 @@
 - When a layout problem gets reported, add the rule that would have caught it, see it fail, then fix it.
 - Only leave something out of a rule with a comment saying why.
 
+## Before a Google Play release
+Run the store build on real phones with `rr-game-src/tests/phone-lab-spin.py` (instructions and cost at the top of the file), and compare the spin timings with the last release. Release to 20% of users first, check crashes in Play Console, then widen.
+
 ## Live crawls: catching bugs before Chris or users do
 Live crawls run on several phones at once, so most bugs only show up in odd orders of events. Chris can't test those by hand and shouldn't have to.
 
