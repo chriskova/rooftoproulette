@@ -288,7 +288,7 @@ const nearLive=p=>{if(!p)return null;const c=CITIES.filter(x=>x.live).map(x=>({x
 // Not near a city we cover (yet), tapped Play: pick a city first (closest first), then a demo crawl there or a look around before you go.
 function farSheet(){track("far_from_city",{});const live=CITIES.filter(x=>x.live).map(c=>({c,d:here?dist(here,c):0})).sort((a,b)=>a.d-b.d);
   sheet(`<h3>Pick a city</h3><div class="opts" style="margin-top:12px">${live.map(({c})=>{const n=VENUES.filter(v=>cityOf(v)===c.name).length;
-    return `<button class="opt" type="button" data-fc="${c.name}"><span class="ic">${I.city}</span><span class="t"><b>${c.name}</b><small>${n} rooftop bars</small></span></button>`}).join("")}</div>`,()=>{
+    return `<button class="opt" type="button" data-fc="${c.name}"><span class="ic">${I.city}</span><span class="t"><b>${c.name}</b><small>${n} rooftops</small></span></button>`}).join("")}</div>`,()=>{
     $("sheetBody").querySelectorAll("[data-fc]").forEach(b=>b.onclick=()=>{S.city=b.dataset.fc;S.cityManual=true;S.cityManualRun=RUN;save();track("explore_city",{city:S.city,from:"far"});farCitySheet()})})}
 function farCitySheet(){const c=S.city;
   sheet(`<h3>${esc(c)}</h3><p class="note" style="margin:4px 0 16px">Try a practice crawl or build your Hit list.</p>
@@ -298,7 +298,7 @@ function farCitySheet(){const c=S.city;
 // Explore another city: pick one, then its rooftops open on the Rooftops tab.
 function tripSheet(){const live=CITIES.filter(x=>x.live);
   sheet(`<h3>Pick a city</h3><div class="opts" style="margin-top:12px">${live.map(c=>{const n=VENUES.filter(v=>cityOf(v)===c.name).length;
-    return `<button class="opt" type="button" data-fc="${c.name}"><span class="ic">${I.city}</span><span class="t"><b>${c.name}</b><small>${n} rooftop bars</small></span></button>`}).join("")}</div>`,()=>{
+    return `<button class="opt" type="button" data-fc="${c.name}"><span class="ic">${I.city}</span><span class="t"><b>${c.name}</b><small>${n} rooftops</small></span></button>`}).join("")}</div>`,()=>{
     $("sheetBody").querySelectorAll("[data-fc]").forEach(b=>b.onclick=()=>{S.city=b.dataset.fc;S.cityManual=true;S.cityManualRun=RUN;save();track("explore_city",{city:S.city});closeSheet();go("bars")})})}
 // The demo: a 1-hour timed game in a zone you pick (it opens on Circular Quay, or your own city’s centre). "I’m here" stands in for the walk, "Skip 3 min" for the wait.
 const DEMO_START={lat:-33.8612,lng:151.2110,name:"Circular Quay"};let DEMO_REC=null;
@@ -336,7 +336,7 @@ function bindDemoBar(g){
 function pickCity(p){if(!p||(S.cityManual&&S.cityManualRun===RUN))return;S.cityManual=false;const c=CITIES.filter(x=>x.live).map(x=>({x,d:dist(p,x)})).sort((a,b)=>a.d-b.d)[0];if(c&&c.d<80000&&S.city!==c.x.name){S.city=c.x.name;save()}}
 const cityBtn=()=>`<button class="citybtn" type="button" data-city>${esc(S.city)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
 function citySheet(){sheet(`<h3>Which city?</h3><p class="note" style="margin:4px 0 12px">Set from your location. Change it to plan a crawl somewhere else.</p>
-  <div class="opts">${CITIES.map(c=>`<button class="opt" type="button" data-c="${c.name}" ${c.live?"":"disabled"} role="radio" aria-checked="${S.city===c.name}"><span class="ic">${I.city}</span><span class="t"><b>${c.name}</b><small>${c.live?`${VENUES.filter(v=>cityOf(v)===c.name).length} rooftop bars${S.city===c.name?" · You’re here":""}`:"Coming soon"}</small></span></button>`).join("")}</div>`,
+  <div class="opts">${CITIES.map(c=>`<button class="opt" type="button" data-c="${c.name}" ${c.live?"":"disabled"} role="radio" aria-checked="${S.city===c.name}"><span class="ic">${I.city}</span><span class="t"><b>${c.name}</b><small>${c.live?`${VENUES.filter(v=>cityOf(v)===c.name).length} rooftops${S.city===c.name?" · You’re here":""}`:"Coming soon"}</small></span></button>`).join("")}</div>`,
   ()=>$("sheetBody").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{S.city=b.dataset.c;S.cityManual=true;S.cityManualRun=RUN;save();closeSheet();render()}))}
 document.addEventListener("click",e=>{if(e.target.closest("[data-city]"))citySheet()});
 const listed=()=>VENUES.filter(v=>!S.nfu[v.id]&&(v.city||"Sydney")===S.city);
@@ -829,7 +829,7 @@ const WILD_ART=()=>`<svg class="ia-wild" viewBox="0 0 48 48" fill="none" stroke=
  <rect class="bk" x="9" y="9" width="20" height="28" rx="3.5" transform="rotate(-14 19 23)"/>
  <g class="fr"><rect x="19" y="10" width="20" height="28" rx="3.5" stroke-dasharray="3.2 3.2"/><svg x="22" y="17" width="14" height="14" viewBox="-1.5 -1.5 27 27"><path d="M6.87 8.17 L10.71 15.18 L18.98 9.06 L17.01 9.53 L15.20 9.62 L13.74 9.35 L11.69 8.43 L10.20 8.04 L8.39 7.94z M13.77 0.17 L11.56 0.01 L10.07 0.19 L8.28 0.75 L6.61 1.65 L5.07 2.95 L4.03 4.26 L3.11 6.01 L2.60 7.75 L2.46 9.30 L2.58 11.08 L3.00 13.17 L3.58 15.06 L4.50 17.35 L5.53 19.46 L6.71 21.54 L8.16 23.73 L9.82 16.27 L3.85 4.58 L21.46 8.52 L10.93 16.67 L9.30 23.98 L11.62 22.60 L14.07 20.87 L15.88 19.39 L17.59 17.75 L19.09 16.01 L20.17 14.42 L20.91 12.89 L21.37 11.31 L21.53 9.27 L21.30 7.47 L20.74 5.75 L19.83 4.12 L18.55 2.62 L17.31 1.62 L15.60 0.71z" fill="currentColor" fill-opacity=".35" fill-rule="evenodd" stroke="none"/></svg></g></svg>`;
 const SLIDES=[
- {art:SPIN_ART(),h:"Spin the wheel",p:"Land a random rooftop bar for your crawl.<br>No planning, no debating."},
+ {art:SPIN_ART(),h:"Spin the wheel",p:"Land a rooftop for your crawl.<br>No planning, no debating."},
  {art:GO_ART(),h:"Get to the rooftop",p:"Enjoy a drink."},
  {art:LOOP_ART(),h:"Spin again",p:"When you’re done at a rooftop, spin for the next.<br>The crawl ends when the clock does."},
  {art:WILD_ART(),h:"Wildcards and bonus spins",p:"Some rooftops come with a wildcard.<br>One spin a crawl is a bonus spin."},
@@ -876,7 +876,7 @@ function renderOb(){
   {
     body.innerHTML=`<div><h1 class="q">Which city?</h1></div>
       <div class="opts">
-        ${CITIES.map(c=>{const n=VENUES.filter(v=>cityOf(v)===c.name).length;return `<button class="opt" type="button" role="radio" data-obc="${c.name}" aria-checked="${c.live&&S.city===c.name}" ${c.live?"":"disabled"}><span class="ic">${I.city}</span><span class="t"><b>${c.name}</b><small>${c.live?n+" rooftop bars":"Coming soon"}</small></span></button>`}).join("")}
+        ${CITIES.map(c=>{const n=VENUES.filter(v=>cityOf(v)===c.name).length;return `<button class="opt" type="button" role="radio" data-obc="${c.name}" aria-checked="${c.live&&S.city===c.name}" ${c.live?"":"disabled"}><span class="ic">${I.city}</span><span class="t"><b>${c.name}</b><small>${c.live?n+" rooftops":"Coming soon"}</small></span></button>`}).join("")}
       </div>`;
     body.querySelectorAll("[data-obc]").forEach(b=>b.onclick=()=>{S.city=b.dataset.obc;S.cityManual=true;S.cityManualRun=RUN;save();renderOb()});
     cta(`<button class="btn" id="obNext" type="button">Let’s go</button>`,()=>$("obNext").onclick=()=>{S.ob=2;save();go("home")});
@@ -1321,7 +1321,7 @@ const beenTxt=n=>n?`${plural(n,"rooftop")} on your Visited list`:"Your Visited l
 // Bars from past games stay on (they’re your history), like on the Rooftops tab.
 function beenInline(box,onChange){
   const c=collectedMap(),has=id=>!!(S.been[id]||c[id]);
-  box.innerHTML=`<div class="lsearch">${I.search}<div id="bpQ" class="sfield" contenteditable="plaintext-only" role="searchbox" inputmode="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" data-hint="Search to add a bar"></div><button class="lsclr" type="button" id="bpClr" hidden aria-label="Clear">${I.x}</button></div><div class="bpitems" id="bpItems"></div>`;
+  box.innerHTML=`<div class="lsearch">${I.search}<div id="bpQ" class="sfield" contenteditable="plaintext-only" role="searchbox" inputmode="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" data-hint="Search to add a rooftop"></div><button class="lsclr" type="button" id="bpClr" hidden aria-label="Clear">${I.x}</button></div><div class="bpitems" id="bpItems"></div>`;
   const q=sfield($("bpQ"));
   const paint=()=>{const s_=fold(q.value.trim());
     const L=VENUES.filter(v=>inCityNow(v)&&(s_?fold(v.name).includes(s_)||fold(v.area).startsWith(s_):has(v.id))).sort((a,b)=>(has(a.id)?0:1)-(has(b.id)?0:1)||a.name.localeCompare(b.name)).slice(0,s_?8:999);

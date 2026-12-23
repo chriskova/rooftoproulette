@@ -1,22 +1,10 @@
 [
-[
-" rooftop bars",
-" rooftops"
-],
-[
-"Land a random rooftop bar for your crawl.",
-"Land a rooftop for your crawl."
-],
-[
-"<span>If it’s a rooftop bar, it’s not on Rooftop Roulette yet. Every rooftop here has been checked, so if it’s missing we haven’t got to it.</span>",
-"<span>Check the spelling, or search the suburb instead.</span>"
-],
-[
-"Search to add a bar",
-"Search to add a rooftop"
-],
-[
-"A rooftop bar crawl game for",
-"Rooftop crawls in"
-]
+ [
+  "<span>If it’s a rooftop bar, it’s not on Rooftop Roulette yet. Every rooftop here has been checked, so if it’s missing we haven’t got to it.</span>",
+  "<span>Check the spelling, or search the suburb instead.</span>"
+ ],
+ [
+  "A rooftop bar crawl game for",
+  "Rooftop crawls in"
+ ]
 ]
